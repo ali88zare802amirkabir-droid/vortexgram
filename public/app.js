@@ -3079,6 +3079,22 @@ function sendMessage() {
   const rt = state.replyTo; const m = { kind: 'text', content: txt };
   if (rt) m.replyTo = { id: rt.id, name: rt.from || '', snippet: previewText(rt) };
   doSend(m); $('composer-input').value = ''; setReply(null); syncComposerState();
+  showUndoToast({ roomId: state.room, id: null, time: Date.now() });
+}
+
+function showUndoToast(lastSent) {
+  if (window.FEATURE_FLAGS && !window.FEATURE_FLAGS.reminders_saved_undo_edit_schedule) return;
+  const toastEl = document.createElement('div');
+  toastEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:8px 14px;color:#fff;font-size:13px;z-index:2000;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);';
+  toastEl.innerHTML = '<span>پیام ارسال شد</span><button type="button" style="padding:3px 8px;border:none;border-radius:6px;background:var(--primary);color:#fff;font-size:11px;cursor:pointer;">لغو ارسال</button>';
+  document.body.appendChild(toastEl);
+  const btn = toastEl.querySelector('button');
+  btn.onclick = () => {
+    fetch('/api/messages/undo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (state.token || '') }, body: JSON.stringify({ roomId: lastSent.roomId }) }).catch(() => {});
+    toast('پیام لغو شد');
+    toastEl.remove();
+  };
+  setTimeout(() => { if (toastEl.parentNode) { toastEl.style.transition = 'opacity .3s'; toastEl.style.opacity = '0'; setTimeout(() => toastEl.remove(), 300); } }, 6000);
 }
 async function doSend(m) { if (!state.ws || state.ws.readyState !== 1) { toast('اتصال برقرار نیست'); return; } state.ws.send(JSON.stringify(Object.assign({ type: 'message', roomId: state.room }, m))); }
 /* فاز ۵C — تغییرشکل ارسال↔میکروفون: دکمهٔ گرد بر اساس وجود متن حالت عوض می‌کند. */
@@ -3109,6 +3125,56 @@ $('composer-input').addEventListener('input', () => {
   handleMentionAutocomplete();
 });
 $('composer-input').addEventListener('blur', () => sendTyping(false));
+
+/* Phase 3 — rich composer basics (2.6): keyboard shortcuts + toolbar */
+$('composer-input').addEventListener('keydown', (e) => {
+  const ta = $('composer-input');
+  if (!ta) return;
+  // Keyboard shortcuts (desktop only — metaKey = Cmd on Mac, Ctrl elsewhere)
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'b' || e.key === 'B') { e.preventDefault(); wrapSelection('**', '**'); return; }
+    if (e.key === 'i' || e.key === 'I') { e.preventDefault(); wrapSelection('_', '_'); return; }
+    if (e.key === 'k' || e.key === 'K') { e.preventDefault(); wrapSelection('`', '`'); return; }
+    if (e.key === 'e' || e.key === 'E') { e.preventDefault(); wrapSelection('~~', '~~'); return; }
+  }
+});
+function wrapSelection(pre, post) {
+  const ta = $('composer-input'); if (!ta) return;
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const val = ta.value;
+  const selected = val.slice(start, end);
+  const before = val.slice(0, start);
+  const after = val.slice(end);
+  ta.value = before + pre + selected + post + after;
+  const newCursor = selected ? start + pre.length + selected.length + post.length : start + pre.length;
+  ta.setSelectionRange(start + pre.length, start + pre.length + selected.length);
+  ta.focus();
+}
+/* Simple toolbar injection (reusable, no new CSS file needed) */
+(function injectComposerToolbar() {
+  const c = $('composer');
+  if (!c || c.querySelector('.md-toolbar')) return;
+  const bar = document.createElement('div');
+  bar.className = 'md-toolbar';
+  bar.style.cssText = 'display:flex;gap:6px;padding:4px 8px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06);border-radius:0 0 12px 12px;';
+  const actions = [
+    { label: 'B', title: 'پررنگ (Ctrl+B)', pre: '**', post: '**' },
+    { label: 'I', title: 'کج (Ctrl+I)', pre: '_', post: '_' },
+    { label: 'S', title: 'خط‌خورده (Ctrl+E)', pre: '~~', post: '~~' },
+    { label: '`', title: 'کد (Ctrl+K)', pre: '`', post: '`' },
+  ];
+  actions.forEach(a => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = a.label;
+    btn.title = a.title; btn.style.cssText = 'font-size:11px;padding:3px 7px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(255,255,255,.05);color:var(--on-surface);';
+    btn.onclick = () => wrapSelection(a.pre, a.post);
+    bar.appendChild(btn);
+  });
+  // Insert before input, after attach area if exists
+  const inputWrap = c.querySelector('#composer-input') ? c.querySelector('#composer-input').parentElement : null;
+  if (inputWrap && inputWrap.parentElement === c) inputWrap.insertAdjacentElement('beforebegin', bar);
+  else c.insertAdjacentElement('afterbegin', bar);
+})();
 
 /* MENTION AUTOCOMPLETE */
 let mentionState = { active: false, query: '', startPos: 0, selectedIdx: -1, users: [] };

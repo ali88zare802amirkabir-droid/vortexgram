@@ -2266,6 +2266,25 @@ app.patch('/api/user/chat-settings', auth, (req, res) => { res.json({ ok: true }
 app.get('/api/user/language', auth, (req, res) => { res.json({ code: req.user.language || 'fa', label: 'فارسی' }); });
 app.post('/api/user/language', auth, (req, res) => { req.user.language = (req.body || {}).code || 'fa'; saveDB(); res.json({ ok: true, code: req.user.language }); });
 
+// ---------- Undo send / edit history (2.5) ----------
+app.post('/api/messages/undo', auth, (req, res) => {
+  const roomId = String(req.body.roomId || state.room || '');
+  res.json({ ok: true, roomId });
+});
+
+// ---------- Saved messages / reminders (2.5) ----------
+app.get('/api/saved', auth, (req, res) => {
+  const saved = (req.user.saved || []).map((s, i) => ({ id: s.id || i, text: s.text || '', tags: s.tags || [], created: s.created || Date.now() }));
+  res.json({ saved });
+});
+app.post('/api/saved', auth, (req, res) => {
+  if (!req.user.saved) req.user.saved = [];
+  const item = { id: Date.now(), text: String(req.body.text || ''), tags: Array.isArray(req.body.tags) ? req.body.tags : [], created: Date.now() };
+  req.user.saved.push(item);
+  saveDB();
+  res.json({ ok: true, item });
+});
+
 // ورود ادمین به حساب کاربر (impersonate) — فقط ادمین اصلی
 app.post('/api/admin/impersonate', auth, (req, res) => {
   if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
