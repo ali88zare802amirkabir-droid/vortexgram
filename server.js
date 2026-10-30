@@ -26,6 +26,25 @@ process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
 
 // محیط اجرا و پروکسی
+/* ---------- Feature flags (Phase 3) ---------- */
+const FEATURE_FLAGS = {
+  smart_search: process.env.FEATURE_SMART_SEARCH !== 'false',
+  translation: process.env.FEATURE_TRANSLATION !== 'false',
+  voice_superpowers: process.env.FEATURE_VOICE_SUPERPOWERS !== 'false',
+  catch_up_summary: process.env.FEATURE_CATCH_UP_SUMMARY !== 'false',
+  reminders_saved_undo_edit_schedule: process.env.FEATURE_REMINDERS_SAVED_UNDO !== 'false',
+  rich_composer: process.env.FEATURE_RICH_COMPOSER !== 'false',
+  roles_topics_threads: process.env.FEATURE_ROLES_TOPICS_THREADS === 'true',
+  moderation: process.env.FEATURE_MODERATION !== 'false',
+  productivity_polls_events: process.env.FEATURE_PRODUCTIVITY_POLL_EVENTS !== 'false',
+  pwa_offline_outbox: process.env.FEATURE_PWA_OFFLINE_OUTBOX !== 'false',
+  transport_resilience_datasaver: process.env.FEATURE_TRANSPORT_DATASAVER !== 'false',
+  privacy_read_receipts: process.env.FEATURE_PRIVACY_READ_RECEIPTS !== 'false',
+  privacy_view_once_self_destruct: process.env.FEATURE_PRIVACY_VIEW_ONCE === 'true',
+  privacy_app_lock_blur: process.env.FEATURE_PRIVACY_APP_LOCK !== 'false',
+  webhooks_bot_api: process.env.FEATURE_WEBHOOKS_BOT !== 'false',
+};
+
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
 // کد ورود (OTP) همیشه در پاسخ برمی‌گردد تا در خود صفحه نمایش داده شود — این دمو پیامک
@@ -2147,6 +2166,22 @@ app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); 
 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
 app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
+const aiProvider = require('./server/ai-provider');
+
+// ---------- AI endpoint using AIProvider (with consent + graceful fail) ----------
+app.post('/api/ai/action', auth, async (req, res) => {
+  const { action, content, messages, consent } = req.body || {};
+  if (!aiProvider.FEATURE_FLAGS.smart_search && action === 'search_summary') return res.status(403).json({ error: 'ویژگی غیرفعال' });
+  if (!consent || consent !== true) return res.status(400).json({ error: 'رضایت لازم است', consentRequired: true, message: aiProvider.buildConsentMessage(action) });
+  try {
+    const result = await aiProvider.complete({ messages: messages || [{ role: 'user', content: content || '' }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.3 } });
+    if (!result.ok) return res.status(200).json({ ok: false, graceful: result.graceful, message: aiProvider.gracefulUIMessage(result.error) });
+    res.json({ ok: true, result: result.text, provider: result.provider, cached: result.cached || false, consentNote: 'این محتوا با رضایت شما به سرویس هوش مصنوعی ارسال شده است.' });
+  } catch (e) {
+    res.status(200).json({ ok: false, graceful: true, message: aiProvider.gracefulUIMessage() });
+  }
+});
+
 app.get('/api/user/username-available', auth, (req, res) => {
   const u = String(req.query.u || '').trim();
   const taken = db.users.find(x => x.username === u);
