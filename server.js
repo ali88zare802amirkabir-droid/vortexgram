@@ -2002,6 +2002,48 @@ app.get('/api/blocked', auth, (req, res) => {
   res.json({ blocked: Array.isArray(req.user.blocked) ? req.user.blocked : [] });
 });
 
+const searchUtil = require('./search-util');
+
+// ---------- Smart Persian-aware message search (2.1) ----------
+app.get('/api/search/messages', auth, (req, res) => {
+  if (!FEATURE_FLAGS.smart_search) return res.status(403).json({ error: 'ویژگی غیرفعال' });
+  const q = String(req.query.q || '').trim();
+  const userFilter = String(req.query.from || '').trim();
+  const chatFilter = String(req.query.in || '').trim();
+  const typeFilter = String(req.query.type || '').trim();
+  const fromDate = req.query.from ? new Date(req.query.from) : null;
+  const toDate = req.query.to ? new Date(req.query.to) : null;
+  const normQ = searchUtil.normalizePersian(q);
+  const results = [];
+  const rooms = Object.keys(db.messages || {});
+  for (const room of rooms.slice(0, 200)) {
+    const msgs = db.messages[room] || [];
+    for (const m of msgs) {
+      if (!m || typeof m !== 'object') continue;
+      if (fromDate && new Date(m.time || 0) < fromDate) continue;
+      if (toDate && new Date(m.time || 0) > toDate) continue;
+      if (userFilter && (m.from || '').toLowerCase() !== userFilter.toLowerCase()) continue;
+      if (chatFilter && (m.roomId || '').toLowerCase() !== chatFilter.toLowerCase()) continue;
+      if (typeFilter) {
+        const kind = m.kind || 'text';
+        if (typeFilter === 'image' && kind !== 'image') continue;
+        if (typeFilter === 'video' && kind !== 'video') continue;
+        if (typeFilter === 'file' && kind !== 'file') continue;
+        if (typeFilter === 'voice' && kind !== 'voice') continue;
+        if (typeFilter === 'link' && !(m.content || '').includes('http')) continue;
+      }
+      const content = String(m.content || '');
+      const normContent = searchUtil.normalizePersian(content);
+      const matchWords = normQ.split(' ').filter(w => w.length > 1);
+      const matches = matchWords.length === 0 || matchWords.every(w => normContent.includes(w));
+      if (matches && q.length > 0) {
+        results.push({ message: Object.assign({}, m, { highlightedContent: searchUtil.highlightMatches(content, q) }), roomId: room });
+      }
+    }
+  }
+  res.json({ results: results.slice(0, 50), query: q, filters: { from: userFilter, in: chatFilter, type: typeFilter, fromDate, toDate } });
+});
+
 app.get('/api/admin/stats', auth, (req, res) => {
   if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   const totalUsers = db.users.length;
