@@ -2272,6 +2272,25 @@ app.post('/api/messages/undo', auth, (req, res) => {
   res.json({ ok: true, roomId });
 });
 
+// ---------- Catch-up summary (2.4) ----------
+app.post('/api/chat/summary', auth, async (req, res) => {
+  if (!FEATURE_FLAGS.catch_up_summary) return res.status(403).json({ error: 'ویژگی غیرفعال' });
+  const { roomId, startMsgId, endMsgId, consent } = req.body || {};
+  if (!consent || consent !== true) return res.status(400).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('catch_up_summary') });
+  const msgs = (db.messages[roomId] || []).filter(m => {
+    if (startMsgId && m.id === startMsgId) return true;
+    if (startMsgId && endMsgId) return (m.id || '').toString() >= startMsgId.toString() && (m.id || '').toString() <= endMsgId.toString();
+    return true;
+  }).slice(-50);
+  const text = msgs.map(m => (m.from || '?') + ': ' + (m.content || '')).join('\n');
+  try {
+    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'خلاصه کوتاه از این پیام‌ها به فارسی با نکات کلیدی:\n' + text }], username: req.user.username, opts: { maxTokens: 256, temperature: 0.4 } });
+    res.json({ ok: result.ok, summary: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, consentNote: 'این محتوا با رضایت شما پردازش شده است.' });
+  } catch (e) {
+    res.json({ ok: false, graceful: true, summary: aiProvider.gracefulUIMessage(), consentNote: 'پردازش با خطا مواجه شد.' });
+  }
+});
+
 // ---------- Saved messages / reminders (2.5) ----------
 app.get('/api/saved', auth, (req, res) => {
   const saved = (req.user.saved || []).map((s, i) => ({ id: s.id || i, text: s.text || '', tags: s.tags || [], created: s.created || Date.now() }));

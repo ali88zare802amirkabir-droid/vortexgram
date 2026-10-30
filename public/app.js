@@ -2864,6 +2864,7 @@ function voiceEl(m) {
   const barEls = Array.from(d.querySelectorAll('.voice-wave > i'));
   const speeds = [1, 1.5, 2];
   let speedIdx = 0;
+  if (speedBtn) speedBtn.onclick = () => { speedIdx = (speedIdx + 1) % speeds.length; const s = speeds[speedIdx]; aud.playbackRate = s; speedBtn.textContent = s + 'x'; speedBtn.title = 'سرعت ' + s; };
   const totalDur = dur || 0;
   let audioLoaded = false;
 
