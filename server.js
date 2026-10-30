@@ -2210,6 +2210,26 @@ app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }
 app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
 const aiProvider = require('./server/ai-provider');
 
+// ---------- AI translation (2.2) ----------
+app.post('/api/ai/translate', auth, async (req, res) => {
+  if (!FEATURE_FLAGS.translation) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
+  if (!req.body.consent || req.body.consent !== true) return res.status(428).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
+  try {
+    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به فارسی:\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
+    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: 'fa', graceful: !result.ok, cached: result.cached || false });
+  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage(), lang: 'fa' }); }
+});
+
+// ---------- AI transcription (2.3) ----------
+app.post('/api/ai/transcribe', auth, async (req, res) => {
+  if (!FEATURE_FLAGS.voice_superpowers) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
+  if (!req.body.consent || req.body.consent !== true) return res.status(428).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
+  try {
+    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'متن دقیق پیام صوتی را به فارسی بنویس:\n' + (req.body.description || 'پیام صوتی') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
+    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, cached: result.cached || false });
+  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage() }); }
+});
+
 // ---------- AI endpoint using AIProvider (with consent + graceful fail) ----------
 app.post('/api/ai/action', auth, async (req, res) => {
   const { action, content, messages, consent } = req.body || {};
