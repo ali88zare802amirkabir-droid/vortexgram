@@ -457,6 +457,94 @@ function bookmarkRow(b) {
   };
   return row;
 }
+/* ---------- Saved messages (2.5) ---------- */
+function renderSavedList(wrap) {
+  wrap.innerHTML = '<div class="bm-list" id="saved-list"></div>';
+  loadSavedList(wrap.querySelector('#saved-list'));
+}
+async function loadSavedList(listEl) {
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  const sk = document.createDocumentFragment();
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div');
+    d.className = 'bm-row bm-skel';
+    d.appendChild(Object.assign(document.createElement('div'), { className: 'skeleton ai-sk-line' }));
+    sk.appendChild(d);
+  }
+  listEl.appendChild(sk);
+  try {
+    const r = await api('/api/saved');
+    const d = await r.json().catch(() => ({}));
+    const items = Array.isArray(d.saved) ? d.saved.map((s, i) => ({ ...s, id: s.id || i })) : [];
+    listEl.innerHTML = '';
+    if (!items.length) {
+      const e = document.createElement('div');
+      e.className = 'ai-empty';
+      e.innerHTML = ic('bookmark') + '<p>هنوز پیامی ذخیره نکرده‌اید.</p><small>روی هر پیام، گزینهٔ «ذخیرهٔ پیام» را بزنید.</small>';
+      listEl.appendChild(e);
+      applyIcons(listEl);
+      return;
+    }
+    for (const b of items) listEl.appendChild(savedMessageRow(b));
+    applyIcons(listEl);
+  } catch (e) {
+    listEl.innerHTML = '';
+    const err = document.createElement('div');
+    err.className = 'ai-error';
+    err.textContent = 'بارگذاری پیام‌های ذخیره‌شده ناموفق بود';
+    listEl.appendChild(err);
+  }
+}
+function savedMessageRow(b) {
+  const row = document.createElement('div');
+  row.className = 'bm-row';
+  row.tabIndex = 0;
+  row.setAttribute('role', 'button');
+  const when = b.created ? new Date(b.created).toLocaleString('fa-IR') : '';
+  const main = document.createElement('div');
+  main.className = 'bm-row-main';
+  const ex = document.createElement('div');
+  ex.className = 'bm-excerpt';
+  ex.textContent = b.text.slice(0, 60) + (b.text.length > 60 ? '...' : '');
+  const sub = document.createElement('div');
+  sub.className = 'bm-sub';
+  const tagsHTML = b.tags && b.tags.length ? b.tags.map(t => `<span class="bm-tag">${esc(t)}</span>`).join(' ') : '';
+  sub.textContent = when;
+  if (tagsHTML) sub.innerHTML += ' · ' + tagsHTML;
+  main.appendChild(ex); main.appendChild(sub);
+  row.appendChild(main);
+  row.onclick = () => openSavedEdit(b.id || (b.id === 0 ? Date.now() : 0), row);
+  row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSavedEdit(b.id || (b.id === 0 ? Date.now() : 0), row); } };
+  return row;
+}
+async function openSavedEdit(id, rowEl) {
+  const r = await api('/api/saved');
+  const d = await r.json().catch(() => ({}));
+  const items = Array.isArray(d.saved) ? d.saved : [];
+  if (!items.length) return;
+  const s = items[id];
+  if (!s) {
+    const newId = items.length;
+    const text = prompt('متن ذخیره شده:', '');
+    if (text === null || !text.trim()) return;
+    const note = prompt('یادداشت (اختیاری):', '');
+    const tags_str = prompt('برچسب‌ها (با کاما جدا کنید):', '');
+    const tags = tags_str ? tags_str.split(',').map(t => t.trim()).filter(t => t) : [];
+    await api('/api/saved', { method: 'POST', body: JSON.stringify({ text, note, tags, created: Date.now() }) });
+    toast('ذخیره شد');
+    loadSavedList(rowEl?.closest('.bm-list'));
+    return;
+  }
+  const note = prompt('یادداشت (اختیاری):', s.note || '');
+  if (note === null) return;
+  const tags_str = prompt('برچسب‌ها (با کاما جدا کنید):', Array.isArray(s.tags) ? s.tags.join(', ') : '');
+  if (tags_str === null) return;
+  const tags = tags_str.split(',').map(t => t.trim()).filter(t => t);
+  await api('/api/saved', { method: 'POST', body: JSON.stringify({ ...s, note, tags }) });
+  toast('ذخیره شد');
+  loadSavedList(rowEl?.closest('.bm-list'));
+}
 const escAttr = (s) => VXSanitize.escAttr(s);
 const initial = (n) => (n || '?').trim().charAt(0).toUpperCase();
 function ic(n) { return '<i data-lucide="' + VXSanitize.sanitizeIconName(n) + '" class="icon"></i>'; }
@@ -1007,6 +1095,7 @@ const NAV = [
   { id: 'audit', label: 'حسابرسی ادمین', icon: 'shield' },
   { id: 'reports', label: 'گزارش‌ها', icon: 'alert-triangle' },
   { id: 'bookmarks', label: 'نشان‌ها', icon: 'bookmark' },
+  { id: 'saved', label: 'پیام‌های ذخیره‌شده', icon: 'bookmark' },
   { id: 'settings', label: 'تنظیمات', icon: 'settings' },
 ];
 /* Stage 3 — Telegram-style empty state for the conversation column.
@@ -7086,6 +7175,7 @@ function renderView(id) {
   else if (id === 'tasks') { renderTasks(wrap); }
   else if (id === 'calendar') { renderCalendar(wrap); }
   else if (id === 'bookmarks') { renderBookmarksInto(wrap); }
+  else if (id === 'saved') { renderSavedList(wrap); }
   else if (id === 'users') { if (state.me.isAdmin) renderUsers(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
   else if (id === 'signups') { if (state.me.isAdmin) renderSignups(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
   else if (id === 'reports') { if (state.me.isAdmin) renderReports(wrap); else wrap.innerHTML = '<div class="placeholder">دسترسی ندارید.</div>'; }
