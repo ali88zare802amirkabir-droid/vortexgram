@@ -32,7 +32,7 @@ const FEATURE_FLAGS = {
   translation: process.env.FEATURE_TRANSLATION !== 'false',
   voice_superpowers: process.env.FEATURE_VOICE_SUPERPOWERS !== 'false',
   catch_up_summary: process.env.FEATURE_CATCH_UP_SUMMARY !== 'false',
-  reminders_saved_undo_edit_schedule: process.env.FEATURE_REMINDERS_SAVED_UNDO !== 'false',
+  reminders: process.env.FEATURE_REMINDERS !== 'false',
   rich_composer: process.env.FEATURE_RICH_COMPOSER !== 'false',
   roles_topics_threads: process.env.FEATURE_ROLES_TOPICS_THREADS === 'true',
   moderation: process.env.FEATURE_MODERATION !== 'false',
@@ -2230,6 +2230,17 @@ app.post('/api/ai/transcribe', auth, async (req, res) => {
   } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage() }); }
 });
 
+// ---------- Reminders (2.5) ----------
+app.post('/api/reminders', auth, async (req, res) => {
+  if (!FEATURE_FLAGS.reminders) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
+  const item = req.body || {};
+  if (!item.msgId || !item.roomId || !item.when) return res.status(400).json({ ok: false, error: 'فاقد داده‌های لازم' });
+  if (!Array.isArray(req.user.reminders)) req.user.reminders = [];
+  req.user.reminders.push(item);
+  saveDB();
+  res.json({ ok: true, reminders: (req.user.reminders || []).length });
+});
+
 // ---------- AI endpoint using AIProvider (with consent + graceful fail) ----------
 app.post('/api/ai/action', auth, async (req, res) => {
   const { action, content, messages, consent } = req.body || {};
@@ -2317,8 +2328,9 @@ app.get('/api/saved', auth, (req, res) => {
   res.json({ saved });
 });
 app.post('/api/saved', auth, (req, res) => {
+  if (!FEATURE_FLAGS.reminders_saved_undo_edit_schedule) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
   if (!req.user.saved) req.user.saved = [];
-  const item = { id: Date.now(), text: String(req.body.text || ''), tags: Array.isArray(req.body.tags) ? req.body.tags : [], created: Date.now() };
+  const item = { id: Date.now(), text: String(req.body.text || ''), tags: Array.isArray(req.body.tags) ? req.body.tags : [], created: Date.now(), note: req.body.note || '' };
   req.user.saved.push(item);
   saveDB();
   res.json({ ok: true, item });

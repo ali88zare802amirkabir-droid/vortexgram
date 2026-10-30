@@ -5468,6 +5468,28 @@ function openMsgCtx(m, anchor, pos) {
   if (m.kind === 'voice' && AI_CAP.whisper) {
     mk('تبدیل به متن', 'mic', function() { aiTranscribeMessage(m, ctxBubble); });
   }
+  /* Remind me (2.5) */
+  mk('یادآوری', 'bell', async () => {
+    const time = prompt('یادآوری با چه زمانی؟\n\n۱ - بعد از یک ساعت\n۲ - اکنون\n۳ - فردا\n۴ - سفارشی (ساعت:دقیقه)\n\nلطفاً شماره را وارد کنید:', '۱');
+    if (!time) return;
+    const when = (() => {
+      const now = Date.now();
+      if (time === '۱') now + 60 * 60 * 1000;
+      if (time === '۲') now;
+      if (time === '۳') now + 24 * 60 * 60 * 1000;
+      if (time === '۴') {
+        const custom = prompt('ساعت (۰-۲۳):', '۰');
+        const min = prompt('دقیقه (۰-۵۹):', '۰۰');
+        return now + (parseInt(custom) || 0) * 60 * 60 * 1000 + (parseInt(min) || 0) * 60 * 1000;
+      }
+      return now + 60 * 60 * 1000;
+    })();
+    const item = { msgId: m.id, roomId: m.roomId, text: m.content || '', textPreview: String(m.content || '').slice(0, 50), when, note: '', at: Date.now() };
+    const res = await api('/api/reminders', { method: 'POST', body: JSON.stringify(item) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.ok) return toast(d.error || 'یادآوری ذخیره نشد');
+    toast('یادآوری ثبت شد');
+  });
   /* عکس‌ها: دانلود و نقاشی/ویرایش با همان ادیتور */
   if (m.kind === 'image' && (m.src || m.url)) {
     mk('دانلود عکس', 'download', function() { downloadMedia(m.src || m.url, (m.name || 'image.jpg')); });
