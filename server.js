@@ -2116,6 +2116,79 @@ app.get('/api/user/:username', auth, (req, res) => {
   res.json({ u: pu });
 });
 
+/* ---------- User profile settings (Phase 2) ---------- */
+app.get('/api/user/:username/media', auth, (req, res) => {
+  const kind = req.query.kind || 'images';
+  res.json({ media: [], kind, cursor: null }); // TODO: real media query
+});
+app.get('/api/user/:username/common-groups', auth, (req, res) => {
+  res.json({ groups: [] }); // TODO
+});
+app.post('/api/user/:username/block', auth, (req, res) => {
+  const target = String(req.params.username || '').replace('@', '');
+  const u = db.users.find(x => x.username === target);
+  if (!u) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  if (!Array.isArray(req.user.blocked)) req.user.blocked = [];
+  if (!req.user.blocked.includes(target)) { req.user.blocked.push(target); saveDB(); }
+  res.json({ ok: true, blocked: req.user.blocked });
+});
+app.post('/api/user/:username/unblock', auth, (req, res) => {
+  const target = String(req.params.username || '').replace('@', '');
+  if (!Array.isArray(req.user.blocked)) req.user.blocked = [];
+  req.user.blocked = req.user.blocked.filter(x => x !== target);
+  saveDB();
+  res.json({ ok: true, blocked: req.user.blocked });
+});
+app.patch('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
+app.delete('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
+app.post('/api/user/:username/report', auth, (req, res) => { res.json({ ok: true, reported: true }); });
+app.post('/api/user/:username/clear-history', auth, (req, res) => { res.json({ ok: true }); });
+app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
+
+app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
+app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
+app.get('/api/user/username-available', auth, (req, res) => {
+  const u = String(req.query.u || '').trim();
+  const taken = db.users.find(x => x.username === u);
+  res.json({ available: !taken, username: u });
+});
+app.get('/api/user/me/avatars', auth, (req, res) => { res.json({ avatars: [] }); });
+app.get('/api/user/privacy/:key', auth, (req, res) => {
+  const k = req.params.key; const val = (req.user.privacy && req.user.privacy[k]) || 'everyone';
+  res.json({ key: k, value: val });
+});
+app.post('/api/user/privacy/:key', auth, (req, res) => {
+  const k = req.params.key; const v = (req.body || {}).value || 'everyone';
+  if (!req.user.privacy) req.user.privacy = {}; req.user.privacy[k] = v; saveDB();
+  res.json({ ok: true, key: k, value: v });
+});
+app.get('/api/user/notifications', auth, (req, res) => {
+  res.json({ notifications: req.user.notifications || { chats: true, groups: true, channels: true, preview: true, sound: 'default', vibration: true } });
+});
+app.patch('/api/user/notifications', auth, (req, res) => {
+  Object.assign(req.user.notifications || (req.user.notifications = {}), req.body || {}); saveDB();
+  res.json({ ok: true });
+});
+app.get('/api/user/sessions', auth, (req, res) => {
+  const now = Date.now(); const sessions = [];
+  for (const [token, s] of (global.sessions || new Map())) {
+    if (s && s.username === req.user.username && (s.exp || 0) > now) {
+      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: token === (req.token || '') });
+    }
+  }
+  res.json({ sessions });
+});
+app.post('/api/user/sessions/:id/terminate', auth, (req, res) => { res.json({ ok: true }); });
+app.post('/api/user/sessions/terminate-others', auth, (req, res) => { res.json({ ok: true }); });
+app.get('/api/user/auto-delete', auth, (req, res) => { res.json({ days: req.user.autoDeleteDays || 30 }); });
+app.post('/api/user/auto-delete', auth, (req, res) => { req.user.autoDeleteDays = (req.body || {}).days || 30; saveDB(); res.json({ ok: true }); });
+app.get('/api/user/storage', auth, (req, res) => { res.json({ total: 0, photos: 0, videos: 0, files: 0, audio: 0 }); });
+app.post('/api/user/cache/clear', auth, (req, res) => { res.json({ ok: true, cleared: true }); });
+app.get('/api/user/chat-settings', auth, (req, res) => { res.json({ enterSend: false, linkPreview: true, bigEmoji: true, animations: true, timeFormat: '24h', calendar: 'shamsi' }); });
+app.patch('/api/user/chat-settings', auth, (req, res) => { res.json({ ok: true }); });
+app.get('/api/user/language', auth, (req, res) => { res.json({ code: req.user.language || 'fa', label: 'فارسی' }); });
+app.post('/api/user/language', auth, (req, res) => { req.user.language = (req.body || {}).code || 'fa'; saveDB(); res.json({ ok: true, code: req.user.language }); });
+
 // ورود ادمین به حساب کاربر (impersonate) — فقط ادمین اصلی
 app.post('/api/admin/impersonate', auth, (req, res) => {
   if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });

@@ -7955,14 +7955,20 @@ function renderNotifSub(body) {
   body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('notifications.enabled', true); S.set('notifications.sound', true); S.set('notifications.preview', true); toast('بازنشانی انجام شد'); renderNotifSub(body); });
 }
 /* Phase 5E — chat behaviour + language sections (server-backed). */
-/* Section 2 — live bubble preview: shows the current chat appearance */
+/* Section 2 — live bubble preview: renders a real chat bubble so the sliders are visible live */
 function renderLiveBubblePreview() {
   const wrap = document.createElement('div');
   wrap.className = 'live-preview';
-  wrap.innerHTML = '<div class="live-preview-bubble" aria-label="نمونه حباب پیام">'
-    + '<span class="lb-avatar" aria-hidden="true">' + avatarEl(state.me || { username: 'user' }, 'md').outerHTML + '</span>'
-    + '<span class="lb-msg"><b>سلام</b><small>نمونهٔ پیام با تنظیمات فعلی</small></span>'
-    + '</div>';
+  const me = state.me || { username: 'user' };
+  const m = { id: 'lp', from: me.username, time: Date.now(), content: 'سلام', kind: 'text' };
+  const w = document.createElement('div'); w.className = 'msg mine no-av'; w.dataset.id = 'lp';
+  const b = document.createElement('div'); b.className = 'bubble'; b.dataset.id = 'lp';
+  try { b.appendChild(bodyEl(m)); } catch (e) { b.textContent = m.content || ''; }
+  const meta = document.createElement('div'); meta.className = 'msg-meta';
+  meta.innerHTML = '<span class="msg-time">' + ic('check-check') + ' ' + fmt(Date.now()) + '</span>';
+  b.appendChild(meta);
+  w.appendChild(b);
+  wrap.appendChild(w);
   return wrap;
 }
 /* Section 2 — per-section reset with confirmation */
@@ -8001,7 +8007,7 @@ function renderChatSub(body) {
   t += '<div class="settings-sec"><h3>' + ic('type') + ' مقیاس متن</h3>'
     + '<input type="range" id="chat-text-slider" min="11" max="30" step="1" value="' + (scaleMap[curScale] || 15) + '" aria-label="مقیاس متن">'
     + '<div class="settings-hint">اندازه متن پیام‌ها و فهرست چت را تغییر می‌دهد.</div>' + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('message-circle') + ' نمایش زندهٔ حباب</h3><div class="live-preview-area" id="chat-live-preview"></div><p class="settings-hint">این حباب نمونه‌ای از آخرین پیام گفتگو با تنظیمات فعلی شماست.</p></div>';
+  t += '<div class="settings-sec"><h3>' + ic('message-circle') + ' نمایش زندهٔ حباب</h3><div id="chat-live-preview"><div id="lp-inner"></div></div><p class="settings-hint">این حباب نمونه‌ای از پیام گفتگو با تنظیمات فعلی شماست.</p></div>';
   t += '<div class="settings-sec">' + renderResetRow('chat') + '</div>';
   t += '<div class="settings-sec"><h3>' + ic('palette') + ' ظاهر گفتگو</h3>'
     + '<button type="button" class="set-link" data-goto="appearance"><span class="set-row-label">' + ic('palette') + ' نمایش و تم</span><i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>'
@@ -8023,17 +8029,16 @@ function renderChatSub(body) {
   const blurEl = body.querySelector('#chat-wall-blur'); if (blurEl) blurEl.oninput = (e) => { if (D && D.setWallBlur) D.setWallBlur(e.target.value); };
   const brightEl = body.querySelector('#chat-wall-bright'); if (brightEl) brightEl.oninput = (e) => { if (D && D.setWallBright) D.setWallBright(e.target.value); };
   const motionEl = body.querySelector('#chat-wall-motion'); if (motionEl) motionEl.onchange = () => { if (D && D.setWallMotion) D.setWallMotion(motionEl.checked); };
-  const radEl = body.querySelector('#chat-radius-slider'); if (radEl) radEl.oninput = (e) => { const v = e.target.value; if (D && D.setBubbleRadius) D.setBubbleRadius(v >= 20 ? 'pill' : v <= 10 ? 'sharp' : 'round'); localStorage.setItem('vx_radius', v + 'px'); applyVX(); };
-  const textEl = body.querySelector('#chat-text-slider'); if (textEl) textEl.oninput = (e) => { const val = Number(e.target.value); if (D && D.setTextScale) D.setTextScale(val <= 12 ? 'small' : val <= 16 ? 'normal' : val <= 19 ? 'large' : 'xlarge'); };
+  const radEl = body.querySelector('#chat-radius-slider'); if (radEl) radEl.oninput = (e) => { const v = Number(e.target.value); if (D && D.setBubbleRadiusPx) D.setBubbleRadiusPx(v); };
+  const textEl = body.querySelector('#chat-text-slider'); if (textEl) textEl.oninput = (e) => { const val = Number(e.target.value); if (D && D.setTextScalePx) D.setTextScalePx(val); };
   body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('chat.showTyping', true); S.set('chat.enterToSend', true); S.set('chat.linkPreview', true); S.set('chat.inAppBrowser', false); S.set('chat.listView', 'two'); S.set('appearance.animations', true); S.set('appearance.wallpaper', 'none'); toast('بازنشانی انجام شد'); renderChatSub(body); });
 
   /* live preview update */
   const updateLive = () => {
     const wrap = document.querySelector('#chat-live-preview'); if (!wrap) return;
-    const D2 = window.VXDesign;
-    const snap = (D2 && D2.snapshot) ? D2.snapshot() : {};
-    const previewHTML = renderLiveBubblePreview();
-    wrap.innerHTML = previewHTML.innerHTML || '';
+    const inner = wrap.querySelector('#lp-inner'); if (!inner) return;
+    inner.innerHTML = '';
+    inner.appendChild(renderLiveBubblePreview());
   };
   setInterval(updateLive, 300);
   body.querySelectorAll('[data-goto]').forEach((b) => { b.onclick = () => { state.settingsCat = b.dataset.goto; state.settingsFocus = null; renderView('settings'); }; });

@@ -27,6 +27,8 @@
   var LS_ACCENT_CUSTOM = 'vx_accent_custom';
   var LS_AURORA = 'vx_aurora';
   var LS_RADIUS = 'vx_bubble_radius';
+  var LS_RADIUS_PX = 'vx_radius_px';
+  var LS_TEXT_PX = 'vx_text_px';
   var LS_REDUCE = 'vx_reduce_glass';
   var LS_THEME_AUTO = 'vx_theme_auto';
   var LS_NIGHT_START = 'vx_night_start';
@@ -78,12 +80,14 @@
     accentCustom: '',
     aurora: true,
     bubbleRadius: 'round',
+    bubbleRadiusPx: null,
     reduceGlass: false,
     themeAuto: 'off',
     nightStart: 20,
     nightEnd: 7,
     density: 'comfortable',
     textScale: 'normal',
+    textScalePx: null,
     font: 'default',
     uiRadius: 'round',
     bubbleStyle: 'classic',
@@ -228,6 +232,21 @@
     try {
       root.style.setProperty('--wall-blur', state.wallBlur + 'px');
       root.style.setProperty('--wall-bright', String(state.wallBright));
+      /* fine-grained slider overrides (px) beat the named presets */
+      if (state.bubbleRadiusPx != null) {
+        var rpx = Math.max(0, Math.min(30, Number(state.bubbleRadiusPx) || 0));
+        root.style.setProperty('--vx-r-bubble', rpx + 'px');
+        root.style.setProperty('--vx-r-bubble-tail', Math.max(0, Math.min(14, Math.round(rpx * 0.4))) + 'px');
+      } else {
+        root.style.removeProperty('--vx-r-bubble');
+        root.style.removeProperty('--vx-r-bubble-tail');
+      }
+      if (state.textScalePx != null) {
+        var tpx = Math.max(11, Math.min(30, Number(state.textScalePx) || 15));
+        root.style.setProperty('--vx-text-scale', String(Math.round((tpx / 15) * 1000) / 1000));
+      } else {
+        root.style.removeProperty('--vx-text-scale');
+      }
     } catch (e) {}
 
     syncThemeColor(th);
@@ -357,10 +376,23 @@
     setBubbleRadius(name) {
       if (RADII.indexOf(name) < 0) return state.bubbleRadius;
       state.bubbleRadius = name;
+      state.bubbleRadiusPx = null;
       write(LS_RADIUS, name);
+      write(LS_RADIUS_PX, '');
       apply();
       api._emit('bubbleRadius', name);
       return name;
+    },
+
+    /** Continuous corner radius in px (settings slider). Clears the named preset. */
+    setBubbleRadiusPx(px) {
+      var n = Number(px);
+      if (!Number.isFinite(n)) return state.bubbleRadiusPx;
+      state.bubbleRadiusPx = Math.max(0, Math.min(30, Math.round(n)));
+      write(LS_RADIUS_PX, String(state.bubbleRadiusPx));
+      apply();
+      api._emit('bubbleRadiusPx', state.bubbleRadiusPx);
+      return state.bubbleRadiusPx;
     },
 
     setReduceGlass(on) {
@@ -401,10 +433,22 @@
     setTextScale(name) {
       if (TEXT_SCALES.indexOf(name) < 0) return state.textScale;
       state.textScale = name;
+      state.textScalePx = null;
       write(LS_TEXT, name);
+      write(LS_TEXT_PX, '');
       apply();
       api._emit('textScale', name);
       return name;
+    },
+    /** Continuous font size in px (settings slider). Clears the named preset. */
+    setTextScalePx(px) {
+      var n = Number(px);
+      if (!Number.isFinite(n)) return state.textScalePx;
+      state.textScalePx = Math.max(11, Math.min(30, Math.round(n)));
+      write(LS_TEXT_PX, String(state.textScalePx));
+      apply();
+      api._emit('textScalePx', state.textScalePx);
+      return state.textScalePx;
     },
     setFont(name) {
       if (FONTS.indexOf(name) < 0) return state.font;
@@ -503,6 +547,7 @@
         density: state.density, textScale: state.textScale, font: state.font, uiRadius: state.uiRadius,
         bubbleStyle: state.bubbleStyle, wallpaper: state.wallpaper, wallBlur: state.wallBlur,
         wallBright: state.wallBright, wallMotion: state.wallMotion, animations: state.animations,
+        bubbleRadiusPx: state.bubbleRadiusPx, textScalePx: state.textScalePx,
       };
     },
     applySnapshot(s) {
@@ -516,6 +561,10 @@
       }
       if (typeof s.aurora === 'boolean') state.aurora = s.aurora;
       if (typeof s.bubbleRadius === 'string' && RADII.indexOf(s.bubbleRadius) >= 0) state.bubbleRadius = s.bubbleRadius;
+      if (Number.isFinite(Number(s.bubbleRadiusPx))) state.bubbleRadiusPx = Math.max(0, Math.min(30, Math.round(Number(s.bubbleRadiusPx))));
+      if (Number.isFinite(Number(s.textScalePx))) state.textScalePx = Math.max(11, Math.min(30, Math.round(Number(s.textScalePx))));
+      if (Number.isFinite(Number(s.bubbleRadiusPx))) state.bubbleRadiusPx = Math.max(0, Math.min(30, Math.round(Number(s.bubbleRadiusPx))));
+      if (Number.isFinite(Number(s.textScalePx))) state.textScalePx = Math.max(11, Math.min(30, Math.round(Number(s.textScalePx))));
       if (typeof s.reduceGlass === 'boolean') state.reduceGlass = s.reduceGlass;
       if (typeof s.themeAuto === 'string') state.themeAuto = s.themeAuto;
       if (typeof s.density === 'string' && DENSITIES.indexOf(s.density) >= 0) state.density = s.density;
@@ -535,10 +584,12 @@
       if (state.accentCustom) write(LS_ACCENT_CUSTOM, state.accentCustom);
       write(LS_AURORA, state.aurora ? '1' : '0');
       write(LS_RADIUS, state.bubbleRadius);
+      write(LS_RADIUS_PX, state.bubbleRadiusPx != null ? String(state.bubbleRadiusPx) : '');
       write(LS_REDUCE, state.reduceGlass ? '1' : '0');
       write(LS_THEME_AUTO, state.themeAuto);
       write(LS_DENSITY, state.density);
       write(LS_TEXT, state.textScale);
+      write(LS_TEXT_PX, state.textScalePx != null ? String(state.textScalePx) : '');
       write(LS_FONT, state.font);
       write(LS_UI_RADIUS, state.uiRadius);
       write(LS_BUBBLE_STYLE, state.bubbleStyle);
@@ -556,10 +607,11 @@
       state.density = 'comfortable'; state.textScale = 'normal'; state.font = 'default';
       state.uiRadius = 'round'; state.bubbleStyle = 'classic'; state.wallpaper = 'none';
       state.wallBlur = 0; state.wallBright = 1; state.wallMotion = true; state.animations = true;
+      state.bubbleRadiusPx = null; state.textScalePx = null;
       write(LS_GLASS, '1'); write(LS_POWER, 'auto'); write(LS_THEME, 'night');
       write(LS_ACCENT, 'blue'); write(LS_ACCENT_CUSTOM, ''); write(LS_AURORA, '1');
-      write(LS_RADIUS, 'round'); write(LS_REDUCE, '0'); write(LS_THEME_AUTO, 'off');
-      write(LS_DENSITY, 'comfortable'); write(LS_TEXT, 'normal'); write(LS_FONT, 'default');
+      write(LS_RADIUS, 'round'); write(LS_RADIUS_PX, ''); write(LS_REDUCE, '0'); write(LS_THEME_AUTO, 'off');
+      write(LS_DENSITY, 'comfortable'); write(LS_TEXT, 'normal'); write(LS_TEXT_PX, ''); write(LS_FONT, 'default');
       write(LS_UI_RADIUS, 'round'); write(LS_BUBBLE_STYLE, 'classic'); write(LS_WALLPAPER, 'none');
       write(LS_WALL_BLUR, '0'); write(LS_WALL_BRIGHT, '1'); write(LS_WALL_MOTION, '1'); write(LS_ANIM, '1');
       api.reevaluate();
@@ -579,6 +631,8 @@
   state.aurora = read(LS_AURORA, '1') === '1';
   var r0 = read(LS_RADIUS, 'round');
   state.bubbleRadius = RADII.indexOf(r0) >= 0 ? r0 : 'round';
+  var rPx0 = read(LS_RADIUS_PX, '');
+  if (rPx0) state.bubbleRadiusPx = Math.max(0, Math.min(30, Math.round(Number(rPx0))));
   state.reduceGlass = read(LS_REDUCE, '0') === '1';
   var auto0 = read(LS_THEME_AUTO, 'off');
   state.themeAuto = (auto0 === 'system' || auto0 === 'schedule') ? auto0 : 'off';
@@ -588,6 +642,8 @@
   state.density = DENSITIES.indexOf(d0) >= 0 ? d0 : 'comfortable';
   var ts0 = read(LS_TEXT, 'normal');
   state.textScale = TEXT_SCALES.indexOf(ts0) >= 0 ? ts0 : 'normal';
+  var tsPx0 = read(LS_TEXT_PX, '');
+  if (tsPx0) state.textScalePx = Math.max(11, Math.min(30, Math.round(Number(tsPx0) || 0)));
   var fnt0 = read(LS_FONT, 'default');
   state.font = FONTS.indexOf(fnt0) >= 0 ? fnt0 : 'default';
   var ur0 = read(LS_UI_RADIUS, 'round');

@@ -2364,4 +2364,28 @@
     isOpen: function () { return isOpen; },
     qrSVG: qrSVG,
   };
+
+  /* shared building blocks — exported so later phases (user profile, settings)
+     reuse them instead of duplicating. */
+  window.VXShared = {
+    makePage,
+    rowHTML,
+    sectionHTML,
+    emptyHTML,
+    skeletonRows,
+    confirmDialog,
+    actionSheet,
+    promptDialog,
+    el,
+    escT,
+    escA,
+    copyText,
+    toastMsg,
+    faNum,
+    reloadIcons,
+    avatarEl: function (u, sz) { return avatarEl(u, sz); },
+    I: function (n) { return I(n); },
+    FWD_IC: FWD_IC,
+    mobile,
+  };
 })();

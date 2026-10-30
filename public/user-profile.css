@@ -1,0 +1,24 @@
+/* User profile / settings — glass, dark theme, RTL, responsive */
+.profile-page { background: linear-gradient(180deg, rgba(var(--primary-rgb), .08) 0%, transparent 120px); }
+.profile-av-wrap { position: relative; }
+.profile-av-wrap img { border-radius: 50%; border: 2px solid rgba(255,255,255,.08); }
+.profile-name { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; color: var(--on-surface); }
+.profile-name span { font-size: 13px; color: var(--primary); vertical-align: middle; }
+.tg-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-scrollbar: none; padding-bottom: 4px; }
+.tg-tab { flex: none; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: var(--on-surface-variant); font-size: 13px; font-weight: 500; transition: background .15s; }
+.tg-tab:hover, .tg-tab:focus-visible { background: rgba(255,255,255,.10); outline: none; }
+.tg-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); text-decoration: none; color: inherit; }
+.tg-row .tg-row-main { flex: 1; min-width: 0; }
+.tg-row-title { font-size: 15px; font-weight: 500; color: var(--on-surface); }
+.tg-row-sub { font-size: 13px; color: var(--on-surface-variant); }
+.tg-row-val { font-size: 14px; color: var(--on-surface-variant); direction: ltr; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-row-go { color: var(--on-surface-variant); opacity: .6; }
+.tg-section { padding: 8px 12px; }
+.tg-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); border-radius: 16px; overflow: hidden; }
+.tg-btn { background: rgba(var(--primary-rgb), .14); border: 1px solid rgba(var(--primary-rgb), .18); border-radius: 12px; padding: 8px 12px; color: var(--primary); font-size: 13px; font-weight: 500; transition: background .15s; }
+.tg-btn:hover, .tg-btn:focus-visible { background: rgba(var(--primary-rgb), .22); outline: none; }
+.is-danger { color: #ff4d4f; border-color: rgba(255, 77, 79, .20); }
+.profile-av-wrap::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid rgba(var(--primary-rgb), .35); pointer-events: none; }
+@media (min-width: 768px) {
+  .profile-page { padding-top: 24px; max-width: 26.5rem; margin-inline: auto; }
+}

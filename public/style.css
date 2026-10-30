@@ -388,6 +388,16 @@ a{color:var(--primary);text-decoration:none;}
 .icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--on-surface-variant);transition:all .15s var(--ease);}
 .icon-btn:hover{background:var(--surface-container-high);color:var(--primary);}
 #messages{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 8px;display:flex;flex-direction:column;gap:8px;}
+/* live bubble preview in chat settings — mirrors the real conversation */
+#chat-live-preview { padding: 14px 16px 18px; }
+#lp-inner { display: flex; justify-content: flex-end; flex-direction: column-reverse; gap: 8px; max-width: 86%; }
+#lp-inner .msg { width: fit-content; max-width: 86%; border-radius: 16px; }
+#lp-inner .msg.mine { align-self: flex-end; }
+#lp-inner .no-av { display: none; }
+#lp-inner .msg-av { display: none; }
+#lp-inner .bubble { padding: 8px 12px 7px; background: linear-gradient(145deg,rgba(var(--primary-rgb,110,168,254),.34) 0%,rgba(var(--primary-rgb,110,168,254),.18) 100%); backdrop-filter: blur(var(--glass-blur)) saturate(1.8) brightness(1.2); box-shadow: 0 6px 26px rgba(var(--primary-rgb),.16), 0 1px 0 rgba(var(--white-rgb),.10) inset; border-radius: var(--vx-r-bubble,22px) var(--vx-r-bubble-tail,8px) var(--vx-r-bubble,22px) var(--vx-r-bubble,22px); }
+#lp-inner .msg-meta { margin-top: 3px; padding-inline: 4px; font-size: 10.5px; color: var(--on-surface); opacity: .85; }
+#lp-inner .msg-meta .msg-time > i { width: 11px; height: 11px; }
 /* ── Stage 3: empty-room placeholder ── */
 .msgs-empty{display:grid;place-items:center;flex:1;min-height:340px;text-align:center;padding:24px;}
 .msgs-empty .me-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:420px;}
@@ -2035,7 +2045,7 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .vxmap-plane.vxmap-dark{background:var(--map-plane-dark);}
 .vxmap-plane.vxmap-dark ~ .vxmap-cross{filter:none;}
 /* ---------------------------------------------------------------------------
-   LIGHTBOX � custom image/video viewer
+   LIGHTBOX � custom image/video viewer
    --------------------------------------------------------------------------- */
 .lightbox {
   position: fixed; inset: 0; z-index: 2000;
