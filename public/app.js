@@ -3041,6 +3041,8 @@ function voiceEl(m) {
   d.innerHTML = '<button class="voice-play" aria-label="در حال بارگذاری" title="در حال بارگذاری">' + ic('loader') + '</button>'
     + '<div class="voice-wave">' + waveHtml + '<span class="voice-line"></span></div>'
     + '<span class="voice-time">' + (dur ? fmtDur(dur) : '0:00') + '</span>'
+    + '<button class="voice-skip" data-skip="-10" title="۱۰ ثانیه عقب" aria-label="۱۰ ثانیه عقب">−۱۰</button>'
+    + '<button class="voice-skip" data-skip="10" title="۱۰ ثانیه جلو" aria-label="۱۰ ثانیه جلو">+۱۰</button>'
     + '<button class="voice-speed" title="سرعت پخش" aria-label="سرعت پخش">1x</button>'
     + '<audio preload="metadata"></audio>';
 
@@ -3093,6 +3095,21 @@ function voiceEl(m) {
     aud.playbackRate = speeds[speedIdx];
     speedBtn.textContent = speeds[speedIdx] + 'x';
   };
+  /* ±10s skip (2.3) */
+  d.querySelectorAll('.voice-skip').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (d.classList.contains('voice-loading') || d.classList.contains('voice-error')) return;
+      const delta = Number(b.dataset.skip) || 0;
+      const rawDur = (typeof aud.duration === 'number' && isFinite(aud.duration)) ? aud.duration : 0;
+      const t = totalDur || rawDur || 0;
+      let next = (aud.currentTime || 0) + delta;
+      if (next < 0) next = 0;
+      if (t > 0 && next > t) next = t;
+      try { aud.currentTime = next; } catch (err) {}
+      paint();
+    };
+  });
 
   function paint() {
     const rawDur = (typeof aud.duration === 'number' && isFinite(aud.duration)) ? aud.duration : 0;
@@ -3180,7 +3197,22 @@ function voiceEl(m) {
     window._npUpdate();
   }
   aud.onpause = () => { d.classList.remove('voice-playing'); setVoiceBtn('play', 'پخش'); luc(); paint(); hideNowPlaying(); };
-  aud.onended = () => { d.classList.remove('voice-playing'); setVoiceBtn('play', 'پخش'); luc(); paint(); if (window._cva === aud) window._cva = null; hideNowPlaying(); };
+  aud.onended = () => {
+    d.classList.remove('voice-playing'); setVoiceBtn('play', 'پخش'); luc(); paint(); if (window._cva === aud) window._cva = null; hideNowPlaying();
+    /* continuous play (2.3): if same-room voice message exists after this one, play it */
+    const rid = m.roomId || state.room; const arr = (rid && state.rooms && state.rooms[rid] && state.rooms[rid].messages) ? state.rooms[rid].messages : [];
+    const idx = arr.findIndex((x) => x && x.id === m.id);
+    if (idx >= 0) {
+      for (let i = idx + 1; i < arr.length; i++) {
+        const n = arr[i];
+        if (n && n.kind === 'voice' && (n.src || n.url)) {
+          const nextEl = document.querySelector('#messages .msg[data-id="' + n.id + '"] .voice-play');
+          if (nextEl) { setTimeout(() => nextEl.click(), 150); }
+          break;
+        }
+      }
+    }
+  };
   function hideNowPlaying() {
     if (window._npAudio !== aud) return;
     const bars = [document.getElementById('now-playing'), document.getElementById('now-playing-main')];
