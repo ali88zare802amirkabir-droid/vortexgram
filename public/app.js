@@ -245,18 +245,19 @@ function aiTranslationFill(wrap, text, lang, cached) {
   wrap.appendChild(p);
   applyIcons(head);
 }
-async function aiTranslateMessage(msg, bubble) {
+async function aiTranslateMessage(msg, bubble, lang) {
   if (!AI_CAP.enabled) { toast('هوش مصنوعی تنظیم نشده است.'); return; }
-  const { ok, status, data } = await aiPost('/api/ai/translate', { roomId: msg.roomId || state.room, msgId: msg.id });
+  const target = lang || 'فارسی';
+  const { ok, status, data } = await aiPost('/api/ai/translate', { roomId: msg.roomId || state.room, msgId: msg.id, text: msg.content || '', lang: target });
   if (data.cancelled) return;
   if (!ok) { toast(data.error || 'ترجمه انجام نشد'); if (status === 429) haptic(20); return; }
   state.translations = state.translations || {};
-  state.translations[msg.id] = { text: data.text, lang: data.lang, at: Date.now() };
+  state.translations[msg.id] = { text: data.text, lang: data.lang || target, at: Date.now() };
   saveTranslations();
   if (bubble) {
     let el = bubble.querySelector('.msg-translation');
     if (!el) { el = aiTranslationEl(msg.id); bubble.appendChild(el); }
-    aiTranslationFill(el, data.text, data.lang, !!data.cached);
+    aiTranslationFill(el, data.text, data.lang || target, !!data.cached);
   } else {
     toast(String(data.text).slice(0, 140));
   }
@@ -2210,6 +2211,7 @@ function openRoom(rid, opts) {
   document.querySelectorAll('.chat-item').forEach((e) => e.classList.toggle('active', e.dataset.roomId === rid));
   renderRoomHeader();
   setMode('chats');
+  updateAutoTrBanner();
   /* نشانی صفحه = چت باز + شناسهٔ عددی طرف مقابل (در نوار آدرس مرورگر دیده می‌شود) */
   syncUrl(rid, { replace: !!(opts && opts.fromHistory) });
   if (isMobile()) { $('conversation').classList.add('chat-open'); showScrim(false); if (!(opts && opts.fromHistory) && isCapacitor) _vxStack.push({ vx: 1, nav: 'chats', room: rid, view: null }); }
@@ -2240,6 +2242,52 @@ function openRoom(rid, opts) {
   }
   updateMessagesEmpty();
   insertUnreadDivider(rid);
+}
+/* ---------- Per-chat auto-translate (2.2) ---------- */
+function autoTrKey() { return 'vx_autotr_' + (state.me ? state.me.username : 'anon'); }
+function autoTrMap() { try { return JSON.parse(localStorage.getItem(autoTrKey()) || '{}') || {}; } catch (e) { return {}; } }
+function autoTrGet(rid) { return autoTrMap()[rid] || ''; }
+function autoTrSet(rid, lang) {
+  const m = autoTrMap();
+  if (lang) m[rid] = lang; else delete m[rid];
+  try { localStorage.setItem(autoTrKey(), JSON.stringify(m)); } catch (e) {}
+  updateAutoTrBanner();
+}
+function updateAutoTrBanner() {
+  const el = $('autotr-banner');
+  if (!el) return;
+  const rid = state.room;
+  const lang = rid ? autoTrGet(rid) : '';
+  if (!lang) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  el.innerHTML = ic('languages') + '<span>ترجمه خودکار پیام‌های دریافتی به <b>' + esc(lang) + '</b> روشن است.</span>'
+    + '<button type="button" class="autotr-x" data-act="off">خاموش کردن</button>';
+  const off = el.querySelector('[data-act="off"]');
+  if (off) off.onclick = () => { autoTrSet(rid, ''); toast('ترجمه خودکار خاموش شد'); };
+  applyIcons(el);
+}
+function openAutoTranslatePicker(rid) {
+  const opts = ['فارسی', 'انگلیسی', 'عربی', 'ترکی', 'روسی', 'آلمانی'];
+  const cur = autoTrGet(rid);
+  const pop = document.createElement('div');
+  pop.className = 'ctx-menu';
+  pop.innerHTML = '<div class="ctx-item" style="opacity:.7;cursor:default">' + ic('languages') + '<span>ترجمه خودکار به…</span></div>';
+  opts.forEach((lang) => {
+    const r = document.createElement('div'); r.className = 'ctx-item';
+    r.innerHTML = ic(lang === cur ? 'check' : 'chevron-left') + '<span>' + esc(lang) + '</span>';
+    r.onclick = () => { autoTrSet(rid, lang); pop.remove(); toast('ترجمه خودکار به ' + lang + ' روشن شد'); };
+    pop.appendChild(r);
+  });
+  if (cur) {
+    const off = document.createElement('div'); off.className = 'ctx-item';
+    off.innerHTML = ic('x') + '<span>خاموش کردن</span>';
+    off.onclick = () => { autoTrSet(rid, ''); pop.remove(); toast('ترجمه خودکار خاموش شد'); };
+    pop.appendChild(off);
+  }
+  document.body.appendChild(pop);
+  pop.style.left = Math.max(8, (window.innerWidth - 240) / 2) + 'px';
+  pop.style.top = '120px';
+  setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
 }
 function roomTitle(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.name : rid; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return BOT_NAME; const u = state.users.find((x) => x.username === other); return u ? (u.displayName || other) : (getContacts()[other] || other); }
 function roomOnline(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.members.length + ' عضو' : ''; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return 'آنلاین'; const u = state.users.find((x) => x.username === other); if (state.me.isAdmin) return u ? (u.online && !u.banned ? 'آنلاین' : 'آفلاین') : ''; return ''; }
@@ -2354,7 +2402,18 @@ function searchChatMessages(q) {
 function onNewMessage(m) {
   const rid = m.roomId; const r = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); r.previewOnly = false; r.messages.push(m); if (r.messages.length > HISTORY_CAP) r.messages = r.messages.slice(-HISTORY_CAP); r.last = m; r.lastSync = Date.now();
   if (rid.startsWith('dm:') && m.from !== state.me.username && !getContacts()[m.from] && m.from !== BOT_USERNAME) { const c = getContacts(); const u = state.users.find((x) => x.username === m.from); c[m.from] = u ? (u.displayName || m.from) : m.from; saveContacts(c); }
-  if (rid === state.room) { addMessage(m); if (m.from === state.me.username || isNearBottom()) scrollBottom(); markRead(rid); renderReplyCounts(state.room); }
+  if (rid === state.room) { addMessage(m); if (m.from === state.me.username || isNearBottom()) scrollBottom(); markRead(rid); renderReplyCounts(state.room);
+    /* per-chat auto-translate (2.2): explicit opt-in per chat, never silent */
+    const trLang = autoTrGet(rid);
+    if (trLang && m.kind === 'text' && m.from !== state.me.username && AI_CAP.enabled) {
+      setTimeout(() => {
+        if (state.room !== rid) return;
+        const el = document.querySelector('#messages .msg[data-id="' + m.id + '"]');
+        const bub = el ? el.querySelector('.bubble') : null;
+        if (bub) aiTranslateMessage(m, bub, trLang);
+      }, 350);
+    }
+  }
   else { r.unread = computeUnread(rid, r); beep(); pushNotification(m); }
   scheduleChatListRefresh(rid === state.room ? 120 : 250);
 }
@@ -5513,6 +5572,7 @@ function openChatMenu(e, rid) {
   const pop = document.createElement('div'); pop.className = 'ctx-menu'; pop.style.left = e.clientX + 'px'; pop.style.top = e.clientY + 'px';
   const mk = (t, icn, fn) => { const r = document.createElement('div'); r.className = 'ctx-item'; r.innerHTML = ic(icn) + '<span>' + t + '</span>'; r.onclick = () => { fn(); pop.remove(); }; pop.appendChild(r); };
   mk('باز کردن', 'message-square', () => openRoom(rid));   mk('پین', 'pin', () => setFlag(rid, 'pinned', !chatFlags(rid).pinned)); mk('بی‌صدا', 'volume-x', () => setFlag(rid, 'muted', true)); mk('مخفی', 'eye-off', () => setFlag(rid, 'hidden', true)); mk('آرشیو', 'archive', () => setFlag(rid, 'archived', !chatFlags(rid).archived));
+  mk('ترجمه خودکار', 'languages', () => openAutoTranslatePicker(rid));
   if (rid.startsWith('dm:')) {
     const other = rid.slice(3).split('|').find((p) => p !== state.me.username);
     if (other && other !== BOT_USERNAME) {

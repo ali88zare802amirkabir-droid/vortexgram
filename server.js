@@ -2213,17 +2213,19 @@ const aiProvider = require('./server/ai-provider');
 // ---------- AI translation (2.2) ----------
 app.post('/api/ai/translate', auth, async (req, res) => {
   if (!FEATURE_FLAGS.translation) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
-  if (!req.body.consent || req.body.consent !== true) return res.status(428).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
+  if (!authRateOk('ai-translate:' + req.user.username, 20, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
+  if (!aiConsentGate(req, res)) return;
   try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به فارسی:\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: 'fa', graceful: !result.ok, cached: result.cached || false });
+    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به ' + (req.body.lang || 'فارسی') + ' (فقط ترجمه را بده):\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
+    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: req.body.lang || 'fa', graceful: !result.ok, cached: result.cached || false });
   } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage(), lang: 'fa' }); }
 });
 
 // ---------- AI transcription (2.3) ----------
 app.post('/api/ai/transcribe', auth, async (req, res) => {
   if (!FEATURE_FLAGS.voice_superpowers) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
-  if (!req.body.consent || req.body.consent !== true) return res.status(428).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
+  if (!authRateOk('ai-transcribe:' + req.user.username, 15, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
+  if (!aiConsentGate(req, res)) return;
   try {
     const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'متن دقیق پیام صوتی را به فارسی بنویس:\n' + (req.body.description || 'پیام صوتی') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
     res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, cached: result.cached || false });
@@ -2245,7 +2247,8 @@ app.post('/api/reminders', auth, async (req, res) => {
 app.post('/api/ai/action', auth, async (req, res) => {
   const { action, content, messages, consent } = req.body || {};
   if (!aiProvider.FEATURE_FLAGS.smart_search && action === 'search_summary') return res.status(403).json({ error: 'ویژگی غیرفعال' });
-  if (!consent || consent !== true) return res.status(428).json({ ok: false, error: 'رضایت لازم است', consentRequired: true, message: aiProvider.buildConsentMessage(action) });
+  if (!authRateOk('ai-action:' + req.user.username, 25, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
+  if (!consent && !aiConsentGate(req, res)) return;
   try {
     const result = await aiProvider.complete({ messages: messages || [{ role: 'user', content: content || '' }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.3 } });
     if (!result.ok) return res.status(200).json({ ok: false, graceful: result.graceful, message: aiProvider.gracefulUIMessage(result.error) });

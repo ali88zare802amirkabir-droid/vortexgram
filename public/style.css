@@ -2164,3 +2164,13 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .eh-meta { font-size: 11px; opacity: .7; margin-bottom: 4px; }
 .eh-text { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.7; }
 .bm-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(90,160,255,.14); color: var(--primary); margin-inline-start: 4px; }
+.autotr-banner {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+  font-size: 12px; background: rgba(90,160,255,.10); color: var(--on-surface);
+  border-bottom: 1px solid var(--border);
+}
+.autotr-banner .autotr-x {
+  margin-inline-start: auto; background: none; border: 0; color: var(--on-surface-variant);
+  cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 6px;
+}
+.autotr-banner .autotr-x:hover { background: rgba(255,255,255,.08); }
