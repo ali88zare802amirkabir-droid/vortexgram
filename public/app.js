@@ -1470,6 +1470,7 @@ function handleWS(d) {
     case 'ready': state.me = d.me; state.groups = d.groups || []; state.chatState = d.chatState || {}; state.readState = d.readState || {}; state.pinned = d.pinned || {}; state.dmRooms = d.dmRooms || []; for (const [rid, pv] of Object.entries(d.previews || {})) { const pr = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); if (pr.messages.length && !pr.previewOnly) { if (pv && (!pr.last || pv.time > pr.last.time)) { const idx = pr.messages.findIndex((m) => m.id === pv.id); if (idx >= 0) pr.messages[idx] = pv; else { pr.messages.push(pv); pr.lastSync = Date.now(); } pr.last = pv; } pr.unread = pv && (pv.unread !== undefined) ? pv.unread : pr.unread; } else { pr.messages = pv ? [pv] : []; pr.last = pv || null; pr.unread = pv ? (pv.unread || 0) : 0; pr.previewOnly = true; } } loadReactionConfig(); loadAiConfig(); loadTranslations(); loadTranscripts(); renderNav(); renderDock(); buildChatList(); scheduleRoomsPersist(); handleInviteFollow(); handleGroupInvite();
       wsRetry = 0;
       if (wsSawClose) { wsSawClose = false; try { resyncAfterReconnect(); } catch (e) {} }
+      try { flushOutbox(); } catch (e) {}
       /* چتِ لینک مستقیم فقط وقتی باز می‌شود که WebSocket آماده و احرازهویت شده باشد */
       if (state._deepRoom) { const deep = state._deepRoom; state._deepRoom = null; try { openRoom(deep, { fromHistory: true }); } catch (e) {} }
       break;
@@ -1494,6 +1495,7 @@ function handleWS(d) {
       break;
     }
     case 'message': onNewMessage(d.message); scheduleRoomsPersist(); break;
+    case 'message-ack': removeOutbox(d.clientId); break;
     case 'message-updated': updateMessage(d); scheduleRoomsPersist(); break;
     case 'message-edited': {
       const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; if (Array.isArray(d.edits)) mm.edits = d.edits; } scheduleChatListRefresh(120); }
@@ -2287,6 +2289,23 @@ let _draftTimer = null;
 function scheduleDraftSave() {
   if (_draftTimer) clearTimeout(_draftTimer);
   _draftTimer = setTimeout(() => { if (state.room) saveDraft(state.room, $('composer-input') ? $('composer-input').value : ''); }, 300);
+}
+/* ---------- Offline outbox (P1) ---------- */
+function outboxKey() { return 'vx_outbox_' + (state.me ? state.me.username : 'anon'); }
+function outboxList() { try { return JSON.parse(localStorage.getItem(outboxKey()) || '[]') || []; } catch (e) { return []; } }
+function outboxSave(list) { try { localStorage.setItem(outboxKey(), JSON.stringify(list)); } catch (e) {} }
+function enqueueOutbox(item) { const l = outboxList(); l.push(item); outboxSave(l); }
+function removeOutbox(clientId) { if (!clientId) return; outboxSave(outboxList().filter((x) => x.clientId !== clientId)); }
+function flushOutbox() {
+  if (!state.ws || state.ws.readyState !== 1) return;
+  const list = outboxList();
+  if (!list.length) return;
+  const remaining = [];
+  for (const item of list) {
+    try { state.ws.send(JSON.stringify(item)); } catch (e) { remaining.push(item); }
+  }
+  outboxSave(remaining);
+  toast('ارسال ' + (list.length - remaining.length) + ' پیام از صف');
 }
 function openAutoTranslatePicker(rid) {
   const opts = ['فارسی', 'انگلیسی', 'عربی', 'ترکی', 'روسی', 'آلمانی'];
@@ -3327,7 +3346,17 @@ function showUndoToast(lastSent) {
   };
   setTimeout(() => { if (toastEl.parentNode) { toastEl.style.transition = 'opacity .3s'; toastEl.style.opacity = '0'; setTimeout(() => toastEl.remove(), 300); } }, 6000);
 }
-async function doSend(m) { if (!state.ws || state.ws.readyState !== 1) { toast('اتصال برقرار نیست'); return; } state.ws.send(JSON.stringify(Object.assign({ type: 'message', roomId: state.room }, m))); }
+async function doSend(m) {
+  if (!m.clientId) m.clientId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const payload = Object.assign({ type: 'message', roomId: state.room }, m);
+  if (!state.ws || state.ws.readyState !== 1) {
+    enqueueOutbox(payload);
+    toast('آفلاین — پیام در صف ارسال قرار گرفت ⏳');
+    return;
+  }
+  try { state.ws.send(JSON.stringify(payload)); }
+  catch (e) { enqueueOutbox(payload); toast('اتصال قطع شد — پیام در صف ماند ⏳'); }
+}
 /* فاز ۵C — تغییرشکل ارسال↔میکروفون: دکمهٔ گرد بر اساس وجود متن حالت عوض می‌کند. */
 function syncComposerState() {
   const box = $('composer'), inp = $('composer-input');
@@ -3702,19 +3731,29 @@ function updateMentionSelection(items) {
 function prepImage(f, done) {
   const t = String(f && f.type || '');
   if (!/^image\/(jpe?g|png|webp)$/i.test(t)) return done(f);
+  /* Data-saver mode (P1): smaller dimensions + aggressive quality for weak links */
+  let saver = false;
+  try { saver = typeof VXSettings !== 'undefined' && VXSettings.get('data.saver') === true; } catch (e) {}
   const fr = new FileReader();
   fr.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const w = img.naturalWidth, h = img.naturalHeight, MAX = 1920;
-      if (f.size <= 900 * 1024 && w <= MAX && h <= MAX) return done(f);
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const MAX = saver ? 1280 : 1920;
+      const TARGET = saver ? 300 * 1024 : 900 * 1024;
+      if (f.size <= TARGET && w <= MAX && h <= MAX) return done(f);
       const s = Math.min(1, MAX / Math.max(w, h));
       const cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
       const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(img, 0, 0, cw, ch);
-      const wantPng = t === 'image/png' && f.size <= 2 * 1024 * 1024;
-      cv.toBlob((b) => done(b || f), wantPng ? 'image/png' : 'image/jpeg', 0.85);
+      const wantPng = !saver && t === 'image/png' && f.size <= 2 * 1024 * 1024;
+      const encode = (q, cb) => cv.toBlob((b) => cb(b || f), wantPng ? 'image/png' : 'image/jpeg', q);
+      if (!saver) { encode(0.85, done); return; }
+      encode(0.72, (b1) => {
+        if (!b1 || b1.size <= TARGET) return done(b1 || f);
+        encode(0.6, (b2) => done((b2 && b2.size < b1.size) ? b2 : b1));
+      });
     };
     img.onerror = () => done(f);
     img.src = fr.result;
@@ -8500,6 +8539,7 @@ function renderChatSub(body) {
   t += setSwitchRow('chat-preview', 'پیش‌نمایش لینک', S.get('chat.linkPreview'), '', 'link');
   t += setSwitchRow('chat-browser', 'مرورگر درون‌برنامه', S.get('chat.inAppBrowser'), '', 'globe');
   t += setSwitchRow('chat-anim', 'انیمیشن‌های گفتگو', S.get('appearance.animations'), '', 'zap');
+  t += setSwitchRow('chat-datasaver', 'حالت کم‌مصرف (فشرده‌سازی تصویر تا ۳۰۰KB)', S.get('data.saver'), '', 'wifi-off');
   t += '</div>';
   t += '<div class="settings-sec"><h3>' + ic('list') + ' نمای فهرست چت</h3>'
     + setSelectRow('chat-listview', 'تعداد خط پیام', [['two', 'دو خط'], ['three', 'سه خط'], ['compact', 'فشرده']], S.get('chat.listView'), 'list')
@@ -8535,6 +8575,7 @@ function renderChatSub(body) {
   const bl = body.querySelector('#chat-preview'); if (bl) bl.onchange = () => { S.set('chat.linkPreview', bl.checked); toast('ذخیره شد'); };
   const br = body.querySelector('#chat-browser'); if (br) br.onchange = () => { S.set('chat.inAppBrowser', br.checked); toast('ذخیره شد'); };
   const anim = body.querySelector('#chat-anim'); if (anim) anim.onchange = () => { if (D && D.setAnimations) D.setAnimations(anim.checked); S.set('appearance.animations', anim.checked); toast('ذخیره شد'); };
+  const ds = body.querySelector('#chat-datasaver'); if (ds) ds.onchange = () => { S.set('data.saver', ds.checked); toast('ذخیره شد'); };
   const listv = body.querySelector('#chat-listview'); if (listv) listv.onchange = () => { S.set('chat.listView', listv.value); toast('ذخیره شد'); };
 
   body.querySelectorAll('[data-wall-btn]').forEach((b) => { b.onclick = () => { if (D && D.setWallpaper) D.setWallpaper(b.dataset.wallBtn); applyBackground(); S.set('appearance.wallpaper', b.dataset.wallBtn); renderChatSub(body); toast('پس‌زمینه تغییر کرد'); }; });

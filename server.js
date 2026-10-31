@@ -379,6 +379,25 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
 const sessions = new Map();
 const online = new Map();
 const msgTimestamps = new Map();
+/* Idempotency for client-side outbox retries: username+clientId -> message id.
+   Bounded + time-limited so it never grows unbounded on the free tier. */
+const recentClientIds = new Map();
+const CLIENT_ID_TTL = 10 * 60 * 1000;
+const CLIENT_ID_MAX = 5000;
+function rememberClientId(key, id) {
+  const now = Date.now();
+  recentClientIds.set(key, { id, at: now });
+  if (recentClientIds.size > CLIENT_ID_MAX) {
+    for (const [k, v] of recentClientIds) { if (now - v.at > CLIENT_ID_TTL) recentClientIds.delete(k); }
+    while (recentClientIds.size > CLIENT_ID_MAX) { const first = recentClientIds.keys().next().value; recentClientIds.delete(first); }
+  }
+}
+function lookupClientId(key) {
+  const v = recentClientIds.get(key);
+  if (!v) return null;
+  if (Date.now() - v.at > CLIENT_ID_TTL) { recentClientIds.delete(key); return null; }
+  return v.id;
+}
 const wsRateLimits = new Map(); // username -> { key: [timestamps] } برای درخواست‌های WS
 function wsRateOk(username, key, max, windowMs) {
   const now = Date.now();
@@ -4815,6 +4834,12 @@ wss.on('connection', (ws, req) => {
 
     if (data.type === 'message') {
       const now = Date.now();
+      /* idempotent retries from the offline outbox: same clientId never duplicates */
+      const clientId = typeof data.clientId === 'string' ? data.clientId.slice(0, 64) : '';
+      if (clientId) {
+        const prior = lookupClientId(username + ':' + clientId);
+        if (prior) { wsSend(ws, { type: 'message-ack', clientId, id: prior, duplicate: true }); return; }
+      }
       const arr = (msgTimestamps.get(username) || []).filter((t) => now - t < 10000);
       if (arr.length >= 30) return wsSend(ws, { type: 'error', text: 'کمی آرام‌تر! تعداد پیام‌ها زیاد است.' });
       arr.push(now);
@@ -4913,6 +4938,7 @@ wss.on('connection', (ws, req) => {
       if (db.messages[roomId].length > HISTORY_LIMIT) db.messages[roomId] = db.messages[roomId].slice(-HISTORY_LIMIT);
       saveDB();
       broadcast({ type: 'message', message: msg });
+      if (clientId) { rememberClientId(username + ':' + clientId, msg.id); wsSend(ws, { type: 'message-ack', clientId, id: msg.id }); }
       if (kind === 'text') maybeReminder(roomId, user, content);
       const aiText = kind === 'text' ? content : kind === 'sticker' ? `[استیکر فرستاد: ${content}]` : kind === 'poll' ? `[نظرسنجی: ${poll.question}]` : kind === 'checklist' ? `[چک‌لیست: ${checklist.title}]` : '[فایل فرستاد]';
       maybeAiReply(roomId, user, aiText);
