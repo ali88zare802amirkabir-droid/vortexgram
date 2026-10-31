@@ -2002,7 +2002,7 @@ app.get('/api/blocked', auth, (req, res) => {
   res.json({ blocked: Array.isArray(req.user.blocked) ? req.user.blocked : [] });
 });
 
-const searchUtil = require('./search-util');
+const searchUtil = require('./server/search-util');
 
 // ---------- Smart Persian-aware message search (2.1) ----------
 app.get('/api/search/messages', auth, (req, res) => {
@@ -2245,7 +2245,7 @@ app.post('/api/reminders', auth, async (req, res) => {
 app.post('/api/ai/action', auth, async (req, res) => {
   const { action, content, messages, consent } = req.body || {};
   if (!aiProvider.FEATURE_FLAGS.smart_search && action === 'search_summary') return res.status(403).json({ error: 'ویژگی غیرفعال' });
-  if (!consent || consent !== true) return res.status(400).json({ error: 'رضایت لازم است', consentRequired: true, message: aiProvider.buildConsentMessage(action) });
+  if (!consent || consent !== true) return res.status(428).json({ ok: false, error: 'رضایت لازم است', consentRequired: true, message: aiProvider.buildConsentMessage(action) });
   try {
     const result = await aiProvider.complete({ messages: messages || [{ role: 'user', content: content || '' }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.3 } });
     if (!result.ok) return res.status(200).json({ ok: false, graceful: result.graceful, message: aiProvider.gracefulUIMessage(result.error) });

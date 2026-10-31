@@ -3260,11 +3260,133 @@ function wrapSelection(pre, post) {
     btn.onclick = () => wrapSelection(a.pre, a.post);
     bar.appendChild(btn);
   });
+  // AI writing helper (2.6) + translate-before-send (2.2) — explicit actions only
+  const mkTool = (label, title, fn) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = label; btn.title = title;
+    btn.style.cssText = 'font-size:11px;padding:3px 7px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(255,255,255,.05);color:var(--on-surface);margin-inline-start:auto;';
+    btn.onclick = fn; bar.appendChild(btn); return btn;
+  };
+  const aiTool = mkTool('AI ✨', 'دستیار نوشتن — بازنویسی متن', () => openAiWriteHelper());
+  const trTool = mkTool('ترجمه', 'ترجمه قبل از ارسال', () => openComposerTranslate());
+  trTool.style.marginInlineStart = '0';
   // Insert before input, after attach area if exists
   const inputWrap = c.querySelector('#composer-input') ? c.querySelector('#composer-input').parentElement : null;
   if (inputWrap && inputWrap.parentElement === c) inputWrap.insertAdjacentElement('beforebegin', bar);
   else c.insertAdjacentElement('afterbegin', bar);
 })();
+
+/* ── AI writing helper (2.6) ─────────────────────────────────────────── */
+function openAiWriteHelper() {
+  const ta = $('composer-input');
+  const draft = ta ? ta.value.trim() : '';
+  if (!draft) { toast('اول متن پیام را بنویس'); return; }
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov';
+  ov.innerHTML = '<div class="modal"><h3 class="modal-title">' + ic('sparkles') + ' دستیار نوشتن</h3>'
+    + '<p class="hint" style="margin:0 0 10px">متن فعلی با رضایت شما به سرویس هوش مصنوعی ارسال می‌شود.</p>'
+    + '<div class="ai-write-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">'
+    + '<button class="btn sm" data-style="formal">رسمی</button>'
+    + '<button class="btn sm" data-style="friendly">دوستانه</button>'
+    + '<button class="btn sm" data-style="short">کوتاه‌تر</button>'
+    + '<button class="btn sm" data-style="fix">اصلاح املا و نگارش</button>'
+    + '</div>'
+    + '<div class="ai-write-preview hidden" id="ai-write-preview"></div>'
+    + '<div class="modal-actions"><button class="btn ghost" data-close>انصراف</button><button class="btn primary" id="ai-write-apply" disabled>جایگزینی متن</button></div></div>';
+  document.body.appendChild(ov);
+  applyIcons(ov);
+  const preview = ov.querySelector('#ai-write-preview');
+  const applyBtn = ov.querySelector('#ai-write-apply');
+  let proposed = '';
+  const close = () => ov.remove();
+  ov.querySelector('[data-close]').onclick = close;
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  const prompts = {
+    formal: 'این متن را رسمی و محترمانه بازنویسی کن و فقط متن نهایی را بده:\n',
+    friendly: 'این متن را دوستانه و صمیمی بازنویسی کن و فقط متن نهایی را بده:\n',
+    short: 'این متن را کوتاه‌تر و موجزتر بازنویسی کن و فقط متن نهایی را بده:\n',
+    fix: 'این متن را فقط از نظر املا و نگارش اصلاح کن و فقط متن نهایی را بده:\n',
+  };
+  ov.querySelectorAll('[data-style]').forEach((b) => {
+    b.onclick = async () => {
+      preview.classList.remove('hidden');
+      preview.innerHTML = '<div class="skeleton ai-sk-line"></div><div class="skeleton ai-sk-line short"></div>';
+      applyBtn.disabled = true;
+      const { ok, data } = await aiPost('/api/ai/action', { action: 'rewrite', content: prompts[b.dataset.style] + draft });
+      if (data && data.cancelled) { preview.classList.add('hidden'); return; }
+      const out = (data && (data.result || data.message)) || '';
+      if (!ok || !data.ok) { preview.innerHTML = '<div class="ai-error">' + esc(out || 'دستیار در دسترس نیست') + '</div>'; return; }
+      proposed = String(out).trim();
+      preview.innerHTML = '<div class="ai-diff"><div class="ai-diff-row"><b>متن فعلی</b><p>' + esc(draft) + '</p></div>'
+        + '<div class="ai-diff-row new"><b>پیشنهاد</b><p>' + esc(proposed) + '</p></div>'
+        + '<small class="hint">تولیدشده با هوش مصنوعی — ممکن است نادرست باشد.</small></div>';
+      applyBtn.disabled = !proposed;
+    };
+  });
+  applyBtn.onclick = () => {
+    if (!proposed || !ta) return close();
+    ta.value = proposed;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    close(); toast('متن جایگزین شد');
+  };
+}
+
+/* ── Translate before send (2.2) ─────────────────────────────────────── */
+function openComposerTranslate() {
+  const ta = $('composer-input');
+  const draft = ta ? ta.value.trim() : '';
+  if (!draft) { toast('اول متن پیام را بنویس'); return; }
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov';
+  ov.innerHTML = '<div class="modal"><h3 class="modal-title">' + ic('languages') + ' ترجمه قبل از ارسال</h3>'
+    + '<p class="hint" style="margin:0 0 10px">متن با رضایت شما به سرویس هوش مصنوعی ارسال می‌شود.</p>'
+    + '<label class="hint" for="ct-lang">زبان مقصد</label>'
+    + '<select id="ct-lang" class="inp" style="margin-bottom:12px">'
+    + '<option value="انگلیسی">انگلیسی</option><option value="عربی">عربی</option>'
+    + '<option value="ترکی">ترکی</option><option value="فارسی">فارسی</option>'
+    + '<option value="روسی">روسی</option><option value="آلمانی">آلمانی</option></select>'
+    + '<div class="ai-write-preview hidden" id="ct-preview"></div>'
+    + '<div class="modal-actions"><button class="btn ghost" data-close>انصراف</button><button class="btn" id="ct-send-both" disabled>ارسال هر دو</button><button class="btn primary" id="ct-apply" disabled>جایگزینی</button></div></div>';
+  document.body.appendChild(ov);
+  applyIcons(ov);
+  const preview = ov.querySelector('#ct-preview');
+  const applyBtn = ov.querySelector('#ct-apply');
+  const bothBtn = ov.querySelector('#ct-send-both');
+  const langSel = ov.querySelector('#ct-lang');
+  let translated = '';
+  const close = () => ov.remove();
+  ov.querySelector('[data-close]').onclick = close;
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  const run = async () => {
+    preview.classList.remove('hidden');
+    preview.innerHTML = '<div class="skeleton ai-sk-line"></div><div class="skeleton ai-sk-line short"></div>';
+    applyBtn.disabled = bothBtn.disabled = true;
+    const lang = langSel.value;
+    const { ok, data } = await aiPost('/api/ai/action', { action: 'translate', content: 'این متن را به ' + lang + ' ترجمه کن و فقط ترجمه را بده:\n' + draft });
+    if (data && data.cancelled) { preview.classList.add('hidden'); return; }
+    const out = (data && (data.result || data.message)) || '';
+    if (!ok || !data.ok) { preview.innerHTML = '<div class="ai-error">' + esc(out || 'ترجمه در دسترس نیست') + '</div>'; return; }
+    translated = String(out).trim();
+    preview.innerHTML = '<div class="ai-diff"><div class="ai-diff-row"><b>متن اصلی</b><p>' + esc(draft) + '</p></div>'
+      + '<div class="ai-diff-row new"><b>ترجمه (' + esc(lang) + ')</b><p>' + esc(translated) + '</p></div>'
+      + '<small class="hint">تولیدشده با هوش مصنوعی — ممکن است نادرست باشد.</small></div>';
+    applyBtn.disabled = bothBtn.disabled = !translated;
+  };
+  langSel.onchange = run;
+  run();
+  applyBtn.onclick = () => {
+    if (!translated || !ta) return close();
+    ta.value = translated;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    close(); toast('متن ترجمه شد');
+  };
+  bothBtn.onclick = () => {
+    if (!translated || !ta) return close();
+    ta.value = draft + '\n\n' + translated;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    close(); toast('متن و ترجمه آماده ارسال شد');
+  };
+}
 
 /* MENTION AUTOCOMPLETE */
 let mentionState = { active: false, query: '', startPos: 0, selectedIdx: -1, users: [] };
