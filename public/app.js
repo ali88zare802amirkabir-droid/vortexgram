@@ -924,6 +924,7 @@ function enterApp() {
   renderFolderBar();
   renderNav(); renderDock(); buildChatList(); hydrateRooms().then(() => buildChatList()); renderConvEmpty(); connectWS(); applyVX();
   VXSettings.load();
+  restoreScheduled();
   showImpersonateBanner();
   if (isMobile()) { $('chat-list-column').classList.remove('m-open'); $('conversation').classList.remove('chat-open'); }
   initRoomOpenMirror();
@@ -2212,6 +2213,7 @@ function openRoom(rid, opts) {
   renderRoomHeader();
   setMode('chats');
   updateAutoTrBanner();
+  restoreDraft(rid);
   /* نشانی صفحه = چت باز + شناسهٔ عددی طرف مقابل (در نوار آدرس مرورگر دیده می‌شود) */
   syncUrl(rid, { replace: !!(opts && opts.fromHistory) });
   if (isMobile()) { $('conversation').classList.add('chat-open'); showScrim(false); if (!(opts && opts.fromHistory) && isCapacitor) _vxStack.push({ vx: 1, nav: 'chats', room: rid, view: null }); }
@@ -2265,6 +2267,26 @@ function updateAutoTrBanner() {
   const off = el.querySelector('[data-act="off"]');
   if (off) off.onclick = () => { autoTrSet(rid, ''); toast('ترجمه خودکار خاموش شد'); };
   applyIcons(el);
+}
+/* ---------- Draft sync (2.5) — per-chat drafts survive reload ---------- */
+function draftsKey() { return 'vx_drafts_' + (state.me ? state.me.username : 'anon'); }
+function draftsMap() { try { return JSON.parse(localStorage.getItem(draftsKey()) || '{}') || {}; } catch (e) { return {}; } }
+function saveDraft(rid, text) {
+  if (!rid) return;
+  const m = draftsMap();
+  if (text && text.trim()) m[rid] = text; else delete m[rid];
+  try { localStorage.setItem(draftsKey(), JSON.stringify(m)); } catch (e) {}
+}
+function restoreDraft(rid) {
+  const ta = $('composer-input');
+  if (!ta || !rid) return;
+  const d = draftsMap()[rid] || '';
+  if (d) { ta.value = d; syncComposerState(); }
+}
+let _draftTimer = null;
+function scheduleDraftSave() {
+  if (_draftTimer) clearTimeout(_draftTimer);
+  _draftTimer = setTimeout(() => { if (state.room) saveDraft(state.room, $('composer-input') ? $('composer-input').value : ''); }, 300);
 }
 function openAutoTranslatePicker(rid) {
   const opts = ['فارسی', 'انگلیسی', 'عربی', 'ترکی', 'روسی', 'آلمانی'];
@@ -3223,12 +3245,64 @@ function reactionsEl(m) {
 }
 
 /* COMPOSER */
-function sendMessage() {
+function sendMessage(opts) {
   const txt = $('composer-input').value.trim(); if (!txt) return;
   const rt = state.replyTo; const m = { kind: 'text', content: txt };
+  if (opts && opts.silent) m.silent = true;
   if (rt) m.replyTo = { id: rt.id, name: rt.from || '', snippet: previewText(rt) };
   doSend(m); $('composer-input').value = ''; setReply(null); syncComposerState();
+  saveDraft(state.room, '');
   showUndoToast({ roomId: state.room, id: null, time: Date.now() });
+}
+/* ---------- Silent / scheduled send (2.5) ---------- */
+function schedKey() { return 'vx_sched_' + (state.me ? state.me.username : 'anon'); }
+function schedList() { try { return JSON.parse(localStorage.getItem(schedKey()) || '[]') || []; } catch (e) { return []; } }
+function schedSave(list) { try { localStorage.setItem(schedKey(), JSON.stringify(list)); } catch (e) {} }
+function scheduleSendPrompt() {
+  const txt = $('composer-input').value.trim();
+  if (!txt) { toast('اول متن پیام را بنویس'); return; }
+  const minsRaw = prompt('ارسال پس از چند دقیقه؟ (۱ تا ۱۰۰۸۰)', '۵');
+  if (minsRaw === null) return;
+  const mins = Math.max(1, Math.min(10080, parseInt(minsRaw, 10) || 5));
+  const rt = state.replyTo;
+  const item = { id: 's' + Date.now(), roomId: state.room, content: txt, silent: false, at: Date.now() + mins * 60000 };
+  if (rt) item.replyTo = { id: rt.id, name: rt.from || '', snippet: previewText(rt) };
+  const list = schedList(); list.push(item); schedSave(list);
+  armScheduled(item);
+  $('composer-input').value = ''; setReply(null); syncComposerState(); saveDraft(state.room, '');
+  toast('ارسال برای ' + mins + ' دقیقه دیگر زمان‌بندی شد');
+}
+function armScheduled(item) {
+  const delay = Math.max(0, item.at - Date.now());
+  if (delay > 2147483647) return; // beyond setTimeout range; re-armed on next load
+  setTimeout(() => {
+    if (state.ws && state.ws.readyState === 1) {
+      state.ws.send(JSON.stringify(Object.assign({ type: 'message', roomId: item.roomId }, { kind: 'text', content: item.content, silent: !!item.silent, replyTo: item.replyTo })));
+      toast('پیام زمان‌بندی‌شده ارسال شد');
+    } else {
+      toast('اتصال برقرار نبود؛ زمان‌بندی در صف ماند');
+      return;
+    }
+    schedSave(schedList().filter((x) => x.id !== item.id));
+  }, delay);
+}
+function restoreScheduled() {
+  schedList().forEach((item) => { if (item.at > Date.now()) armScheduled(item); });
+}
+function openSendMenu() {
+  const btn = $('composer-send');
+  if (!btn) return;
+  const pop = document.createElement('div');
+  pop.className = 'ctx-menu';
+  pop.innerHTML = '<div class="ctx-item" data-a="silent">' + ic('volume-x') + '<span>ارسال بی‌صدا</span></div>'
+    + '<div class="ctx-item" data-a="schedule">' + ic('clock') + '<span>ارسال زمان‌بندی‌شده</span></div>';
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect();
+  pop.style.left = Math.max(8, r.left - 140) + 'px';
+  pop.style.top = Math.max(8, r.top - 96) + 'px';
+  pop.querySelector('[data-a="silent"]').onclick = () => { pop.remove(); sendMessage({ silent: true }); };
+  pop.querySelector('[data-a="schedule"]').onclick = () => { pop.remove(); scheduleSendPrompt(); };
+  setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
 }
 
 function showUndoToast(lastSent) {
@@ -3252,7 +3326,24 @@ function syncComposerState() {
   if (!box || !inp) return;
   box.classList.toggle('has-text', !!inp.value.trim());
 }
-$('composer-send').onclick = sendMessage;
+$('composer-send').onclick = () => sendMessage();
+/* long-press / right-click the send button for silent & scheduled send (2.5) */
+(function bindSendMenu() {
+  const btn = $('composer-send');
+  if (!btn) return;
+  let lp = null, moved = false, fired = false;
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    moved = false; fired = false;
+    lp = setTimeout(() => { fired = true; openSendMenu(); }, 550);
+  });
+  btn.addEventListener('pointermove', () => { moved = true; if (lp) { clearTimeout(lp); lp = null; } });
+  const clear = () => { if (lp) { clearTimeout(lp); lp = null; } };
+  btn.addEventListener('pointerup', clear);
+  btn.addEventListener('pointercancel', clear);
+  btn.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } });
+  btn.addEventListener('contextmenu', (e) => { e.preventDefault(); openSendMenu(); });
+})();
 $('composer-input').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { setReply(null); return; }
   if (e.key !== 'Enter') return;
@@ -3271,6 +3362,7 @@ $('composer-input').addEventListener('input', () => {
   const now = Date.now();
   if (now - lastTypingSentAt > 2000) { lastTypingSentAt = now; sendTyping(true); }
   syncComposerState();
+  scheduleDraftSave();
   handleMentionAutocomplete();
 });
 $('composer-input').addEventListener('blur', () => sendTyping(false));
@@ -3282,7 +3374,7 @@ $('composer-input').addEventListener('keydown', (e) => {
   // Keyboard shortcuts (desktop only — metaKey = Cmd on Mac, Ctrl elsewhere)
   if (e.ctrlKey || e.metaKey) {
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); wrapSelection('**', '**'); return; }
-    if (e.key === 'i' || e.key === 'I') { e.preventDefault(); wrapSelection('_', '_'); return; }
+    if (e.key === 'i' || e.key === 'I') { e.preventDefault(); wrapSelection('*', '*'); return; }
     if (e.key === 'k' || e.key === 'K') { e.preventDefault(); wrapSelection('`', '`'); return; }
     if (e.key === 'e' || e.key === 'E') { e.preventDefault(); wrapSelection('~~', '~~'); return; }
   }
@@ -3308,7 +3400,7 @@ function wrapSelection(pre, post) {
   bar.style.cssText = 'display:flex;gap:6px;padding:4px 8px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06);border-radius:0 0 12px 12px;';
   const actions = [
     { label: 'B', title: 'پررنگ (Ctrl+B)', pre: '**', post: '**' },
-    { label: 'I', title: 'کج (Ctrl+I)', pre: '_', post: '_' },
+    { label: 'I', title: 'کج (Ctrl+I)', pre: '*', post: '*' },
     { label: 'S', title: 'خط‌خورده (Ctrl+E)', pre: '~~', post: '~~' },
     { label: '`', title: 'کد (Ctrl+K)', pre: '`', post: '`' },
   ];
@@ -3329,6 +3421,8 @@ function wrapSelection(pre, post) {
   const aiTool = mkTool('AI ✨', 'دستیار نوشتن — بازنویسی متن', () => openAiWriteHelper());
   const trTool = mkTool('ترجمه', 'ترجمه قبل از ارسال', () => openComposerTranslate());
   trTool.style.marginInlineStart = '0';
+  const prevTool = mkTool('پیش‌نمایش', 'پیش‌نمایش زنده Markdown', () => toggleComposerPreview());
+  prevTool.style.marginInlineStart = '0';
   // Insert before input, after attach area if exists
   const inputWrap = c.querySelector('#composer-input') ? c.querySelector('#composer-input').parentElement : null;
   if (inputWrap && inputWrap.parentElement === c) inputWrap.insertAdjacentElement('beforebegin', bar);
@@ -3445,6 +3539,24 @@ function openComposerTranslate() {
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     close(); toast('متن و ترجمه آماده ارسال شد');
   };
+}
+
+/* ── Markdown live preview (2.6) ─────────────────────────────────────── */
+let _mdPreviewOn = false;
+function toggleComposerPreview() {
+  const c = $('composer'); const ta = $('composer-input');
+  if (!c || !ta) return;
+  let pv = c.querySelector('.md-preview');
+  _mdPreviewOn = !_mdPreviewOn;
+  if (!_mdPreviewOn) { if (pv) pv.remove(); return; }
+  if (!pv) {
+    pv = document.createElement('div'); pv.className = 'md-preview';
+    const host = ta.parentElement && ta.parentElement.parentElement === c ? ta.parentElement : ta;
+    host.insertAdjacentElement('beforebegin', pv);
+  }
+  const render = () => { pv.innerHTML = formatText(ta.value || '') || '<span class="md-preview-empty">پیش‌نمایش…</span>'; };
+  render();
+  if (pv.dataset.bound !== '1') { pv.dataset.bound = '1'; ta.addEventListener('input', render); }
 }
 
 /* ── Edit history (2.5) — viewable by everyone in the chat ───────────── */

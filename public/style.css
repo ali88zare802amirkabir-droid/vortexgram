@@ -2174,3 +2174,9 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
   cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 6px;
 }
 .autotr-banner .autotr-x:hover { background: rgba(255,255,255,.08); }
+.md-preview {
+  margin: 0 10px 4px; padding: 8px 10px; border: 1px dashed var(--border);
+  border-radius: 10px; font-size: 13px; line-height: 1.8; max-height: 120px;
+  overflow-y: auto; background: rgba(255,255,255,.02); word-break: break-word;
+}
+.md-preview-empty { opacity: .5; }
