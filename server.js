@@ -2011,19 +2011,35 @@ app.get('/api/search/messages', auth, (req, res) => {
   const userFilter = String(req.query.from || '').trim();
   const chatFilter = String(req.query.in || '').trim();
   const typeFilter = String(req.query.type || '').trim();
-  const fromDate = req.query.from ? new Date(req.query.from) : null;
-  const toDate = req.query.to ? new Date(req.query.to) : null;
+  const since = req.query.since ? new Date(req.query.since) : null;
+  const until = req.query.until ? new Date(req.query.until) : null;
+  const wantReaction = req.query.hasReaction === '1' || req.query.hasReaction === 'true';
+  const wantPinned = req.query.pinned === '1' || req.query.pinned === 'true';
+  const wantMention = req.query.mentionsMe === '1' || req.query.mentionsMe === 'true';
   const normQ = searchUtil.normalizePersian(q);
   const results = [];
   const rooms = Object.keys(db.messages || {});
+  const myName = req.user.username;
   for (const room of rooms.slice(0, 200)) {
+    /* authorization first: never scan rooms the caller cannot access */
+    if (!canAccess(room, myName)) continue;
+    const pinnedIds = new Set(Array.isArray(db.pinned && db.pinned[room]) ? db.pinned[room] : []);
     const msgs = db.messages[room] || [];
     for (const m of msgs) {
       if (!m || typeof m !== 'object') continue;
-      if (fromDate && new Date(m.time || 0) < fromDate) continue;
-      if (toDate && new Date(m.time || 0) > toDate) continue;
+      if (since && new Date(m.time || 0) < since) continue;
+      if (until && new Date(m.time || 0) > until) continue;
       if (userFilter && (m.from || '').toLowerCase() !== userFilter.toLowerCase()) continue;
-      if (chatFilter && (m.roomId || '').toLowerCase() !== chatFilter.toLowerCase()) continue;
+      if (chatFilter && room.toLowerCase() !== chatFilter.toLowerCase()) continue;
+      if (wantPinned && !pinnedIds.has(m.id)) continue;
+      if (wantReaction) {
+        const rs = m.reactions && typeof m.reactions === 'object' ? m.reactions : {};
+        if (!Object.keys(rs).length) continue;
+      }
+      if (wantMention) {
+        const c = String(m.content || '');
+        if (!(new RegExp('@' + myName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(c) || c.includes('@' + myName))) continue;
+      }
       if (typeFilter) {
         const kind = m.kind || 'text';
         if (typeFilter === 'image' && kind !== 'image') continue;
@@ -2041,7 +2057,8 @@ app.get('/api/search/messages', auth, (req, res) => {
       }
     }
   }
-  res.json({ results: results.slice(0, 50), query: q, filters: { from: userFilter, in: chatFilter, type: typeFilter, fromDate, toDate } });
+  results.sort((a, b) => (b.message.time || 0) - (a.message.time || 0));
+  res.json({ results: results.slice(0, 50), query: q, filters: { from: userFilter, in: chatFilter, type: typeFilter, since, until, hasReaction: wantReaction, pinned: wantPinned, mentionsMe: wantMention } });
 });
 
 app.get('/api/admin/stats', auth, (req, res) => {
@@ -2314,24 +2331,51 @@ app.get('/api/messages/edits', auth, (req, res) => {
   res.json({ ok: true, versions, edited: !!msg.edited });
 });
 app.post('/api/messages/undo', auth, (req, res) => {
-  const roomId = String(req.body.roomId || state.room || '');
-  res.json({ ok: true, roomId });
+  if (!FEATURE_FLAGS.reminders) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
+  const roomId = String(req.body.roomId || '');
+  if (!roomId) return res.status(400).json({ ok: false, error: 'اتاق مشخص نیست' });
+  if (!canAccess(roomId, req.user.username)) return res.status(403).json({ ok: false, error: 'دسترسی ندارید' });
+  const arr = db.messages[roomId] || [];
+  const now = Date.now();
+  /* undo is time-boxed to 10s and only for the caller's own latest text message */
+  let target = null;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const m = arr[i];
+    if (m.from !== req.user.username) continue;
+    if (m.kind !== 'text') break;
+    if (now - (m.time || 0) <= 10000) target = m;
+    break;
+  }
+  if (!target) return res.json({ ok: false, error: 'زمان لغو گذشته است' });
+  const idx = arr.indexOf(target);
+  if (idx >= 0) arr.splice(idx, 1);
+  saveDB();
+  broadcast({ type: 'message-deleted', roomId, id: target.id });
+  res.json({ ok: true, roomId, id: target.id });
 });
 
 // ---------- Catch-up summary (2.4) ----------
 app.post('/api/chat/summary', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.catch_up_summary) return res.status(403).json({ error: 'ویژگی غیرفعال' });
-  const { roomId, startMsgId, endMsgId, consent } = req.body || {};
-  if (!consent || consent !== true) return res.status(400).json({ ok: false, consentRequired: true, message: aiProvider.buildConsentMessage('catch_up_summary') });
-  const msgs = (db.messages[roomId] || []).filter(m => {
-    if (startMsgId && m.id === startMsgId) return true;
-    if (startMsgId && endMsgId) return (m.id || '').toString() >= startMsgId.toString() && (m.id || '').toString() <= endMsgId.toString();
-    return true;
-  }).slice(-50);
+  if (!FEATURE_FLAGS.catch_up_summary) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
+  const { roomId, startMsgId, endMsgId } = req.body || {};
+  const rid = String(roomId || '');
+  if (!rid) return res.status(400).json({ ok: false, error: 'اتاق مشخص نیست' });
+  if (!canAccess(rid, req.user.username)) return res.status(403).json({ ok: false, error: 'دسترسی ندارید' });
+  if (!authRateOk('ai-summary:' + req.user.username, 8, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
+  if (!aiConsentGate(req, res)) return;
+  const arr = db.messages[rid] || [];
+  let startIdx = 0;
+  if (startMsgId) { const i = arr.findIndex((m) => m.id === startMsgId); if (i >= 0) startIdx = i; }
+  let endIdx = arr.length - 1;
+  if (endMsgId) { const j = arr.findIndex((m) => m.id === endMsgId); if (j >= 0) endIdx = j; }
+  if (endIdx < startIdx) { const t = startIdx; startIdx = endIdx; endIdx = t; }
+  const msgs = arr.slice(Math.max(0, startIdx), endIdx + 1).slice(-60);
+  if (!msgs.length) return res.json({ ok: false, graceful: true, summary: 'پیامی برای خلاصه‌سازی در این بازه نیست.', refs: [] });
   const text = msgs.map(m => (m.from || '?') + ': ' + (m.content || '')).join('\n');
+  const refs = msgs.filter(m => m.kind === 'text' && m.content).slice(-12).map(m => ({ id: m.id, from: m.from || '', snippet: String(m.content).slice(0, 80), time: m.time || 0 }));
   try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'خلاصه کوتاه از این پیام‌ها به فارسی با نکات کلیدی:\n' + text }], username: req.user.username, opts: { maxTokens: 256, temperature: 0.4 } });
-    res.json({ ok: result.ok, summary: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, consentNote: 'این محتوا با رضایت شما پردازش شده است.' });
+    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'خلاصه کوتاه از این پیام‌ها به فارسی با نکات کلیدی و تصمیم‌ها:\n' + text }], username: req.user.username, opts: { maxTokens: 256, temperature: 0.4 } });
+    res.json({ ok: result.ok, summary: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, refs, consentNote: 'این محتوا با رضایت شما پردازش شده است.' });
   } catch (e) {
     res.json({ ok: false, graceful: true, summary: aiProvider.gracefulUIMessage(), consentNote: 'پردازش با خطا مواجه شد.' });
   }
@@ -2343,7 +2387,7 @@ app.get('/api/saved', auth, (req, res) => {
   res.json({ saved });
 });
 app.post('/api/saved', auth, (req, res) => {
-  if (!FEATURE_FLAGS.reminders_saved_undo_edit_schedule) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
+  if (!FEATURE_FLAGS.reminders) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
   if (!req.user.saved) req.user.saved = [];
   const item = { id: Date.now(), text: String(req.body.text || ''), tags: Array.isArray(req.body.tags) ? req.body.tags : [], created: Date.now(), note: req.body.note || '' };
   req.user.saved.push(item);

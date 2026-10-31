@@ -3306,15 +3306,23 @@ function openSendMenu() {
 }
 
 function showUndoToast(lastSent) {
-  if (window.FEATURE_FLAGS && !window.FEATURE_FLAGS.reminders_saved_undo_edit_schedule) return;
   const toastEl = document.createElement('div');
   toastEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:8px 14px;color:#fff;font-size:13px;z-index:2000;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);';
   toastEl.innerHTML = '<span>پیام ارسال شد</span><button type="button" style="padding:3px 8px;border:none;border-radius:6px;background:var(--primary);color:#fff;font-size:11px;cursor:pointer;">لغو ارسال</button>';
   document.body.appendChild(toastEl);
   const btn = toastEl.querySelector('button');
-  btn.onclick = () => {
-    fetch('/api/messages/undo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (state.token || '') }, body: JSON.stringify({ roomId: lastSent.roomId }) }).catch(() => {});
-    toast('پیام لغو شد');
+  btn.onclick = async () => {
+    try {
+      const r = await fetch('/api/messages/undo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (state.token || '') }, body: JSON.stringify({ roomId: lastSent.roomId }) });
+      const d = await r.json().catch(() => ({}));
+      toast(d.ok ? 'پیام لغو شد' : (d.error || 'لغو ممکن نشد'));
+      if (d.ok && d.id) {
+        state.deletedIds.add(d.id);
+        const el = document.querySelector('#messages .msg[data-id="' + d.id + '"]'); if (el) el.remove();
+        const rr = state.rooms[lastSent.roomId]; if (rr) rr.messages = rr.messages.filter((x) => x.id !== d.id);
+        scheduleChatListRefresh(80);
+      }
+    } catch (e) { toast('لغو ممکن نشد'); }
     toastEl.remove();
   };
   setTimeout(() => { if (toastEl.parentNode) { toastEl.style.transition = 'opacity .3s'; toastEl.style.opacity = '0'; setTimeout(() => toastEl.remove(), 300); } }, 6000);
