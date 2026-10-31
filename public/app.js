@@ -1494,7 +1494,7 @@ function handleWS(d) {
     case 'message': onNewMessage(d.message); scheduleRoomsPersist(); break;
     case 'message-updated': updateMessage(d); scheduleRoomsPersist(); break;
     case 'message-edited': {
-      const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; } scheduleChatListRefresh(120); }
+      const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; if (Array.isArray(d.edits)) mm.edits = d.edits; } scheduleChatListRefresh(120); }
       const el = document.querySelector('[data-id="' + d.id + '"] .msg-body');
       if (el && typeof d.content === 'string') {
         el.innerHTML = formatText(d.content);
@@ -3386,6 +3386,38 @@ function openComposerTranslate() {
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     close(); toast('متن و ترجمه آماده ارسال شد');
   };
+}
+
+/* ── Edit history (2.5) — viewable by everyone in the chat ───────────── */
+async function showEditHistory(m) {
+  const roomId = m.roomId || state.room;
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov';
+  ov.innerHTML = '<div class="modal"><h3 class="modal-title">' + ic('history') + ' تاریخچه ویرایش</h3>'
+    + '<div class="eh-list" id="eh-list"><div class="skeleton ai-sk-line"></div><div class="skeleton ai-sk-line short"></div></div>'
+    + '<div class="modal-actions"><button class="btn ghost" data-close>بستن</button></div></div>';
+  document.body.appendChild(ov);
+  applyIcons(ov);
+  const close = () => ov.remove();
+  ov.querySelector('[data-close]').onclick = close;
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  const list = ov.querySelector('#eh-list');
+  let versions = Array.isArray(m.edits) ? m.edits.slice() : [];
+  versions.push({ content: m.content || '', at: m.editedAt || m.time || 0, current: true });
+  if (versions.length <= 1) {
+    try {
+      const r = await api('/api/messages/edits?roomId=' + encodeURIComponent(roomId) + '&id=' + encodeURIComponent(m.id));
+      const d = await r.json().catch(() => ({}));
+      if (Array.isArray(d.versions) && d.versions.length) versions = d.versions;
+    } catch (e) {}
+  }
+  if (!versions.length) { list.innerHTML = '<div class="placeholder">نسخه‌ای ثبت نشده است.</div>'; return; }
+  list.innerHTML = versions.map((v, i) => {
+    const when = v.at ? new Date(v.at).toLocaleString('fa-IR') : '';
+    return '<div class="eh-row' + (v.current ? ' current' : '') + '">'
+      + '<div class="eh-meta">' + (v.current ? '<b>نسخه فعلی</b>' : 'نسخه ' + (i + 1)) + (when ? ' · ' + esc(when) : '') + '</div>'
+      + '<div class="eh-text">' + esc(v.content || '') + '</div></div>';
+  }).join('');
 }
 
 /* MENTION AUTOCOMPLETE */
@@ -5633,6 +5665,7 @@ function openMsgCtx(m, anchor, pos) {
     mk('رونوشت مختصات', 'clipboard', function() { copyText(g.lat + ', ' + g.lon); }, true);
   }
   if (m.from === state.me.username) mk('ویرایش', 'edit-3', function() { uPrompt('ویرایش پیام', m.content, 'متن جدید پیام').then(function(t) { if (t && state.ws) state.ws.send(JSON.stringify({ type: 'edit-message', roomId: state.room, id: m.id, content: t })); }); });
+  if (m.edited || (Array.isArray(m.edits) && m.edits.length)) mk('تاریخچه ویرایش', 'history', function() { showEditHistory(m); });
   if (m.from === state.me.username || (state.me && state.me.isAdmin)) mk('حذف', 'trash-2', function() { askDeleteScope().then(function(d) { if (d) sendDeleteMsg(m.id, d.forEveryone); }); });
   mk('گزارش', 'shield', function() { reportMsg(m); });
   mk('انتخاب', 'check-square', function() { toggleSelectMsg(m.id); });

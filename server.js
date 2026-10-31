@@ -2298,6 +2298,18 @@ app.get('/api/user/language', auth, (req, res) => { res.json({ code: req.user.la
 app.post('/api/user/language', auth, (req, res) => { req.user.language = (req.body || {}).code || 'fa'; saveDB(); res.json({ ok: true, code: req.user.language }); });
 
 // ---------- Undo send / edit history (2.5) ----------
+app.get('/api/messages/edits', auth, (req, res) => {
+  if (!FEATURE_FLAGS.reminders) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
+  const roomId = String(req.query.roomId || '');
+  const id = String(req.query.id || '');
+  if (!roomId || !id) return res.status(400).json({ ok: false, error: 'پارامتر ناقص' });
+  if (!canAccess(roomId, req.user.username)) return res.status(403).json({ ok: false, error: 'دسترسی ندارید' });
+  const msg = (db.messages[roomId] || []).find((m) => m.id === id);
+  if (!msg) return res.status(404).json({ ok: false, error: 'پیام یافت نشد' });
+  const versions = (Array.isArray(msg.edits) ? msg.edits : []).map((e) => ({ content: e.content || '', at: e.at || 0 }));
+  versions.push({ content: msg.content || '', at: msg.editedAt || msg.time || 0, current: true });
+  res.json({ ok: true, versions, edited: !!msg.edited });
+});
 app.post('/api/messages/undo', auth, (req, res) => {
   const roomId = String(req.body.roomId || state.room || '');
   res.json({ ok: true, roomId });
@@ -4868,12 +4880,17 @@ wss.on('connection', (ws, req) => {
       const arr = db.messages[roomId] || [];
       const msg = arr.find((m) => m.id === id);
       if (!msg || msg.from !== username || msg.kind !== 'text') return;
-      msg.content = String(content || '').slice(0, MAX_MSG_LEN).trim();
-      if (!msg.content) return;
+      const nextContent = String(content || '').slice(0, MAX_MSG_LEN).trim();
+      if (!nextContent || nextContent === msg.content) return;
+      /* keep prior versions so everyone in the chat can review edit history */
+      if (!Array.isArray(msg.edits)) msg.edits = [];
+      msg.edits.push({ content: msg.content, at: msg.editedAt || msg.time || Date.now() });
+      if (msg.edits.length > 20) msg.edits = msg.edits.slice(-20);
+      msg.content = nextContent;
       msg.edited = true;
       msg.editedAt = Date.now();
       saveDB();
-      broadcast({ type: 'message-edited', roomId, id, content: msg.content });
+      broadcast({ type: 'message-edited', roomId, id, content: msg.content, edits: msg.edits });
       return;
     }
 
