@@ -244,6 +244,64 @@ input:focus, textarea:focus, select:focus, .inp:focus {
   outline-offset: 2px;
 }
 
+/* ── AMOLED theme ── */
+[data-theme="amoled"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-container: #0a0a0a;
+  --surface-container-high: #111111;
+  --surface-container-highest: #1a1a1a;
+  --surface-container-low: #050505;
+  --primary-muted: rgba(91, 155, 213, .15);
+  --glass-bg: #0a0a0a;
+  --glass-border: rgba(255, 255, 255, .06);
+  --border: rgba(255, 255, 255, .06);
+  --border-hover: rgba(255, 255, 255, .12);
+  --on-surface: #ffffff;
+  --on-surface-variant: #aaaaaa;
+  --outline: #666666;
+  --outline-variant: #333333;
+  --primary: #5b9bd5;
+  --on-primary: #ffffff;
+  --primary-container: #1a1a1a;
+  --on-primary-container: #ffffff;
+  --danger: #ff595a;
+  --success: #5ccc7c;
+  --warning: #ffb74d;
+  --black-rgb: 0, 0, 0;
+  --white-rgb: 255, 255, 255;
+  --primary-rgb: 91, 155, 213;
+}
+
+/* ── Light theme ── */
+[data-theme="light"] {
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --surface-container: #ffffff;
+  --surface-container-high: #f0f0f0;
+  --surface-container-highest: #e8e8e8;
+  --surface-container-low: #fafafa;
+  --primary-muted: rgba(91, 155, 213, .12);
+  --glass-bg: #ffffff;
+  --glass-border: rgba(0, 0, 0, .08);
+  --border: rgba(0, 0, 0, .08);
+  --border-hover: rgba(0, 0, 0, .15);
+  --on-surface: #000000;
+  --on-surface-variant: #555555;
+  --outline: #707579;
+  --outline-variant: #cccccc;
+  --primary: #3390ec;
+  --on-primary: #ffffff;
+  --primary-container: #e8f0fe;
+  --on-primary-container: #000000;
+  --danger: #df3f40;
+  --success: #4fae4e;
+  --warning: #f5a623;
+  --black-rgb: 0, 0, 0;
+  --white-rgb: 255, 255, 255;
+  --primary-rgb: 51, 144, 236;
+}
+
 /* ── RTL support ── */
 [dir="rtl"] {
   text-align: right;
