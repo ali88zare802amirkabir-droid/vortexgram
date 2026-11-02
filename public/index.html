@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <title>VORTEX Messenger</title>
+  <title>URIDOX Messenger</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#031427" />
@@ -16,6 +16,7 @@
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="font-face.css?v=1" />
 <link rel="stylesheet" href="style.css?v=176" />
+<link rel="stylesheet" href="telegram-tokens.css?v=1" />
   <link rel="stylesheet" href="tokens.css?v=4" />
   <link rel="stylesheet" href="shell.css?v=13" />
 <link rel="stylesheet" href="group-settings.css?v=2" />
@@ -26,13 +27,13 @@
 <body>
   <div id="auth-screen">
     <div id="boot-splash">
-      <div class="brand">VORTEX<b>Messenger</b></div>
-      <p class="tag">// پروتکل گیمینگ ۲۱۲۶ — پیام‌رسان نسل بعدی</p>
+      <div class="brand">URIDOX<b>Messenger</b></div>
+      <p class="tag">پیامرسان URIDOX</p>
       <div class="boot-spinner"></div>
       <p class="boot-hint">در حال اتصال…</p>
     </div>
     <div id="auth-box" class="auth-box hidden">
-      <div class="brand">VORTEX<b>Messenger</b></div>
+      <div class="brand">URIDOX<b>Messenger</b></div>
       <p class="tag">// پروتکل گیمینگ ۲۱۲۶ — پیام‌رسان نسل بعدی</p>
       <div id="auth-step-phone">
         <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرفعال است — از «ورود با رمز عبور» استفاده کن.</p>
@@ -66,7 +67,7 @@
     <aside id="nav-sidebar">
 <button class="nav-toggle" id="nav-toggle" title="باز/بسته" aria-label="باز یا بستن کناربرنامه" aria-controls="nav-sidebar"><i data-lucide="panel-left-open" class="icon"></i></button>
         <button class="icon-btn" id="nav-pencil" title="ساخت گروه یا کانال" aria-label="ساخت گروه یا کانال"><i data-lucide="square-pen" class="icon"></i></button>
-        <div class="nav-logo"><span class="mark">V</span><b>VORTEX</b><small> Messenger</small></div>
+        <div class="nav-logo"><span class="mark">V</span><b>URIDOX</b><small> Messenger</small></div>
         <div class="nav-profile" id="nav-profile">
         <div class="av sm" id="nav-av">?</div>
         <div class="meta"><div class="nm" id="nav-name">...</div><div class="st">● آنلاین</div></div>
@@ -148,7 +149,7 @@
           </div>
           <textarea id="composer-input" placeholder="پیام بنویس..." rows="1"></textarea>
           <div id="mention-pop" class="mention-pop hidden"></div>
-          <button class="send-btn" id="composer-send"><i data-lucide="send" class="icon"></i></button>
+          <button type="button" class="send-btn" id="composer-send"><i data-lucide="send" class="icon"></i></button>
           <div id="rec-inline" class="rec-inline hidden">
             <button class="rec-inline-btn rec-inline-del" id="rec-inline-del" title="لغو"><i data-lucide="trash-2" class="icon"></i></button>
             <div class="rec-inline-center">

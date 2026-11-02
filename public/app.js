@@ -1495,7 +1495,20 @@ function handleWS(d) {
       break;
     }
     case 'message': onNewMessage(d.message); scheduleRoomsPersist(); break;
-    case 'message-ack': removeOutbox(d.clientId); break;
+    case 'message-ack': 
+      removeOutbox(d.clientId); 
+      // Update pending message status
+      const ackMsg = document.querySelector('.msg[data-id="' + d.clientId + '"] .msg-time');
+      if (ackMsg && state.me) {
+        const rid = state.room;
+        if (rid && isReadByOther && isReadByOther(rid, {from: state.me.username, id: d.id})) {
+          ackMsg.innerHTML = ic('check-check') + fmt(Date.now());
+        } else {
+          ackMsg.innerHTML = ic('check') + fmt(Date.now());
+        }
+        applyIcons(ackMsg);
+      }
+      break;
     case 'message-updated': updateMessage(d); scheduleRoomsPersist(); break;
     case 'message-edited': {
       const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; if (Array.isArray(d.edits)) mm.edits = d.edits; } scheduleChatListRefresh(120); }
@@ -2302,10 +2315,30 @@ function flushOutbox() {
   if (!list.length) return;
   const remaining = [];
   for (const item of list) {
-    try { state.ws.send(JSON.stringify(item)); } catch (e) { remaining.push(item); }
+    try { 
+      // Update status in UI if exists
+      const msgEl = document.querySelector('.msg[data-id="' + item.clientId + '"] .msg-time');
+      if (msgEl) {
+        msgEl.innerHTML = ic('clock') + fmt(Date.now());
+        msgEl.querySelectorAll('svg').forEach(s => applyIcons ? applyIcons(s) : null);
+      }
+      state.ws.send(JSON.stringify(item)); 
+    } catch (e) { 
+      remaining.push(item); 
+      // Mark as failed
+      const msgEl = document.querySelector('.msg[data-id="' + item.clientId + '"] .msg-time');
+      if (msgEl) {
+        msgEl.innerHTML = ic('alert-circle') + fmt(Date.now());
+      }
+    }
   }
   outboxSave(remaining);
-  toast('ارسال ' + (list.length - remaining.length) + ' پیام از صف');
+  if (list.length - remaining.length > 0) {
+    toast('ارسال ' + (list.length - remaining.length) + ' پیام از صف');
+  }
+  if (remaining.length > 0) {
+    toast(remaining.length + ' پیام در صف باقی ماند');
+  }
 }
 function openAutoTranslatePicker(rid) {
   const opts = ['فارسی', 'انگلیسی', 'عربی', 'ترکی', 'روسی', 'آلمانی'];
@@ -2441,7 +2474,23 @@ function searchChatMessages(q) {
 }
 
 function onNewMessage(m) {
-  const rid = m.roomId; const r = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); r.previewOnly = false; r.messages.push(m); if (r.messages.length > HISTORY_CAP) r.messages = r.messages.slice(-HISTORY_CAP); r.last = m; r.lastSync = Date.now();
+  const rid = m.roomId; const r = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); r.previewOnly = false;
+  // Prevent duplicates - check by id
+  if (m.id && r.messages.find(x => x.id === m.id)) return;
+  // Also check for duplicate content from same user in last 30 seconds
+  if (m.from === state.me?.username && r.messages.length > 0) {
+    for (let i = r.messages.length - 1; i >= 0; i--) {
+      const last = r.messages[i];
+      if (last.from === m.from && last.content === m.content) {
+        // If same content within 30 seconds, skip
+        if (Math.abs((m.time || 0) - (last.time || 0)) < 30000) {
+          return;
+        }
+        break;
+      }
+    }
+  }
+  r.messages.push(m); if (r.messages.length > HISTORY_CAP) r.messages = r.messages.slice(-HISTORY_CAP); r.last = m; r.lastSync = Date.now();
   if (rid.startsWith('dm:') && m.from !== state.me.username && !getContacts()[m.from] && m.from !== BOT_USERNAME) { const c = getContacts(); const u = state.users.find((x) => x.username === m.from); c[m.from] = u ? (u.displayName || m.from) : m.from; saveContacts(c); }
   if (rid === state.room) { addMessage(m); if (m.from === state.me.username || isNearBottom()) scrollBottom(); markRead(rid); renderReplyCounts(state.room);
     /* per-chat auto-translate (2.2): explicit opt-in per chat, never silent */
@@ -2593,6 +2642,14 @@ function renderMessagesBatch(messages) {
   const box0 = $('messages');
   if (box0) { const ph0 = box0.querySelector('.msgs-empty'); if (ph0) ph0.remove(); }
   if (!messages.length) { updateMessagesEmpty(); return; }
+  // Remove duplicates in the batch
+  const seen = new Set();
+  messages = messages.filter(m => {
+    if (!m || !m.id) return true;
+    if (seen.has(m.id)) return false;
+    seen.add(m.id);
+    return true;
+  });
   const msgs = $('messages');
   const frag = document.createDocumentFragment();
   const rmap = replyCountMap(messages);
@@ -2639,7 +2696,19 @@ function renderMessagesBatch(messages) {
       applyIcons(savedBadge);
     }
     const meta = document.createElement('div'); meta.className = 'msg-meta';
-    const timeHtml = '<span class="msg-time">' + (mine ? (isReadByOther(state.room, m) ? ic('check-check') : ic('check')) : '') + fmt(m.time) + '</span>';
+    let statusHtml = '';
+    if (mine) {
+      if (m.status === 'queued' || m.pending) {
+        statusHtml = ic('clock');
+      } else if (m.status === 'failed') {
+        statusHtml = ic('alert-circle');
+      } else if (isReadByOther(state.room, m)) {
+        statusHtml = ic('check-check');
+      } else {
+        statusHtml = ic('check');
+      }
+    }
+    const timeHtml = '<span class="msg-time">' + statusHtml + fmt(m.time) + '</span>';
     let extraMeta = '';
     // شمار بازدید یکتا — فقط عدد، نه هویت بیننده
     if (typeof m.views === 'number' && m.views > 0) extraMeta += '<span class="msg-views" title="تعداد بازدیدکننده">' + ic('gauge') + ' ' + m.views.toLocaleString('fa-IR') + '</span>';
@@ -2719,6 +2788,8 @@ function applyMsgGrouping(container) {
 }
 function addMessage(m) {
   if (!m) return;
+  // Check if message already exists in DOM
+  if (m.id && document.querySelector('.msg[data-id="' + m.id + '"]')) return;
   renderMessagesBatch([m]);
 }
 function replyCountMap(arr) {
@@ -2806,8 +2877,47 @@ function bodyEl(m) {
 }
 /* MARKDOWN TEXT FORMATTING (inline: bold, italic, code, strikethrough, links, mentions) */
 function formatText(t) {
-  return VXSanitize.formatText(t);
+  if (!t) return '';
+  let html = VXSanitize.formatText(t);
+  // Handle code blocks with triple backticks
+  html = html.replace(/```([^\n]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+    const escaped = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<div class="code-block"><div class="code-header"><span>' + (lang || 'code') + '</span><button class="code-copy" onclick="copyCodeBlock(this)"><i data-lucide="copy" style="width:12px;height:12px;"></i> کپی</button></div><div class="code-content"><code>' + escaped + '</code></div></div>';
+  });
+  // Also handle pre/code blocks
+  html = html.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/g, (match, code) => {
+    const escaped = code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const unescaped = escaped.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<div class="code-block"><div class="code-header"><span>code</span><button class="code-copy" onclick="copyCodeBlock(this)"><i data-lucide="copy" style="width:12px;height:12px;"></i> کپی</button></div><div class="code-content"><code>' + unescaped + '</code></div></div>';
+  });
+  // Apply icons after a short delay
+  setTimeout(() => {
+    document.querySelectorAll('.code-copy i[data-lucide]').forEach(i => {
+      if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [i] });
+    });
+  }, 0);
+  return html;
 }
+
+window.copyCodeBlock = function(btn) {
+  try {
+    const block = btn.closest('.code-block');
+    const code = block.querySelector('code').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i data-lucide="check" style="width:12px;height:12px;"></i> کپی شد';
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons({ nodes: [btn.querySelector('i')] });
+      }
+      setTimeout(() => {
+        btn.innerHTML = original;
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons({ nodes: [btn.querySelector('i')] });
+        }
+      }, 1500);
+    });
+  } catch(e) {}
+};
 function mediaEl(m) {
   const d = document.createElement('div'); d.className = 'media';
   const u = m.src || m.url;
@@ -3296,14 +3406,27 @@ function reactionsEl(m) {
 }
 
 /* COMPOSER */
+let _sending = false;
+let _lastSendTime = 0;
+let _lastSendContent = '';
+let _globalSendLock = 0;
 function sendMessage(opts) {
+  const now = Date.now();
+  if (now - _globalSendLock < 2000) return;
+  _globalSendLock = now;
   const txt = $('composer-input').value.trim(); if (!txt) return;
+  if (_sending || (now - _lastSendTime) < 1500 || _lastSendContent === txt) return;
+  _sending = true;
+  _lastSendTime = now;
+  _lastSendContent = txt;
+  setTimeout(() => { _lastSendContent = ''; }, 3000);
   const rt = state.replyTo; const m = { kind: 'text', content: txt };
   if (opts && opts.silent) m.silent = true;
   if (rt) m.replyTo = { id: rt.id, name: rt.from || '', snippet: previewText(rt) };
   doSend(m); $('composer-input').value = ''; setReply(null); syncComposerState();
   saveDraft(state.room, '');
   showUndoToast({ roomId: state.room, id: null, time: Date.now() });
+  setTimeout(() => { _sending = false; }, 3000);
 }
 /* ---------- Silent / scheduled send (2.5) ---------- */
 function schedKey() { return 'vx_sched_' + (state.me ? state.me.username : 'anon'); }
@@ -3378,16 +3501,30 @@ function showUndoToast(lastSent) {
   };
   setTimeout(() => { if (toastEl.parentNode) { toastEl.style.transition = 'opacity .3s'; toastEl.style.opacity = '0'; setTimeout(() => toastEl.remove(), 300); } }, 6000);
 }
+let _lastSendKey = '';
+let _lastSendTime2 = 0;
 async function doSend(m) {
+  const now = Date.now();
+  if ((now - _lastSendTime2) < 800) return;
+  _lastSendTime2 = now;
   if (!m.clientId) m.clientId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const key = state.room + '|' + m.content;
+  if (_lastSendKey === key) return;
+  _lastSendKey = key;
+  setTimeout(() => { if (_lastSendKey === key) _lastSendKey = ''; }, 3000);
   const payload = Object.assign({ type: 'message', roomId: state.room }, m);
   if (!state.ws || state.ws.readyState !== 1) {
     enqueueOutbox(payload);
-    toast('آفلاین — پیام در صف ارسال قرار گرفت ⏳');
+    toast('آفلاین — پیام در صف ارسال قرار گرفت');
     return;
   }
-  try { state.ws.send(JSON.stringify(payload)); }
-  catch (e) { enqueueOutbox(payload); toast('اتصال قطع شد — پیام در صف ماند ⏳'); }
+  try { 
+    state.ws.send(JSON.stringify(payload)); 
+  }
+  catch (e) { 
+    enqueueOutbox(payload); 
+    toast('اتصال قطع شد — پیام در صف ماند'); 
+  }
 }
 /* فاز ۵C — تغییرشکل ارسال↔میکروفون: دکمهٔ گرد بر اساس وجود متن حالت عوض می‌کند. */
 function syncComposerState() {
@@ -3395,12 +3532,12 @@ function syncComposerState() {
   if (!box || !inp) return;
   box.classList.toggle('has-text', !!inp.value.trim());
 }
-$('composer-send').onclick = () => sendMessage();
 /* long-press / right-click the send button for silent & scheduled send (2.5) */
 (function bindSendMenu() {
   const btn = $('composer-send');
   if (!btn) return;
   let lp = null, moved = false, fired = false;
+  let lastClick = 0;
   btn.addEventListener('pointerdown', (e) => {
     if (e.button === 2) return;
     moved = false; fired = false;
@@ -3410,16 +3547,27 @@ $('composer-send').onclick = () => sendMessage();
   const clear = () => { if (lp) { clearTimeout(lp); lp = null; } };
   btn.addEventListener('pointerup', clear);
   btn.addEventListener('pointercancel', clear);
-  btn.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } });
+  btn.addEventListener('click', (e) => { 
+    const now = Date.now();
+    if (now - lastClick < 1000) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+    lastClick = now;
+    if (fired) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fired = false; return; } 
+    e.preventDefault(); e.stopPropagation();
+    e.stopImmediatePropagation();
+    sendMessage(); 
+  }, { capture: true, passive: false });
+  btn.addEventListener('mousedown', (e) => { e.preventDefault(); }, { capture: true });
   btn.addEventListener('contextmenu', (e) => { e.preventDefault(); openSendMenu(); });
 })();
 $('composer-input').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { setReply(null); return; }
   if (e.key !== 'Enter') return;
-  /* Phase T-B: send key is a real, stored preference (default: Enter sends). */
-  const enterSends = VXSettings.get('chat.enterToSend') !== false;
-  if (enterSends && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  else if (!enterSends && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendMessage(); }
+  /* Enter creates new line and grows textarea; Shift+Enter also creates new line */
+  if (e.shiftKey) {
+    return; // allow default newline
+  }
+  // For normal Enter, allow newline (don't send) - user wants Enter to go to new line
+  return;
 });
 let lastTypingSentAt = 0;
 function sendTyping(on) {
@@ -3433,6 +3581,12 @@ $('composer-input').addEventListener('input', () => {
   syncComposerState();
   scheduleDraftSave();
   handleMentionAutocomplete();
+  // Auto-resize textarea
+  const ta = $('composer-input');
+  if (ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
+  }
 });
 $('composer-input').addEventListener('blur', () => sendTyping(false));
 
@@ -3460,42 +3614,61 @@ function wrapSelection(pre, post) {
   ta.setSelectionRange(start + pre.length, start + pre.length + selected.length);
   ta.focus();
 }
-/* Simple toolbar injection (reusable, no new CSS file needed) */
-(function injectComposerToolbar() {
-  const c = $('composer');
-  if (!c || c.querySelector('.md-toolbar')) return;
-  const bar = document.createElement('div');
-  bar.className = 'md-toolbar';
-  bar.style.cssText = 'display:flex;gap:6px;padding:4px 8px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06);border-radius:0 0 12px 12px;';
-  const actions = [
-    { label: 'B', title: 'پررنگ (Ctrl+B)', pre: '**', post: '**' },
-    { label: 'I', title: 'کج (Ctrl+I)', pre: '*', post: '*' },
-    { label: 'S', title: 'خط‌خورده (Ctrl+E)', pre: '~~', post: '~~' },
-    { label: '`', title: 'کد (Ctrl+K)', pre: '`', post: '`' },
-  ];
-  actions.forEach(a => {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.textContent = a.label;
-    btn.title = a.title; btn.style.cssText = 'font-size:11px;padding:3px 7px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(255,255,255,.05);color:var(--on-surface);';
-    btn.onclick = () => wrapSelection(a.pre, a.post);
-    bar.appendChild(btn);
-  });
-  // AI writing helper (2.6) + translate-before-send (2.2) — explicit actions only
-  const mkTool = (label, title, fn) => {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.textContent = label; btn.title = title;
-    btn.style.cssText = 'font-size:11px;padding:3px 7px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(255,255,255,.05);color:var(--on-surface);margin-inline-start:auto;';
-    btn.onclick = fn; bar.appendChild(btn); return btn;
-  };
-  const aiTool = mkTool('AI ✨', 'دستیار نوشتن — بازنویسی متن', () => openAiWriteHelper());
-  const trTool = mkTool('ترجمه', 'ترجمه قبل از ارسال', () => openComposerTranslate());
-  trTool.style.marginInlineStart = '0';
-  const prevTool = mkTool('پیش‌نمایش', 'پیش‌نمایش زنده Markdown', () => toggleComposerPreview());
-  prevTool.style.marginInlineStart = '0';
-  // Insert before input, after attach area if exists
-  const inputWrap = c.querySelector('#composer-input') ? c.querySelector('#composer-input').parentElement : null;
-  if (inputWrap && inputWrap.parentElement === c) inputWrap.insertAdjacentElement('beforebegin', bar);
-  else c.insertAdjacentElement('afterbegin', bar);
+/* Selection-based formatting toolbar for composer text */
+(function initComposerSelToolbar() {
+  const ta = document.querySelector('#composer-input');
+  if (!ta) return;
+  let floatBar = null;
+  function createFloatBar() {
+    const bar = document.createElement('div');
+    bar.className = 'float-sel-bar';
+    bar.innerHTML = '<button type="button" title="پررنگ" data-cmd="b">B</button><button type="button" title="کج" data-cmd="i">I</button><button type="button" title="خط‌خورده" data-cmd="s">S</button><button type="button" title="کد" data-cmd="k">`</button>';
+    bar.style.cssText = 'position:absolute;z-index:2100;background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:4px 6px;display:none;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);';
+    document.body.appendChild(bar);
+    bar.querySelectorAll('button').forEach(btn => {
+      btn.style.cssText = 'font-size:12px;padding:4px 8px;border:none;background:transparent;color:var(--on-surface);cursor:pointer;border-radius:6px;';
+      btn.onmouseover = () => { btn.style.background = 'rgba(255,255,255,.08)'; };
+      btn.onmouseout = () => { btn.style.background = 'transparent'; };
+      btn.onclick = () => {
+        const cmd = btn.dataset.cmd;
+        const pre = cmd === 'b' ? '**' : cmd === 'i' ? '*' : cmd === 's' ? '~~' : '`';
+        const post = pre;
+        wrapSelection(pre, post);
+        ta.focus();
+        updateFloatBar();
+      };
+    });
+    return bar;
+  }
+  function updateFloatBar() {
+    const sel = ta.selectionStart !== ta.selectionEnd;
+    if (!sel) {
+      if (floatBar) floatBar.style.display = 'none';
+      return;
+    }
+    if (!floatBar) floatBar = createFloatBar();
+    floatBar.style.display = 'flex';
+    try {
+      const rect = ta.getBoundingClientRect();
+      const mirror = document.createElement('div');
+      mirror.style.cssText = 'position:absolute;top:-9999px;left:0;visibility:hidden;white-space:pre-wrap;word-break:break-word;font:' + getComputedStyle(ta).font + ';line-height:' + getComputedStyle(ta).lineHeight + ';padding:' + getComputedStyle(ta).padding + ';width:' + rect.width + 'px;';
+      const start = ta.selectionStart;
+      mirror.textContent = ta.value.substring(0, start);
+      document.body.appendChild(mirror);
+      const mrect = mirror.getBoundingClientRect();
+      document.body.removeChild(mirror);
+      floatBar.style.left = Math.max(10, rect.left + mrect.width - 30) + 'px';
+      floatBar.style.top = Math.max(10, rect.top - 42) + 'px';
+    } catch(e) {
+      const rect = ta.getBoundingClientRect();
+      floatBar.style.left = Math.max(10, rect.left) + 'px';
+      floatBar.style.top = Math.max(10, rect.top - 42) + 'px';
+    }
+  }
+  ta.addEventListener('select', updateFloatBar);
+  ta.addEventListener('mouseup', updateFloatBar);
+  ta.addEventListener('keyup', updateFloatBar);
+  ta.addEventListener('blur', () => { setTimeout(() => { if (floatBar) floatBar.style.display = 'none'; }, 200); });
 })();
 
 /* ── AI writing helper (2.6) ─────────────────────────────────────────── */
@@ -3610,23 +3783,7 @@ function openComposerTranslate() {
   };
 }
 
-/* ── Markdown live preview (2.6) ─────────────────────────────────────── */
-let _mdPreviewOn = false;
-function toggleComposerPreview() {
-  const c = $('composer'); const ta = $('composer-input');
-  if (!c || !ta) return;
-  let pv = c.querySelector('.md-preview');
-  _mdPreviewOn = !_mdPreviewOn;
-  if (!_mdPreviewOn) { if (pv) pv.remove(); return; }
-  if (!pv) {
-    pv = document.createElement('div'); pv.className = 'md-preview';
-    const host = ta.parentElement && ta.parentElement.parentElement === c ? ta.parentElement : ta;
-    host.insertAdjacentElement('beforebegin', pv);
-  }
-  const render = () => { pv.innerHTML = formatText(ta.value || '') || '<span class="md-preview-empty">پیش‌نمایش…</span>'; };
-  render();
-  if (pv.dataset.bound !== '1') { pv.dataset.bound = '1'; ta.addEventListener('input', render); }
-}
+/* Markdown preview removed - formatting shown via selection toolbar */
 
 /* ── Edit history (2.5) — viewable by everyone in the chat ───────────── */
 async function showEditHistory(m) {
@@ -5548,17 +5705,19 @@ function roomInfoBodyHTML(rid) {
     if (c.g && c.g.username) h += '<div class="dp-row">' + ic('hash') + '<span>شناسه</span><b style="margin-inline-start:auto">@' + esc(c.g.username) + '</b></div>';
     if (c.g && c.g.description) h += '<div class="dp-row" style="align-items:flex-start">' + ic('info') + '<span style="white-space:normal">' + esc(c.g.description) + '</span></div>';
   } else if (c.other) {
+    h += '<div class="dp-sec"><div class="dp-sec-title">' + ic('info') + ' اطلاعات کاربر</div>';
     h += '<div class="dp-row">' + ic('hash') + '<span>نام کاربری</span><b style="margin-inline-start:auto">@' + esc(c.other) + '</b></div>';
     if (c.u) {
       const onl = !!c.u.online;
       const badge = (c.u.isPremium ? ' <span class="badge prem">پرمیوم</span>' : '') + (c.u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (c.u.banned ? ' <span class="badge ban">مسدود</span>' : '');
       h += '<div class="dp-row">' + ic('wifi') + '<span>وضعیت</span><b style="margin-inline-start:auto">' + (onl ? 'آنلاین' : 'آفلاین') + '</b></div>';
-      if (c.u.bio) h += '<div class="dp-row" style="align-items:flex-start">' + ic('info') + '<span style="white-space:normal">' + esc(c.u.bio) + '</span></div>';
-      if (c.u.phone && (state.me.isAdmin || c.u.username === state.me.username)) h += '<div class="dp-row">' + ic('phone') + '<span>شماره</span><b style="margin-inline-start:auto" dir="ltr">' + esc(c.u.phone) + '</b></div>';
-      if (badge) h += '<div class="dp-row">' + ic('star') + '<span>نشانها</span><span style="margin-inline-start:auto">' + badge + '</span></div>';
+      if (c.u.bio) h += '<div class="dp-row" style="align-items:flex-start">' + ic('file-text') + '<span style="white-space:normal;flex:1">' + esc(c.u.bio) + '</span></div>';
+      if (c.u.phone && (state.me.isAdmin || c.u.username === state.me.username)) h += '<div class="dp-row">' + ic('phone') + '<span>شماره تماس</span><b style="margin-inline-start:auto" dir="ltr">' + esc(c.u.phone) + '</b></div>';
+      if (badge) h += '<div class="dp-row">' + ic('star') + '<span>نشان‌ها</span><span style="margin-inline-start:auto">' + badge + '</span></div>';
     } else {
       h += '<div class="dp-row">' + ic('user') + '<span>' + (c.other === BOT_USERNAME ? BOT_NAME : 'کاربر') + '</span></div>';
     }
+    h += '</div>';
   } else {
     h += '<div class="dp-row">' + ic('message-square') + '<span>گفتگو</span></div>';
   }
@@ -6871,7 +7030,8 @@ function openViewer(src, kind, origUrl) {
   let closed = false;
   const closeImg = () => { if (closed) return; closed = true; cleanup(); v.remove(); vxOverlayClose(); };
   v._vxClose = closeImg;
-  v.querySelector('.v-close').onclick = closeImg;
+  v.querySelector('.v-close').onclick = (e) => { e.stopPropagation(); closeImg(); };
+  v.onclick = (e) => { if (e.target === v) closeImg(); };
   // swipe up/down to dismiss, left/right to navigate media
   let sy = 0, sx = 0, dy = 0, dx = 0, dragging = false;
   const el = v.querySelector('img');
