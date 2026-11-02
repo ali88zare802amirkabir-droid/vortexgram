@@ -1,0 +1,254 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VortexGram — Design System (Phase 1)
+   Flat, solid, Telegram-grade. Overrides glass/blur/gradient/shadow.
+   Loaded AFTER style.css so cascade naturally overrides old rules.
+   No !important used.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Reset glass/blur/gradient/shadow on all elements ── */
+* {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat surfaces ── */
+.modal-ov, .conv-head, .composer, #pwa-banner,
+.bubble, .msg.mine .bubble, #lp-inner .bubble,
+.msg-react-rail .rr-main, .msg-ctx, .msg-actions,
+.composer textarea, .composer .tools,
+.sidebar, .chat-list, .cl-head, .cl-items,
+.settings-page, .settings-section, .settings-row,
+.profile-view, .profile-header, .profile-body,
+.group-info, .group-settings, .channel-info,
+.user-profile, .user-info,
+.modal, .sheet, .popover, .dropdown,
+.card, .panel, .container, .wrapper,
+.topbar, .header, .footer, .nav, .toolbar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  background-image: none;
+}
+
+/* ── Flat bubbles ── */
+.bubble {
+  background: var(--surface-container, #1e1e1e);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.msg.mine .bubble {
+  background: var(--primary-muted, rgba(91,155,213,.25));
+  border: 1px solid var(--primary, #5b9bd5);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#lp-inner .bubble {
+  background: var(--primary-muted, rgba(91,155,213,.25));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat composer ── */
+.composer {
+  background: var(--surface-container, #1e1e1e);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border-top: 1px solid var(--border, rgba(255,255,255,.08));
+}
+
+.composer textarea {
+  background: var(--surface-container-high, #2a2a2a);
+  box-shadow: none;
+}
+
+/* ── Flat conv-head ── */
+.conv-head {
+  background: var(--surface-container, #1e1e1e);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--border, rgba(255,255,255,.08));
+}
+
+/* ── Flat msg-react-rail ── */
+.msg-react-rail .rr-main {
+  background: var(--surface-container-high, #2a2a2a);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat msg-ctx sheet ── */
+.msg-ctx {
+  background: var(--surface-container, #1e1e1e);
+  border-top: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat modal overlay ── */
+.modal-ov {
+  background: rgba(0, 0, 0, .5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat pwa banner ── */
+#pwa-banner {
+  background: var(--surface-container, #1e1e1e);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--border, rgba(255,255,255,.08));
+}
+
+/* ── Font weights: max 500 ── */
+h1, h2, h3, h4, h5, h6,
+.title, .name, .label, .btn, button,
+.nav-item, .chat-item, .msg-meta,
+.settings-row, .settings-section,
+.profile-name, .group-name, .channel-name {
+  font-weight: 500;
+}
+
+/* Override any 600/700/800 */
+.font-semibold, .font-bold, .font-black,
+[style*="font-weight: 600"], [style*="font-weight:600"],
+[style*="font-weight: 700"], [style*="font-weight:700"],
+[style*="font-weight: 800"], [style*="font-weight:800"] {
+  font-weight: 500;
+}
+
+/* ── Flat buttons ── */
+.btn, button, .icon-btn, .send-btn, .attach-btn {
+  box-shadow: none;
+  background-image: none;
+}
+
+.btn.primary, .send-btn {
+  background: var(--primary, #5b9bd5);
+  color: var(--on-primary, #fff);
+  border: none;
+  box-shadow: none;
+}
+
+/* ── Flat inputs ── */
+input, textarea, select, .inp {
+  box-shadow: none;
+  background-image: none;
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+}
+
+input:focus, textarea:focus, select:focus, .inp:focus {
+  border-color: var(--primary, #5b9bd5);
+  box-shadow: none;
+  outline: none;
+}
+
+/* ── Flat cards/panels ── */
+.card, .panel, .modal, .sheet, .popover, .dropdown,
+.settings-section, .chat-item, .msg {
+  box-shadow: none;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat avatars ── */
+.av, .avatar {
+  box-shadow: none;
+  background-image: none;
+}
+
+/* ── Flat tabs ── */
+.tab, .tabs, .tg-tab, .nav-tab {
+  box-shadow: none;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat badges ── */
+.badge, .chip, .tag, .pill {
+  box-shadow: none;
+  background-image: none;
+}
+
+/* ── Flat toggles ── */
+.toggle, .switch, .checkbox, .radio {
+  box-shadow: none;
+  background-image: none;
+}
+
+/* ── Flat progress bars ── */
+.progress, .progress-bar, .upload-bar {
+  box-shadow: none;
+  background-image: none;
+}
+
+/* ── Remove glow ── */
+.glow, .neon, .shine, .highlight {
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
+}
+
+/* ── Flat scrollbars ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border, rgba(255,255,255,.15));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover, rgba(255,255,255,.25));
+}
+
+/* ── Responsive: mobile ── */
+@media (max-width: 767px) {
+  .modal, .sheet, .popover {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ── Focus rings ── */
+*:focus-visible {
+  outline: 2px solid var(--primary, #5b9bd5);
+  outline-offset: 2px;
+}
+
+/* ── RTL support ── */
+[dir="rtl"] {
+  text-align: right;
+}
+
+[dir="rtl"] .chevron, [dir="rtl"] .arrow {
+  transform: scaleX(-1);
+}
