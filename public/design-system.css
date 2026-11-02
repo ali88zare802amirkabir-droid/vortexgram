@@ -155,9 +155,61 @@ input:focus, textarea:focus, select:focus, .inp:focus {
 
 /* ── Flat cards/panels ── */
 .card, .panel, .modal, .sheet, .popover, .dropdown,
-.settings-section, .chat-item, .msg {
+.settings-section, .chat-item, .msg, .cl-head, .cl-items,
+.nav-sidebar, .conv-head, .conv-empty, #messages {
   box-shadow: none;
   background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat chat list items ── */
+.chat-item {
+  background: var(--surface, #1e1e1e);
+  border: 1px solid transparent;
+}
+
+.chat-item:hover {
+  background: var(--surface-container-high, #2a2a2a);
+  border-color: var(--border, rgba(255,255,255,.08));
+}
+
+.chat-item.active {
+  background: var(--primary-muted, rgba(91,155,213,.25));
+  border-color: var(--primary, #5b9bd5);
+}
+
+/* ── Flat message actions ── */
+.msg-actions, .msg-mini-reply, .msg-react-rail {
+  box-shadow: none;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat reply bar ── */
+#reply-bar {
+  background: var(--surface-container, #1e1e1e);
+  border-top: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat emoji picker ── */
+.emoji-pop, .attach-pop, .mention-pop, .msg-ctx, .vx-palette {
+  background: var(--surface-container, #1e1e1e);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── Flat scroll fab ── */
+.scroll-fab {
+  background: var(--surface-container-high, #2a2a2a);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
