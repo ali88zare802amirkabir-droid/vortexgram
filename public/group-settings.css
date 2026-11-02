@@ -171,8 +171,8 @@
 }
 .tg-hero-av {
   position: relative;
-  width: 120px;
-  height: 120px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--primary-container);
@@ -285,10 +285,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
   min-height: var(--tg-row-h);
-  padding: 8px 12px;
+  padding: 8px 16px;
   border: 0;
   background: transparent;
   color: var(--tg-txt);
@@ -302,7 +302,7 @@
   content: "";
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 60px;
+  inset-inline-start: 72px;
   inset-inline-end: 0;
   height: 1px;
   background: var(--tg-sep);
@@ -631,6 +631,7 @@
   padding: 2px 0;
 }
 @media (min-width: 768px) { .tg-media-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 768px) { .tg-hero-av { width: 120px; height: 120px; } }
 .tg-media-cell {
   position: relative;
   aspect-ratio: 1;
@@ -944,7 +945,7 @@
   content: "";
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 60px;
+  inset-inline-start: 72px;
   inset-inline-end: 0;
   height: 1px;
   background: var(--tg-sep);

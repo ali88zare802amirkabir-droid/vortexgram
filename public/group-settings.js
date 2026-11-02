@@ -2363,6 +2363,23 @@
     close: closePanel,
     isOpen: function () { return isOpen; },
     qrSVG: qrSVG,
+    _S: S,
+    _svc: svc,
+    _topbarHTML: topbarHTML,
+    _rowHTML: rowHTML,
+    _sectionHTML: sectionHTML,
+    _emptyHTML: emptyHTML,
+    _skeletonRows: skeletonRows,
+    _makePage: makePage,
+    _escT: escT,
+    _escA: escA,
+    _I: I,
+    _faNum: faNum,
+    _faGroup: faGroup,
+    _quickBtn: typeof quickBtn === 'function' ? quickBtn : null,
+    _tabsHTML: typeof tabsHTML === 'function' ? tabsHTML : null,
+    _renderMembersTab: typeof renderMembersTab === 'function' ? renderMembersTab : null,
+    _renderMediaTab: typeof renderMediaTab === 'function' ? renderMediaTab : null,
   };
 
   /* shared building blocks — exported so later phases (user profile, settings)
