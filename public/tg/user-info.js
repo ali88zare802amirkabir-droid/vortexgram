@@ -1,4 +1,4 @@
-﻿/* public/tg/user-info.js — Telegram-style user info */
+﻿/* public/tg/user-info.js — Enhanced Telegram-style user info */
 (function () {
   'use strict';
 
@@ -21,15 +21,15 @@
       panel.className = 'tg-panel-new';
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
-      panel.style.cssText = 'position:fixed;inset-block:0;inset-inline-end:0;width:424px;max-width:100%;z-index:1501;display:flex;flex-direction:column;background:var(--tg-surface);border-inline-start:1px solid var(--tg-divider);font-family:var(--font);';
+      panel.style.cssText = 'position:fixed;inset-block:0;inset-inline-end:0;width:420px;max-width:100%;z-index:1501;display:flex;flex-direction:column;background:var(--tg-surface);border-inline-start:1px solid var(--tg-divider);font-family:var(--font);backdrop-filter:none;';
       document.body.appendChild(panel);
     }
     panel.classList.add('is-open');
     const dir = document.documentElement.getAttribute('dir') || 'rtl';
-    panel.style.transform = dir === 'rtl' ? 'translateX(0)' : 'translateX(0)';
+    panel.style.transform = 'translateX(0)';
     document.body.classList.add('tg-open');
 
-    panel.innerHTML = '<div class="tg-scroll"><div style="height:200px;display:flex;align-items:center;justify-content:center;color:var(--tg-text-2)">' + I('loader') + '</div></div>';
+    panel.innerHTML = '<div class="tg-scroll"><div style="height:220px;display:flex;align-items:center;justify-content:center;color:var(--tg-text-2)">' + I('loader') + '</div></div>';
     if (typeof lucide !== 'undefined') { try { lucide.createIcons(); } catch(e){} }
 
     try {
@@ -51,30 +51,30 @@
       let h = topbarHTML({ close: true, title: '', actions: [{ act: 'more', icon: 'more-vertical', label: 'بیشتر' }] });
       h += '<div class="tg-scroll">';
 
-      h += '<div class="tg-hero">';
-      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0">';
-      h += u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT((u.displayName || u.username || '?').slice(0, 1));
+      h += '<div class="tg-hero" style="padding:28px 20px 16px 20px;">';
+      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0" style="width:110px;height:110px;font-size:48px;box-shadow:0 4px 16px rgba(0,0,0,0.08);border:3px solid var(--tg-surface);margin-inline:auto;">';
+      h += u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT((u.displayName || u.username || '?').slice(0, 1).toUpperCase());
       h += '</div>';
-      h += '<h1 class="tg-hero-name">' + escT(u.displayName || u.username) + '</h1>';
-      h += '<div class="tg-hero-sub">' + (u.online ? '<span style="color:#4dcd5e;">● آنلاین</span>' : '') + '</div>';
-      if (u.bio) h += '<div style="text-align:center;color:var(--tg-text-2);margin-top:8px;font-size:15px;max-width:340px;margin-inline:auto;line-height:1.7;">' + escT(u.bio) + '</div>';
+      h += '<h1 class="tg-hero-name" style="font-size:22px;font-weight:600;margin-top:14px;letter-spacing:-0.01em;">' + escT(u.displayName || u.username) + '</h1>';
+      h += '<div class="tg-hero-sub" style="margin-top:4px;font-size:14px;">' + (u.online ? '<span style="color:#4dcd5e;font-weight:500;">آنلاین</span>' : (u.lastSeen ? escT(u.lastSeen) : '')) + '</div>';
+      if (u.bio) h += '<div style="text-align:center;color:var(--tg-text-2);margin-top:10px;font-size:14.5px;max-width:340px;margin-inline:auto;line-height:1.8;white-space:pre-wrap;">' + escT(u.bio) + '</div>';
       h += '</div>';
 
-      h += '<div class="tg-quick">';
-      h += '<button class="tg-quick-btn" data-act="msg">' + I('message-circle') + '<span>پیام</span></button>';
+      h += '<div class="tg-quick" style="gap:8px;padding:0 16px;">';
+      h += '<button class="tg-quick-btn" data-act="msg" style="flex:1;min-height:48px;">' + I('message-circle') + '<span style="font-weight:500;">پیام</span></button>';
       if (!isSelf) {
-        h += '<button class="tg-quick-btn" data-act="call">' + I('phone') + '<span>تماس</span></button>';
-        h += '<button class="tg-quick-btn" data-act="video">' + I('video') + '<span>ویدیو</span></button>';
-        h += '<button class="tg-quick-btn" data-act="search">' + I('search') + '<span>جستجو</span></button>';
+        h += '<button class="tg-quick-btn" data-act="call" style="flex:1;min-height:48px;">' + I('phone') + '<span style="font-weight:500;">تماس</span></button>';
+        h += '<button class="tg-quick-btn" data-act="video" style="flex:1;min-height:48px;">' + I('video') + '<span style="font-weight:500;">ویدیو</span></button>';
       } else {
-        h += '<button class="tg-quick-btn" data-act="edit">' + I('edit-3') + '<span>ویرایش</span></button>';
+        h += '<button class="tg-quick-btn" data-act="edit" style="flex:1;min-height:48px;">' + I('edit-3') + '<span style="font-weight:500;">ویرایش پروفایل</span></button>';
       }
       h += '</div>';
 
       let infoBody = '';
       infoBody += rowHTML({ icon: 'at-sign', title: 'نام کاربری', value: '@' + u.username, ltr: true });
       if (isSelf && u.phone) infoBody += rowHTML({ icon: 'phone', title: 'شماره تلفن', value: u.phone, ltr: true });
-      if (infoBody) h += sectionHTML({ body: infoBody });
+      if (u.bio) infoBody += rowHTML({ icon: 'info', title: 'درباره', sub: u.bio });
+      if (infoBody) h += sectionHTML({ body: infoBody, style: 'margin-top:12px;' });
 
       h += '</div>';
       panel.innerHTML = h;
@@ -93,6 +93,10 @@
       panel.querySelector('[data-act="hero-av"]') && panel.querySelector('[data-act="hero-av"]').addEventListener('click', function(){
         if (u.avatar && window.openViewer) window.openViewer(u.avatar, 'image');
       });
+      if (!isSelf) {
+        panel.querySelector('[data-act="call"]') && panel.querySelector('[data-act="call"]').addEventListener('click', function(){ if (window.startCall) window.startCall(username); });
+        panel.querySelector('[data-act="video"]') && panel.querySelector('[data-act="video"]').addEventListener('click', function(){ if (window.startVideoCall) window.startVideoCall(username); });
+      }
 
       if (typeof lucide !== 'undefined') { try { lucide.createIcons(); } catch(e){} }
     } catch (e) {

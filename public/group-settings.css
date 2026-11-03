@@ -1020,28 +1020,54 @@
   position: fixed;
   inset-block: 0;
   inset-inline-end: 0;
-  width: 424px;
+  width: 420px;
   max-width: 100%;
   z-index: 1501;
   display: flex;
   flex-direction: column;
-  background: var(--tg-surface);
-  border-inline-start: 1px solid var(--tg-divider);
+  background: linear-gradient(180deg, var(--tg-surface) 0%, color-mix(in srgb, var(--tg-surface) 98%, var(--tg-bg)) 100%);
+  border-inline-start: 1px solid color-mix(in srgb, var(--tg-divider) 80%, transparent);
   transform: translateX(100%);
-  transition: transform 0.25s ease;
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   font-family: var(--font);
-  box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.18), -2px 0 8px rgba(0,0,0,0.08);
+  overscroll-behavior: contain;
 }
 [dir="rtl"] .tg-panel-new {
   inset-inline-end: auto;
   inset-inline-start: 0;
   border-inline-start: 0;
-  border-inline-end: 1px solid var(--tg-divider);
+  border-inline-end: 1px solid color-mix(in srgb, var(--tg-divider) 80%, transparent);
   transform: translateX(-100%);
-  box-shadow: 4px 0 24px rgba(0,0,0,0.12);
+  box-shadow: 8px 0 32px rgba(0,0,0,0.18), 2px 0 8px rgba(0,0,0,0.08);
 }
 .tg-panel-new.is-open {
   transform: translateX(0);
+}
+.tg-panel-new .tg-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.tg-panel-new .tg-hero-av {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.tg-panel-new .tg-hero-av:hover {
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+.tg-panel-new .tg-quick-btn {
+  border-radius: 12px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.tg-panel-new .tg-quick-btn:hover {
+  background: color-mix(in srgb, var(--tg-accent) 8%, transparent);
+  transform: translateY(-1px);
+}
+.tg-panel-new .tg-quick-btn:active {
+  transform: translateY(0) scale(0.98);
 }
 body.tg-open {
   overflow: hidden;
