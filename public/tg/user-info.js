@@ -79,23 +79,32 @@
       h += '</div>';
       panel.innerHTML = h;
 
+      var closePanelFn = function(){
+        panel.classList.remove('is-open');
+        panel.style.transform = dir === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)';
+        document.body.classList.remove('tg-open');
+        setTimeout(function(){ try { if(panel && panel.parentNode && !panel.classList.contains('is-open')) panel.remove(); } catch(e){} }, 320);
+      };
       panel.querySelectorAll('[data-act="close"]').forEach(function(btn){
-        btn.onclick = function(){
-          panel.classList.remove('is-open');
-          panel.style.transform = dir === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)';
-          document.body.classList.remove('tg-open');
-        };
+        btn.onclick = closePanelFn;
       });
+      var escHandler = function(e){
+        if(e.key === 'Escape'){
+          closePanelFn();
+          document.removeEventListener('keydown', escHandler);
+        }
+      };
+      document.addEventListener('keydown', escHandler);
       panel.querySelector('[data-act="msg"]') && panel.querySelector('[data-act="msg"]').addEventListener('click', function(){
         if (window.openDM) window.openDM(username);
-        var c = panel.querySelectorAll('[data-act="close"]'); if (c[0]) c[0].click();
+        closePanelFn();
       });
       panel.querySelector('[data-act="hero-av"]') && panel.querySelector('[data-act="hero-av"]').addEventListener('click', function(){
         if (u.avatar && window.openViewer) window.openViewer(u.avatar, 'image');
       });
       if (!isSelf) {
-        panel.querySelector('[data-act="call"]') && panel.querySelector('[data-act="call"]').addEventListener('click', function(){ if (window.startCall) window.startCall(username); });
-        panel.querySelector('[data-act="video"]') && panel.querySelector('[data-act="video"]').addEventListener('click', function(){ if (window.startVideoCall) window.startVideoCall(username); });
+        panel.querySelector('[data-act="call"]') && panel.querySelector('[data-act="call"]').addEventListener('click', function(){ if (window.startCall) { window.startCall(username); closePanelFn(); } });
+        panel.querySelector('[data-act="video"]') && panel.querySelector('[data-act="video"]').addEventListener('click', function(){ if (window.startVideoCall) { window.startVideoCall(username); closePanelFn(); } });
       }
 
       if (typeof lucide !== 'undefined') { try { lucide.createIcons(); } catch(e){} }
