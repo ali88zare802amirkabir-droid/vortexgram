@@ -5815,6 +5815,15 @@ function openRoomInfo(rid) {
     window.VXGroupSettings.openInfo(rid);
     return;
   }
+  if (rid.startsWith('dm:') && window.VXUserInfo && window.VXUserInfo.open) {
+    const parts = rid.slice(3).split('|');
+    const other = parts.find((p) => p !== (state.me && state.me.username));
+    if (other) {
+      vxPush({ vx: 1, nav: state.nav || 'chats', room: state.room || null, view: null, overlay: 1 });
+      window.VXUserInfo.open(other);
+      return;
+    }
+  }
   _roomInfoRid = rid;
   if (isMobile()) renderRoomInfoPage(rid); else renderRoomInfoModal(rid);
   vxPush({ vx: 1, nav: state.nav || 'chats', room: state.room || null, view: null, overlay: 1 });
