@@ -82,7 +82,7 @@
       panel.querySelectorAll('[data-act="close"]').forEach(function(btn){
         btn.onclick = function(){
           panel.classList.remove('is-open');
-          panel.style.transform = document.documentElement.getAttribute('dir') === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)';
+          panel.style.transform = 'translateX(100%)';
           document.body.classList.remove('tg-open');
         };
       });
