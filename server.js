@@ -103,9 +103,9 @@ const BOT_NAME = 'Vortex AI';
 /* ربات در db.users نیست، پس UID ثابت و رزروشده دارد (کمتر از شمارهٔ کاربران واقعی). */
 const BOT_UID = 100000;
 /* LiveKit — تماس صوتی و ویدیویی. کلیدها فقط از متغیر محیطی می‌آیند. */
-const LIVEKIT_API_KEY    = process.env.LIVEKIT_API_KEY || '';
-const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
-const LIVEKIT_WS_URL     = process.env.LIVEKIT_WS_URL || 'wss://localhost:7880';
+const LIVEKIT_API_KEY    = process.env.LIVEKIT_API_KEY || process.env.LIVEKIT_KEY || '';
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || process.env.LIVEKIT_SECRET || '';
+const LIVEKIT_WS_URL     = process.env.LIVEKIT_WS_URL || process.env.LIVEKIT_URL || process.env.LIVEKIT_WSS_URL || 'wss://localhost:7880';
 const LIVEKIT_ENABLED    = !!(LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
 function botPublicUser() {
   return publicUser({ username: BOT_USERNAME, uid: BOT_UID, displayName: BOT_NAME, isAdmin: false, banned: false });
@@ -5075,8 +5075,8 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    // ---- LiveKit call signaling ──
-    // 불렀다/پذیرفتی/رد/بست/مškول: سیگنال تماس LiveKit برای DM و گروه.
+    // ---- LiveKit call signaling ----
+    // دعوت/پذیرش/رد/پایان/مشغول: سیگنال تماس LiveKit برای DM و گروه.
     if (data.type === 'call:invite') {
       if (!callRateOk(username)) return wsSend(ws, { type: 'error', text: 'زحمت نکن، کمی صبر کن' });
       const { room, other } = data;
@@ -5084,7 +5084,7 @@ wss.on('connection', (ws, req) => {
       if (!canAccess(room, username)) return wsSend(ws, { type: 'error', text: 'دسترسی به این چت نیست' });
       if (!canAccess(room, other)) return wsSend(ws, { type: 'error', text: 'کاربر مقابل در این چت نیست' });
       const calleeUser = db.users.find((u) => u.username === other);
-      if (!calleeUser) return wsSend(ws, { type: 'error', text: 'کاربر相反 یافت نشد' });
+      if (!calleeUser) return wsSend(ws, { type: 'error', text: 'کاربرمقابل یافت نشد' });
       // privacy.calls check
       if (calleeUser.settings && calleeUser.settings.privacy) {
         const tier = calleeUser.settings.privacy.calls;

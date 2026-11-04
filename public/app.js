@@ -6560,11 +6560,17 @@ function beep() {
 async function logout(force) { if (!force && !(await uConfirm('آیا می‌خواهید از حساب خارج شوید؟'))) return; try { if (state.token) await fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + state.token } }); } catch (e) {} try { if (state.ws) state.ws.close(); } catch (e) {} closeAttachPop(); attachSelection = []; clearRoomsCache(); localStorage.removeItem('ft_token'); localStorage.removeItem('ft_me'); localStorage.removeItem('ft_me_ts'); location.reload(); }
 $('auth-logout').onclick = logout;
 function showAuth() {
+  var t = localStorage.getItem('ft_token') || localStorage.getItem('ft_admin_token') || (typeof state !== 'undefined' && state && state.token);
+  if (t) {
+    // Don't force auth screen if we have a token
+    try { if (typeof enterApp === 'function') { state.token = state.token || t; enterApp(); try { if (typeof refreshMeSession === 'function') refreshMeSession(); } catch(e){} return; } } catch(e){}
+  }
   $('auth-screen').classList.remove('hidden');
   const sp = $('boot-splash'); if (sp) sp.classList.add('hidden');
   const box = $('auth-box'); if (box) box.classList.remove('hidden');
   const lb = $('auth-logout');
   if (lb) lb.style.display = (localStorage.getItem('ft_token') || localStorage.getItem('ft_admin_token')) ? '' : 'none';
+  try { if (typeof showAuthStep === 'function') showAuthStep('phone'); } catch(e){}
 }
 
 /* PROFILE */
@@ -9604,10 +9610,10 @@ async function refreshMeSession() {
     const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } });
     if (r.ok) {
       const d = await r.json();
-      if (!d.me) { logout(true); return; }
+      if (!d.me) { try { if (state.ws) { try { state.ws.close(); } catch(e){} state.ws = null; } } catch(e){} var asApp=document.getElementById('app-shell'); if(!asApp||asApp.classList.contains('hidden')) showAuth(); return; }
       if (JSON.stringify(d.me) !== JSON.stringify(state.me)) { state.me = d.me; cacheMeNow(); renderNav(); buildChatList(); }
       else cacheMeNow();
-    } else if (r.status === 401) { logout(true); }
+    } else if (r.status === 401) { try { if (state.ws) { try { state.ws.close(); } catch(e){} state.ws = null; } } catch(e){} var asApp2=document.getElementById('app-shell'); if(!asApp2||asApp2.classList.contains('hidden')) showAuth(); }
   } catch (e) { console.warn('آفلاین: /api/me در دسترس نیست — ادامه با کش محلی', e); }
 }
 
@@ -10643,7 +10649,7 @@ function vxInitPalette() {
     bindCtxReposition();
     initMultiSelect();
     vxInitResize();
-    vxInitPalette();    if (state.token) {
+    vxInitPalette();    var tokenNow = localStorage.getItem('ft_token') || state.token; if (tokenNow) state.token = tokenNow; if (state.token) {
       const cached = cachedMe();
       if (cached) {
         /* یک‌راست داخل پیام‌رسان — بدون انتظار شبکه/بدون فلش صفحهٔ شماره */
@@ -10651,8 +10657,8 @@ function vxInitPalette() {
         refreshMeSession();
       } else {
         /* توکن داریم ولی snapshot نداریم (اولین ورود لاگین قدیمی) — اسپلش تا تأیید */
-        try { const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } }); if (r.ok) { const d = await r.json(); if (d.me) { state.me = d.me; cacheMeNow(); enterApp(); } else logout(true); } else logout(true); }
-        catch (e) { console.error('init: /api/me failed', e); showAuth(); }
+        try { const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } }); if (r.ok) { const d = await r.json(); if (d.me) { state.me = d.me; cacheMeNow(); enterApp(); refreshMeSession(); } else { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } } else if (r.status === 401) { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } else { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } }
+        catch (e) { console.error('init: /api/me failed', e); state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(ex){} enterApp(); refreshMeSession(); }
       }
     } else { showAuth(); }
     const requestNotifOnce = () => { if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission(); window.removeEventListener('click', requestNotifOnce, true); } };
