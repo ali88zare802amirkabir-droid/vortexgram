@@ -946,71 +946,145 @@ body.tg-open { overflow: hidden; }
 .call-card {
   position: relative;
   width: 90vw;
-  max-width: 340px;
-  max-height: 85vh;
+  max-width: 360px;
+  max-height: 88vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: rgba(31, 31, 36, 0.92);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 24px;
-  box-shadow: 0 25px 60px -15px rgba(0,0,0,0.5);
-  padding: 28px 24px;
+  background: rgba(28, 28, 33, 0.94);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 30px;
+  box-shadow: 0 30px 70px -20px rgba(0,0,0,0.6);
+  padding: 30px 24px 26px;
   text-align: center;
   color: var(--tg-txt);
   font-family: var(--font);
-  animation: call-pop .25s cubic-bezier(.23, 1, .32, 1);
+  animation: call-pop .3s cubic-bezier(.34, 1.56, .64, 1);
 }
 @keyframes call-pop {
-  from { opacity: 0; transform: scale(.9); }
-  to   { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(.86) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+/* ── avatar + ripple ── */
+.call-avatar-wrap {
+  position: relative;
+  width: 130px;
+  height: 130px;
+  margin-bottom: 14px;
+}
 .call-avatar {
+  position: relative;
+  z-index: 2;
   width: 110px;
   height: 110px;
   border-radius: 50%;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tg-accent) 25%, transparent), transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tg-accent) 20%, transparent), transparent);
   color: var(--tg-accent);
   display: grid;
   place-items: center;
-  font-size: 44px;
-  font-weight: 700;
-  margin-bottom: 16px;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
-  border: 2px solid var(--tg-accent);
+  font-size: 46px;
+  font-weight: 800;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.25);
+  border: 2.5px solid var(--tg-accent);
+}
+.call-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--tg-accent) 45%, transparent);
+  opacity: 0;
+  animation: call-ripple 2.5s cubic-bezier(.4, 0, .2, 1) infinite;
+  z-index: 1;
+}
+.call-ripple.incoming { border-color: color-mix(in srgb, var(--tg-success) 50%, transparent); animation-duration: 2s; }
+.call-speaking {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tg-success);
+  border: 3px solid rgba(28,28,33,0.94);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.call-speaking.active { display: flex; animation: speaking-pulse 1.6s ease-in-out infinite; }
+@keyframes speaking-pulse {
+  0%, 100% { transform: scale(1); opacity: .9; }
+  50% { transform: scale(1.25); opacity: .6; }
 }
 
-.call-info { margin-bottom: 24px; }
+/* ── info ── */
+.call-info { margin-bottom: 18px; }
 .call-name {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   color: var(--tg-txt);
-  margin-bottom: 4px;
-  letter-spacing: -0.4px;
+  margin-bottom: 5px;
+  letter-spacing: -0.3px;
 }
 .call-sub {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--tg-sub);
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+
+/* ── outgoing specific ── */
+.call-outgoing-card .call-sub { color: var(--tg-txt-2); font-size: 13.5px; }
+
+/* ── timer ── */
+.call-header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
 }
 .call-timer {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--tg-accent);
   font-variant-numeric: tabular-nums;
-  margin-bottom: 4px;
+  letter-spacing: -0.5px;
+}
+.call-speaking-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--tg-sub);
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.call-speaking-indicator.visible { opacity: 1; }
+.speaking-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--tg-success);
+  box-shadow: 0 0 10px var(--tg-success);
+  animation: speaking-pulse 1.8s ease-in-out infinite;
 }
 
+/* ── actions ── */
 .call-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  width: 100%;
+}
+.call-actions-row {
   display: flex;
   gap: 14px;
   justify-content: center;
 }
 
 .call-btn {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   border: 0;
   display: grid;
@@ -1018,35 +1092,31 @@ body.tg-open { overflow: hidden; }
   cursor: pointer;
   color: var(--tg-txt);
   font-family: var(--font);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   flex-direction: column;
-  transition: all .2s var(--ease);
-  background: rgba(255,255,255,0.06);
+  transition: all .18s var(--ease);
+  background: rgba(255,255,255,0.05);
 }
-.call-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
-.call-btn:active { transform: scale(.94); }
-.call-btn .icon { width: 24px; height: 24px; margin-bottom: 4px; }
+.call-btn:hover { background: rgba(255,255,255,0.11); transform: translateY(-1px); }
+.call-btn:active { transform: scale(.93); }
+.call-btn .icon { width: 24px; height: 24px; margin-bottom: 5px; }
 .call-btn span { font-size: 11px; opacity: 0.9; }
 
-.call-btn.call-accept { background: var(--tg-success); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-success) 40%, transparent); }
-.call-btn.call-accept:hover { background: var(--tg-success); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-success) 50%, transparent); }
-.call-btn.call-decline { background: var(--tg-danger); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-danger) 40%, transparent); }
-.call-btn.call-decline:hover { background: var(--tg-danger); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 50%, transparent); }
-.call-btn.call-hangup { background: var(--tg-danger); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-danger) 40%, transparent); }
-.call-btn.call-hangup:hover { background: var(--tg-danger); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 50%, transparent); }
+.call-btn.call-accept { background: var(--tg-success); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-success) 45%, transparent); }
+.call-btn.call-accept:hover { background: var(--tg-success); box-shadow: 0 12px 28px color-mix(in srgb, var(--tg-success) 55%, transparent); }
+.call-btn.call-decline { background: var(--tg-danger); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 45%, transparent); }
+.call-btn.call-decline:hover { background: var(--tg-danger); box-shadow: 0 12px 28px color-mix(in srgb, var(--tg-danger) 55%, transparent); }
+.call-btn.call-hangup { background: var(--tg-danger); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 45%, transparent); }
+.call-btn.call-hangup:hover { background: var(--tg-danger); box-shadow: 0 12px 28px color-mix(in srgb, var(--tg-danger) 55%, transparent); }
 
 .call-btn.call-toggle-mic,
-.call-btn.call-toggle-speaker { background: rgba(255,255,255,0.06); color: var(--tg-txt); }
+.call-btn.call-toggle-speaker { background: rgba(255,255,255,0.05); color: var(--tg-txt); }
 .call-btn.call-toggle-mic:hover,
-.call-btn.call-toggle-speaker:hover { background: rgba(255,255,255,0.12); }
-
+.call-btn.call-toggle-speaker:hover { background: rgba(255,255,255,0.11); }
 .call-btn.call-toggle-mic.muted { background: var(--tg-danger); color: #fff; }
 
-/* incoming call specific */
-.call-incoming-card .call-sub { color: var(--tg-txt-2); font-size: 15px; }
-
-/* missed call badge in message list */
+/* ── missed call badge ── */
 .msg-call-missed {
   color: var(--tg-danger);
   font-size: 13px;
@@ -1057,8 +1127,75 @@ body.tg-open { overflow: hidden; }
 }
 .msg-call-missed .icon { width: 14px; height: 14px; }
 
+/* ── minimized call bar ── */
+.call-minibar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(28, 28, 33, 0.92);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 28px;
+  padding: 7px 14px;
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,0.45);
+  color: var(--tg-txt);
+  font-family: var(--font);
+  cursor: pointer;
+  animation: call-minibar-pop .28s cubic-bezier(.23, 1, .32, 1);
+}
+.call-minibar.hidden { display: none; }
+@keyframes call-minibar-pop {
+  from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.call-minibar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.call-minibar-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tg-accent) 20%, transparent), transparent);
+  color: var(--tg-accent);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  border: 1.5px solid var(--tg-accent);
+}
+.call-minibar-info { flex: 1; min-width: 0; }
+.call-minibar-name {
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--tg-txt);
+}
+.call-minibar-timer {
+  font-size: 11.5px; color: var(--tg-sub); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.call-minibar-hangup {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--tg-danger);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tg-danger) 40%, transparent);
+}
+.call-minibar-hangup:hover { box-shadow: 0 8px 18px color-mix(in srgb, var(--tg-danger) 50%, transparent); }
+.call-minibar-hangup .icon { width: 14px; height: 14px; }
+
 @media (max-width: 480px) {
-  .call-card { width: 85vw; max-width: 300px; padding: 24px 18px; }
-  .call-avatar { width: 90px; height: 90px; font-size: 38px; }
+  .call-card { width: 90vw; max-width: 320px; padding: 26px 18px 22px; }
+  .call-avatar { width: 100px; height: 100px; font-size: 42px; }
   .call-name { font-size: 20px; }
+  .call-btn { width: 56px; height: 56px; }
 }
