@@ -930,6 +930,7 @@ function enterApp() {
   initRoomOpenMirror();
   initKeyboardHide();
   initModalHide();
+  initCalls();
   if (state.me.isAdmin) {
     api('/api/admin/users').then((r) => r.json()).then((d) => { if (d.users) { state.users = d.users; buildChatList(); } }).catch(() => {});
     api('/api/admin/requests').then((r) => r.json()).then((d) => { const list = (d.requests || []).filter((s) => s.status === 'pending'); state.signupCount = list.length; renderNav(); }).catch(() => {});
@@ -1559,6 +1560,11 @@ function handleWS(d) {
     case 'premium-changed': if (state.me) { state.me.isPremium = d.isPremium; renderNav(); } break;
     case 'settings-updated': if (d.settings) { VXSettings.adopt(d.settings, { silent: (Date.now() - (VXSettings.lastFlushAt || 0)) < 4000 }); } break;
     case 'rename-result': if (state.me) { if (d.approved) { state.me.displayName = d.displayName; toast('نام نمایشی شما تایید شد'); } else toast('درخواست تغییر نام شما رد شد'); renderNav(); } break;
+    case 'call:invite': handleWSCall(d); break;
+    case 'call:accept': handleWSCall(d); break;
+    case 'call:decline': handleWSCall(d); break;
+    case 'call:end': handleWSCall(d); break;
+    case 'call:busy': handleWSCall(d); break;
   }
 }
 
@@ -2412,6 +2418,13 @@ function renderRoomHeader() {
   av.id = 'conv-av'; const old = $('conv-av'); if (old) old.replaceWith(av);
   $('conv-name').onclick = $('conv-av').onclick = () => { if (!state.room) return; openRoomInfo(state.room); };
   $('conv-name').style.cursor = 'pointer';
+  /* دکمه تماس فقط در چت‌های دو نفره (DM) */
+  const cb = $('conv-call');
+  if (cb) {
+    const isDm = state.room && state.room.startsWith('dm:');
+    cb.style.display = isDm ? 'flex' : 'none';
+    cb.onclick = (e) => { e.stopPropagation(); if (CALL.active) endCall(); else startCallFromRoom(); };
+  }
 }
 $('conv-info').onclick = () => { if (!state.room) return; openRoomInfo(state.room); };
 /* فاز ۳: خلاصهٔ امروز — اگر ارائه‌دهنده‌ای نباشد، دکمه غیرفعال می‌ماند. */
@@ -11212,4 +11225,263 @@ function veRange2(min, max, val, label) {
   wrap.innerHTML = '<span>' + esc(label) + '</span><input type="range" min="' + min + '" max="' + max + '" step="0.01" value="' + val + '" style="flex:1">';
   return wrap;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+   Voice Calls — LiveKit integration
+   ════════════════════════════════════════════════════════════════════════ */
+
+const CALL = {
+  active: false,
+  room: null,
+  peer: null,        // counterpart username
+  isCaller: false,
+  startTime: null,
+  timerInterval: null,
+  lc: null,          // LiveKit Room instance
+  token: null,
+};
+
+/* ---------- call state helpers ---------- */
+function callSetActive(v) { CALL.active = !!v; $('call-active').classList.toggle('hidden', !v); $('call-incoming').classList.add('hidden'); }
+function callSetIncoming(v) { $('call-incoming').classList.toggle('hidden', !v); $('call-active').classList.add('hidden'); }
+function callTimer() {
+  if (!CALL.startTime) return;
+  const ms = Date.now() - CALL.startTime;
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+  $('call-timer').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function callStartTimer() { CALL.startTime = Date.now(); if (CALL.timerInterval) clearInterval(CALL.timerInterval); CALL.timerInterval = setInterval(callTimer, 1000); callTimer(); }
+function callStopTimer() { if (CALL.timerInterval) { clearInterval(CALL.timerInterval); CALL.timerInterval = null; } CALL.startTime = null; $('call-timer').textContent = '00:00'; }
+
+/* ---------- UI wiring ---------- */
+function initCallUI() {
+  const btn = $('conv-call');
+  if (!btn) return;
+  btn.onclick = (e) => { e.stopPropagation(); if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } };
+
+  $('call-accept').onclick = (e) => { e.stopPropagation(); acceptCall(); };
+  $('call-decline').onclick = (e) => { e.stopPropagation(); declineCall(); };
+  $('call-hangup').onclick = (e) => { e.stopPropagation(); endCall(); };
+  $('call-toggle-mic').onclick = (e) => { e.stopPropagation(); toggleMic(); };
+  $('call-toggle-speaker').onclick = (e) => { e.stopPropagation(); toggleSpeaker(); };
+
+  /* close overlays on backdrop click */
+  document.querySelectorAll('.call-overlay').forEach((el) => {
+    el.addEventListener('click', (ev) => { if (ev.target === el) { if (CALL.active) endCall(); else declineCall(); } });
+  });
+}
+
+/* ---------- start a call from current room ---------- */
+async function startCallFromRoom() {
+  if (!state.room || !state.me) { toast('首先 یک گفتگو را باز کنید'); return; }
+  // determine peer for DM
+  let peer = null;
+  if (state.room.startsWith('dm:')) {
+    const parts = state.room.slice(3).split('|');
+    peer = parts.find((p) => p !== state.me.username);
+  } else {
+    toast('تماس vozی فقط در چت‌های دو نفره امکان‌پذیر است'); return;
+  }
+  if (!peer) { toast('کاربر 반면 یافت نشد'); return; }
+  startCall(peer, state.room);
+}
+
+async function startCall(peer, room) {
+  if (!LIVEKIT_ENABLED) { toast(' servedLiveKit تنظیم نشده است'); return; }
+  if (CALL.active) { toast('یک تماس در حال اجرا است'); return; }
+  if (!callRateOkUI()) { toast('کمی آرام‌تر، دوباره سعی کنید'); return; }
+
+  // request token from server
+  try {
+    const r = await api('/api/calls/token', { method: 'POST', body: JSON.stringify({ room, other: peer }) });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); toast(d.error || 'خطا در شروع تماس'); return; }
+    const d = await r.json();
+    CALL.token = d.token;
+    CALL.room = room;
+    CALL.peer = peer;
+    CALL.isCaller = true;
+    CALL.active = true;
+
+    // show outgoing call UI (we treat it as "calling" until accepted)
+    showCallingUI(peer);
+
+    // send invite via WS
+    if (state.ws && state.ws.readyState === 1) {
+      state.ws.send(JSON.stringify({ type: 'call:invite', room, other: peer }));
+    }
+
+    // connect to LiveKit
+    await connectLiveKit(room, d.token);
+
+  } catch (e) { toast('خطا در تماس: ' + (e && e.message)); }
+}
+
+/* ---------- incoming call UI ---------- */
+function showIncomingCall(room, from, fromName) {
+  if (CALL.active) { endCall(); }
+  CALL.room = room;
+  CALL.peer = from;
+  CALL.isCaller = false;
+  CALL.active = true;
+  $('call-incoming-name').textContent = fromName || from;
+  $('call-incoming-avatar').textContent = (fromName || from).slice(0, 1).toUpperCase();
+  callSetIncoming(true);
+  // play ringtone if possible
+  try { const audio = new Audio(); audio.src = '/img/effects/ring.mp3'; audio.loop = true; audio.play().catch(() => {}); CALL._ring = audio; } catch (e) {}
+}
+
+function showCallingUI(peer) {
+  $('call-incoming-name').textContent = 'در حال تماس با ' + (peer || '…');
+  $('call-incoming-sub').textContent = 'در انتظار پذیرش…';
+  $('call-decline').style.display = 'inline-flex';
+  $('call-accept').style.display = 'none';
+  $('call-incoming').querySelector('.call-actions').style.justifyContent = 'center';
+  $('call-incoming').querySelector('.call-actions').innerHTML = '<button class="call-btn call-hangup" id="call-hangup-outgoing" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>';
+  applyIcons($('call-incoming'));
+  $('call-hangup-outgoing').onclick = (e) => { e.stopPropagation(); endCall(); };
+  callSetIncoming(true);
+}
+
+function acceptCall() {
+  if (!CALL.active || CALL.isCaller) return;
+  if (state.ws && state.ws.readyState === 1) {
+    state.ws.send(JSON.stringify({ type: 'call:accept', room: CALL.room, other: CALL.peer }));
+  }
+  callSetIncoming(false);
+  callSetActive(true);
+  $('call-active-name').textContent = $('call-incoming-name').textContent;
+  $('call-active-avatar').textContent = $('call-incoming-avatar').textContent;
+  callStartTimer();
+  // connect to LiveKit if we have a token (we got it from the invite flow via server token endpoint before invite)
+  // For accept, we need to get our own token too
+  getMyTokenAndConnect(CALL.room);
+}
+
+function declineCall() {
+  if (!CALL.active || CALL.isCaller) return;
+  if (state.ws && state.ws.readyState === 1) {
+    state.ws.send(JSON.stringify({ type: 'call:decline', room: CALL.room, other: CALL.peer }));
+  }
+  endCall();
+  // log declined call
+  try { api('/api/calls/log', { method: 'POST', body: JSON.stringify({ room: CALL.room, caller: CALL.peer, callee: state.me.username, status: 'declined' }) }); } catch (e) {}
+}
+
+function endCall() {
+  if (!CALL.active) return;
+  callStopTimer();
+  if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
+  if (CALL._ring) { try { CALL._ring.pause(); CALL._ring.remove(); } catch (e) {} CALL._ring = null; }
+  if (state.ws && state.ws.readyState === 1) {
+    state.ws.send(JSON.stringify({ type: 'call:end', room: CALL.room, other: CALL.peer, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }));
+  }
+  // log call
+  try {
+    const status = CALL.isCaller ? (CALL.startTime ? 'completed' : 'missed') : (CALL.startTime ? 'completed' : 'missed');
+    api('/api/calls/log', { method: 'POST', body: JSON.stringify({ room: CALL.room, caller: CALL.isCaller ? state.me.username : CALL.peer, callee: CALL.isCaller ? CALL.peer : state.me.username, status, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }) });
+  } catch (e) {}
+  CALL.active = false; CALL.room = null; CALL.peer = null; CALL.isCaller = false; CALL.token = null;
+  $('call-active').classList.add('hidden');
+  $('call-incoming').classList.add('hidden');
+  // restore outgoing UI
+  const btn = $('conv-call');
+  if (btn) btn.classList.remove('call-active');
+}
+
+function toggleMic() {
+  if (!CALL.lc) return;
+  const muted = CALL.lc.localParticipant.isMuted();
+  CALL.lc.localParticipant.setMicrophoneEnabled(!muted);
+  $('call-toggle-mic').classList.toggle('muted', !muted);
+}
+function toggleSpeaker() {
+  if (!CALL.lc) return;
+  const el = document.querySelector('#call-active audio') || document.createElement('audio');
+  el.setAttribute('muted', !el.muted);
+}
+
+/* ---------- LiveKit connection ---------- */
+async function connectLiveKit(room, token) {
+  if (!window.LiveKitRoom) { toast('LiveKit کتابخانه بارگذاری نشده'); return; }
+  try {
+    CALL.lc = new window.LiveKitRoom.Room();
+    CALL.lc.on('participantConnected', (p) => { console.log('participant connected', p.identity); });
+    CALL.lc.on('participantDisconnected', (p) => { console.log('participant disconnected', p.identity); if (!CALL.isCaller) endCall(); });
+    CALL.lc.on('disconnected', () => { if (CALL.active) endCall(); });
+    await CALL.lc.connect(token, { room });
+    if (CALL.isCaller) {
+      showCallingUI(CALL.peer);
+      callSetIncoming(false);
+      callSetActive(true);
+      $('call-active-name').textContent = 'در حال تماس با ' + (CALL.peer || '…');
+      callStartTimer();
+    }
+  } catch (e) { toast('خطا در اتصال به LiveKit: ' + (e && e.message)); endCall(); }
+}
+
+async function getMyTokenAndConnect(room) {
+  try {
+    const r = await api('/api/calls/token', { method: 'POST', body: JSON.stringify({ room, other: CALL.peer }) });
+    if (!r.ok) { toast('خطا در دریافت توکن'); endCall(); return; }
+    const d = await r.json();
+    await connectLiveKit(room, d.token);
+  } catch (e) { toast('خطا در تماس: ' + (e && e.message)); endCall(); }
+}
+
+/* ---------- rate limit for call invites (UI side) ---------- */
+const _callUiTimes = [];
+function callRateOkUI() {
+  const now = Date.now();
+  while (_callUiTimes.length && now - _callUiTimes[0] > 10000) _callUiTimes.shift();
+  if (_callUiTimes.length >= 3) return false;
+  _callUiTimes.push(now);
+  return true;
+}
+
+/* ---------- render missed call in message list ---------- */
+function renderMissedCall(msg) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-system msg-call-missed';
+  div.dataset.id = msg.id;
+  div.innerHTML = '<div class="bubble">' + ic('phone-off') + '<span>تماس voixی به‌روزرسانی نشده</span></div>' +
+    '<div class="msg-meta"><span class="msg-time">' + fmt((msg.time || Date.now())) + '</span></div>';
+  return div;
+}
+
+/* ---------- WebSocket handlers (called from handleWS) ---------- */
+function handleWSCall(d) {
+  switch (d.type) {
+    case 'call:invite':
+      showIncomingCall(d.room, d.from, d.fromName || d.from);
+      break;
+    case 'call:accept':
+      if (CALL.active && CALL.isCaller && CALL.room === d.room) {
+        CALL.isCaller = false; // now both sides are in call
+        callSetIncoming(false);
+        callSetActive(true);
+        $('call-active-name').textContent = d.from || CALL.peer;
+        callStartTimer();
+        // reconnect as callee (we already have token)
+        if (CALL.token) connectLiveKit(CALL.room, CALL.token);
+      }
+      break;
+    case 'call:decline':
+      if (CALL.active && CALL.isCaller && CALL.room === d.room) { toast('تماس رد شد'); endCall(); }
+      break;
+    case 'call:end':
+      if (CALL.active && CALL.room === d.room) { endCall(); }
+      break;
+    case 'call:busy':
+      if (CALL.active && CALL.room === d.room) { toast('کاربر eclut است'); endCall(); }
+      break;
+  }
+}
+
+/* ---------- init ---------- */
+function initCalls() {
+  initCallUI();
+}
+
+/* expose for tests */
+window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall };
 
