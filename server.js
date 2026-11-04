@@ -21,6 +21,7 @@ const aiFeatures = require('./server/ai-features');
 const prompts = require('./ai/prompts');
 const bots = require('./server/bots');
 const botChannels = require('./server/bot-channels');
+const { createAccessToken } = require('livekit-server-sdk');
 
 process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
@@ -101,6 +102,11 @@ const BOT_USERNAME = 'vortex_bot';
 const BOT_NAME = 'Vortex AI';
 /* ربات در db.users نیست، پس UID ثابت و رزروشده دارد (کمتر از شمارهٔ کاربران واقعی). */
 const BOT_UID = 100000;
+/* LiveKit — تماس صوتی و ویدیویی. کلیدها فقط از متغیر محیطی می‌آیند. */
+const LIVEKIT_API_KEY    = process.env.LIVEKIT_API_KEY || '';
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
+const LIVEKIT_WS_URL     = process.env.LIVEKIT_WS_URL || 'wss://localhost:7880';
+const LIVEKIT_ENABLED    = !!(LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
 function botPublicUser() {
   return publicUser({ username: BOT_USERNAME, uid: BOT_UID, displayName: BOT_NAME, isAdmin: false, banned: false });
 }
@@ -130,7 +136,7 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const dbStore = require('./db');
 const APP_VERSION = require('./package.json').version;
 const APP_BUILD = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7);
-const DEFAULT_DB = { users: [], renameRequests: [], messages: {}, groups: [], pinned: {}, scheduled: [], reports: [], messageDeletions: [], adminAudit: [], rateLimits: { authAttempts: {} } };
+const DEFAULT_DB = { users: [], renameRequests: [], messages: {}, groups: [], pinned: {}, scheduled: [], reports: [], messageDeletions: [], adminAudit: [], rateLimits: { authAttempts: {} }, call_logs: [] };
 let db = { ...DEFAULT_DB };
 function purgeExpiredMessageDeletions(now = Date.now()) {
   if (!Array.isArray(db.messageDeletions)) db.messageDeletions = [];
@@ -399,6 +405,7 @@ function lookupClientId(key) {
   return v.id;
 }
 const wsRateLimits = new Map(); // username -> { key: [timestamps] } برای درخواست‌های WS
+const callRateLimits = new Map(); // username -> [timestamps] برای محدودیت سرعت تماس
 function wsRateOk(username, key, max, windowMs) {
   const now = Date.now();
   const per = wsRateLimits.get(username) || {};
@@ -407,6 +414,16 @@ function wsRateOk(username, key, max, windowMs) {
   arr.push(now);
   per[key] = arr;
   wsRateLimits.set(username, per);
+  return true;
+}
+
+/* محدودیت سرعت تماس: ۳ دعوت در ۱۰ ثانیه برای هر کاربر */
+function callRateOk(username) {
+  const now = Date.now();
+  const arr = (callRateLimits.get(username) || []).filter((t) => now - t < 10000);
+  if (arr.length >= 3) { callRateLimits.set(username, arr); return false; }
+  arr.push(now);
+  callRateLimits.set(username, arr);
   return true;
 }
 const pendingCodes = new Map(); // phone -> { code, exp }
@@ -1580,6 +1597,49 @@ app.post('/api/profile/settings', auth, (req, res) => {
   saveDB();
   try { notifyUser(req.user.username, { type: 'settings-updated', settings: settingsView(req.user) }); } catch (e) {}
   res.json({ ok: true, me: publicUser(req.user), settings: settingsView(req.user), applied });
+});
+
+/* ── LiveKit token endpoint ──
+   صادر یک توکن LiveKit برای تماس صوتی/ویدیویی. فقط کاربر لاگین‌شده و عضو چت می‌تواند
+   توکن بگیرد. کلیدها فقط از متغیرهای محیطی (env) خوانده می‌شوند. */
+app.post('/api/calls/token', auth, (req, res) => {
+  if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
+  const { room, other } = req.body || {};
+  if (!room || !other) return res.status(400).json({ error: 'اتاق و کاربر مقابل لازمه' });
+  const caller = req.user.username;
+  // کاربر Must عضو چت باشد
+  if (!canAccess(room, caller)) return res.status(403).json({ error: 'دسترسی به این چت نیست' });
+  // کاربر مقابل باید در همان چت باشد (برای DM) یا عضو گروه
+  if (!canAccess(room, other)) return res.status(403).json({ error: 'کاربر مقابل در این چت نیست' });
+  const callerUser = db.users.find((u) => u.username === caller);
+  const calleeUser = db.users.find((u) => u.username === other);
+  if (!calleeUser) return res.status(404).json({ error: 'کاربر مقابل یافت نشد' });
+  // bepermissions privacy.calls
+  if (calleeUser.settings && calleeUser.settings.privacy) {
+    const tier = calleeUser.settings.privacy.calls;
+    if (tier === 'nobody') return res.status(403).json({ error: 'این کاربر تماس را محدود کرده است' });
+    if (tier === 'contacts' && !relatesTo(caller, other)) return res.status(403).json({ error: 'این کاربر تماس را محدود کرده است' });
+  }
+  const token = createAccessToken(
+    { apiKey: LIVEKIT_API_KEY, apiSecret: LIVEKIT_API_SECRET },
+    { identity: caller, name: callerUser.displayName || caller, room, ttl: '10m' }
+  );
+  // ثبت در call_logs با وضعیت pending (درست می‌شود وقتی تماس شروع شود)
+  db.call_logs = db.call_logs || [];
+  db.call_logs.push({
+    id: crypto.randomUUID(),
+    caller,
+    callee: other,
+    room_id: room,
+    started_at: new Date().toISOString(),
+    ended_at: null,
+    duration_ms: null,
+    status: 'missed',
+    livekit_room: room,
+  });
+  if (db.call_logs.length > 500) db.call_logs = db.call_logs.slice(-500);
+  saveDB();
+  res.json({ ok: true, token, room, wsUrl: LIVEKIT_WS_URL, livekitUrl: LIVEKIT_WS_URL });
 });
 
 app.get('/api/profile/devices', auth, (req, res) => {
@@ -4994,9 +5054,95 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    // ---- call signaling relay ----
-    // حریم خصوصی: سیگنال تماس فقط بین کاربرانی که گفتگوی/گروه مشترک دارند و
-    // هیچ‌کدام طرف مقابل را مسدود نکرده است relay می‌شود.
+    // ---- LiveKit call signaling ──
+    // 불렀다/پذیرفتی/رد/بست/مškول: سیگنال تماس LiveKit برای DM و گروه.
+    if (data.type === 'call:invite') {
+      if (!callRateOk(username)) return wsSend(ws, { type: 'error', text: 'زحمت نکن، کمی صبر کن' });
+      const { room, other } = data;
+      if (!room || !other) return wsSend(ws, { type: 'error', text: 'اتاق و کاربر مقابل لازمه' });
+      if (!canAccess(room, username)) return wsSend(ws, { type: 'error', text: 'دسترسی به این چت نیست' });
+      if (!canAccess(room, other)) return wsSend(ws, { type: 'error', text: 'کاربر مقابل در این چت نیست' });
+      const calleeUser = db.users.find((u) => u.username === other);
+      if (!calleeUser) return wsSend(ws, { type: 'error', text: 'کاربر相反 یافت نشد' });
+      // privacy.calls check
+      if (calleeUser.settings && calleeUser.settings.privacy) {
+        const tier = calleeUser.settings.privacy.calls;
+        if (tier === 'nobody') return wsSend(ws, { type: 'error', text: 'این کاربر تماس را محدود کرده است' });
+        if (tier === 'contacts' && !relatesTo(username, other)) return wsSend(ws, { type: 'error', text: 'این کاربر تماس را محدود کرده است' });
+      }
+      const target = online.get(other);
+      if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
+      const callerUser = db.users.find((u) => u.username === username);
+      wsSend(target.ws, {
+        type: 'call:invite', room, from: username, fromName: callerUser.displayName || username,
+        roomId: room, livekitRoom: room, wsUrl: LIVEKIT_WS_URL,
+      });
+      return;
+    }
+    if (data.type === 'call:accept') {
+      const { room, other } = data;
+      if (!room || !other) return;
+      if (!canAccess(room, username)) return;
+      const target = online.get(other);
+      if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
+      wsSend(target.ws, { type: 'call:accept', room, from: username });
+      return;
+    }
+    if (data.type === 'call:decline') {
+      const { room, other } = data;
+      if (!room || !other) return;
+      if (!canAccess(room, username)) return;
+      const target = online.get(other);
+      if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
+      wsSend(target.ws, { type: 'call:decline', room, from: username });
+      // ثبت در call_logs
+      db.call_logs = db.call_logs || [];
+      db.call_logs.push({
+        id: crypto.randomUUID(), caller: other, callee: username, room_id: room,
+        started_at: new Date().toISOString(), ended_at: new Date().toISOString(),
+        duration_ms: 0, status: 'declined', livekit_room: room,
+      });
+      if (db.call_logs.length > 500) db.call_logs = db.call_logs.slice(-500);
+      saveDB();
+      return;
+    }
+    if (data.type === 'call:end') {
+      const { room, other, durationMs } = data;
+      if (!room) return;
+      if (!canAccess(room, username)) return;
+      if (other) {
+        const target = online.get(other);
+        if (target) wsSend(target.ws, { type: 'call:end', room, from: username, durationMs });
+      }
+      // به‌روزرسانی call_logs به completed
+      const rec = (db.call_logs || []).find((r) => r.livekit_room === room && r.status === 'missed' && r.caller === username);
+      if (rec) {
+        rec.status = 'completed';
+        rec.ended_at = new Date().toISOString();
+        rec.duration_ms = durationMs || null;
+      }
+      saveDB();
+      return;
+    }
+    if (data.type === 'call:busy') {
+      const { room, other } = data;
+      if (!room || !other) return;
+      if (!canAccess(room, username)) return;
+      const target = online.get(other);
+      if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
+      wsSend(target.ws, { type: 'call:busy', room, from: username });
+      db.call_logs = db.call_logs || [];
+      db.call_logs.push({
+        id: crypto.randomUUID(), caller: username, callee: other, room_id: room,
+        started_at: new Date().toISOString(), ended_at: new Date().toISOString(),
+        duration_ms: 0, status: 'busy', livekit_room: room,
+      });
+      if (db.call_logs.length > 500) db.call_logs = db.call_logs.slice(-500);
+      saveDB();
+      return;
+    }
+
+    // ---- call signaling relay (WebRTC fallback) ----
     if (['call-offer', 'call-answer', 'call-ice', 'call-end'].includes(data.type)) {
       const targetName = String(data.to || '');
       if (!canInteract(username, targetName)) {
