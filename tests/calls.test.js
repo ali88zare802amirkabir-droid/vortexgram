@@ -43,6 +43,7 @@ function seedDb(dir, opts = {}) {
     sessions: {
       tokenAlice: { username: 'alice', exp: Date.now() + 3600000 },
       tokenBob: { username: 'bob', exp: Date.now() + 3600000 },
+      tokenCarol: { username: 'carol', exp: Date.now() + 3600000 },
     },
     call_logs: [],
   };
@@ -53,7 +54,15 @@ function seedDb(dir, opts = {}) {
 
 function startServer(env) {
   return spawn(process.execPath, [path.join(ROOT, 'server.js')], {
-    env: { ...process.env, DATABASE_URL: '', NODE_ENV: 'development', GROQ_API_KEYS_STR: '', ...env },
+    env: {
+      ...process.env,
+      DATABASE_URL: '',
+      NODE_ENV: 'development',
+      GROQ_API_KEYS_STR: '',
+      LIVEKIT_API_KEY: 'testkey',
+      LIVEKIT_API_SECRET: 'testsecret',
+      ...env,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
