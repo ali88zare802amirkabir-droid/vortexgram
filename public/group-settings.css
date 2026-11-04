@@ -920,3 +920,145 @@
   .tg-panel-new .tg-hero-name { font-size: 22px; }
 }
 body.tg-open { overflow: hidden; }
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+   Call UI — incoming & active call overlays
+   Glassmorphism design matching the rest of the app.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.call-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 15, 20, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s var(--ease);
+}
+.call-overlay.hidden { display: none; }
+.call-overlay:not(.hidden) { opacity: 1; pointer-events: auto; }
+
+.call-card {
+  position: relative;
+  width: 90vw;
+  max-width: 340px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(31, 31, 36, 0.92);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 24px;
+  box-shadow: 0 25px 60px -15px rgba(0,0,0,0.5);
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--tg-txt);
+  font-family: var(--font);
+  animation: call-pop .25s cubic-bezier(.23, 1, .32, 1);
+}
+@keyframes call-pop {
+  from { opacity: 0; transform: scale(.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.call-avatar {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tg-accent) 25%, transparent), transparent);
+  color: var(--tg-accent);
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+  border: 2px solid var(--tg-accent);
+}
+
+.call-info { margin-bottom: 24px; }
+.call-name {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--tg-txt);
+  margin-bottom: 4px;
+  letter-spacing: -0.4px;
+}
+.call-sub {
+  font-size: 14px;
+  color: var(--tg-sub);
+  margin-bottom: 8px;
+}
+.call-timer {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--tg-accent);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.call-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+
+.call-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--tg-txt);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  flex-direction: column;
+  transition: all .2s var(--ease);
+  background: rgba(255,255,255,0.06);
+}
+.call-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+.call-btn:active { transform: scale(.94); }
+.call-btn .icon { width: 24px; height: 24px; margin-bottom: 4px; }
+.call-btn span { font-size: 11px; opacity: 0.9; }
+
+.call-btn.call-accept { background: var(--tg-success); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-success) 40%, transparent); }
+.call-btn.call-accept:hover { background: var(--tg-success); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-success) 50%, transparent); }
+.call-btn.call-decline { background: var(--tg-danger); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-danger) 40%, transparent); }
+.call-btn.call-decline:hover { background: var(--tg-danger); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 50%, transparent); }
+.call-btn.call-hangup { background: var(--tg-danger); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tg-danger) 40%, transparent); }
+.call-btn.call-hangup:hover { background: var(--tg-danger); box-shadow: 0 10px 24px color-mix(in srgb, var(--tg-danger) 50%, transparent); }
+
+.call-btn.call-toggle-mic,
+.call-btn.call-toggle-speaker { background: rgba(255,255,255,0.06); color: var(--tg-txt); }
+.call-btn.call-toggle-mic:hover,
+.call-btn.call-toggle-speaker:hover { background: rgba(255,255,255,0.12); }
+
+.call-btn.call-toggle-mic.muted { background: var(--tg-danger); color: #fff; }
+
+/* incoming call specific */
+.call-incoming-card .call-sub { color: var(--tg-txt-2); font-size: 15px; }
+
+/* missed call badge in message list */
+.msg-call-missed {
+  color: var(--tg-danger);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.msg-call-missed .icon { width: 14px; height: 14px; }
+
+@media (max-width: 480px) {
+  .call-card { width: 85vw; max-width: 300px; padding: 24px 18px; }
+  .call-avatar { width: 90px; height: 90px; font-size: 38px; }
+  .call-name { font-size: 20px; }
+}
