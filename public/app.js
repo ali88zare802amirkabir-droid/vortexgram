@@ -2427,6 +2427,7 @@ function renderRoomHeader() {
   }
 }
 $('conv-info').onclick = () => { if (!state.room) return; openRoomInfo(state.room); };
+$('conv-more').onclick = (e) => { e.stopPropagation(); if (!state.room) return; openRoomInfo(state.room); };
 /* فاز ۳: خلاصهٔ امروز — اگر ارائه‌دهنده‌ای نباشد، دکمه غیرفعال می‌ماند. */
 if ($('conv-ai')) $('conv-ai').onclick = () => {
   if (!AI_CAP.enabled) { toast('هوش مصنوعی تنظیم نشده است.'); return; }
@@ -11251,7 +11252,33 @@ function callTimer() {
   $('call-timer').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
 }
 function callStartTimer() { CALL.startTime = Date.now(); if (CALL.timerInterval) clearInterval(CALL.timerInterval); CALL.timerInterval = setInterval(callTimer, 1000); callTimer(); }
-function callStopTimer() { if (CALL.timerInterval) { clearInterval(CALL.timerInterval); CALL.timerInterval = null; } CALL.startTime = null; $('call-timer').textContent = '00:00'; }
+function callStopTimer() { if (CALL.timerInterval) { clearInterval(CALL.timerInterval); CALL.timerInterval = null; } CALL.startTime = null; $('call-timer').textContent = '00:00'; $('call-minibar-timer').textContent = '00:00'; }
+
+function showMinibar(v) {
+  const mb = $('call-minibar');
+  if (!v) { mb.classList.add('hidden'); return; }
+  if (!CALL.active) return;
+  mb.classList.remove('hidden');
+  $('call-minibar-name').textContent = CALL.peer || '…';
+  $('call-minibar-avatar').textContent = (CALL.peer || '…').slice(0, 1).toUpperCase();
+  // update timer every second while minibar visible
+  if (CALL.timerInterval) callTimer();
+}
+
+function setSpeaking(identity, speaking) {
+  const dot = $('call-active-speaking');
+  const ind = $('call-speaking-indicator');
+  const indName = $('call-speaking-name');
+  if (!dot || !ind) return;
+  if (speaking) {
+    dot.classList.add('active');
+    ind.classList.add('visible');
+    indName.textContent = identity || 'ician…';
+  } else {
+    dot.classList.remove('active');
+    ind.classList.remove('visible');
+  }
+}
 
 /* ---------- UI wiring ---------- */
 /* Capacitor native check */
@@ -11366,30 +11393,59 @@ function showIncomingCall(room, from, fromName) {
     CALL.peer = from;
     CALL.isCaller = false;
     CALL.active = true;
+    $('call-outgoing').classList.add('hidden');
+    $('call-active').classList.add('hidden');
     $('call-incoming-name').textContent = fromName || from;
+    $('call-incoming-sub').textContent = 'تماس صوتی ورودی';
     $('call-incoming-avatar').textContent = (fromName || from).slice(0, 1).toUpperCase();
-    callSetIncoming(true);
-    // play ringtone if possible
+    $('call-incoming').querySelector('.call-ripple').classList.add('incoming');
+
+    // show accept/decline side by side
+    const actions = $('call-incoming').querySelector('.call-actions-row');
+    actions.innerHTML = `
+      <button class="call-btn call-decline" id="call-decline" aria-label="رد"><i data-lucide="phone-off" class="icon"></i><span>رد</span></button>
+      <button class="call-btn call-accept" id="call-accept" aria-label="پذیرش"><i data-lucide="phone" class="icon"></i><span>پذیرش</span></button>
+    `;
+    applyIcons($('call-incoming'));
+    $('call-decline').onclick = (e) => { e.stopPropagation(); declineCall(); };
+    $('call-accept').onclick = (e) => { e.stopPropagation(); acceptCall(); };
+
+    callSetIncoming(false);
+    $('call-incoming').classList.remove('hidden');
+
+    // play ringtone
     try {
-      const audio = new Audio();
-      audio.src = '/img/effects/ring.mp3';
-      audio.loop = true;
-      audio.play().catch(() => {});
-      CALL._ring = audio;
+      const rt = $('call-ringtone');
+      rt.currentTime = 0;
+      rt.loop = true;
+      rt.play().catch(() => {});
+      CALL._ring = rt;
     } catch (e) {}
   } catch (e) { toast('خطا در نمایش تماس ورودی: ' + (e && e.message)); }
 }
 
 function showCallingUI(peer) {
-  $('call-incoming-name').textContent = 'در حال تماس با ' + (peer || '…');
-  $('call-incoming-sub').textContent = 'در انتظار پذیرش…';
-  $('call-decline').style.display = 'inline-flex';
-  $('call-accept').style.display = 'none';
-  $('call-incoming').querySelector('.call-actions').style.justifyContent = 'center';
-  $('call-incoming').querySelector('.call-actions').innerHTML = '<button class="call-btn call-hangup" id="call-hangup-outgoing" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>';
-  applyIcons($('call-incoming'));
-  $('call-hangup-outgoing').onclick = (e) => { e.stopPropagation(); endCall(); };
-  callSetIncoming(true);
+  try {
+    // switch to outgoing overlay
+    $('call-incoming').classList.add('hidden');
+    $('call-outgoing').classList.remove('hidden');
+    $('call-outgoing-name').textContent = 'در حال تماس با ' + (peer || '…');
+    $('call-outgoing-sub').textContent = 'در انتظار پذیرش…';
+    $('call-outgoing-avatar').textContent = (peer || '…').slice(0, 1).toUpperCase();
+
+    // play calltone (outgoing ringing)
+    try {
+      const ct = $('call-calltone');
+      ct.currentTime = 0;
+      ct.loop = true;
+      ct.play().catch(() => {});
+    } catch (e) {}
+
+    const hangupBtn = $('call-hangup-outgoing');
+    hangupBtn.onclick = (e) => { e.stopPropagation(); endCall(); };
+    callSetIncoming(false); // hides both overlays, then we show outgoing manually
+    $('call-outgoing').classList.remove('hidden');
+  } catch (e) { toast('خطا در نمایش تماس خروجی: ' + (e && e.message)); }
 }
 
 function acceptCall() {
@@ -11398,17 +11454,21 @@ function acceptCall() {
     if (state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify({ type: 'call:accept', room: CALL.room, other: CALL.peer }));
     }
+    // stop ringtone
+    try { if (CALL._ring) { CALL._ring.pause(); CALL._ring.remove(); CALL._ring = null; } } catch (e) {}
+
     callSetIncoming(false);
     callSetActive(true);
     $('call-active-name').textContent = $('call-incoming-name').textContent;
     $('call-active-avatar').textContent = $('call-incoming-avatar').textContent;
+    $('call-active-sub').textContent = 'تماس صوتی';
     callStartTimer();
+    showMinibar(true);
     // Start foreground service on native
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
     }
-    // connect to LiveKit if we have a token (we got it from the invite flow via server token endpoint before invite)
-    // For accept, we need to get our own token too
+    // connect to LiveKit
     getMyTokenAndConnect(CALL.room);
   } catch (e) { toast('خطا در پذیرش تماس: ' + (e && e.message)); endCall(); }
 }
@@ -11431,6 +11491,8 @@ function endCall() {
     callStopTimer();
     if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
     if (CALL._ring) { try { CALL._ring.pause(); CALL._ring.remove(); } catch (e) {} CALL._ring = null; }
+    // stop calltone too
+    try { const ct = $('call-calltone'); if (ct) { ct.pause(); ct.currentTime = 0; } } catch (e) {}
     // Stop foreground service on native
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { window.Capacitor.Plugins.CallPlugin.stopForegroundService(); } catch (e) {}
@@ -11447,6 +11509,8 @@ function endCall() {
     CALL.speakerOn = false;
     $('call-active').classList.add('hidden');
     $('call-incoming').classList.add('hidden');
+    $('call-outgoing').classList.add('hidden');
+    showMinibar(false);
     // restore outgoing UI
     const btn = $('conv-call');
     if (btn) btn.classList.remove('call-active');
@@ -11487,17 +11551,40 @@ async function connectLiveKit(room, token) {
     CALL.lc.on('participantConnected', (p) => { console.log('participant connected', p.identity); });
     CALL.lc.on('participantDisconnected', (p) => { console.log('participant disconnected', p.identity); if (!CALL.isCaller) endCall(); });
     CALL.lc.on('disconnected', () => { if (CALL.active) endCall(); });
+    CALL.lc.on('activeSpeakersChanged', (speakers) => {
+      try {
+        if (speakers && speakers.length > 0) {
+          setSpeaking(speakers[0], true);
+        } else {
+          setSpeaking(null, false);
+        }
+      } catch (e) {}
+    });
     await CALL.lc.connect(token, { room });
     // Start foreground service on native (keeps call alive in background)
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
     }
+    // stop outgoing calltone if playing
+    try { const ct = $('call-calltone'); if (ct) { ct.pause(); ct.currentTime = 0; } } catch (e) {}
     if (CALL.isCaller) {
-      showCallingUI(CALL.peer);
+      $('call-outgoing').classList.add('hidden');
+      $('call-active-name').textContent = 'در حال تماس با ' + (CALL.peer || '…');
+      $('call-active-avatar').textContent = (CALL.peer || '…').slice(0, 1).toUpperCase();
+      $('call-active-sub').textContent = 'تماس صوتی';
       callSetIncoming(false);
       callSetActive(true);
-      $('call-active-name').textContent = 'در حال تماس با ' + (CALL.peer || '…');
       callStartTimer();
+      showMinibar(true);
+    } else {
+      $('call-incoming').classList.add('hidden');
+      $('call-active-name').textContent = $('call-incoming-name').textContent || 'در حال تماس…';
+      $('call-active-avatar').textContent = $('call-incoming-avatar').textContent || '…';
+      $('call-active-sub').textContent = 'تماس صوتی';
+      callSetIncoming(false);
+      callSetActive(true);
+      callStartTimer();
+      showMinibar(true);
     }
   } catch (e) { toast('خطا در اتصال به LiveKit: ' + (e && e.message)); endCall(); }
 }
@@ -11558,10 +11645,14 @@ function handleWSCall(d) {
       case 'call:accept':
         if (CALL.active && CALL.isCaller && CALL.room === d.room) {
           CALL.isCaller = false; // now both sides are in call
+          $('call-outgoing').classList.add('hidden');
+          $('call-active-name').textContent = d.from || CALL.peer;
+          $('call-active-avatar').textContent = (d.from || CALL.peer).slice(0, 1).toUpperCase();
+          $('call-active-sub').textContent = 'تماس صوتی';
           callSetIncoming(false);
           callSetActive(true);
-          $('call-active-name').textContent = d.from || CALL.peer;
           callStartTimer();
+          showMinibar(true);
           // reconnect as callee (we already have token)
           if (CALL.token) connectLiveKit(CALL.room, CALL.token);
         }
@@ -11582,8 +11673,13 @@ function handleWSCall(d) {
 /* ---------- init ---------- */
 function initCalls() {
   initCallUI();
+  // minibar click → show active call overlay
+  const mb = $('call-minibar');
+  if (mb) {
+    mb.onclick = (e) => { e.stopPropagation(); $('call-active').classList.remove('hidden'); };
+  }
 }
 
 /* expose for tests */
-window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall };
+window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall, showMinibar, setSpeaking };
 
