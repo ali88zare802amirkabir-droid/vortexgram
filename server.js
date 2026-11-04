@@ -1611,6 +1611,10 @@ app.post('/api/profile/settings', auth, (req, res) => {
 /* ── LiveKit token endpoint ──
    صادر یک توکن LiveKit برای تماس صوتی/ویدیویی. فقط کاربر لاگین‌شده و عضو چت می‌تواند
    توکن بگیرد. کلیدها فقط از متغیرهای محیطی (env) خوانده می‌شوند. */
+app.get('/api/calls/config', (req, res) => {
+  res.json({ enabled: LIVEKIT_ENABLED, wsUrl: LIVEKIT_WS_URL });
+});
+
 app.post('/api/calls/token', auth, async (req, res) => {
   if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
   const { room, other } = req.body || {};

@@ -11241,6 +11241,7 @@ const CALL = {
   lc: null,          // LiveKit Room instance
   token: null,
 };
+let LIVEKIT_ENABLED = false; // مقداردهی اولیه از سرور در initCalls()
 
 /* ---------- call state helpers ---------- */
 function callSetActive(v) { CALL.active = !!v; $('call-active').classList.toggle('hidden', !v); $('call-incoming').classList.add('hidden'); }
@@ -11678,6 +11679,11 @@ function initCalls() {
   if (mb) {
     mb.onclick = (e) => { e.stopPropagation(); $('call-active').classList.remove('hidden'); };
   }
+  // Fetch LiveKit config from server so client knows if calls are enabled
+  fetch('/api/calls/config')
+    .then(r => r.json())
+    .then(d => { LIVEKIT_ENABLED = !!d.enabled; })
+    .catch(() => { LIVEKIT_ENABLED = false; });
 }
 
 /* expose for tests */
