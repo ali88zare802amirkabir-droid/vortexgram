@@ -21,7 +21,7 @@ const aiFeatures = require('./server/ai-features');
 const prompts = require('./ai/prompts');
 const bots = require('./server/bots');
 const botChannels = require('./server/bot-channels');
-const { createAccessToken } = require('livekit-server-sdk');
+const { AccessToken } = require('livekit-server-sdk');
 
 process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
@@ -1611,7 +1611,7 @@ app.post('/api/profile/settings', auth, (req, res) => {
 /* ── LiveKit token endpoint ──
    صادر یک توکن LiveKit برای تماس صوتی/ویدیویی. فقط کاربر لاگین‌شده و عضو چت می‌تواند
    توکن بگیرد. کلیدها فقط از متغیرهای محیطی (env) خوانده می‌شوند. */
-app.post('/api/calls/token', auth, (req, res) => {
+app.post('/api/calls/token', auth, async (req, res) => {
   if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
   const { room, other } = req.body || {};
   if (!room || !other) return res.status(400).json({ error: 'اتاق و کاربر مقابل لازمه' });
@@ -1629,10 +1629,18 @@ app.post('/api/calls/token', auth, (req, res) => {
     if (tier === 'nobody') return res.status(403).json({ error: 'این کاربر تماس را محدود کرده است' });
     if (tier === 'contacts' && !relatesTo(caller, other)) return res.status(403).json({ error: 'این کاربر تماس را محدود کرده است' });
   }
-  const token = createAccessToken(
-    { apiKey: LIVEKIT_API_KEY, apiSecret: LIVEKIT_API_SECRET },
-    { identity: caller, name: callerUser.displayName || caller, room, ttl: '10m' }
-  );
+  let token;
+  try {
+    const accessToken = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+      identity: caller,
+      name: callerUser.displayName || caller,
+    });
+    accessToken.addGrant({ room: room, roomJoin: true, canPublish: true, canSubscribe: true });
+    token = await accessToken.toJwt();
+  } catch (e) {
+    console.error('createAccessToken error:', e);
+    return res.status(500).json({ error: 'خطا در ایجاد توکن LiveKit' });
+  }
   // ثبت در call_logs با وضعیت pending (درست می‌شود وقتی تماس شروع شود)
   db.call_logs = db.call_logs || [];
   db.call_logs.push({
