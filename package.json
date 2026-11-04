@@ -19,6 +19,7 @@
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
     "express": "^4.19.2",
+    "livekit-client": "^2.23.0",
     "livekit-server-sdk": "^2.19.2",
     "multer": "^2.0.1",
     "pg": "^8.13.1",
