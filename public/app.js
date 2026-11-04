@@ -11254,6 +11254,11 @@ function callStartTimer() { CALL.startTime = Date.now(); if (CALL.timerInterval)
 function callStopTimer() { if (CALL.timerInterval) { clearInterval(CALL.timerInterval); CALL.timerInterval = null; } CALL.startTime = null; $('call-timer').textContent = '00:00'; }
 
 /* ---------- UI wiring ---------- */
+/* Capacitor native check */
+function isNativeCapacitor() {
+  return window.Capacitor && typeof window.Capacitor.isNative === 'function' && window.Capacitor.isNative();
+}
+
 function initCallUI() {
   const btn = $('conv-call');
   if (!btn) return;
@@ -11264,6 +11269,12 @@ function initCallUI() {
   $('call-hangup').onclick = (e) => { e.stopPropagation(); endCall(); };
   $('call-toggle-mic').onclick = (e) => { e.stopPropagation(); toggleMic(); };
   $('call-toggle-speaker').onclick = (e) => { e.stopPropagation(); toggleSpeaker(); };
+
+  /* Hide speaker button on web (no native AudioManager) */
+  const speakerBtn = $('call-toggle-speaker');
+  if (speakerBtn && !isNativeCapacitor()) {
+    speakerBtn.style.display = 'none';
+  }
 
   /* close overlays on backdrop click */
   document.querySelectorAll('.call-overlay').forEach((el) => {
@@ -11287,9 +11298,22 @@ async function startCallFromRoom() {
 }
 
 async function startCall(peer, room) {
-  if (!LIVEKIT_ENABLED) { toast(' servedLiveKit تنظیم نشده است'); return; }
+  if (!LIVEKIT_ENABLED) { toast('LiveKit تنظیم نشده است'); return; }
   if (CALL.active) { toast('یک تماس در حال اجرا است'); return; }
   if (!callRateOkUI()) { toast('کمی آرام‌تر، دوباره سعی کنید'); return; }
+
+  // Request microphone permission at first call time (native only)
+  if (isNativeCapacitor() && window.Capacitor.Plugins.CallPlugin) {
+    try {
+      const perm = await window.Capacitor.Plugins.CallPlugin.requestMicrophonePermission();
+      if (!perm.granted) {
+        toast('دسترسی به میکروفون 필요 است');
+        return;
+      }
+      // Start foreground service for ongoing call
+      await window.Capacitor.Plugins.CallPlugin.startForegroundService();
+    } catch (e) { /* plugin may not be registered yet */ }
+  }
 
   // request token from server
   try {
@@ -11352,6 +11376,10 @@ function acceptCall() {
   $('call-active-name').textContent = $('call-incoming-name').textContent;
   $('call-active-avatar').textContent = $('call-incoming-avatar').textContent;
   callStartTimer();
+  // Start foreground service on native
+  if (isNativeCapacitor() && window.Capacitor.Plugins.CallPlugin) {
+    try { window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
+  }
   // connect to LiveKit if we have a token (we got it from the invite flow via server token endpoint before invite)
   // For accept, we need to get our own token too
   getMyTokenAndConnect(CALL.room);
@@ -11372,6 +11400,10 @@ function endCall() {
   callStopTimer();
   if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
   if (CALL._ring) { try { CALL._ring.pause(); CALL._ring.remove(); } catch (e) {} CALL._ring = null; }
+  // Stop foreground service on native
+  if (isNativeCapacitor() && window.Capacitor.Plugins.CallPlugin) {
+    try { window.Capacitor.Plugins.CallPlugin.stopForegroundService(); } catch (e) {}
+  }
   if (state.ws && state.ws.readyState === 1) {
     state.ws.send(JSON.stringify({ type: 'call:end', room: CALL.room, other: CALL.peer, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }));
   }
@@ -11381,6 +11413,7 @@ function endCall() {
     api('/api/calls/log', { method: 'POST', body: JSON.stringify({ room: CALL.room, caller: CALL.isCaller ? state.me.username : CALL.peer, callee: CALL.isCaller ? CALL.peer : state.me.username, status, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }) });
   } catch (e) {}
   CALL.active = false; CALL.room = null; CALL.peer = null; CALL.isCaller = false; CALL.token = null;
+  CALL.speakerOn = false;
   $('call-active').classList.add('hidden');
   $('call-incoming').classList.add('hidden');
   // restore outgoing UI
@@ -11396,6 +11429,13 @@ function toggleMic() {
 }
 function toggleSpeaker() {
   if (!CALL.lc) return;
+  if (isNativeCapacitor() && window.Capacitor.Plugins.CallPlugin) {
+    try {
+      const result = window.Capacitor.Plugins.CallPlugin.setSpeakerphoneOn({ on: !CALL.speakerOn });
+      CALL.speakerOn = result.on !== false;
+      return;
+    } catch (e) { /* fall through */ }
+  }
   const el = document.querySelector('#call-active audio') || document.createElement('audio');
   el.setAttribute('muted', !el.muted);
 }
@@ -11409,6 +11449,10 @@ async function connectLiveKit(room, token) {
     CALL.lc.on('participantDisconnected', (p) => { console.log('participant disconnected', p.identity); if (!CALL.isCaller) endCall(); });
     CALL.lc.on('disconnected', () => { if (CALL.active) endCall(); });
     await CALL.lc.connect(token, { room });
+    // Start foreground service on native (keeps call alive in background)
+    if (isNativeCapacitor() && window.Capacitor.Plugins.CallPlugin) {
+      try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
+    }
     if (CALL.isCaller) {
       showCallingUI(CALL.peer);
       callSetIncoming(false);
