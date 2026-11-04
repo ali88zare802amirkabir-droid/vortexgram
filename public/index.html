@@ -117,6 +117,7 @@
             <button class="icon-btn" id="conv-search" title="جستجو" aria-label="جستجو در چت"><i data-lucide="search" class="icon"></i></button>
             <button class="icon-btn" id="conv-info" title="اطلاعات" aria-label="اطلاعات چت"><i data-lucide="info" class="icon"></i></button>
             <button class="icon-btn" id="conv-call" title="تماس صوتی" aria-label="تماس صوتی"><i data-lucide="phone" class="icon"></i></button>
+            <button class="icon-btn" id="conv-more" title="فيره" aria-label="منوی بیشتر"><i data-lucide="more-vertical" class="icon"></i></button>
             <button class="icon-btn" id="conv-ai" title="هوش مصنوعی" aria-label="دستیار هوش مصنوعی"><i data-lucide="sparkles" class="icon"></i></button>
           </div>
           <div id="sel-toolbar" class="sel-toolbar hidden" role="toolbar" aria-label="انتخاب پیام">
@@ -215,35 +216,81 @@
   <script src="emoji-effect.js?v=6"></script>
   <script src="pwa.js?v=4"></script>
 
-  <!-- ═══ incoming call overlay ═══ -->
-  <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس声 ورودی">
-    <div class="call-card">
-      <div class="call-avatar" id="call-incoming-avatar"></div>
+  <!-- ═══ ring audio ═══ -->
+  <audio id="call-ringtone" src="/img/effects/ring.mp3" loop preload="auto"></audio>
+  <audio id="call-calltone" src="/img/effects/ring.mp3" preload="auto"></audio>
+
+  <!-- ═══ incoming call overlay (Telegram style) ═══ -->
+  <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی ورودی">
+    <div class="call-card call-incoming-card">
+      <div class="call-avatar-wrap">
+        <div class="call-avatar" id="call-incoming-avatar"></div>
+        <div class="call-ripple"></div>
+        <div class="call-speaking" id="call-incoming-speaking" aria-hidden="true"></div>
+      </div>
       <div class="call-info">
         <div class="call-name" id="call-incoming-name">در حال تماس…</div>
         <div class="call-sub" id="call-incoming-sub">تماس صوتی ورودی</div>
       </div>
-      <div class="call-actions">
+      <div class="call-actions call-actions-row">
         <button class="call-btn call-decline" id="call-decline" aria-label="رد"><i data-lucide="phone-off" class="icon"></i><span>رد</span></button>
         <button class="call-btn call-accept" id="call-accept" aria-label="پذیرش"><i data-lucide="phone" class="icon"></i><span>پذیرش</span></button>
       </div>
     </div>
   </div>
 
-  <!-- ═══ active call overlay ═══ -->
+  <!-- ═══ outgoing call overlay (Telegram style) ═══ -->
+  <div id="call-outgoing" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی خروجی">
+    <div class="call-card call-outgoing-card">
+      <div class="call-avatar-wrap">
+        <div class="call-avatar" id="call-outgoing-avatar"></div>
+        <div class="call-ripple"></div>
+      </div>
+      <div class="call-info">
+        <div class="call-name" id="call-outgoing-name">در حال تماس با …</div>
+        <div class="call-sub" id="call-outgoing-sub">در انتظار پذیرش…</div>
+      </div>
+      <div class="call-actions">
+        <button class="call-btn call-hangup" id="call-hangup-outgoing" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ active call overlay (Telegram style) ═══ -->
   <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس فعال">
     <div class="call-card call-active-card">
-      <div class="call-avatar" id="call-active-avatar"></div>
+      <div class="call-header">
+        <div class="call-timer" id="call-timer">00:00</div>
+        <div class="call-speaking-indicator" id="call-speaking-indicator" aria-hidden="true">
+          <span class="speaking-dot"></span>
+          <span id="call-speaking-name">ician…</span>
+        </div>
+      </div>
+      <div class="call-avatar-wrap">
+        <div class="call-avatar" id="call-active-avatar"></div>
+        <div class="call-speaking" id="call-active-speaking" aria-hidden="true"></div>
+      </div>
       <div class="call-info">
         <div class="call-name" id="call-active-name">در حال تماس…</div>
         <div class="call-sub" id="call-active-sub">تماس صوتی</div>
-        <div class="call-timer" id="call-timer">00:00</div>
       </div>
-      <div class="call-actions">
+      <div class="call-actions call-actions-row">
         <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="میوت/بازnesty"><i data-lucide="mic" class="icon"></i><span>میوت</span></button>
-        <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label=" Auswirkungen/صمت"><i data-lucide="speaker" class="icon"></i><span>گوش보고</span></button>
-        <button class="call-btn call-hangup" id="call-hangup" aria-label="کatte/ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
+        <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label="گوش보고/صمت"><i data-lucide="speaker" class="icon"></i><span>گوش보고</span></button>
+        <button class="call-btn call-hangup" id="call-hangup" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══ minimized call bar (shown when call active + user returns to chat) ═══ -->
+  <div id="call-minibar" class="call-minibar hidden" role="button" aria-label="بازگشت به تماس فعال">
+    <div class="call-minibar-inner">
+      <div class="call-minibar-avatar" id="call-minibar-avatar"></div>
+      <div class="call-minibar-info">
+        <div class="call-minibar-name" id="call-minibar-name">در حال تماس…</div>
+        <div class="call-minibar-timer" id="call-minibar-timer">00:00</div>
+      </div>
+      <button class="call-minibar-hangup" id="call-minibar-hangup" aria-label="ختم تماس"><i data-lucide="phone-off" class="icon"></i></button>
     </div>
   </div>
 
