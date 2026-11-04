@@ -3,6 +3,8 @@
   'use strict';
   if (window.VXProfile) return;
 
+  window.VXProfile = window.VXProfile || {};
+
   const S = {
     VX: window.VXShared || {},
     mobile: () => (typeof isMobile === 'function' ? isMobile() : window.innerWidth < 768),
