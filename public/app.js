@@ -11248,6 +11248,8 @@ function veRange2(min, max, val, label) {
    ════════════════════════════════════════════════════════════════════════ */
 
 const CALL = {
+  wsUrl: null,
+  _ending: false,
   active: false,
   room: null,
   peer: null,        // counterpart username
@@ -11504,6 +11506,8 @@ function declineCall() {
 }
 
 function endCall() {
+  if (CALL._ending) return;
+  CALL._ending = true;
   try {
     if (!CALL.active) return;
     callStopTimer();
