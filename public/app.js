@@ -11566,41 +11566,39 @@ function toggleSpeaker() {
 /* ---------- LiveKit connection ---------- */
 async function connectLiveKit(room, token, serverUrl) {
   const LK = window.LivekitClient || window.LiveKit;
-  if (!LK || typeof LK.Room !== 'function') {
-    toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.');
-    return;
-  }
+  if (!LK || typeof LK.Room !== 'function') { toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.'); return; }
   const wsUrl = serverUrl || CALL.wsUrl || (typeof LIVEKIT_WS_URL !== 'undefined' ? LIVEKIT_WS_URL : '');
-  if (!wsUrl) { toast('آدرس سرور LiveKit تنظیم نشده است؛ LIVEKIT_WS_URL را در .env بگذارید'); endCall(); return; }
-  try { new URL(wsUrl); } catch (e) { toast('آدرس سرور LiveKit نامعتبر است'); endCall(); return; }
+  if (!wsUrl) { toast('آدرس سرور تماس تنظیم نشده است'); endCall(); return; }
+  try { new URL(wsUrl); } catch (e) { toast('آدرس سرور تماس نامعتبر است'); endCall(); return; }
   try {
     if (typeof stopCallRingtone === 'function') stopCallRingtone();
     const RE = LK.RoomEvent || {};
     CALL.lc = new LK.Room({ adaptiveStream: true, dynacast: true });
-    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => { try { console.log('[CALL-DBG] participantConnected', p && p.identity); } catch(e){} });
-    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { try { console.log('[CALL-DBG] participantDisconnected', p && p.identity); } catch(e){} if (CALL.active) endCall(); });
-    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { try { console.log('[CALL-DBG] disconnected', reason); } catch(e){} if (CALL.active) endCall(); });
+    const dbg = (typeof DEBUG_CALLS!=='undefined' && DEBUG_CALLS) || (typeof window!=='undefined' && window.DEBUG_CALLS);
+    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => { if(dbg) try{console.log('[CALL-DBG] ParticipantConnected', p&&p.identity);}catch(e){} });
+    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { if(dbg) try{console.log('[CALL-DBG] ParticipantDisconnected', p&&p.identity);}catch(e){} if (CALL.active) endCall(); });
+    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { if(dbg) try{console.log('[CALL-DBG] Disconnected', reason);}catch(e){} if (CALL.active) endCall(); });
+    CALL.lc.on(RE.LocalTrackPublished || 'localTrackPublished', (pub) => { if(dbg) try{console.log('[CALL-DBG] LocalTrackPublished', pub&&pub.kind);}catch(e){} });
     CALL.lc.on(RE.TrackSubscribed || 'trackSubscribed', (track, pub, participant) => {
       try {
-        if (track && track.kind === 'audio') {
+        if(dbg) console.log('[CALL-DBG] TrackSubscribed', track&&track.kind, participant&&participant.identity);
+        if (track && (track.kind === 'audio' || track.kind === LK.Track?.Kind?.Audio)) {
           const el = track.attach();
           el.autoplay = true; el.playsInline = true; el.setAttribute('data-call-audio','1');
           (document.getElementById('call-audio-container') || document.body).appendChild(el);
-          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(()=>{});
+          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){});
         }
-      } catch (e) { console.warn('[CALL-DBG] track attach err', e); }
+      } catch (e) { if(dbg) console.warn('[CALL-DBG] track attach err', e); }
     });
-    CALL.lc.on(RE.TrackUnsubscribed || 'trackUnsubscribed', (track) => { try { if (track) track.detach().forEach(el=>el.remove()); } catch(e){} });
-    CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => {
-      try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){}
-    });
+    CALL.lc.on(RE.TrackUnsubscribed || 'trackUnsubscribed', (track) => { try { if (track) track.detach().forEach(function(el){el.remove();}); } catch(e){} });
+    CALL.lc.on(RE.AudioPlaybackStatusChanged || 'audioPlaybackStatusChanged', () => { if(dbg) try{console.log('[CALL-DBG] AudioPlaybackStatusChanged', CALL.lc&&CALL.lc.canPlaybackAudio);}catch(e){} });
+    CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => { try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){} });
+    if(dbg) console.log('[CALL-DBG] connecting', {hasToken:!!token, host:(function(){try{return new URL(wsUrl).host}catch(e){return ''}})()});
     await CALL.lc.connect(wsUrl, token);
-    try { console.log('[CALL-DBG] connected', wsUrl && new URL(wsUrl).host); } catch(e){}
-    try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); console.log('[CALL-DBG] mic enabled'); } catch (e) { console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
-    if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
-      try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
-    }
-    // Transition UI to active call
+    if(dbg) console.log('[CALL-DBG] connected');
+    try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); if(dbg) console.log('[CALL-DBG] mic enabled'); } catch (e) { if(dbg) console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
+    if (CALL.lc && typeof CALL.lc.startAudio === 'function') { try { await CALL.lc.startAudio(); } catch(e){} }
+    if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) { try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {} }
     $('call-outgoing') && $('call-outgoing').classList.add('hidden');
     $('call-incoming') && $('call-incoming').classList.add('hidden');
     if (!$('call-active') || $('call-active').classList.contains('hidden')) {
@@ -11609,7 +11607,11 @@ async function connectLiveKit(room, token, serverUrl) {
       $('call-active-sub') && ($('call-active-sub').textContent = 'تماس صوتی');
       callSetIncoming(false); callSetActive(true); callStartTimer(); showMinibar(true);
     }
-  } catch (e) { console.error('[CALL-DBG] connect err', e); toast('خطا در اتصال به تماس: ' + (e && e.message)); endCall(); }
+  } catch (e) {
+    try { console.error('[CALL-DBG] connect err', e && e.message ? e.message : e); } catch(_){}
+    toast('اتصال به سرور تماس برقرار نشد؛ شبکه، VPN یا افزونه‌های مرورگر را بررسی کنید');
+    endCall();
+  }
 }
 
 async function getMyTokenAndConnect(room) {
@@ -11729,6 +11731,6 @@ function showAudioUnlockPrompt(){
   } catch(e){}
 }
 var _ringCtx=null,_ringInterval=null;
-function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{_ringCtx.resume();}catch(e){}}function beep(){try{if(!_ringCtx)return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
-function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){try{_ringCtx.close();}catch(e){}_ringCtx=null;}}catch(e){}}
+function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{var p=_ringCtx.resume(); if(p&&p.catch)p.catch(function(){});}catch(e){}}function beep(){try{if(!_ringCtx||_ringCtx.state==='closed')return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
+function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){var c=_ringCtx;_ringCtx=null;try{if(c.state!=='closed'){var p=c.close(); if(p&&p.catch)p.catch(function(){});}}catch(e){}}}catch(e){}}
 

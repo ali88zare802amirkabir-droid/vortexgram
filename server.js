@@ -1002,15 +1002,21 @@ app.use((req, res, next) => {
   if (LIVEKIT_WS_URL) {
     try {
       const wsUrl = new URL(LIVEKIT_WS_URL);
+      const host = wsUrl.hostname || wsUrl.host;
       const secure = wsUrl.protocol === 'wss:' || wsUrl.protocol === 'https:';
-      const wsOrigin = (secure ? 'wss://' : 'ws://') + wsUrl.host;
-      const httpOrigin = (secure ? 'https://' : 'http://') + wsUrl.host;
-      connectSrc += ' ' + wsOrigin + ' ' + httpOrigin;
+      if (host && host.endsWith('livekit.cloud')) {
+        // LiveKit Cloud may route to regional subdomains (e.g. *.production.livekit.cloud)
+        connectSrc += ' wss://*.livekit.cloud https://*.livekit.cloud';
+      } else if (host) {
+        const wsOrigin = (secure ? 'wss://' : 'ws://') + wsUrl.host;
+        const httpOrigin = (secure ? 'https://' : 'http://') + wsUrl.host;
+        connectSrc += ' ' + wsOrigin + ' ' + httpOrigin;
+      }
     } catch (e) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
