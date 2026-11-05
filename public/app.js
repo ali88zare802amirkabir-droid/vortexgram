@@ -11559,12 +11559,12 @@ function toggleSpeaker() {
 
 /* ---------- LiveKit connection ---------- */
 async function connectLiveKit(room, token) {
-  if (!window.LiveKitRoom || typeof window.LiveKitRoom.Room !== 'function') {
+  if (!window.LivekitClient || typeof window.LivekitClient.Room !== 'function') {
     toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.');
     return;
   }
   try {
-    CALL.lc = new window.LiveKitRoom.Room();
+    CALL.lc = new window.LivekitClient.Room();
     CALL.lc.on('participantConnected', (p) => { console.log('participant connected', p.identity); });
     CALL.lc.on('participantDisconnected', (p) => { console.log('participant disconnected', p.identity); if (!CALL.isCaller) endCall(); });
     CALL.lc.on('disconnected', () => { if (CALL.active) endCall(); });

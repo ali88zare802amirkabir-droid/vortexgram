@@ -105,8 +105,14 @@ const BOT_UID = 100000;
 /* LiveKit — تماس صوتی و ویدیویی. کلیدها فقط از متغیر محیطی می‌آیند. */
 const LIVEKIT_API_KEY    = process.env.LIVEKIT_API_KEY || process.env.LIVEKIT_KEY || '';
 const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || process.env.LIVEKIT_SECRET || '';
-const LIVEKIT_WS_URL     = process.env.LIVEKIT_WS_URL || process.env.LIVEKIT_URL || process.env.LIVEKIT_WSS_URL || 'wss://localhost:7880';
-const LIVEKIT_ENABLED    = !!(LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
+let LIVEKIT_WS_URL     = process.env.LIVEKIT_WS_URL || process.env.LIVEKIT_URL || process.env.LIVEKIT_WSS_URL || '';
+LIVEKIT_WS_URL = String(LIVEKIT_WS_URL).trim();
+if (LIVEKIT_WS_URL && !LIVEKIT_WS_URL.startsWith('ws://') && !LIVEKIT_WS_URL.startsWith('wss://')) {
+  if (LIVEKIT_WS_URL.startsWith('https://')) LIVEKIT_WS_URL = 'wss://' + LIVEKIT_WS_URL.slice('https://'.length);
+  else if (LIVEKIT_WS_URL.startsWith('http://')) LIVEKIT_WS_URL = 'ws://' + LIVEKIT_WS_URL.slice('http://'.length);
+  else if (LIVEKIT_WS_URL) LIVEKIT_WS_URL = 'wss://' + LIVEKIT_WS_URL;
+}
+const LIVEKIT_ENABLED    = !!(LIVEKIT_API_KEY && LIVEKIT_API_SECRET && LIVEKIT_WS_URL);
 function botPublicUser() {
   return publicUser({ username: BOT_USERNAME, uid: BOT_UID, displayName: BOT_NAME, isAdmin: false, banned: false });
 }
