@@ -11703,6 +11703,23 @@ function initCalls() {
 
 /* expose for tests */
 window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall, showMinibar, setSpeaking };
+function showAudioUnlockPrompt(){
+  try {
+    if (document.getElementById('call-audio-unlock')) return;
+    const btn = document.createElement('button');
+    btn.id = 'call-audio-unlock';
+    btn.textContent = 'برای شنیدن صدا ضربه بزنید';
+    btn.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;padding:10px 16px;background:var(--primary);color:#fff;border:none;border-radius:12px';
+    btn.onclick = async function(){
+      try {
+        if (CALL.lc && typeof CALL.lc.startAudio === 'function') await CALL.lc.startAudio();
+      } catch(e){}
+      try { btn.remove(); } catch(e){}
+    };
+    document.body.appendChild(btn);
+    setTimeout(function(){ try{ if (btn.parentNode) btn.remove(); }catch(e){} }, 10000);
+  } catch(e){}
+}
 var _ringCtx=null,_ringInterval=null;
 function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{_ringCtx.resume();}catch(e){}}function beep(){try{if(!_ringCtx)return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
 function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){try{_ringCtx.close();}catch(e){}_ringCtx=null;}}catch(e){}}
