@@ -2433,7 +2433,7 @@ function renderRoomHeader() {
   if (cb) {
     const isDm = state.room && state.room.startsWith('dm:');
     cb.style.display = isDm ? 'flex' : 'none';
-    cb.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در کلیک دکمه تماس: ' + (err && err.message)); } };
+    cb.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('ابتدا یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در کلیک دکمه تماس: ' + (err && err.message)); } };
   }
 }
 $('conv-info').onclick = () => { if (!state.room) return; openRoomInfo(state.room); };
@@ -11306,13 +11306,14 @@ function isNativeCapacitor() {
 function initCallUI() {
   const btn = $('conv-call');
   if (!btn) return;
-  btn.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در کلیک دکمه تماس: ' + (err && err.message)); } };
+  btn.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در دکمه تماس: ' + (err && err.message)); } };
 
-  (function(){ try{ var ca=document.getElementById('call-accept')||$('call-accept'); if(ca){ca.onclick=function(e){e.stopPropagation();try{if(typeof acceptCall==='function')acceptCall();}catch(ex){};};} else console.warn('initCallUI: missing call-accept'); }catch(e){console.warn(e);} })();
-  (function(){ try{ var cd=document.getElementById('call-decline')||$('call-decline'); if(cd){cd.onclick=function(e){e.stopPropagation();try{if(typeof declineCall==='function')declineCall();}catch(ex){};};} else console.warn('initCallUI: missing call-decline'); }catch(e){console.warn(e);} })();
-  (function(){ try{ var ch=document.getElementById('call-hangup')||$('call-hangup'); if(ch){ch.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};};} else console.warn('initCallUI: missing call-hangup'); }catch(e){console.warn(e);} })();
-  (function(){ try{ var cm=document.getElementById('call-toggle-mic')||$('call-toggle-mic'); if(cm){cm.onclick=function(e){e.stopPropagation();try{if(typeof toggleMic==='function')toggleMic();}catch(ex){};};} else console.warn('initCallUI: missing call-toggle-mic'); }catch(e){console.warn(e);} })();
-  (function(){ try{ var cs=document.getElementById('call-toggle-speaker')||$('call-toggle-speaker'); if(cs){cs.onclick=function(e){e.stopPropagation();try{if(typeof toggleSpeaker==='function')toggleSpeaker();}catch(ex){};};} else console.warn('initCallUI: missing call-toggle-speaker'); }catch(e){console.warn(e);} })();
+  (function(){ try{ var ca=document.getElementById('call-accept'); if(ca) ca.onclick=function(e){e.stopPropagation();try{if(typeof acceptCall==='function')acceptCall();}catch(ex){};}; }catch(e){} })();
+  (function(){ try{ var cd=document.getElementById('call-decline'); if(cd) cd.onclick=function(e){e.stopPropagation();try{if(typeof declineCall==='function')declineCall();}catch(ex){};}; }catch(e){} })();
+  (function(){ try{ var ch=document.getElementById('call-hangup'); if(ch) ch.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};}; }catch(e){} })();
+  (function(){ try{ var cho=document.getElementById('call-hangup-outgoing'); if(cho) cho.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};}; }catch(e){} })();
+  (function(){ try{ var cm=document.getElementById('call-toggle-mic'); if(cm) cm.onclick=function(e){e.stopPropagation();try{if(typeof toggleMic==='function')toggleMic();}catch(ex){};}; }catch(e){} })();
+  (function(){ try{ var cs=document.getElementById('call-toggle-speaker'); if(cs) cs.onclick=function(e){e.stopPropagation();try{if(typeof toggleSpeaker==='function')toggleSpeaker();}catch(ex){};}; }catch(e){} })();
 
   /* Hide speaker button on web (no native AudioManager) */
   const speakerBtn = $('call-toggle-speaker');
@@ -11329,7 +11330,7 @@ function initCallUI() {
 /* ---------- start a call from current room ---------- */
 async function startCallFromRoom() {
   try {
-    if (!state.room || !state.me) { toast('اول یک گفتگو را باز کنید'); return; }
+    if (!state.room || !state.me) { toast('ابتدا وارد حساب شوید'); return; }
     // determine peer for DM
     let peer = null;
     if (state.room && state.room.startsWith('dm:')) {
@@ -11383,6 +11384,7 @@ async function startCall(peer, room) {
     }
     const d = await r.json();
     CALL.token = d.token;
+    CALL.wsUrl = d.wsUrl || d.url || d.livekitUrl || '';
     CALL.room = room;
     CALL.peer = peer;
     CALL.isCaller = true;
@@ -11397,7 +11399,7 @@ async function startCall(peer, room) {
     }
 
     // connect to LiveKit
-    await connectLiveKit(room, d.token);
+    await connectLiveKit(room, d.token, CALL.wsUrl);
 
   } catch (e) { toast('خطا در تماس: ' + (e && e.message || 'خطای نامشخص')); endCall(); }
 }
@@ -11509,7 +11511,7 @@ function endCall() {
     if (CALL._ring) { try { if (CALL._ring.pause) CALL._ring.pause(); if (CALL._ring.remove) CALL._ring.remove(); if (CALL._ring.stop) CALL._ring.stop(); } catch (e) {} CALL._ring = null; }
     try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
     // stop calltone too
-    try { const ct = $('call-calltone'); if (ct) { ct.pause(); ct.currentTime = 0; } } catch (e) {}
+    try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
     // Stop foreground service on native
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { window.Capacitor.Plugins.CallPlugin.stopForegroundService(); } catch (e) {}
@@ -11558,52 +11560,52 @@ function toggleSpeaker() {
 }
 
 /* ---------- LiveKit connection ---------- */
-async function connectLiveKit(room, token) {
-  if (!window.LivekitClient || typeof window.LivekitClient.Room !== 'function') {
+async function connectLiveKit(room, token, serverUrl) {
+  const LK = window.LivekitClient || window.LiveKit;
+  if (!LK || typeof LK.Room !== 'function') {
     toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.');
     return;
   }
+  const wsUrl = serverUrl || CALL.wsUrl || (typeof LIVEKIT_WS_URL !== 'undefined' ? LIVEKIT_WS_URL : '');
+  if (!wsUrl) { toast('آدرس سرور LiveKit تنظیم نشده است؛ LIVEKIT_WS_URL را در .env بگذارید'); endCall(); return; }
+  try { new URL(wsUrl); } catch (e) { toast('آدرس سرور LiveKit نامعتبر است'); endCall(); return; }
   try {
-    CALL.lc = new window.LivekitClient.Room();
-    CALL.lc.on('participantConnected', (p) => { console.log('participant connected', p.identity); });
-    CALL.lc.on('participantDisconnected', (p) => { console.log('participant disconnected', p.identity); if (!CALL.isCaller) endCall(); });
-    CALL.lc.on('disconnected', () => { if (CALL.active) endCall(); });
-    CALL.lc.on('activeSpeakersChanged', (speakers) => {
+    if (typeof stopCallRingtone === 'function') stopCallRingtone();
+    const RE = LK.RoomEvent || {};
+    CALL.lc = new LK.Room({ adaptiveStream: true, dynacast: true });
+    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => { try { console.log('[CALL-DBG] participantConnected', p && p.identity); } catch(e){} });
+    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { try { console.log('[CALL-DBG] participantDisconnected', p && p.identity); } catch(e){} if (CALL.active) endCall(); });
+    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { try { console.log('[CALL-DBG] disconnected', reason); } catch(e){} if (CALL.active) endCall(); });
+    CALL.lc.on(RE.TrackSubscribed || 'trackSubscribed', (track, pub, participant) => {
       try {
-        if (speakers && speakers.length > 0) {
-          setSpeaking(speakers[0], true);
-        } else {
-          setSpeaking(null, false);
+        if (track && track.kind === 'audio') {
+          const el = track.attach();
+          el.autoplay = true; el.playsInline = true; el.setAttribute('data-call-audio','1');
+          (document.getElementById('call-audio-container') || document.body).appendChild(el);
+          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(()=>{});
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[CALL-DBG] track attach err', e); }
     });
-    await CALL.lc.connect(token, { room });
-    // Start foreground service on native (keeps call alive in background)
+    CALL.lc.on(RE.TrackUnsubscribed || 'trackUnsubscribed', (track) => { try { if (track) track.detach().forEach(el=>el.remove()); } catch(e){} });
+    CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => {
+      try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){}
+    });
+    await CALL.lc.connect(wsUrl, token);
+    try { console.log('[CALL-DBG] connected', wsUrl && new URL(wsUrl).host); } catch(e){}
+    try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); console.log('[CALL-DBG] mic enabled'); } catch (e) { console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {}
     }
-    // stop outgoing calltone if playing
-    try { const ct = $('call-calltone'); if (ct) { ct.pause(); ct.currentTime = 0; } } catch (e) {}
-    if (CALL.isCaller) {
-      $('call-outgoing').classList.add('hidden');
-      $('call-active-name').textContent = 'در حال تماس با ' + (CALL.peer || '…');
-      $('call-active-avatar').textContent = (CALL.peer || '…').slice(0, 1).toUpperCase();
-      $('call-active-sub').textContent = 'تماس صوتی';
-      callSetIncoming(false);
-      callSetActive(true);
-      callStartTimer();
-      showMinibar(true);
-    } else {
-      $('call-incoming').classList.add('hidden');
-      $('call-active-name').textContent = $('call-incoming-name').textContent || 'در حال تماس…';
-      $('call-active-avatar').textContent = $('call-incoming-avatar').textContent || '…';
-      $('call-active-sub').textContent = 'تماس صوتی';
-      callSetIncoming(false);
-      callSetActive(true);
-      callStartTimer();
-      showMinibar(true);
+    // Transition UI to active call
+    $('call-outgoing') && $('call-outgoing').classList.add('hidden');
+    $('call-incoming') && $('call-incoming').classList.add('hidden');
+    if (!$('call-active') || $('call-active').classList.contains('hidden')) {
+      $('call-active-name') && ($('call-active-name').textContent = CALL.isCaller ? ('در حال تماس با ' + (CALL.peer || '…')) : ($('call-incoming-name') ? $('call-incoming-name').textContent : 'در حال تماس…'));
+      $('call-active-avatar') && ($('call-active-avatar').textContent = (CALL.peer || '…').slice(0,1).toUpperCase());
+      $('call-active-sub') && ($('call-active-sub').textContent = 'تماس صوتی');
+      callSetIncoming(false); callSetActive(true); callStartTimer(); showMinibar(true);
     }
-  } catch (e) { toast('خطا در اتصال به LiveKit: ' + (e && e.message)); endCall(); }
+  } catch (e) { console.error('[CALL-DBG] connect err', e); toast('خطا در اتصال به تماس: ' + (e && e.message)); endCall(); }
 }
 
 async function getMyTokenAndConnect(room) {
@@ -11626,7 +11628,8 @@ async function getMyTokenAndConnect(room) {
       return;
     }
     const d = await r.json();
-    await connectLiveKit(room, d.token);
+    CALL.token = d.token; CALL.wsUrl = d.wsUrl || d.url || d.livekitUrl || '';
+    await connectLiveKit(room, d.token, CALL.wsUrl);
   } catch (e) { toast('خطا در تماس: ' + (e && e.message || 'خطای نامشخص')); endCall(); }
 }
 
@@ -11670,8 +11673,8 @@ function handleWSCall(d) {
           callSetActive(true);
           callStartTimer();
           showMinibar(true);
-          // reconnect as callee (we already have token)
-          if (CALL.token) connectLiveKit(CALL.room, CALL.token);
+          // caller already connected to LiveKit; just ensure UI/audio
+          if (CALL.lc && typeof CALL.lc.startAudio === 'function') { try { CALL.lc.startAudio().catch(function(){}); } catch(e){} }
         }
         break;
       case 'call:decline':
