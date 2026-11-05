@@ -930,7 +930,7 @@ function enterApp() {
   initRoomOpenMirror();
   initKeyboardHide();
   initModalHide();
-  initCalls();
+  try { initCalls(); } catch(e) { console.warn('initCalls failed', e); }
   if (state.me.isAdmin) {
     api('/api/admin/users').then((r) => r.json()).then((d) => { if (d.users) { state.users = d.users; buildChatList(); } }).catch(() => {});
     api('/api/admin/requests').then((r) => r.json()).then((d) => { const list = (d.requests || []).filter((s) => s.status === 'pending'); state.signupCount = list.length; renderNav(); }).catch(() => {});
@@ -11307,11 +11307,11 @@ function initCallUI() {
   if (!btn) return;
   btn.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در کلیک دکمه تماس: ' + (err && err.message)); } };
 
-  $('call-accept').onclick = (e) => { e.stopPropagation(); acceptCall(); };
-  $('call-decline').onclick = (e) => { e.stopPropagation(); declineCall(); };
-  $('call-hangup').onclick = (e) => { e.stopPropagation(); endCall(); };
-  $('call-toggle-mic').onclick = (e) => { e.stopPropagation(); toggleMic(); };
-  $('call-toggle-speaker').onclick = (e) => { e.stopPropagation(); toggleSpeaker(); };
+  (function(){ try{ var ca=document.getElementById('call-accept')||$('call-accept'); if(ca){ca.onclick=function(e){e.stopPropagation();try{if(typeof acceptCall==='function')acceptCall();}catch(ex){};};} else console.warn('initCallUI: missing call-accept'); }catch(e){console.warn(e);} })();
+  (function(){ try{ var cd=document.getElementById('call-decline')||$('call-decline'); if(cd){cd.onclick=function(e){e.stopPropagation();try{if(typeof declineCall==='function')declineCall();}catch(ex){};};} else console.warn('initCallUI: missing call-decline'); }catch(e){console.warn(e);} })();
+  (function(){ try{ var ch=document.getElementById('call-hangup')||$('call-hangup'); if(ch){ch.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};};} else console.warn('initCallUI: missing call-hangup'); }catch(e){console.warn(e);} })();
+  (function(){ try{ var cm=document.getElementById('call-toggle-mic')||$('call-toggle-mic'); if(cm){cm.onclick=function(e){e.stopPropagation();try{if(typeof toggleMic==='function')toggleMic();}catch(ex){};};} else console.warn('initCallUI: missing call-toggle-mic'); }catch(e){console.warn(e);} })();
+  (function(){ try{ var cs=document.getElementById('call-toggle-speaker')||$('call-toggle-speaker'); if(cs){cs.onclick=function(e){e.stopPropagation();try{if(typeof toggleSpeaker==='function')toggleSpeaker();}catch(ex){};};} else console.warn('initCallUI: missing call-toggle-speaker'); }catch(e){console.warn(e);} })();
 
   /* Hide speaker button on web (no native AudioManager) */
   const speakerBtn = $('call-toggle-speaker');
@@ -11424,18 +11424,17 @@ function showIncomingCall(room, from, fromName) {
     `;
     applyIcons($('call-incoming'));
     $('call-decline').onclick = (e) => { e.stopPropagation(); declineCall(); };
-    $('call-accept').onclick = (e) => { e.stopPropagation(); acceptCall(); };
+    try { var ca2 = document.getElementById('call-accept'); if(!ca2 && typeof $==='function'){ try{ca2=$('call-accept');}catch(e){} } if(ca2){ ca2.onclick = function(e){ e.stopPropagation(); try{ if(typeof acceptCall==='function') acceptCall(); }catch(ex){} }; } else { console.warn('initCallUI: missing call-accept'); } } catch(ex){ console.warn(ex); }
 
     callSetIncoming(false);
     $('call-incoming').classList.remove('hidden');
 
-    // play ringtone
+    // play ringtone via Web Audio
     try {
-      const rt = $('call-ringtone');
-      rt.currentTime = 0;
-      rt.loop = true;
-      rt.play().catch(() => {});
-      CALL._ring = rt;
+      if (typeof startCallRingtone === 'function') {
+        startCallRingtone(true);
+        CALL._ring = { stop: function(){ try{ stopCallRingtone(); }catch(e){} } };
+      }
     } catch (e) {}
   } catch (e) { toast('خطا در نمایش تماس ورودی: ' + (e && e.message)); }
 }
@@ -11449,12 +11448,11 @@ function showCallingUI(peer) {
     $('call-outgoing-sub').textContent = 'در انتظار پذیرش…';
     $('call-outgoing-avatar').textContent = (peer || '…').slice(0, 1).toUpperCase();
 
-    // play calltone (outgoing ringing)
+    // play calltone via Web Audio
     try {
-      const ct = $('call-calltone');
-      ct.currentTime = 0;
-      ct.loop = true;
-      ct.play().catch(() => {});
+      if (typeof startCallRingtone === 'function') {
+        startCallRingtone(false);
+      }
     } catch (e) {}
 
     const hangupBtn = $('call-hangup-outgoing');
@@ -11471,7 +11469,8 @@ function acceptCall() {
       state.ws.send(JSON.stringify({ type: 'call:accept', room: CALL.room, other: CALL.peer }));
     }
     // stop ringtone
-    try { if (CALL._ring) { CALL._ring.pause(); CALL._ring.remove(); CALL._ring = null; } } catch (e) {}
+    try { if (CALL._ring) { if (CALL._ring.pause) CALL._ring.pause(); if (CALL._ring.remove) CALL._ring.remove(); if (CALL._ring.stop) CALL._ring.stop(); CALL._ring = null; } } catch (e) {}
+    try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
 
     callSetIncoming(false);
     callSetActive(true);
@@ -11506,7 +11505,8 @@ function endCall() {
     if (!CALL.active) return;
     callStopTimer();
     if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
-    if (CALL._ring) { try { CALL._ring.pause(); CALL._ring.remove(); } catch (e) {} CALL._ring = null; }
+    if (CALL._ring) { try { if (CALL._ring.pause) CALL._ring.pause(); if (CALL._ring.remove) CALL._ring.remove(); if (CALL._ring.stop) CALL._ring.stop(); } catch (e) {} CALL._ring = null; }
+    try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
     // stop calltone too
     try { const ct = $('call-calltone'); if (ct) { ct.pause(); ct.currentTime = 0; } } catch (e) {}
     // Stop foreground service on native
@@ -11703,4 +11703,7 @@ function initCalls() {
 
 /* expose for tests */
 window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall, showMinibar, setSpeaking };
+var _ringCtx=null,_ringInterval=null;
+function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{_ringCtx.resume();}catch(e){}}function beep(){try{if(!_ringCtx)return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
+function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){try{_ringCtx.close();}catch(e){}_ringCtx=null;}}catch(e){}}
 
