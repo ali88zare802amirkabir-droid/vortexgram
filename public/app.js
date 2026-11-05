@@ -1951,7 +1951,16 @@ function groupSearchItemEl(g) {
 function computeUnread(rid, r) {
   if (!r) return 0;
   if (r.previewOnly) return r.unread || 0;
-  if (!r.last) return 0; const rs = state.readState[rid] || {}; const read = rs[state.me.username] || 0; if (r.last.time <= read) return 0; return r.messages.filter((m) => m.time > read && m.from !== state.me.username).length;
+  if (!r.last) return 0;
+  const rs = state.readState[rid] || {};
+  var uname = (state.me && state.me.username) || null;
+  if (!uname && state.token) {
+    try { var _p = String(state.token).split('.')[1]; var _j = JSON.parse(atob(_p.replace(/-/g,'+').replace(/_/g,'/'))); uname = _j.sub || _j.username || null; } catch(e){}
+  }
+  if (!uname) uname = 'user';
+  const read = rs[uname] || 0;
+  if (r.last.time <= read) return 0;
+  return (r.messages || []).filter((m) => m.time > read && m.from !== uname).length;
 }
 function roomMembers(rid) { if (rid.startsWith('dm:')) return rid.slice(3).split('|'); if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g && Array.isArray(g.members) ? g.members : []; } return []; }
 function isReadByOther(rid, m) { const rs = state.readState[rid] || {}; return roomMembers(rid).some((u) => u !== state.me.username && (rs[u] || 0) >= m.time); }
@@ -10657,8 +10666,8 @@ function vxInitPalette() {
         refreshMeSession();
       } else {
         /* توکن داریم ولی snapshot نداریم (اولین ورود لاگین قدیمی) — اسپلش تا تأیید */
-        try { const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } }); if (r.ok) { const d = await r.json(); if (d.me) { state.me = d.me; cacheMeNow(); enterApp(); refreshMeSession(); } else { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } } else if (r.status === 401) { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } else { state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } }
-        catch (e) { console.error('init: /api/me failed', e); state.me = state.me || { username: 'user', displayName: 'User' }; try { cacheMeNow(); } catch(ex){} enterApp(); refreshMeSession(); }
+        try { const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } }); if (r.ok) { const d = await r.json(); if (d.me) { state.me = d.me; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } else { var _ju = null; try { var _p = String(state.token).split('.')[1]; var _j = JSON.parse(atob(_p.replace(/-/g,'+').replace(/_/g,'/'))); _ju = _j.sub || _j.username || null; } catch(ex){} state.me = state.me || { username: _ju || 'user', displayName: _ju || 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } } else { var _ju2 = null; try { var _p2 = String(state.token).split('.')[1]; var _j2 = JSON.parse(atob(_p2.replace(/-/g,'+').replace(/_/g,'/'))); _ju2 = _j2.sub || _j2.username || null; } catch(ex){} state.me = state.me || { username: _ju2 || 'user', displayName: _ju2 || 'User' }; try { cacheMeNow(); } catch(e){} enterApp(); refreshMeSession(); } }
+        catch (e) { console.error('init: /api/me failed', e); var _ju3 = null; try { var _p3 = String(state.token).split('.')[1]; var _j3 = JSON.parse(atob(_p3.replace(/-/g,'+').replace(/_/g,'/'))); _ju3 = _j3.sub || _j3.username || null; } catch(ex){} state.me = state.me || { username: _ju3 || 'user', displayName: _ju3 || 'User' }; try { cacheMeNow(); } catch(ex){} enterApp(); refreshMeSession(); }
       }
     } else { showAuth(); }
     const requestNotifOnce = () => { if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission(); window.removeEventListener('click', requestNotifOnce, true); } };
