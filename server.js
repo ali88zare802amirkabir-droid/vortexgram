@@ -999,10 +999,13 @@ app.use((req, res, next) => {
   // CSP کامل: فقط same-origin. فونت‌ها self-host شده‌اند (public/fonts) پس
   // هیچ CDN خارجی لازم نیست — و همان چیزی است که «حریم خصوصی» را واقعی می‌کند.
   let connectSrc = "'self' blob: ws: wss:";
-  if (LIVEKIT_WS_URL && LIVEKIT_WS_URL !== 'wss://localhost:7880') {
+  if (LIVEKIT_WS_URL) {
     try {
       const wsUrl = new URL(LIVEKIT_WS_URL);
-      connectSrc += ' ' + wsUrl.origin;
+      const secure = wsUrl.protocol === 'wss:' || wsUrl.protocol === 'https:';
+      const wsOrigin = (secure ? 'wss://' : 'ws://') + wsUrl.host;
+      const httpOrigin = (secure ? 'https://' : 'http://') + wsUrl.host;
+      connectSrc += ' ' + wsOrigin + ' ' + httpOrigin;
     } catch (e) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
