@@ -1451,7 +1451,8 @@ function connectWS() {
   ws.onclose = () => {
     if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
     wsSawClose = true;
-    const wait = Math.min(8000, Math.round(500 * Math.pow(1.6, wsRetry++)));
+    try { if (typeof toast === 'function' && state.token) toast('اتصال برقرار نیست'); } catch(e){}
+    const wait = Math.min(30000, Math.round(1000 * Math.pow(2, wsRetry++)));
     setTimeout(() => { if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
   };
   ws.onerror = () => { /* onclose drives the reconnect */ };

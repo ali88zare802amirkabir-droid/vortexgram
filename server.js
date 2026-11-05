@@ -1663,6 +1663,29 @@ app.post('/api/calls/token', auth, async (req, res) => {
   res.json({ ok: true, token, room, wsUrl: LIVEKIT_WS_URL, livekitUrl: LIVEKIT_WS_URL });
 });
 
+app.post('/api/calls/log', auth, (req, res) => {
+  try {
+    const b = req.body || {};
+    db.call_logs = db.call_logs || [];
+    db.call_logs.push({
+      id: crypto.randomUUID(),
+      caller: b.caller || req.user.username,
+      callee: b.callee || null,
+      room_id: b.room || b.room_id || null,
+      started_at: new Date().toISOString(),
+      ended_at: b.ended_at || new Date().toISOString(),
+      duration_ms: typeof b.durationMs === 'number' ? b.durationMs : (b.duration_ms || null),
+      status: b.status || 'completed',
+      livekit_room: b.room || b.livekit_room || null,
+    });
+    if (db.call_logs.length > 1000) db.call_logs = db.call_logs.slice(-1000);
+    saveDB();
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: 'خطا در ثبت لاگ تماس' });
+  }
+});
+
 app.get('/api/profile/devices', auth, (req, res) => {
   const cur = deviceId(req);
   const d = Array.isArray(req.user.devices) ? req.user.devices : [];
