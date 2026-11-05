@@ -11250,6 +11250,9 @@ function veRange2(min, max, val, label) {
 const CALL = {
   wsUrl: null,
   _ending: false,
+  peerJoined: false,
+  peerWaitTimer: null,
+  lastConnect: null,
   active: false,
   room: null,
   peer: null,        // counterpart username
@@ -11564,53 +11567,107 @@ function toggleSpeaker() {
 }
 
 /* ---------- LiveKit connection ---------- */
+
+function callDbg(){ return (typeof DEBUG_CALLS!=='undefined'&&DEBUG_CALLS)||(typeof window!=='undefined'&&window.DEBUG_CALLS); }
+function callSetStatus(text){ try{ if($('call-active-sub')) $('call-active-sub').textContent=text; if($('call-outgoing-sub') && !$('call-outgoing').classList.contains('hidden')) $('call-outgoing-sub').textContent=text; if($('call-incoming-sub') && !$('call-incoming').classList.contains('hidden')) $('call-incoming-sub').textContent=text; }catch(e){} }
+function clearCallPeerWait(){ try{ if(CALL.peerWaitTimer){ clearTimeout(CALL.peerWaitTimer); CALL.peerWaitTimer=null; } }catch(e){} }
+function showCallRetryButton(onRetry){
+  try{
+    var id='call-retry-btn'; var old=document.getElementById(id); if(old) old.remove();
+    var btn=document.createElement('button'); btn.id=id; btn.type='button'; btn.className='btn primary'; btn.style.marginTop='10px'; btn.textContent='تلاش دوباره';
+    btn.onclick=function(e){ e.stopPropagation(); try{ btn.remove(); }catch(_){} if(typeof onRetry==='function') onRetry(); };
+    var host=document.querySelector('#call-active .call-overlay-inner, #call-outgoing .call-overlay-inner, #call-incoming .call-overlay-inner') || document.querySelector('#call-active .call-card, #call-outgoing .call-card') || document.getElementById('call-active') || document.body;
+    host.appendChild(btn);
+  }catch(e){}
+}
+function removeCallRetryButton(){ try{ var b=document.getElementById('call-retry-btn'); if(b) b.remove(); }catch(e){} }
+function showCallAudioUnlock(){
+  try{
+    if(document.getElementById('call-audio-unlock-btn')) return;
+    var btn=document.createElement('button'); btn.id='call-audio-unlock-btn'; btn.type='button'; btn.className='btn secondary'; btn.style.marginTop='10px'; btn.textContent='برای شنیدن صدا ضربه بزنید';
+    btn.onclick=function(e){ e.stopPropagation(); try{ if(CALL.lc && typeof CALL.lc.startAudio==='function') CALL.lc.startAudio().then(function(){ btn.remove(); }).catch(function(){ btn.remove(); }); else btn.remove(); }catch(_){ try{btn.remove();}catch(__){} } };
+    var host=document.querySelector('#call-active .call-overlay-inner, #call-active .call-card') || document.getElementById('call-active') || document.body;
+    host.appendChild(btn);
+  }catch(e){}
+}
+
 async function connectLiveKit(room, token, serverUrl) {
   const LK = window.LivekitClient || window.LiveKit;
   if (!LK || typeof LK.Room !== 'function') { toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.'); return; }
   const wsUrl = serverUrl || CALL.wsUrl || (typeof LIVEKIT_WS_URL !== 'undefined' ? LIVEKIT_WS_URL : '');
+  CALL.lastConnect = { room, token, serverUrl: wsUrl };
   if (!wsUrl) { toast('آدرس سرور تماس تنظیم نشده است'); endCall(); return; }
   try { new URL(wsUrl); } catch (e) { toast('آدرس سرور تماس نامعتبر است'); endCall(); return; }
   try {
     if (typeof stopCallRingtone === 'function') stopCallRingtone();
+    removeCallRetryButton();
+    callSetStatus('در حال اتصال به سرور تماس…');
     const RE = LK.RoomEvent || {};
+    if (CALL.lc) { try { CALL.lc.disconnect(); } catch(e){} }
     CALL.lc = new LK.Room({ adaptiveStream: true, dynacast: true });
-    const dbg = (typeof DEBUG_CALLS!=='undefined' && DEBUG_CALLS) || (typeof window!=='undefined' && window.DEBUG_CALLS);
-    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => { if(dbg) try{console.log('[CALL-DBG] ParticipantConnected', p&&p.identity);}catch(e){} });
-    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { if(dbg) try{console.log('[CALL-DBG] ParticipantDisconnected', p&&p.identity);}catch(e){} if (CALL.active) endCall(); });
-    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { if(dbg) try{console.log('[CALL-DBG] Disconnected', reason);}catch(e){} if (CALL.active) endCall(); });
+    const dbg = callDbg();
+    const logCount = () => { try { if(dbg && CALL.lc) console.log('[CALL-DBG] participants', 1 + (CALL.lc.remoteParticipants ? CALL.lc.remoteParticipants.size : 0)); } catch(e){} };
+    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => {
+      try { if(dbg) console.log('[CALL-DBG] ParticipantConnected', p&&p.identity); logCount(); } catch(e){}
+      CALL.peerJoined = true; clearCallPeerWait(); removeCallRetryButton();
+      callSetStatus('تماس صوتی');
+      if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){});
+    });
+    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { try { if(dbg) console.log('[CALL-DBG] ParticipantDisconnected', p&&p.identity); logCount(); } catch(e){} if (CALL.active) endCall(); });
+    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { try { if(dbg) console.log('[CALL-DBG] Disconnected', reason); } catch(e){} if (CALL.active) { toast('اتصال تماس قطع شد'); endCall(); } });
     CALL.lc.on(RE.LocalTrackPublished || 'localTrackPublished', (pub) => { if(dbg) try{console.log('[CALL-DBG] LocalTrackPublished', pub&&pub.kind);}catch(e){} });
     CALL.lc.on(RE.TrackSubscribed || 'trackSubscribed', (track, pub, participant) => {
       try {
-        if(dbg) console.log('[CALL-DBG] TrackSubscribed', track&&track.kind, participant&&participant.identity);
-        if (track && (track.kind === 'audio' || track.kind === LK.Track?.Kind?.Audio)) {
+        if(dbg) console.log('[CALL-DBG] TrackSubscribed', {kind: track&&track.kind, from: participant&&participant.identity});
+        if (track && (track.kind === 'audio' || track.kind === (LK.Track && LK.Track.Kind && LK.Track.Kind.Audio))) {
           const el = track.attach();
           el.autoplay = true; el.playsInline = true; el.setAttribute('data-call-audio','1');
           (document.getElementById('call-audio-container') || document.body).appendChild(el);
-          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){});
+          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){ showCallAudioUnlock(); });
         }
       } catch (e) { if(dbg) console.warn('[CALL-DBG] track attach err', e); }
     });
     CALL.lc.on(RE.TrackUnsubscribed || 'trackUnsubscribed', (track) => { try { if (track) track.detach().forEach(function(el){el.remove();}); } catch(e){} });
-    CALL.lc.on(RE.AudioPlaybackStatusChanged || 'audioPlaybackStatusChanged', () => { if(dbg) try{console.log('[CALL-DBG] AudioPlaybackStatusChanged', CALL.lc&&CALL.lc.canPlaybackAudio);}catch(e){} });
+    CALL.lc.on(RE.AudioPlaybackStatusChanged || 'audioPlaybackStatusChanged', () => { try { if(dbg) console.log('[CALL-DBG] AudioPlaybackStatusChanged', {canPlayback: CALL.lc&&CALL.lc.canPlaybackAudio}); if(CALL.lc && !CALL.lc.canPlaybackAudio) showCallAudioUnlock(); } catch(e){} });
     CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => { try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){} });
     if(dbg) console.log('[CALL-DBG] connecting', {hasToken:!!token, host:(function(){try{return new URL(wsUrl).host}catch(e){return ''}})()});
-    await CALL.lc.connect(wsUrl, token);
+    await CALL.lc.connect(wsUrl, token, { websocketTimeout: 15000, peerConnectionTimeout: 30000 });
     if(dbg) console.log('[CALL-DBG] connected');
+    logCount();
     try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); if(dbg) console.log('[CALL-DBG] mic enabled'); } catch (e) { if(dbg) console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
-    if (CALL.lc && typeof CALL.lc.startAudio === 'function') { try { await CALL.lc.startAudio(); } catch(e){} }
+    if (CALL.lc && typeof CALL.lc.startAudio === 'function') { try { await CALL.lc.startAudio(); } catch(e){ if(CALL.lc && !CALL.lc.canPlaybackAudio) showCallAudioUnlock(); } }
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) { try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {} }
     $('call-outgoing') && $('call-outgoing').classList.add('hidden');
     $('call-incoming') && $('call-incoming').classList.add('hidden');
     if (!$('call-active') || $('call-active').classList.contains('hidden')) {
       $('call-active-name') && ($('call-active-name').textContent = CALL.isCaller ? ('در حال تماس با ' + (CALL.peer || '…')) : ($('call-incoming-name') ? $('call-incoming-name').textContent : 'در حال تماس…'));
       $('call-active-avatar') && ($('call-active-avatar').textContent = (CALL.peer || '…').slice(0,1).toUpperCase());
-      $('call-active-sub') && ($('call-active-sub').textContent = 'تماس صوتی');
       callSetIncoming(false); callSetActive(true); callStartTimer(); showMinibar(true);
     }
+    // If there are already remote participants (rare) mark joined
+    try { if (CALL.lc && CALL.lc.remoteParticipants && CALL.lc.remoteParticipants.size > 0) { CALL.peerJoined=true; callSetStatus('تماس صوتی'); } } catch(e){}
+    if (CALL.isCaller && !CALL.peerJoined) {
+      callSetStatus('در انتظار اتصال طرف مقابل…');
+      clearCallPeerWait();
+      CALL.peerWaitTimer = setTimeout(function(){
+        if (CALL.active && CALL.isCaller && !CALL.peerJoined) {
+          toast('طرف مقابل نتوانست وصل شود');
+          endCall();
+        }
+      }, 30000);
+    } else if (!CALL.peerJoined) {
+      callSetStatus('در حال اتصال…');
+    } else {
+      callSetStatus('تماس صوتی');
+    }
   } catch (e) {
-    try { console.error('[CALL-DBG] connect err', e && e.message ? e.message : e); } catch(_){}
-    toast('اتصال به سرور تماس برقرار نشد؛ شبکه، VPN یا افزونه‌های مرورگر را بررسی کنید');
-    endCall();
+    try { if(callDbg()) console.error('[CALL-DBG] connect err', e && e.message ? e.message : e); } catch(_){}
+    toast('اتصال به سرور تماس برقرار نشد. اینترنت/VPN را بررسی کنید و دوباره تلاش کنید');
+    callSetStatus('اتصال برقرار نشد');
+    // clean LC but keep call state for retry
+    try { if(CALL.lc){ CALL.lc.disconnect(); } } catch(_){}
+    CALL.lc = null;
+    showCallRetryButton(function(){ var a=CALL.lastConnect; if(a&&a.token&&a.serverUrl) connectLiveKit(a.room,a.token,a.serverUrl); else endCall(); });
   }
 }
 
