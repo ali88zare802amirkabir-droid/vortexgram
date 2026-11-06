@@ -1701,6 +1701,219 @@ app.post('/api/calls/log', auth, (req, res) => {
   }
 });
 
+// ===== Group voice calls =====
+// In-memory active group calls: groupId -> { startedBy, startedAt, participants: Set, peakCount }
+const activeGroupCalls = new Map();
+const MAX_GROUP_CALL_PARTICIPANTS = parseInt(process.env.MAX_GROUP_CALL_PARTICIPANTS || '50', 10);
+
+function isGroupMember(g, username) {
+  return !!(g && (g.members || []).some((m) => m.username === username));
+}
+
+function isGroupAdminOrOwner(g, username, user) {
+  if (!g || !username) return false;
+  if (user && user.isAdmin) return true;
+  if (g.owner === username) return true;
+  const m = (g.members || []).find((x) => x.username === username);
+  return !!(m && (m.role === 'admin' || m.role === 'owner'));
+}
+
+// POST /api/calls/group/token
+app.post('/api/calls/group/token', auth, async (req, res) => {
+  if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
+  const { groupId } = req.body || {};
+  if (!groupId) return res.status(400).json({ error: 'شناسهٔ گروه لازم است' });
+  const g = db.groups.find((x) => x.id === groupId);
+  if (!g) return res.status(404).json({ error: 'گروه یافت نشد' });
+  const caller = req.user.username;
+  if (!isGroupMember(g, caller)) return res.status(403).json({ error: 'شما عضو این گروه نیستید' });
+  const m = (g.members || []).find((x) => x.username === caller);
+  if (m && m.restricted) return res.status(403).json({ error: 'شما در این گروه محدود شده‌اید' });
+
+  const roomName = 'group:' + groupId;
+  const isAdmin = isGroupAdminOrOwner(g, caller, req.user);
+
+  const active = activeGroupCalls.get(groupId);
+  if (active && active.participants.size >= MAX_GROUP_CALL_PARTICIPANTS) {
+    return res.status(409).json({ error: 'ظرفیت تماس گروهی پر است. کمی بعد دوباره تلاش کنید.' });
+  }
+
+  let token;
+  try {
+    const accessToken = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+      identity: caller,
+      name: (req.user.displayName || caller),
+    });
+    const grant = { room: roomName, roomJoin: true, canPublish: true, canSubscribe: true };
+    if (isAdmin) grant.roomAdmin = true;
+    accessToken.addGrant(grant);
+    token = await accessToken.toJwt();
+  } catch (e) {
+    console.error('group call token error:', e);
+    return res.status(500).json({ error: 'خطا در ایجاد توکن LiveKit' });
+  }
+
+  if (!activeGroupCalls.has(groupId)) {
+    activeGroupCalls.set(groupId, {
+      groupId,
+      startedBy: caller,
+      startedAt: Date.now(),
+      participants: new Set([caller]),
+      peakCount: 1,
+      roomName,
+    });
+    notifyGroupCall(groupId, 'group-call:started', { groupId, startedBy: caller, startedByName: req.user.displayName || caller });
+  } else {
+    const ac = activeGroupCalls.get(groupId);
+    ac.participants.add(caller);
+    if (ac.participants.size > ac.peakCount) ac.peakCount = ac.participants.size;
+    notifyGroupCall(groupId, 'group-call:participants', { groupId, count: ac.participants.size, participants: Array.from(ac.participants).slice(0, 5) });
+  }
+
+  res.json({ ok: true, token, room: roomName, wsUrl: LIVEKIT_WS_URL, livekitUrl: LIVEKIT_WS_URL, groupId, isAdmin });
+});
+
+// POST /api/calls/group/mute
+app.post('/api/calls/group/mute', auth, async (req, res) => {
+  const { groupId, targetUsername, muted } = req.body || {};
+  if (!groupId || !targetUsername) return res.status(400).json({ error: 'شناسهٔ گروه و کاربر لازم است' });
+  const g = db.groups.find((x) => x.id === groupId);
+  if (!g) return res.status(404).json({ error: 'گروه یافت نشد' });
+  if (!isGroupAdminOrOwner(g, req.user.username, req.user)) return res.status(403).json({ error: 'فقط ادمین/مالک گروه می‌تواند میوت کند' });
+  if (!isGroupMember(g, targetUsername)) return res.status(400).json({ error: 'کاربر عضو گروه نیست' });
+
+  try {
+    const { RoomServiceClient } = require('livekit-server-sdk');
+    const httpUrl = (LIVEKIT_WS_URL || '').replace('wss://', 'https://').replace('ws://', 'http://');
+    const svc = new RoomServiceClient(httpUrl, LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+    const roomName = 'group:' + groupId;
+    const participants = await svc.listParticipants(roomName);
+    const target = participants.find((p) => p.identity === targetUsername);
+    if (target) {
+      for (const track of (target.tracks || [])) {
+        if (track.type === 'AUDIO' || track.source === 1) {
+          await svc.mutePublishedTrack(roomName, targetUsername, track.sid, !!muted);
+        }
+      }
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('group mute error:', e);
+    res.status(500).json({ error: 'خطا در میوت کردن شرکت‌کننده' });
+  }
+});
+
+// POST /api/calls/group/kick
+app.post('/api/calls/group/kick', auth, async (req, res) => {
+  const { groupId, targetUsername } = req.body || {};
+  if (!groupId || !targetUsername) return res.status(400).json({ error: 'شناسهٔ گروه و کاربر لازم است' });
+  const g = db.groups.find((x) => x.id === groupId);
+  if (!g) return res.status(404).json({ error: 'گروه یافت نشد' });
+  if (!isGroupAdminOrOwner(g, req.user.username, req.user)) return res.status(403).json({ error: 'فقط ادمین/مالک گروه می‌تواند حذف کند' });
+  if (targetUsername === g.owner) return res.status(403).json({ error: 'نمی‌توان مالک گروه را حذف کرد' });
+
+  try {
+    const { RoomServiceClient } = require('livekit-server-sdk');
+    const httpUrl = (LIVEKIT_WS_URL || '').replace('wss://', 'https://').replace('ws://', 'http://');
+    const svc = new RoomServiceClient(httpUrl, LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+    const roomName = 'group:' + groupId;
+    await svc.removeParticipant(roomName, targetUsername);
+    const active = activeGroupCalls.get(groupId);
+    if (active) active.participants.delete(targetUsername);
+    if (active) {
+      notifyGroupCall(groupId, 'group-call:participants', { groupId, count: active.participants.size, participants: Array.from(active.participants).slice(0, 5) });
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('group kick error:', e);
+    res.status(500).json({ error: 'خطا در حذف شرکت‌کننده' });
+  }
+});
+
+// POST /api/calls/group/end
+app.post('/api/calls/group/end', auth, async (req, res) => {
+  const { groupId } = req.body || {};
+  if (!groupId) return res.status(400).json({ error: 'شناسهٔ گروه لازم است' });
+  const g = db.groups.find((x) => x.id === groupId);
+  if (!g) return res.status(404).json({ error: 'گروه یافت نشد' });
+  if (!isGroupAdminOrOwner(g, req.user.username, req.user)) return res.status(403).json({ error: 'فقط ادمین/مالک گروه می‌تواند تماس را پایان دهد' });
+
+  const active = activeGroupCalls.get(groupId);
+  const durationMs = active ? (Date.now() - active.startedAt) : 0;
+  const peakCount = active ? active.peakCount : 0;
+
+  try {
+    const { RoomServiceClient } = require('livekit-server-sdk');
+    const httpUrl = (LIVEKIT_WS_URL || '').replace('wss://', 'https://').replace('ws://', 'http://');
+    const svc = new RoomServiceClient(httpUrl, LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+    const roomName = 'group:' + groupId;
+    await svc.deleteRoom(roomName);
+  } catch (e) {
+    console.error('group end (deleteRoom) error:', e);
+  }
+
+  db.group_call_logs = db.group_call_logs || [];
+  db.group_call_logs.push({
+    id: crypto.randomUUID(),
+    group_id: groupId,
+    starter: active ? active.startedBy : req.user.username,
+    started_at: active ? new Date(active.startedAt).toISOString() : new Date().toISOString(),
+    ended_at: new Date().toISOString(),
+    duration_ms: durationMs,
+    peak_participants: peakCount,
+    status: 'ended_by_admin',
+    livekit_room: 'group:' + groupId,
+  });
+  if (db.group_call_logs.length > 500) db.group_call_logs = db.group_call_logs.slice(-500);
+  saveDB();
+
+  activeGroupCalls.delete(groupId);
+  notifyGroupCall(groupId, 'group-call:ended', { groupId, endedBy: req.user.username, durationMs });
+  res.json({ ok: true });
+});
+
+// Helper: notify all online group members
+function notifyGroupCall(groupId, type, payload) {
+  const g = db.groups.find((x) => x.id === groupId);
+  if (!g) return;
+  const members = (g.members || []).map((m) => m.username);
+  for (const uname of members) {
+    const info = online.get(uname);
+    if (info && info.ws) {
+      wsSend(info.ws, Object.assign({ type }, payload));
+    }
+  }
+}
+
+// Cleanup active group calls on empty
+setInterval(() => {
+  for (const [groupId, active] of activeGroupCalls) {
+    for (const p of active.participants) {
+      if (!online.has(p)) active.participants.delete(p);
+    }
+    if (active.participants.size === 0) {
+      const durationMs = Date.now() - active.startedAt;
+      db.group_call_logs = db.group_call_logs || [];
+      db.group_call_logs.push({
+        id: crypto.randomUUID(),
+        group_id: groupId,
+        starter: active.startedBy,
+        started_at: new Date(active.startedAt).toISOString(),
+        ended_at: new Date().toISOString(),
+        duration_ms: durationMs,
+        peak_participants: active.peakCount,
+        status: 'completed',
+        livekit_room: active.roomName,
+      });
+      if (db.group_call_logs.length > 500) db.group_call_logs = db.group_call_logs.slice(-500);
+      saveDB();
+      activeGroupCalls.delete(groupId);
+      notifyGroupCall(groupId, 'group-call:ended', { groupId, durationMs });
+    }
+  }
+}, 10000);
+
+
 app.get('/api/profile/devices', auth, (req, res) => {
   const cur = deviceId(req);
   const d = Array.isArray(req.user.devices) ? req.user.devices : [];
@@ -5199,6 +5412,33 @@ wss.on('connection', (ws, req) => {
       if (db.call_logs.length > 500) db.call_logs = db.call_logs.slice(-500);
       saveDB();
       return;
+
+    // ---- Group call signaling ----
+    if (data.type === 'group-call:join') {
+      const { groupId } = data;
+      if (!groupId) return wsSend(ws, { type: 'error', text: 'شناسهٔ گروه لازم است' });
+      const g = db.groups.find((x) => x.id === groupId);
+      if (!g) return wsSend(ws, { type: 'error', text: 'گروه یافت نشد' });
+      if (!(g.members || []).some((m) => m.username === username)) return wsSend(ws, { type: 'error', text: 'شما عضو این گروه نیستید' });
+      const active = activeGroupCalls.get(groupId);
+      if (!active) return wsSend(ws, { type: 'error', text: 'تماس فعالی در این گروه نیست' });
+      active.participants.add(username);
+      if (active.participants.size > active.peakCount) active.peakCount = active.participants.size;
+      wsSend(ws, { type: 'group-call:joined', groupId, count: active.participants.size });
+      notifyGroupCall(groupId, 'group-call:participants', { groupId, count: active.participants.size, participants: Array.from(active.participants).slice(0, 5) });
+      return;
+    }
+    if (data.type === 'group-call:leave') {
+      const { groupId } = data;
+      if (!groupId) return;
+      const active = activeGroupCalls.get(groupId);
+      if (active) {
+        active.participants.delete(username);
+        notifyGroupCall(groupId, 'group-call:participants', { groupId, count: active.participants.size, participants: Array.from(active.participants).slice(0, 5) });
+      }
+      return;
+    }
+
     }
 
     // ---- call signaling relay (WebRTC fallback) ----
