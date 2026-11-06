@@ -118,6 +118,7 @@
             <button class="icon-btn" id="conv-search" title="جستجو" aria-label="جستجو در چت"><i data-lucide="search" class="icon"></i></button>
             <button class="icon-btn" id="conv-info" title="اطلاعات" aria-label="اطلاعات چت"><i data-lucide="info" class="icon"></i></button>
             <button class="icon-btn" id="conv-call" title="تماس صوتی" aria-label="تماس صوتی"><i data-lucide="phone" class="icon"></i></button>
+            <button class="icon-btn" id="conv-group-call" title="چت صوتی گروهی" aria-label="چت صوتی گروهی" style="display:none"><i data-lucide="users" class="icon"></i></button>
             <button class="icon-btn" id="conv-more" title="فيره" aria-label="منوی بیشتر"><i data-lucide="more-vertical" class="icon"></i></button>
             <button class="icon-btn" id="conv-ai" title="هوش مصنوعی" aria-label="دستیار هوش مصنوعی"><i data-lucide="sparkles" class="icon"></i></button>
           </div>
@@ -209,6 +210,7 @@
 <script src="app.js?v=217"></script>
 <script src="call-ui.js?v=2"></script>
 <script src="call-ui-wire.js?v=2"></script>
+<script src="group-call.js?v=1"></script>
 <script src="group-settings.js?v=9"></script>
 <script src="tg/group-info.js?v=11"></script>
 <script src="tg/user-info.js?v=6"></script>
@@ -295,5 +297,37 @@
     </div>
   </div>
 
+
+  <!-- Group voice call banner (shown when a group call is active) -->
+  <div id="group-call-banner" class="group-call-banner hidden" role="button" aria-label="پیوستن به چت صوتی">
+    <div class="gcb-inner">
+      <div class="gcb-icon"><i data-lucide="phone" class="icon"></i></div>
+      <div class="gcb-info">
+        <div class="gcb-title">چت صوتی در جریان است</div>
+        <div class="gcb-sub" id="gcb-sub">0 نفر</div>
+      </div>
+      <div class="gcb-avatars" id="gcb-avatars"></div>
+      <button class="gcb-join" id="gcb-join">پیوستن</button>
+    </div>
+  </div>
+
+  <!-- Group voice call overlay -->
+  <div id="group-call-overlay" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="چت صوتی گروهی">
+    <div class="call-card group-call-card">
+      <div class="call-header">
+        <div class="call-timer" id="gc-timer">00:00</div>
+        <div class="call-sub" id="gc-sub">چت صوتی گروهی</div>
+      </div>
+      <div class="gc-participants" id="gc-participants"></div>
+      <div class="call-actions call-actions-row">
+        <button class="call-btn call-toggle-mic" id="gc-toggle-mic" aria-label="میکروفون"><i data-lucide="mic" class="icon"></i><span>میکروفون</span></button>
+        <button class="call-btn call-toggle-speaker" id="gc-toggle-speaker" aria-label="اسپیکر"><i data-lucide="speaker" class="icon"></i><span>اسپیکر</span></button>
+        <button class="call-btn call-hangup" id="gc-leave" aria-label="ترک تماس"><i data-lucide="phone-off" class="icon"></i><span>ترک</span></button>
+      </div>
+      <div class="gc-admin-bar" id="gc-admin-bar" style="display:none">
+        <button class="gc-admin-btn" id="gc-end-all">پایان تماس برای همه</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
