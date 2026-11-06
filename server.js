@@ -2578,27 +2578,6 @@ app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }
 app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
 const aiProvider = require('./server/ai-provider');
 
-// ---------- AI translation (2.2) ----------
-app.post('/api/ai/translate', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.translation) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
-  if (!authRateOk('ai-translate:' + req.user.username, 20, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به ' + (req.body.lang || 'فارسی') + ' (فقط ترجمه را بده):\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: req.body.lang || 'fa', graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage(), lang: 'fa' }); }
-});
-
-// ---------- AI transcription (2.3) ----------
-app.post('/api/ai/transcribe', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.voice_superpowers) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
-  if (!authRateOk('ai-transcribe:' + req.user.username, 15, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'متن دقیق پیام صوتی را به فارسی بنویس:\n' + (req.body.description || 'پیام صوتی') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage() }); }
-});
 
 // ---------- Reminders (2.5) ----------
 app.post('/api/reminders', auth, async (req, res) => {
