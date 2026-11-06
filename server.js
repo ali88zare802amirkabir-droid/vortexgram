@@ -1885,6 +1885,68 @@ function notifyGroupCall(groupId, type, payload) {
   }
 }
 
+// Sync active group calls with LiveKit (cleanup stale rooms)
+async function syncGroupCallsWithLiveKit() {
+  if (!LIVEKIT_ENABLED) return;
+  try {
+    const { RoomServiceClient } = require('livekit-server-sdk');
+    const httpUrl = (LIVEKIT_WS_URL || '').replace('wss://', 'https://').replace('ws://', 'http://');
+    const svc = new RoomServiceClient(httpUrl, LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+    const rooms = await svc.listRooms();
+    const livekitRooms = (rooms.rooms || []).map((r) => r.name);
+    for (const [groupId, active] of activeGroupCalls) {
+      if (!livekitRooms.includes(active.roomName)) {
+        const durationMs = Date.now() - active.startedAt;
+        db.group_call_logs = db.group_call_logs || [];
+        db.group_call_logs.push({
+          id: crypto.randomUUID(), group_id: groupId, starter: active.startedBy,
+          started_at: new Date(active.startedAt).toISOString(), ended_at: new Date().toISOString(),
+          duration_ms: durationMs, peak_participants: active.peakCount, status: 'completed',
+          livekit_room: active.roomName,
+        });
+        if (db.group_call_logs.length > 500) db.group_call_logs = db.group_call_logs.slice(-500);
+        saveDB();
+        activeGroupCalls.delete(groupId);
+        notifyGroupCall(groupId, 'group-call:ended', { groupId, durationMs });
+      } else {
+        try {
+          const participants = await svc.listParticipants(active.roomName);
+          if (!participants || participants.length === 0) {
+            const durationMs = Date.now() - active.startedAt;
+            db.group_call_logs = db.group_call_logs || [];
+            db.group_call_logs.push({
+              id: crypto.randomUUID(), group_id: groupId, starter: active.startedBy,
+              started_at: new Date(active.startedAt).toISOString(), ended_at: new Date().toISOString(),
+              duration_ms: durationMs, peak_participants: active.peakCount, status: 'completed',
+              livekit_room: active.roomName,
+            });
+            if (db.group_call_logs.length > 500) db.group_call_logs = db.group_call_logs.slice(-500);
+            saveDB();
+            activeGroupCalls.delete(groupId);
+            notifyGroupCall(groupId, 'group-call:ended', { groupId, durationMs });
+          } else {
+            active.participants = new Set(participants.map((p) => p.identity));
+            if (active.participants.size > active.peakCount) active.peakCount = active.participants.size;
+          }
+        } catch (e) {}
+      }
+    }
+    for (const roomName of livekitRooms) {
+      if (roomName.startsWith('group:')) {
+        try {
+          const participants = await svc.listParticipants(roomName);
+          if (!participants || participants.length === 0) {
+            await svc.deleteRoom(roomName);
+          }
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
+}
+
+setTimeout(() => { syncGroupCallsWithLiveKit(); }, 5000);
+setInterval(() => { syncGroupCallsWithLiveKit(); }, 30000);
+
 // Cleanup active group calls on empty
 setInterval(() => {
   for (const [groupId, active] of activeGroupCalls) {
