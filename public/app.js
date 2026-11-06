@@ -1516,7 +1516,7 @@ function handleWS(d) {
       const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; if (Array.isArray(d.edits)) mm.edits = d.edits; } scheduleChatListRefresh(120); }
       const el = document.querySelector('[data-id="' + d.id + '"] .msg-body');
       if (el && typeof d.content === 'string') {
-        el.innerHTML = formatText(d.content);
+        if (typeof VXTextFormat !== 'undefined' && typeof VXTextFormat.render === 'function') { const _e = VXTextFormat.parse(d.content || '').entities; el.textContent = ''; VXTextFormat.render(d.content || '', _e, el); } else { el.textContent = d.content || ''; }
         const t = document.createElement('span'); t.className = 'msg-edited'; t.textContent = ' (ویرایش شد)'; el.appendChild(t);
       }
       const em = document.querySelector('[data-id="' + d.id + '"] .msg-meta'); if (em && !em.querySelector('.msg-ed')) { const ed = document.createElement('span'); ed.className = 'msg-ed'; ed.textContent = 'ویرایش‌شده'; em.insertBefore(ed, em.firstChild); }
@@ -2895,7 +2895,10 @@ function bodyEl(m) {
   else if (m.kind === 'poll') { b.appendChild(pollEl(m)); }
   else if (m.kind === 'checklist') { b.appendChild(checklistEl(m)); }
   else if (m.kind === 'location') { b.appendChild(window.VXMapLocationCard ? window.VXMapLocationCard(m) : document.createTextNode(m.content || '📍')); }
-  else { b.innerHTML = formatText(m.content || ''); }
+  else if (typeof VXTextFormat !== 'undefined' && typeof VXTextFormat.render === 'function') {
+    const _ents = Array.isArray(m.entities) ? m.entities : (VXTextFormat.parse ? VXTextFormat.parse(m.content || '').entities : []);
+    VXTextFormat.render(m.content || '', _ents, b);
+  } else { b.textContent = m.content || ''; }
   if (m.edited || m.editedAt) { const t = document.createElement('span'); t.className = 'msg-edited'; t.textContent = ' (ویرایش شد)'; b.appendChild(t); }
   return b;
 }
