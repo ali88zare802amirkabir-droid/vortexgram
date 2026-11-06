@@ -11352,7 +11352,7 @@ async function startCallFromRoom() {
 async function startCall(peer, room) {
   try {
     if (!LIVEKIT_ENABLED) {
-      toast('کلید LiveKit تنظیم نشده است. در فایل .envLIVEKIT_API_KEY و LIVEKIT_API_SECRET را définir کنید.');
+      toast('کلید LiveKit تنظیم نشده است. در تنظیمات سرور (Render) متغیرهای LIVEKIT_API_KEY و LIVEKIT_API_SECRET و LIVEKIT_WS_URL را تنظیم کنید.');
       return;
     }
     if (CALL.active) { toast('یک تماس در حال اجرا است'); return; }
