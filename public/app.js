@@ -11330,6 +11330,8 @@ function initCallUI() {
   document.querySelectorAll('.call-overlay').forEach((el) => {
     el.addEventListener('click', (ev) => { if (ev.target === el) { if (CALL.active) endCall(); else declineCall(); } });
   });
+  // Call UI Pro: enhance
+  if (window.CallUIPro && window.CallUIPro.enhanceCallUI) { try { window.CallUIPro.enhanceCallUI(); } catch(e) {} }
 }
 
 /* ---------- start a call from current room ---------- */
