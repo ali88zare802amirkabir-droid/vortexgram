@@ -2365,28 +2365,6 @@ app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }
 app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
 const aiProvider = require('./server/ai-provider');
 
-// ---------- AI translation (2.2) ----------
-app.post('/api/ai/translate', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.translation) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
-  if (!authRateOk('ai-translate:' + req.user.username, 20, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به ' + (req.body.lang || 'فارسی') + ' (فقط ترجمه را بده):\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: req.body.lang || 'fa', graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage(), lang: 'fa' }); }
-});
-
-// ---------- AI transcription (2.3) ----------
-app.post('/api/ai/transcribe', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.voice_superpowers) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
-  if (!authRateOk('ai-transcribe:' + req.user.username, 15, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'متن دقیق پیام صوتی را به فارسی بنویس:\n' + (req.body.description || 'پیام صوتی') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage() }); }
-});
-
 // ---------- Reminders (2.5) ----------
 app.post('/api/reminders', auth, async (req, res) => {
   if (!FEATURE_FLAGS.reminders) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال' });
@@ -4951,6 +4929,47 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+// ===== Text formatting entity validation =====
+const ALLOWED_ENTITY_TYPES = new Set(['bold','italic','underline','strikethrough','spoiler','code','pre','blockquote','text_link','url']);
+const MAX_ENTITIES_PER_MESSAGE = 100;
+const MAX_TEXT_LENGTH_FMT = 4000;
+const MAX_LINK_LENGTH_FMT = 2048;
+
+function validateEntities(text, entities) {
+  if (typeof text !== 'string' || text.length > MAX_TEXT_LENGTH_FMT) return null;
+  if (!Array.isArray(entities)) return null;
+  if (entities.length > MAX_ENTITIES_PER_MESSAGE) return null;
+  const result = [];
+  for (const e of entities) {
+    if (!e || typeof e !== 'object') return null;
+    if (!ALLOWED_ENTITY_TYPES.has(e.type)) return null;
+    if (typeof e.offset !== 'number' || !Number.isInteger(e.offset) || e.offset < 0 || e.offset >= text.length) return null;
+    if (typeof e.length !== 'number' || !Number.isInteger(e.length) || e.length <= 0 || (e.offset + e.length) > text.length) return null;
+    const entry = { type: e.type, offset: e.offset, length: e.length };
+    if (e.type === 'text_link') {
+      if (typeof e.url !== 'string') return null;
+      const url = e.url.trim();
+      if (url.length > MAX_LINK_LENGTH_FMT) return null;
+      const lower = url.toLowerCase();
+      if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) return null;
+      if (!/^(https?|tg|mailto):/i.test(url)) return null;
+      entry.url = url;
+    }
+    if (e.type === 'url') {
+      if (e.url) {
+        const url = e.url.trim();
+        if (url.length > MAX_LINK_LENGTH_FMT) return null;
+        const lower = url.toLowerCase();
+        if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) return null;
+        entry.url = url;
+      }
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+
     if (data.type === 'message') {
       const now = Date.now();
       /* idempotent retries from the offline outbox: same clientId never duplicates */
@@ -4988,6 +5007,10 @@ wss.on('connection', (ws, req) => {
       let album = undefined, poll = undefined, checklist = undefined, geo = undefined;
       if (kind === 'text') {
         content = String(data.content ?? '').slice(0, maxLen);
+        let entities = null;
+        if (Array.isArray(data.entities)) {
+          entities = validateEntities(content, data.entities);
+        }
         if (!content.trim()) return;
       } else if (kind === 'location') {
         /* موقعیت مکانی: فقط عددِ واقعی در بازهٔ جغرافیایی پذیرفته می‌شود.
@@ -5048,7 +5071,7 @@ wss.on('connection', (ws, req) => {
         name: typeof data.name === 'string' ? data.name.slice(0, 80) : undefined, size: typeof data.size === 'number' && data.size > 0 ? data.size : undefined, duration: typeof data.duration === 'number' && data.duration > 0 ? Math.min(3600, data.duration) : undefined, time: now,
         wave: Array.isArray(data.wave) ? data.wave.map((v) => Number(v)).filter((v) => Number.isFinite(v)).map((v) => Math.max(0, Math.min(1, v))).slice(0, 100) : undefined,
         fromAvatar: user.avatar || undefined, fromPremium: !!user.isPremium,
-        replyTo, album, poll, checklist, geo,
+        replyTo, album, poll, checklist, geo, entities,
         reactions: {}, silent: !!data.silent,
         fwdFrom: typeof data.fwdFrom === 'string' ? data.fwdFrom.slice(0, 40) : undefined,
       };

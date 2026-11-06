@@ -1,0 +1,106 @@
+/* ===== Text Format Toolbar ===== */
+.fmt-toolbar {
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  background: rgba(40, 40, 45, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: fmt-pop .15s cubic-bezier(.34, 1.56, .64, 1);
+}
+.fmt-toolbar.hidden { display: none; }
+@keyframes fmt-pop {
+  from { opacity: 0; transform: scale(0.9) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.fmt-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--tg-txt);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .12s ease;
+  font-family: var(--font);
+}
+.fmt-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.fmt-btn:active { background: rgba(255, 255, 255, 0.15); }
+
+/* ===== Formatted text rendering ===== */
+.tg-spoiler {
+  background: var(--tg-txt);
+  color: transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .2s ease, color .2s ease;
+}
+.tg-spoiler.revealed {
+  background: transparent;
+  color: inherit;
+  user-select: text;
+}
+.tg-code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+.tg-pre {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-family: monospace;
+  font-size: 13px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 4px 0;
+}
+.tg-blockquote {
+  border-left: 3px solid var(--tg-accent);
+  padding-left: 10px;
+  margin: 4px 0;
+  color: var(--tg-sub);
+  font-style: italic;
+}
+.tg-link {
+  color: var(--tg-accent);
+  text-decoration: none;
+}
+.tg-link:hover { text-decoration: underline; }
+
+/* Collapsible blockquote */
+.tg-blockquote.collapsed {
+  max-height: 60px;
+  overflow: hidden;
+  position: relative;
+}
+.tg-blockquote.collapsed::after {
+  content: '...';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(28,28,33,0.9));
+  padding: 0 8px;
+}
+
+[data-theme="day"] .fmt-toolbar { background: rgba(255, 255, 255, 0.98); color: #1c1c1e; }
+[data-theme="day"] .fmt-btn:hover { background: rgba(0, 0, 0, 0.08); }
+[data-theme="day"] .tg-code { background: rgba(0, 0, 0, 0.06); }
+[data-theme="day"] .tg-pre { background: rgba(0, 0, 0, 0.04); }
+[data-theme="day"] .tg-spoiler { background: #1c1c1e; }
+
+@media (max-width: 480px) {
+  .fmt-toolbar { gap: 1px; padding: 3px 4px; }
+  .fmt-btn { width: 28px; height: 28px; font-size: 11px; }
+}
