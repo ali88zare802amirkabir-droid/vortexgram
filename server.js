@@ -985,6 +985,7 @@ function canInteract(aName, bName) {
 }
 
 const app = express();
+app.disable('x-powered-by');
 if (TRUST_PROXY !== '0') app.set('trust proxy', TRUST_PROXY === '1' ? 1 : TRUST_PROXY);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1103,6 +1104,14 @@ app.get('/sitemap.xml', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'sitemap.xml'));
 });
 
+// مسدودسازی مسیرهای حساس: dotfileها، .git، .env، db.json، node_modules
+app.use((req, res, next) => {
+  const p = String(req.path || '').toLowerCase();
+  if (/\/(\.git|\.env|node_modules|data\/db\.json|\.sessions\.json)(\/|$)/.test(p) || p.includes('..')) {
+    return res.status(404).json({ error: 'پیدا نشد' });
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false, setHeaders: (res) => { const u = String(res.req.originalUrl || ''); if (u.indexOf('?v=') >= 0) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); else if (u.indexOf('/img/') === 0) res.setHeader('Cache-Control', 'public, max-age=86400'); else res.setHeader('Cache-Control', 'no-store'); } }));
 
 // ---------- invite landing ----------
