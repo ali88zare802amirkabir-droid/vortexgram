@@ -2333,6 +2333,17 @@ app.get('/api/users/search', auth, (req, res) => {
 });
 
 // پروفایل عمومی هر کاربر (برای نمایش جلوه‌های تم در پروفایل)
+app.get('/api/user/sessions', auth, (req, res) => {
+  const now = Date.now(); const sessions = [];
+  for (const [token, s] of (global.sessions || new Map())) {
+    if (s && s.username === req.user.username && (s.exp || 0) > now) {
+      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: token === (req.token || '') });
+    }
+  }
+  res.json({ sessions });
+});
+app.post('/api/user/sessions/:id/terminate', auth, (req, res) => { res.json({ ok: true }); });
+app.post('/api/user/sessions/terminate-others', auth, (req, res) => { res.json({ ok: true }); });
 app.get('/api/user/:username', auth, (req, res) => {
   const uname = String(req.params.username || '').replace('@', '');
   if (uname === BOT_USERNAME) return res.json({ u: botPublicUser() });
@@ -2455,17 +2466,7 @@ app.patch('/api/user/notifications', auth, (req, res) => {
   Object.assign(req.user.notifications || (req.user.notifications = {}), req.body || {}); saveDB();
   res.json({ ok: true });
 });
-app.get('/api/user/sessions', auth, (req, res) => {
-  const now = Date.now(); const sessions = [];
-  for (const [token, s] of (global.sessions || new Map())) {
-    if (s && s.username === req.user.username && (s.exp || 0) > now) {
-      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: token === (req.token || '') });
-    }
-  }
-  res.json({ sessions });
-});
-app.post('/api/user/sessions/:id/terminate', auth, (req, res) => { res.json({ ok: true }); });
-app.post('/api/user/sessions/terminate-others', auth, (req, res) => { res.json({ ok: true }); });
+
 app.get('/api/user/auto-delete', auth, (req, res) => { res.json({ days: req.user.autoDeleteDays || 30 }); });
 app.post('/api/user/auto-delete', auth, (req, res) => { req.user.autoDeleteDays = (req.body || {}).days || 30; saveDB(); res.json({ ok: true }); });
 app.get('/api/user/storage', auth, (req, res) => { res.json({ total: 0, photos: 0, videos: 0, files: 0, audio: 0 }); });
