@@ -1212,7 +1212,11 @@ app.post('/api/send-code', async (req, res) => {
   if (!authRateDbOk('send-code:' + phone, 5, 5 * 60 * 1000)) return res.status(429).json({ error: 'کد زیاد درخواست شده — چند دقیقه صبر کن' });
   if (!authRateDbOk('send-code-ip:' + clientIp(req), 10, 60 * 1000)) return res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' });
   const code = genCode();
-  pendingCodes.set(phone, { code, exp: Date.now() + 2 * 60 * 1000 });
+  // Lockout را حفظ کن — ارسال کد جدید شمارندهٔ تلاش اشتباه را صفر نمی‌کند
+  const existing = pendingCodes.get(phone);
+  const lockUntil = existing && existing.lockUntil ? existing.lockUntil : 0;
+  const attempts = existing && existing.attempts ? existing.attempts : 0;
+  pendingCodes.set(phone, { code, exp: Date.now() + 2 * 60 * 1000, attempts, lockUntil });
   // حالت تست بدون کد: شماره‌ی ثبت‌شده مستقیم وارد می‌شود، شماره‌ی جدید به مرحله‌ی نام می‌رود.
   if (noOtpEnabled) {
     const user = db.users.find((u) => u.phone === phone);
@@ -1245,7 +1249,19 @@ app.post('/api/verify-code', (req, res) => {
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
     if (!rec || rec.exp < Date.now()) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
-    if (!crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(401).json({ error: 'کد اشتباه است' });
+    // قفل: حتی کد درست هم رد می‌شود
+    if (rec.lockUntil && rec.lockUntil > Date.now()) return res.status(429).json({ error: 'قفل شده — چند دقیقه صبر کن' });
+    if (!crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) {
+      rec.attempts = (rec.attempts || 0) + 1;
+      if (rec.attempts >= 5) {
+        rec.lockUntil = Date.now() + 15 * 60 * 1000; // 15 min lockout
+        pendingCodes.set(phone, rec);
+      }
+      return res.status(401).json({ error: 'کد اشتباه است' });
+    }
+    // کد درست: شمارنده را صفر کن
+    rec.attempts = 0;
+    pendingCodes.set(phone, rec);
   }
   const user = db.users.find((u) => u.phone === phone);
   if (user) {
