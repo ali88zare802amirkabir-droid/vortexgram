@@ -1003,10 +1003,15 @@ app.use((req, res, next) => {
   // CSP کامل: فقط same-origin. فونت‌ها self-host شده‌اند (public/fonts) پس
   // هیچ CDN خارجی لازم نیست — و همان چیزی است که «حریم خصوصی» را واقعی می‌کند.
   let connectSrc = "'self' blob:";
-  // اضافه کردن origin خود اپ برای WebSocket (فقط host فعلی، نه همه‌ی hostها)
-const appHost = req.headers.host;
+  // اضافه کردن origin خود اپ برای WebSocket
+// در production از PUBLIC_ORIGIN env استفاده می‌شود (نه host header که قابل جعل است)
+const publicOrigin = String(process.env.PUBLIC_ORIGIN || '').trim();
+let appHost = req.headers.host;
+if (publicOrigin) {
+  try { appHost = new URL(publicOrigin).host; } catch {}
+}
 if (appHost) {
-  const appProto = (req.secure || req.headers['x-forwarded-proto'] === 'https') ? 'wss' : 'ws';
+  const appProto = (req.secure || req.headers['x-forwarded-proto'] === 'https' || publicOrigin.startsWith('https')) ? 'wss' : 'ws';
   connectSrc += ' ' + appProto + '://' + appHost;
 }
 if (LIVEKIT_WS_URL) {
@@ -1014,13 +1019,9 @@ if (LIVEKIT_WS_URL) {
       const wsUrl = new URL(LIVEKIT_WS_URL);
       const host = wsUrl.hostname || wsUrl.host;
       const secure = wsUrl.protocol === 'wss:' || wsUrl.protocol === 'https:';
-      if (host && host.endsWith('livekit.cloud')) {
-        // LiveKit Cloud may route to regional subdomains (e.g. *.production.livekit.cloud)
-        connectSrc += ' wss://*.livekit.cloud https://*.livekit.cloud';
-      } else if (host) {
-        const wsOrigin = (secure ? 'wss://' : 'ws://') + wsUrl.host;
-        const httpOrigin = (secure ? 'https://' : 'http://') + wsUrl.host;
-        connectSrc += ' ' + wsOrigin + ' ' + httpOrigin;
+      if (host) {
+        // فقط host دقیق از LIVEKIT_WS_URL مجاز است (نه *.livekit.cloud)
+        connectSrc += ' ' + (secure ? 'wss' : 'ws') + '://' + host + ' ' + (secure ? 'https' : 'http') + '://' + host;
       }
     } catch (e) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
