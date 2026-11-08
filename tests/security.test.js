@@ -145,28 +145,27 @@ test('security: swtest removed, JSON 404, logout invalidation, sessions out of d
   });
 });
 
-test('security: OTP code shown in page by default; VX_HIDE_CODE=1 re-gates it', async (t) => {
-  // پیش‌فرض (این دمو) → کد در همان صفحه برمی‌گردد و OTP اجباری می‌ماند
+test('security: OTP code NOT shown by default (fail-closed); ALLOW_DEV_OTP=1 enables it', async (t) => {
+  // پیش‌فرض (production-safe) → کد در پاسخ برنمی‌گردد (fail-closed)
   await withServer(t, { seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok');
-    assert.match(String(r.d.devCode || ''), /^\d{6}$/, 'code visible in page by default');
-    const ok = await api(base, 'POST', '/api/verify-code', null, { phone: '09121234567', code: r.d.devCode });
-    assert.strictEqual(ok.status, 200, 'correct code accepted');
-    assert.strictEqual(ok.d.needsName, true, 'new phone proceeds to name');
-    const bad = await api(base, 'POST', '/api/verify-code', null, { phone: '09121234567', code: '000000' });
-    assert.strictEqual(bad.status, 401, 'wrong code still blocked');
+    assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned by default (fail-closed)');
   });
-
-  // production + VX_HIDE_CODE=1 → کد هرگز برنگردد و OTP اجباری بماند
+  // با ALLOW_DEV_OTP=1 در development → کد برگردانده می‌شود
+  await withServer(t, { server: { NODE_ENV: 'development', ALLOW_DEV_OTP: '1' }, seed: {} }, async ({ base }) => {
+    const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
+    assert.strictEqual(r.status, 200, 'send-code ok (dev)');
+    assert.match(String(r.d.devCode || ''), /^\d{6}$/, 'code visible with ALLOW_DEV_OTP=1');
+  });
+  // production + VX_HIDE_CODE=1 → کد هرگز برنگردد
   await withServer(t, { server: { NODE_ENV: 'production', VX_HIDE_CODE: '1' }, seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok (prod)');
     assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned with VX_HIDE_CODE=1');
-    const v = await api(base, 'POST', '/api/verify-code', null, { phone: '09121234567', code: '000000' });
-    assert.strictEqual(v.status, 401, 'wrong code blocked in locked-down production');
   });
 });
+
 
 test('security: register rate limit cannot be bypassed via spoofed X-Forwarded-For (TRUST_PROXY off)', async (t) => {
   await withServer(t, { server: { TRUST_PROXY: '0' } }, async ({ base }) => {

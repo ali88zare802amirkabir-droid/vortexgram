@@ -48,23 +48,26 @@ const FEATURE_FLAGS = {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
-// کد ورود (OTP) همیشه در پاسخ برمی‌گردد تا در خود صفحه نمایش داده شود — این دمو پیامک
-// واقعی ارسال نمی‌کند مگر KAVENEGAR_KEY تنظیم شود. برای مواقعی که کد نباید در پاسخ بیاید
-// (نصب قفل‌شده) می‌توان VX_HIDE_CODE=1 گذاشت؛ در آن صورت کد فقط با VX_ALLOW_DEV_CODE=1
-// (یا در حالت توسعه) برمی‌گردد.
+// کد ورود (OTP): در production پیش‌فرض خاموش (fail-closed). فقط وقتی NODE_ENV=development
+// و ALLOW_DEV_OTP=1 تنظیم شده باشد، کد در پاسخ برگردانده می‌شود.
 const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';
-const devCodeEnabled = !HIDE_CODE || !IS_PROD || String(process.env.VX_ALLOW_DEV_CODE || '').trim() === '1';
-if (HIDE_CODE && !devCodeEnabled) {
-  console.log('VX_HIDE_CODE=1 — OTP codes will only be delivered via SMS (not returned in API)');
+const devCodeEnabled = !IS_PROD && String(process.env.ALLOW_DEV_OTP || '').trim() === '1';
+if (devCodeEnabled) {
+  console.log('ALLOW_DEV_OTP=1 in development — OTP codes will be returned in API responses');
 }
-// حالت تست بدون کد ورود: فقط با VX_NO_OTP=1 (در هر محیط). در این حالت شماره‌ی ثبت‌شده
-// مستقیم وارد می‌شود و شماره‌ی جدید فقط نام/آیدی می‌خواهد.
+// حالت تست بدون کد ورود: فقط در non-production. در production امتناع از بوت.
 const noOtpEnabled = String(process.env.VX_NO_OTP || '').trim() === '1';
-if (noOtpEnabled) console.warn('VX_NO_OTP enabled — phone login without code (TEST MODE, do not use in production)');
+if (noOtpEnabled) {
+  if (IS_PROD) {
+    console.error('FATAL: VX_NO_OTP is enabled in production — refusing to start');
+    process.exit(1);
+  }
+  console.warn('VX_NO_OTP enabled — phone login without code (TEST MODE, do not use in production)');
+}
+// غیرفعال‌سازی phone auth: از env خوانده می‌شود (پیش‌فرض: فعال)
+const phoneAuthDisabled = String(process.env.VX_DISABLE_PHONE_AUTH || '').trim() === '1';
 // ==== Phone+OTP (ورود/ثبت‌نام با شماره موبایل) ====
-// برای غیرفعال‌سازی موقت (مثل Bug Hunt): true را به جای false بگذار تا
-// هر سه مسیر OTP فقط 403 برگردانند — بدون حذف هیچ کدی.
-const phoneAuthDisabled = false;
+if (phoneAuthDisabled) console.warn('Phone auth disabled via VX_DISABLE_PHONE_AUTH');
 // پشت پراکسی (مثل Render) تنها وقتی TRUST_PROXY ست شود X-Forwarded-For بکار می‌رود.
 const TRUST_PROXY = String(process.env.TRUST_PROXY || '0');
 
@@ -751,7 +754,7 @@ async function sendSMS(phone, text) {
   const key = String(process.env.KAVENEGAR_KEY || '').trim();
   const sender = String(process.env.KAVENEGAR_SENDER || '').trim();
   console.log('[SMS] sending to', phone);
-  if (!key) { console.log('[SMS] no KAVENEGAR_KEY — dev mode, code:', text); return { ok: true, dev: true }; }
+if (!key) { console.log('[SMS] no KAVENEGAR_KEY - dev mode (code not logged)'); return { ok: true, dev: true }; }
   try {
     const params = new URLSearchParams({ receptor: phone, message: text });
     if (sender) params.set('sender', sender);
@@ -998,8 +1001,14 @@ app.use((req, res, next) => {
   // fetch می‌خواند و بدون آن مرورگر درخواست را به‌خاطر CSP بلاک می‌کند.
   // CSP کامل: فقط same-origin. فونت‌ها self-host شده‌اند (public/fonts) پس
   // هیچ CDN خارجی لازم نیست — و همان چیزی است که «حریم خصوصی» را واقعی می‌کند.
-  let connectSrc = "'self' blob: ws: wss:";
-  if (LIVEKIT_WS_URL) {
+  let connectSrc = "'self' blob:";
+  // اضافه کردن origin خود اپ برای WebSocket (فقط host فعلی، نه همه‌ی hostها)
+const appHost = req.headers.host;
+if (appHost) {
+  const appProto = (req.secure || req.headers['x-forwarded-proto'] === 'https') ? 'wss' : 'ws';
+  connectSrc += ' ' + appProto + '://' + appHost;
+}
+if (LIVEKIT_WS_URL) {
     try {
       const wsUrl = new URL(LIVEKIT_WS_URL);
       const host = wsUrl.hostname || wsUrl.host;
@@ -1203,7 +1212,7 @@ app.post('/api/verify-code', (req, res) => {
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
     if (!rec || rec.exp < Date.now()) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
-    if (rec.code !== code) return res.status(401).json({ error: 'کد اشتباه است' });
+    if (!crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(401).json({ error: 'کد اشتباه است' });
   }
   const user = db.users.find((u) => u.phone === phone);
   if (user) {
@@ -1229,7 +1238,7 @@ app.post('/api/complete-register', (req, res) => {
   if (!authRateDbOk('comp-register-phone:' + phone, 10, 5 * 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — چند دقیقه صبر کن' });
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
-    if (!rec || rec.exp < Date.now() || rec.code !== code) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
+    if (!rec || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
   }
   const existing = db.users.find((u) => u.phone === phone);
   if (existing) {
@@ -1653,6 +1662,7 @@ app.post('/api/calls/token', auth, async (req, res) => {
     const accessToken = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
       identity: caller,
       name: callerUser.displayName || caller,
+      ttl: 3600,
     });
     accessToken.addGrant({ room: room, roomJoin: true, canPublish: true, canSubscribe: true });
     token = await accessToken.toJwt();
@@ -1952,7 +1962,7 @@ app.post('/api/profile/phone', auth, (req, res) => {
   const password = String(body.password || '');
   if (code) {
     const rec = pendingPhoneCodes.get(req.user.username);
-    if (!rec || rec.phone !== phone || rec.exp < Date.now() || rec.code !== code) {
+    if (!rec || rec.phone !== phone || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) {
       return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
     }
   } else if (password) {
@@ -1990,7 +2000,7 @@ app.post('/api/profile/delete-account', auth, (req, res) => {
     if (!verifyPassword(req.user, password)) return res.status(403).json({ error: 'رمز عبور اشتباه است' });
   } else if (code) {
     const rec = pendingDeleteCodes.get(req.user.username);
-    if (!rec || rec.exp < Date.now() || rec.code !== code) return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
+    if (!rec || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
   } else {
     return res.status(403).json({ error: 'برای تأیید حذف، رمز عبور یا کد پیامکی لازم است', needCode: true });
   }
@@ -4774,10 +4784,20 @@ const MAX_USER_SOCKETS = 5;
 
 function originAllowed(req) {
   const origin = req && req.headers && (req.headers.origin || req.headers['sec-websocket-origin']);
-  if (!origin) return true; // کلاینت‌های native (Capacitor) Origin نمی‌فرستند
+  // کلاینت‌های native (Capacitor) ممکن است Origin نفرستند، اما برای مرورگرها
+  // Origin الزامی است (جلوگیری از CSWSH)
+  const ua = req && req.headers && req.headers['user-agent'] || '';
+  const isNative = !origin && (ua.includes('Capacitor') || ua.includes('capacitor'));
+  if (!origin && !isNative) return false;
+  if (!origin) return true; // فقط برای native clients
   let host = null;
   try { host = new URL(origin).host; } catch { return false; }
   const allowed = new Set([req.headers.host].filter(Boolean).concat([...extraOrigins]));
+  // origins مجاز از env
+  const allowedOrigins = String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  for (const ao of allowedOrigins) {
+    try { allowed.add(new URL(ao).host); } catch {}
+  }
   return allowed.has(host);
 }
 function wsIpAllowed(req) {
