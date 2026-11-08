@@ -1035,6 +1035,24 @@ if (LIVEKIT_WS_URL) {
 });
 app.use(express.json({ limit: '1mb' }));
 
+// Global rate limit: 300 requests per minute per IP
+const globalRateLimits = new Map();
+app.use('/api', (req, res, next) => {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const max = 300;
+  const arr = (globalRateLimits.get(ip) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) {
+    globalRateLimits.set(ip, arr);
+    res.setHeader('Retry-After', Math.ceil((arr[0] + windowMs - now) / 1000));
+    return res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' });
+  }
+  arr.push(now);
+  globalRateLimits.set(ip, arr);
+  next();
+});
+
 // فایل‌های خصوصی (پیوست/آواتار/پس‌زمینه) فقط با نشست معتبر سرو می‌شوند.
 // این میدلور قبل از استاتیک ریشه ثبت شده و تمام مسیر /uploads/* را می‌بلعد؛
 // بدون auth → 401 و هرگز fallback به استاتیک ریشه نمی‌شود.
@@ -1655,6 +1673,7 @@ app.get('/api/calls/config', (req, res) => {
 });
 
 app.post('/api/calls/token', auth, async (req, res) => {
+  if (!authRateOk('calls-token:' + req.user.username, 10, 60 * 1000)) return res.status(429).json({ error: 'تماس زیاد — کمی صبر کن' });
   if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
   const { room, other } = req.body || {};
   if (!room || !other) return res.status(400).json({ error: 'اتاق و کاربر مقابل لازمه' });

@@ -172,6 +172,23 @@ function wsCollectMessages(ws, durationMs) {
   console.log('  A received messages:', messagesBeforeC4.map(m => m.type).join(', ') || '(none)');
   console.log('  RESULT:', callEndsReceived.length === 0 ? 'PASS' : 'FAIL');
 
+  // Positive control: B (real member) sends call:invite to A -- A MUST receive it
+  console.log('\n--- Positive Control: B sends call:invite to A (should succeed) ---');
+  let receivedByA = false;
+  const posHandler = (raw) => {
+    try {
+      const msg = JSON.parse(raw.toString());
+      if (msg.type === 'call:invite') receivedByA = true;
+    } catch {}
+  };
+  wsA.on('message', posHandler);
+  wsB.send(JSON.stringify({ type: 'call:invite', room: dmRoom, other: uA }));
+  await new Promise(r => setTimeout(r, 2000));
+  wsA.off('message', posHandler);
+  console.log('  A received call:invite from B:', receivedByA);
+  const posPass = receivedByA === true;
+  console.log('  RESULT:', posPass ? 'PASS - real member can invite' : 'FAIL - real member invite blocked!');
+
   // Cleanup
   wsA.close();
   wsB.close();
@@ -183,7 +200,8 @@ function wsCollectMessages(ws, durationMs) {
   console.log('Test 3 (call:accept):', callAcceptsReceived.length === 0 ? 'PASS' : 'FAIL');
   console.log('Test 4 (call:end):', callEndsReceived.length === 0 ? 'PASS' : 'FAIL');
   
-  const allPass = test1Pass && test2Pass && callAcceptsReceived.length === 0 && callEndsReceived.length === 0;
+  const allPass = test1Pass && test2Pass && callAcceptsReceived.length === 0 && callEndsReceived.length === 0 && posPass;
+  console.log('\nPositive control (B->A invite):', posPass ? 'PASS' : 'FAIL');
   console.log('\nALL TESTS:', allPass ? 'PASSED' : 'FAILED');
   process.exit(allPass ? 0 : 1);
 })();
