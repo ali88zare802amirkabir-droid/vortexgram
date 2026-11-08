@@ -48,6 +48,20 @@ const FEATURE_FLAGS = {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
+
+// بررسی متغیرهای ضروری در production
+if (IS_PROD) {
+  const required = ['PUBLIC_ORIGIN', 'ALLOWED_ORIGINS'];
+  const missing = required.filter((k) => !String(process.env[k] || '').trim());
+  if (missing.length) {
+    console.error('FATAL: Missing required env vars in production: ' + missing.join(', '));
+    console.error('Set these in Render dashboard before deploying.');
+    process.exit(1);
+  }
+  if (!String(process.env.DATABASE_URL || '').trim()) {
+    console.warn('WARNING: DATABASE_URL not set — using file-based storage (data will be lost on restart)');
+  }
+}
 // کد ورود (OTP): در production پیش‌فرض خاموش (fail-closed). فقط وقتی NODE_ENV=development
 // و ALLOW_DEV_OTP=1 تنظیم شده باشد، کد در پاسخ برگردانده می‌شود.
 const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';

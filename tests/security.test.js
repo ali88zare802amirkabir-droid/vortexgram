@@ -159,7 +159,7 @@ test('security: OTP code NOT shown by default (fail-closed); ALLOW_DEV_OTP=1 ena
     assert.match(String(r.d.devCode || ''), /^\d{6}$/, 'code visible with ALLOW_DEV_OTP=1');
   });
   // production + VX_HIDE_CODE=1 → کد هرگز برنگردد
-  await withServer(t, { server: { NODE_ENV: 'production', VX_HIDE_CODE: '1' }, seed: {} }, async ({ base }) => {
+  await withServer(t, { server: { NODE_ENV: 'production', VX_HIDE_CODE: '1', PUBLIC_ORIGIN: 'https://example.com', ALLOWED_ORIGINS: 'https://example.com' }, seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok (prod)');
     assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned with VX_HIDE_CODE=1');
