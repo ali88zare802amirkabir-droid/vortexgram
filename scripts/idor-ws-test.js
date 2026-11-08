@@ -145,11 +145,20 @@ function wsSend(ws, obj) {
     test('Same-host origin accepted', false, 'ready', 'rejected: ' + e.message);
   }
 
-  // Test 6: call:invite to foreign room
+  // Test 6: call:invite to foreign room - verify A does NOT receive call:invite
   console.log('\n--- 6. Call Invite to Foreign Room ---');
+  let receivedInvite = false;
+  const inviteHandler = (raw) => {
+    try {
+      const msg = JSON.parse(raw.toString());
+      if (msg.type === 'call:invite' && msg.room === dmRoom) receivedInvite = true;
+    } catch {}
+  };
+  wsA.on('message', inviteHandler);
   wsSend(wsC, { type: 'call:invite', room: dmRoom, other: uA });
-  await new Promise(r => setTimeout(r, 1000));
-  test('C call:invite to A-B room', true, 'rejected (no crash)', 'ok');
+  await new Promise(r => setTimeout(r, 1500));
+  wsA.off('message', inviteHandler);
+  test('C call:invite to A-B room rejected (A receives nothing)', !receivedInvite, 'no call:invite received', receivedInvite ? 'call:invite RECEIVED!' : 'no invite');
 
   // Test 7: Edit message by non-author
   console.log('\n--- 7. Edit Message by Non-Author ---');

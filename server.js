@@ -1043,6 +1043,11 @@ const uploadsStatic = express.static(UPLOAD_DIR, {
     const ext = p.slice(p.lastIndexOf('.'));
     if (MIME_BY_EXT[ext]) res.setHeader('Content-Type', MIME_BY_EXT[ext]);
     res.setHeader('Accept-Ranges', 'bytes');
+    // SVG/HTML هرگز inline سرو نشوند — Content-Disposition: attachment
+    const dangerousExts = ['.svg', '.html', '.htm', '.js', '.css', '.xml'];
+    if (dangerousExts.includes(ext.toLowerCase())) {
+      res.setHeader('Content-Disposition', 'attachment; filename="' + path.basename(p) + '"');
+    }
     // نام هر فایل آپلودشده یک شناسه‌ی تصادفی یکتا دارد و محتوای یک URL هرگز تغییر
     // نمی‌کند؛ پس پاسخ را بلندمدت در کشِ همین مرورگر (private) نگه می‌داریم تا
     // بازدید/دانلود دوباره، فایل را از شبکه دریافت نکند. private یعنی هرگز در
@@ -3598,7 +3603,7 @@ function flagSuspiciousUpload(user, filePath, filename, mime, roomId) {
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(5).toString('hex') + (EXT_BY_MIME[cleanMime(file.mimetype)] || '')),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(16).toString('hex') + (EXT_BY_MIME[cleanMime(file.mimetype)] || '')),
   }),
   limits: { fileSize: LIMITS.premiumUploadMB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -3700,7 +3705,7 @@ app.post('/api/gif/ingest', auth, (req, res) => {
       if (size > GIF_REMOTE_MAX_BYTES || !chunks.length) return res.status(502).json({ error: 'GIF خالی یا بیش از حد بزرگ است' });
       const buf = Buffer.concat(chunks);
       if (!(buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38)) return res.status(400).json({ error: 'فایل دریافتی GIF نیست' });
-      const filename = Date.now() + '-' + crypto.randomBytes(5).toString('hex') + '.gif';
+      const filename = Date.now() + '-' + crypto.randomBytes(16).toString('hex') + '.gif';
       const dest = path.join(UPLOAD_DIR, filename);
       try { fs.writeFileSync(dest, buf); } catch { return res.status(500).json({ error: 'ذخیره ناموفق بود' }); }
       let finalUrl = '/uploads/' + filename;
