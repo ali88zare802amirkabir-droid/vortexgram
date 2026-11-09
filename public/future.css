@@ -1,0 +1,370 @@
+/*
+ * VortexGram "Chrono" — 50-year-forward visual language
+ * Reskin layer: preserves all existing class/ID hooks used by app.js.
+ * Loaded LAST. Uses specificity + targeted overrides; avoids breaking layout/behavior.
+ */
+
+:root {
+  /* Core palette — deep spatial obsidian + ion accents (not generic AI purple) */
+  --chrono-bg-0: #04070d;
+  --chrono-bg-1: #080d16;
+  --chrono-bg-2: #0d1420;
+  --chrono-bg-3: #131c2b;
+  --chrono-surface: rgba(13, 20, 32, 0.72);
+  --chrono-surface-solid: #0f1826;
+  --chrono-surface-raised: rgba(19, 28, 43, 0.82);
+  --chrono-border: rgba(255, 255, 255, 0.08);
+  --chrono-border-strong: rgba(255, 255, 255, 0.14);
+  --chrono-text: #eef3fb;
+  --chrono-text-2: #a8b6cc;
+  --chrono-text-3: #6f8099;
+  --chrono-ion: #5aa7ff;
+  --chrono-ion-dim: rgba(90, 167, 255, 0.18);
+  --chrono-ion-glow: rgba(90, 167, 255, 0.35);
+  --chrono-mint: #34d399;
+  --chrono-mint-dim: rgba(52, 211, 153, 0.16);
+  --chrono-amber: #f5b942;
+  --chrono-danger: #ff6b7a;
+  --chrono-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --chrono-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --chrono-radius: 16px;
+  --chrono-radius-sm: 12px;
+  --chrono-radius-xs: 8px;
+  --chrono-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --chrono-dur: 180ms;
+
+  /* Map to existing app variables so legacy rules pick up the new look */
+  --bg: var(--chrono-bg-1);
+  --bg-solid: var(--chrono-bg-1);
+  --surface: var(--chrono-surface-solid);
+  --surface-2: var(--chrono-bg-3);
+  --card: var(--chrono-surface-solid);
+  --text: var(--chrono-text);
+  --text-primary: var(--chrono-text);
+  --text-secondary: var(--chrono-text-2);
+  --muted: var(--chrono-text-3);
+  --border: var(--chrono-border);
+  --border-strong: var(--chrono-border-strong);
+  --primary: var(--chrono-ion);
+  --accent: var(--chrono-ion);
+  --accent-dim: var(--chrono-ion-dim);
+  --success: var(--chrono-mint);
+  --danger: var(--chrono-danger);
+  --warning: var(--chrono-amber);
+  --shadow: var(--chrono-shadow-sm);
+  --shadow-lg: var(--chrono-shadow);
+  --radius: var(--chrono-radius-sm);
+  --radius-lg: var(--chrono-radius);
+  --font: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --vx-font: var(--font);
+  --vx-accent: var(--chrono-ion);
+  --vx-accent-dim: var(--chrono-ion-dim);
+  --vx-surface: var(--chrono-surface-solid);
+  --vx-text: var(--chrono-text);
+  --vx-muted: var(--chrono-text-3);
+  --vx-border: var(--chrono-border);
+  --wall-blur: 0px;
+  --wall-bright: 1;
+}
+
+/* Base atmosphere */
+html, body {
+  background: radial-gradient(1200px 600px at 10% -10%, rgba(90,167,255,0.09), transparent 50%),
+              radial-gradient(900px 500px at 100% 0%, rgba(52,211,153,0.05), transparent 45%),
+              radial-gradient(700px 400px at 50% 100%, rgba(90,167,255,0.04), transparent 55%),
+              linear-gradient(180deg, var(--chrono-bg-0) 0%, var(--chrono-bg-1) 100%) !important;
+  color: var(--chrono-text) !important;
+  font-family: var(--font) !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle depth grid */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,0.016) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,0.016) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 50% 20%, black 10%, transparent 78%);
+  z-index: 0;
+}
+#app, #auth-screen { position: relative; z-index: 1; }
+
+/* Auth */
+#auth-screen {
+  background: transparent !important;
+}
+#auth-box, .auth-box {
+  background: linear-gradient(180deg, rgba(19,28,43,0.88), rgba(13,20,32,0.92)) !important;
+  border: 1px solid var(--chrono-border-strong) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--chrono-shadow), 0 0 0 1px rgba(90,167,255,0.06) inset !important;
+  backdrop-filter: blur(12px);
+}
+#auth-box .brand, .auth-box .brand {
+  color: var(--chrono-text) !important;
+  letter-spacing: 0.02em;
+}
+#auth-box .brand b, .auth-box .brand b { color: var(--chrono-ion) !important; }
+#auth-box input, .auth-box input, #auth-screen input {
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid var(--chrono-border) !important;
+  color: var(--chrono-text) !important;
+  border-radius: 12px !important;
+}
+#auth-box input:focus, .auth-box input:focus, #auth-screen input:focus {
+  border-color: rgba(90,167,255,0.45) !important;
+  box-shadow: 0 0 0 3px var(--chrono-ion-dim) !important;
+  outline: none !important;
+}
+#auth-box button.primary, .auth-box button.primary, #auth-screen button.primary {
+  background: linear-gradient(180deg, #6bb3ff, #4a93f0) !important;
+  color: #04101f !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 24px rgba(90,167,255,0.25) !important;
+  transition: transform var(--chrono-dur) var(--chrono-ease), box-shadow var(--chrono-dur) var(--chrono-ease), filter var(--chrono-dur) var(--chrono-ease);
+}
+#auth-box button.primary:hover, .auth-box button.primary:hover { filter: brightness(1.04); }
+#auth-box button.primary:active, .auth-box button.primary:active { transform: translateY(1px) scale(0.99); }
+
+/* App shell */
+#app { background: transparent !important; }
+#nav-sidebar {
+  background: linear-gradient(180deg, rgba(10,15,24,0.92), rgba(8,13,22,0.96)) !important;
+  border-inline-end: 1px solid var(--chrono-border) !important;
+  box-shadow: 8px 0 32px rgba(0,0,0,0.18);
+}
+#chat-list-column {
+  background: linear-gradient(180deg, rgba(13,20,32,0.78), rgba(10,16,26,0.86)) !important;
+  border-inline-end: 1px solid var(--chrono-border) !important;
+  backdrop-filter: blur(8px);
+}
+#conversation, #conv-main {
+  background: transparent !important;
+}
+
+/* Headers */
+.cl-head, .conv-head {
+  background: rgba(8,13,22,0.55) !important;
+  border-bottom: 1px solid var(--chrono-border) !important;
+  backdrop-filter: blur(10px);
+}
+.cl-title, #conv-name, .conv-head .nm {
+  color: var(--chrono-text) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+#conv-sub, .conv-head .sub { color: var(--chrono-text-3) !important; }
+
+/* Avatars */
+.av {
+  border: 1px solid rgba(255,255,255,0.08) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+/* Search */
+.cl-search input, #cl-search-input {
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid var(--chrono-border) !important;
+  color: var(--chrono-text) !important;
+  border-radius: 12px !important;
+}
+.cl-search input:focus, #cl-search-input:focus {
+  border-color: rgba(90,167,255,0.4) !important;
+  box-shadow: 0 0 0 3px var(--chrono-ion-dim) !important;
+  outline: none !important;
+}
+
+/* Chat list items */
+.cl-item, .chat-item, [class*="cl-item"] {
+  border-radius: 14px !important;
+  margin-inline: 6px;
+  transition: background var(--chrono-dur) var(--chrono-ease), transform var(--chrono-dur) var(--chrono-ease);
+}
+.cl-item:hover, .chat-item:hover { background: rgba(255,255,255,0.04) !important; }
+.cl-item.active, .chat-item.active, .cl-item[aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(90,167,255,0.14), rgba(90,167,255,0.06)) !important;
+  box-shadow: 0 0 0 1px rgba(90,167,255,0.12) inset;
+}
+
+/* Conversation messages area */
+#messages, .messages, .conv-messages {
+  background: transparent !important;
+}
+
+/* Bubbles — preserve layout but reskin */
+.bubble, .msg-bubble, .message-bubble {
+  border: 1px solid rgba(255,255,255,0.05);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+}
+.bubble.out, .msg-out .bubble, .message.out .bubble, .from-me .bubble {
+  background: linear-gradient(180deg, rgba(90,167,255,0.22), rgba(90,167,255,0.14)) !important;
+  border-color: rgba(90,167,255,0.18) !important;
+  color: var(--chrono-text) !important;
+}
+.bubble.in, .msg-in .bubble, .message.in .bubble, .from-other .bubble {
+  background: rgba(255,255,255,0.055) !important;
+  color: var(--chrono-text) !important;
+}
+
+/* Composer */
+.composer, #composer, .conv-composer, .message-input-area {
+  background: rgba(8,13,22,0.6) !important;
+  border-top: 1px solid var(--chrono-border) !important;
+  backdrop-filter: blur(10px);
+}
+#msg-input, .msg-input, .composer-input, textarea#msg-input {
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid var(--chrono-border) !important;
+  color: var(--chrono-text) !important;
+  border-radius: 14px !important;
+}
+#msg-input:focus, .composer-input:focus {
+  border-color: rgba(90,167,255,0.4) !important;
+  box-shadow: 0 0 0 3px var(--chrono-ion-dim) !important;
+  outline: none !important;
+}
+
+/* Icon buttons */
+.icon-btn, button.icon-btn {
+  color: var(--chrono-text-2) !important;
+  border-radius: 10px !important;
+  transition: background var(--chrono-dur) var(--chrono-ease), color var(--chrono-dur) var(--chrono-ease), transform var(--chrono-dur) var(--chrono-ease);
+}
+.icon-btn:hover { background: rgba(255,255,255,0.06) !important; color: var(--chrono-text) !important; }
+.icon-btn:active { transform: scale(0.97); }
+.icon-btn:focus-visible { outline: 2px solid rgba(90,167,255,0.5); outline-offset: 2px; }
+
+/* Primary/send actions */
+.send-btn, #send-btn, .btn-primary, button.primary-action {
+  background: linear-gradient(180deg, #6bb3ff, #4a93f0) !important;
+  color: #04101f !important;
+  border: none !important;
+}
+
+/* Modals/sheets/menus */
+.modal, .sheet, .dialog, .popup, .context-menu, .dropdown-menu, [role="dialog"] {
+  background: linear-gradient(180deg, rgba(19,28,43,0.96), rgba(13,20,32,0.98)) !important;
+  border: 1px solid var(--chrono-border-strong) !important;
+  box-shadow: var(--chrono-shadow) !important;
+  color: var(--chrono-text) !important;
+}
+
+/* Scrollbars (subtle) */
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  body::before { display: none; }
+}
+
+/* Focus visibility */
+:focus-visible { outline: 2px solid rgba(90,167,255,0.55); outline-offset: 2px; }
+/* Shell border fixes (override conflicting legacy colors) */
+#nav-sidebar, #chat-list-column, #conversation {
+  border-top-color: var(--chrono-border) !important;
+  border-bottom-color: var(--chrono-border) !important;
+  border-left-color: var(--chrono-border) !important;
+  border-right-color: var(--chrono-border) !important;
+}
+#nav-sidebar { border-inline-end-color: var(--chrono-border) !important; }
+#chat-list-column { border-inline-end-color: var(--chrono-border) !important; }
+
+/* Nav brand & profile */
+.nav-logo { color: var(--chrono-text) !important; }
+.nav-logo b { color: var(--chrono-ion) !important; }
+.nav-logo small { color: var(--chrono-text-3) !important; }
+.nav-profile { border-radius: 14px; }
+.nav-profile:hover { background: rgba(255,255,255,0.04); }
+.nav-profile .nm { color: var(--chrono-text) !important; }
+.nav-profile .st { color: var(--chrono-mint) !important; }
+
+/* Nav items — futuristic rail */
+#nav-sidebar .nav-item, .nav-item {
+  color: var(--chrono-text-2) !important;
+  border-radius: 12px !important;
+  transition: background var(--chrono-dur) var(--chrono-ease), color var(--chrono-dur) var(--chrono-ease), box-shadow var(--chrono-dur) var(--chrono-ease);
+}
+#nav-sidebar .nav-item:hover, .nav-item:hover {
+  background: rgba(255,255,255,0.045) !important;
+  color: var(--chrono-text) !important;
+}
+#nav-sidebar .nav-item.active, .nav-item.active {
+  background: linear-gradient(90deg, rgba(90,167,255,0.16), rgba(90,167,255,0.06)) !important;
+  color: var(--chrono-text) !important;
+  box-shadow: inset 2px 0 0 var(--chrono-ion), 0 0 0 1px rgba(90,167,255,0.08) inset;
+}
+[dir="rtl"] #nav-sidebar .nav-item.active, [dir="rtl"] .nav-item.active {
+  box-shadow: inset -2px 0 0 var(--chrono-ion), 0 0 0 1px rgba(90,167,255,0.08) inset;
+}
+#nav-sidebar .nav-item .icon, .nav-item .icon { color: inherit !important; opacity: 0.92; }
+#nav-sidebar .nav-item.active .icon, .nav-item.active .icon { color: var(--chrono-ion) !important; opacity: 1; }
+
+/* Nav foot */
+.nav-foot-btn { color: var(--chrono-text-2) !important; border-radius: 10px; }
+.nav-foot-btn:hover { background: rgba(255,255,255,0.045) !important; color: var(--chrono-text) !important; }
+.nav-foot-btn[aria-pressed="true"] { background: var(--chrono-ion-dim) !important; color: var(--chrono-ion) !important; }
+
+/* Chat list refinements */
+.cl-head { padding-block: 10px; }
+.cl-tabs { gap: 4px; }
+.cl-tabs button, .cl-tab, [role="tab"] {
+  color: var(--chrono-text-3) !important;
+  border-radius: 999px !important;
+  transition: all var(--chrono-dur) var(--chrono-ease);
+}
+.cl-tabs button:hover, .cl-tab:hover { color: var(--chrono-text-2) !important; background: rgba(255,255,255,0.04); }
+.cl-tabs button.active, .cl-tab.active, [role="tab"][aria-selected="true"] {
+  background: rgba(255,255,255,0.07) !important;
+  color: var(--chrono-text) !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset;
+}
+
+/* Unread/notification badges */
+.badge, .unread, .count, .cl-badge {
+  background: linear-gradient(180deg, #6bb3ff, #4a93f0) !important;
+  color: #04101f !important;
+  box-shadow: 0 4px 12px rgba(90,167,255,0.3);
+}
+
+/* Conversation empty state — futuristic */
+#conv-empty, .conv-empty {
+  background:
+    radial-gradient(500px 220px at 50% 35%, rgba(90,167,255,0.09), transparent 60%),
+    transparent !important;
+  color: var(--chrono-text-2) !important;
+}
+#conv-empty > *, .conv-empty > * { position: relative; }
+
+/* Message bubbles — refined */
+.bubble { border-radius: 18px !important; line-height: 1.55; }
+.bubble .time, .bubble .meta, .msg-time { color: var(--chrono-text-3) !important; }
+.bubble.out .time, .from-me .bubble .time { color: rgba(238,243,251,0.62) !important; }
+
+/* Composer send button */
+#send-btn, .send-btn, button[aria-label*="ارسال"], button[title*="ارسال"] {
+  background: linear-gradient(180deg, #6bb3ff, #4a93f0) !important;
+  color: #04101f !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 18px rgba(90,167,255,0.22) !important;
+}
+#send-btn:hover, .send-btn:hover { filter: brightness(1.05); }
+
+/* Selection & links */
+::selection { background: rgba(90,167,255,0.3); color: #fff; }
+a { color: var(--chrono-ion); }
+
+/* Responsive safety — don't break mobile layout */
+@media (max-width: 768px) {
+  #nav-sidebar { box-shadow: none; }
+  .cl-item, .chat-item { margin-inline: 4px; }
+}
