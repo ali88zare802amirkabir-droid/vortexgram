@@ -2588,3 +2588,9 @@ button.set-hit.ios-set-row,
 .tg-edit-avatar:has(img) {
   background: transparent !important;
 }
+
+
+/* v31b — font inheritance fix for key UI (prevents "broken" font rendering) */
+.cl-title, #cl-search-input, .cl-search input, #composer-input, .composer textarea, .view-head, .view-head h2, .tg-topbar-title {
+  font-family: var(--font) !important;
+}

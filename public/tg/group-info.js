@@ -195,7 +195,7 @@
           if (act === 'close') { doClose(); return; }
           if (act === 'edit') { await openEditPage(); return; }
           if (act === 'edit-desc') { await openEditPage(); return; }
-          if (act === 'hero-av') { if (S().isStaff) { await pickAvatar(); } else if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
+          if (act === 'hero-av') { if (info && info.avatar && window.openViewer) { window.openViewer(info.avatar, 'image'); return; } if (S().isStaff) { await pickAvatar(); } return; }
           if (act === 'more') { await handleMore(); return; }
           if (act === 'share') { await handleShare(); return; }
           if (act === 'search') { toastMsg('جستجو'); return; }
@@ -684,6 +684,32 @@
       } catch (e) { toastMsg(e.message || 'خطا در ذخیره'); }
     }
 
+    
+    function _propagateGroupAvatar(gid, avatar) {
+      try {
+        const st = window.state;
+        if (st && st.groups) { const g = st.groups.find(function(x){ return x && String(x.id)===String(gid); }); if (g) g.avatar = avatar || null; }
+        if (typeof window.buildChatList === 'function') window.buildChatList();
+        else if (typeof window.scheduleChatListRefresh === 'function') window.scheduleChatListRefresh(20);
+        const rid = 'group:' + gid;
+        if (st && st.room === rid) {
+          const cav = document.getElementById('conv-av');
+          const g2 = st.groups && st.groups.find(function(x){ return x && String(x.id)===String(gid); });
+          if (cav && g2 && typeof window.avatarEl === 'function') {
+            const av = window.avatarEl(g2.avatar ? { avatar: g2.avatar, displayName: g2.name } : { displayName: g2.name }, 'sm');
+            av.id = 'conv-av';
+            cav.replaceWith(av);
+            const n = document.getElementById('conv-name');
+            if (n) n.onclick = av.onclick = function(){ if (st.room) window.openRoomInfo && window.openRoomInfo(st.room); };
+          } else if (cav) {
+            const img = cav.querySelector('img');
+            if (avatar) { if (img) img.src = avatar; else cav.innerHTML = '<img src="'+String(avatar).replace(/"/g,'&quot;')+'" alt="">'; }
+            else if (img) img.remove();
+          }
+        }
+      } catch(e){}
+    }
+
     async function pickAvatar() {
       const v = await actionSheet({
         title: 'تصویر ' + (isCh ? 'کانال' : 'گروه'),
@@ -691,7 +717,7 @@
       });
       if (!v) return;
       if (v === 'clear') {
-        try { await svc().updateInfo({ avatar: '' }); info.avatar = null; panel.innerHTML = buildEditHTML(); reloadIcons(panel); toastMsg('حذف شد'); } catch (e) { toastMsg(e.message); }
+        try { await svc().updateInfo({ avatar: '' }); info.avatar = null; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, null); toastMsg('حذف شد'); } catch (e) { toastMsg(e.message); }
         return;
       }
       const inp = document.createElement('input');
@@ -703,7 +729,7 @@
         if (!f) return;
         try {
           const r = await svc().uploadAvatar(f);
-          if (r && r.ok) { info.avatar = r.avatar; panel.innerHTML = buildEditHTML(); reloadIcons(panel); toastMsg('تصویر به‌روز شد'); }
+          if (r && r.ok) { info.avatar = r.avatar; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, r.avatar); toastMsg('تصویر به‌روز شد'); }
           else toastMsg((r && r.error) || 'بارگذاری نشد');
         } catch (e) { toastMsg(e.message); }
       };

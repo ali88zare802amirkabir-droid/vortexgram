@@ -12014,3 +12014,5 @@ document.addEventListener('click', function(ev){
     }
   } catch(e){}
 }, true);
+
+try{window.openViewer=openViewer;}catch(e){}
