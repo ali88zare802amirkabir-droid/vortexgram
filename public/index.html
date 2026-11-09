@@ -30,139 +30,139 @@
   <div id="auth-screen">
     <div id="boot-splash">
       <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">Ù¾ÛŒØ§Ù…Ø±Ø³Ø§Ù† URIDOX</p>
+      <p class="tag">پیامرسان URIDOX</p>
       <div class="boot-spinner"></div>
-      <p class="boot-hint">Ø¯Ø± Ø­Ø§Ù„ Ø§ØªØµØ§Ù„â€¦</p>
+      <p class="boot-hint">در حال اتصال…</p>
     </div>
     <div id="auth-box" class="auth-box hidden">
       <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">// Ù¾Ø±ÙˆØªÚ©Ù„ Ú¯ÛŒÙ…ÛŒÙ†Ú¯ Û²Û±Û²Û¶ â€” Ù¾ÛŒØ§Ù…â€ŒØ±Ø³Ø§Ù† Ù†Ø³Ù„ Ø¨Ø¹Ø¯ÛŒ</p>
+      <p class="tag">// پروتکل گیمینگ ۲۱۲۶ — پیام‌رسان نسل بعدی</p>
       <div id="auth-step-phone">
-        <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ÙˆØ±ÙˆØ¯ Ø¨Ø§ Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„ (OTP) Ù…ÙˆÙ‚ØªØ§Ù‹ ØºÛŒØ±ÙØ¹Ø§Ù„ Ø§Ø³Øª â€” Ø§Ø² Â«ÙˆØ±ÙˆØ¯ Ø¨Ø§ Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±Â» Ø§Ø³ØªÙØ§Ø¯Ù‡ Ú©Ù†.</p>
-        <input id="auth-phone" type="tel" inputmode="numeric" placeholder="Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„ (Û°Û¹Û±Û²Û³Û´ÛµÛ¶Û·Û¸Û¹)" maxlength="11" autocomplete="tel" />
-        <button class="primary" id="auth-send">Ø¯Ø±ÛŒØ§ÙØª Ú©Ø¯</button>
-        <button class="auth-switch" id="auth-to-pass">ÙˆØ±ÙˆØ¯ Ø¨Ø§ Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±</button>
+        <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرعال است — از «ورود با رمز عبور» استاده کن.</p>
+        <input id="auth-phone" type="tel" inputmode="numeric" placeholder="شماره موبایل (۰۹۱۲۳۴۵۶۷۸۹)" maxlength="11" autocomplete="tel" />
+        <button class="primary" id="auth-send">دریات کد</button>
+        <button class="auth-switch" id="auth-to-pass">ورود با رمز عبور</button>
       </div>
       <div id="auth-step-pass" class="hidden">
-        <input id="auth-pass-username" type="text" placeholder="Ù†Ø§Ù… Ú©Ø§Ø±Ø¨Ø±ÛŒ" maxlength="20" autocomplete="username" />
-        <input id="auth-pass-password" type="password" placeholder="Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±" maxlength="64" autocomplete="current-password" />
-        <button class="primary" id="auth-pass-login">ÙˆØ±ÙˆØ¯</button>
-        <button class="auth-switch" id="auth-pass-to-phone">ÙˆØ±ÙˆØ¯ Ø¨Ø§ Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„</button>
+        <input id="auth-pass-username" type="text" placeholder="نام کاربری" maxlength="20" autocomplete="username" />
+        <input id="auth-pass-password" type="password" placeholder="رمز عبور" maxlength="64" autocomplete="current-password" />
+        <button class="primary" id="auth-pass-login">ورود</button>
+        <button class="auth-switch" id="auth-pass-to-phone">ورود با شماره موبایل</button>
       </div>
       <div id="auth-step-code" class="hidden">
         <p id="auth-phone-label" class="hint" style="text-align:center;margin-bottom:6px"></p>
         <div id="auth-shown-code" class="auth-shown-code hidden"></div>
-        <input id="auth-code" type="text" inputmode="numeric" placeholder="Ú©Ø¯ Û¶ Ø±Ù‚Ù…ÛŒ" maxlength="6" autocomplete="one-time-code" />
-        <button class="primary" id="auth-verify">ØªØ§ÛŒÛŒØ¯ Ú©Ø¯</button>
+        <input id="auth-code" type="text" inputmode="numeric" placeholder="کد ۶ رقمی" maxlength="6" autocomplete="one-time-code" />
+        <button class="primary" id="auth-verify">تایید کد</button>
       </div>
       <div id="auth-step-name" class="hidden">
-        <input id="auth-name" type="text" placeholder="Ù†Ø§Ù… Ù†Ù…Ø§ÛŒØ´ÛŒ" maxlength="25" />
-        <input id="auth-username" type="text" placeholder="Ù†Ø§Ù… Ú©Ø§Ø±Ø¨Ø±ÛŒ (Ø§Ø®ØªÛŒØ§Ø±ÛŒ)" maxlength="20" />
-        <button class="primary" id="auth-finish">Ø³Ø§Ø®Øª Ø­Ø³Ø§Ø¨</button>
+        <input id="auth-name" type="text" placeholder="نام نمایشی" maxlength="25" />
+        <input id="auth-username" type="text" placeholder="نام کاربری (اختیاری)" maxlength="20" />
+        <button class="primary" id="auth-finish">ساخت حساب</button>
       </div>
       <p id="auth-error" class="auth-error"></p>
-      <button class="auth-logout" id="auth-logout">Ø®Ø±ÙˆØ¬ Ø§Ø² Ø­Ø³Ø§Ø¨ ÙØ¹Ù„ÛŒ</button>
+      <button class="auth-logout" id="auth-logout">خروج از حساب علی</button>
     </div>
   </div>
 
   <div id="app" class="hidden">
     <aside id="nav-sidebar">
-<button class="nav-toggle" id="nav-toggle" title="Ø¨Ø§Ø²/Ø¨Ø³ØªÙ‡" aria-label="Ø¨Ø§Ø² ÛŒØ§ Ø¨Ø³ØªÙ† Ú©Ù†Ø§Ø±Ø¨Ø±Ù†Ø§Ù…Ù‡" aria-controls="nav-sidebar"><i data-lucide="panel-left-open" class="icon"></i></button>
-        <button class="icon-btn" id="nav-pencil" title="Ø³Ø§Ø®Øª Ú¯Ø±ÙˆÙ‡ ÛŒØ§ Ú©Ø§Ù†Ø§Ù„" aria-label="Ø³Ø§Ø®Øª Ú¯Ø±ÙˆÙ‡ ÛŒØ§ Ú©Ø§Ù†Ø§Ù„"><i data-lucide="square-pen" class="icon"></i></button>
+<button class="nav-toggle" id="nav-toggle" title="باز/بسته" aria-label="باز یا بستن کناربرنامه" aria-controls="nav-sidebar"><i data-lucide="panel-left-open" class="icon"></i></button>
+        <button class="icon-btn" id="nav-pencil" title="ساخت گروه یا کانال" aria-label="ساخت گروه یا کانال"><i data-lucide="square-pen" class="icon"></i></button>
         <div class="nav-logo"><span class="mark">V</span><b>URIDOX</b><small> Messenger</small></div>
         <div class="nav-profile" id="nav-profile">
         <div class="av sm" id="nav-av">?</div>
-        <div class="meta"><div class="nm" id="nav-name">...</div><div class="st">â— Ø¢Ù†Ù„Ø§ÛŒÙ†</div></div>
+        <div class="meta"><div class="nm" id="nav-name">...</div><div class="st"> آنلاین</div></div>
       </div>
       <div class="nav-sep"></div>
       <div class="nav-scroll" id="nav-scroll"></div>
       <div class="nav-sep"></div>
       <div class="nav-foot" id="nav-foot">
-        <button class="nav-foot-btn" id="nav-glass" type="button" aria-pressed="true" aria-label="Ø¨Ù„ÙˆØ± Ø´ÛŒØ´Ù‡â€ŒØ§ÛŒ">
-          <i data-lucide="layers" class="icon"></i><span class="label">Ø¨Ù„ÙˆØ±</span>
+        <button class="nav-foot-btn" id="nav-glass" type="button" aria-pressed="true" aria-label="بلور شیشه‌ای">
+          <i data-lucide="layers" class="icon"></i><span class="label">بلور</span>
         </button>
         <button class="nav-foot-btn" id="nav-power" type="button" aria-pressed="false">
-          <i data-lucide="zap" class="icon"></i><span class="label">Ø°Ø®ÛŒØ±Ù‡ Ø¨Ø§ØªØ±ÛŒ</span>
+          <i data-lucide="zap" class="icon"></i><span class="label">ذخیره باتری</span>
         </button>
       </div>
     </aside>
 
     <section id="chat-list-column">
       <div class="cl-head">
-        <div class="cl-title">Ú†Øªâ€ŒÙ‡Ø§</div>
-        <button class="icon-btn" id="cl-new" title="Ú†Øª Ø¬Ø¯ÛŒØ¯" aria-label="Ø´Ø±ÙˆØ¹ Ú†Øª Ø¬Ø¯ÛŒØ¯"><i data-lucide="square-pen" class="icon"></i></button>
-        <button class="icon-btn" id="vx-palette-open" title="Ø¬Ø³Øªâ€ŒÙˆØ¬ÙˆÛŒ Ø³Ø±ÛŒØ¹ (Ctrl+K)" aria-label="Ø¬Ø³Øªâ€ŒÙˆØ¬ÙˆÛŒ Ø³Ø±ÛŒØ¹ Ùˆ Ø¯Ø³ØªÙˆØ±Ù‡Ø§" aria-keyshortcuts="Control+K Meta+K"><i data-lucide="search" class="icon"></i></button>
-        <button class="icon-btn mobile-only" id="cl-menu" title="Ù…Ù†Ùˆ" aria-label="Ø¨Ø§Ø² Ú©Ø±Ø¯Ù† ÙÙ‡Ø±Ø³Øª Ù†Ø§ÙˆØ¨Ø±ÛŒ" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
+        <div class="cl-title">چت‌ها</div>
+        <button class="icon-btn" id="cl-new" title="چت جدید" aria-label="شروع چت جدید"><i data-lucide="square-pen" class="icon"></i></button>
+        <button class="icon-btn" id="vx-palette-open" title="جست‌وجوی سریع (Ctrl+K)" aria-label="جست‌وجوی سریع و دستورها" aria-keyshortcuts="Control+K Meta+K"><i data-lucide="search" class="icon"></i></button>
+        <button class="icon-btn mobile-only" id="cl-menu" title="منو" aria-label="باز کردن هرست ناوبری" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
       </div>
-      <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="Ø¬Ø³ØªØ¬Ùˆ Ø¯Ø± Ú†Øªâ€ŒÙ‡Ø§ØŒ Ù…Ø®Ø§Ø·Ø¨ÛŒÙ† Ùˆ Ú¯Ø±ÙˆÙ‡â€ŒÙ‡Ø§" placeholder="Ø¬Ø³ØªØ¬ÙˆÛŒ Ú†Øªâ€ŒÙ‡Ø§..." /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="Ù¾Ø§Ú© Ú©Ø±Ø¯Ù† Ø¬Ø³ØªØ¬Ùˆ" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
-      <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="Ù¾ÙˆØ´Ù‡â€ŒÙ‡Ø§ÛŒ Ú†Øª"></div>
+      <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجو" /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
+      <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="پوشه‌های چت"></div>
       <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:sticky;top:0;left:0;width:100%;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
         <div class="np-art"><i data-lucide="music" class="icon"></i></div>
-        <div class="np-meta"><div class="np-title">Ø¯Ø± Ø­Ø§Ù„ Ù¾Ø®Ø´</div><div class="np-sub"></div></div>
-        <button class="np-btn" id="np-toggle" aria-label="ØªÙˆÙ‚Ù/Ù¾Ø®Ø´"><i data-lucide="pause" class="icon"></i></button>
-        <button class="np-btn ghost" id="np-close" aria-label="Ø¨Ø³ØªÙ†"><i data-lucide="x" class="icon"></i></button>
+        <div class="np-meta"><div class="np-title">در حال پخش</div><div class="np-sub"></div></div>
+        <button class="np-btn" id="np-toggle" aria-label="توق/پخش"><i data-lucide="pause" class="icon"></i></button>
+        <button class="np-btn ghost" id="np-close" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
         <div class="np-prog"><div class="np-fill" id="np-fill"></div></div>
       </div>
 <div class="cl-items" id="cl-items"></div>
-      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="ØªØºÛŒÛŒØ± Ø¹Ø±Ø¶ ÙÙ‡Ø±Ø³Øª Ú¯ÙØªâ€ŒÙˆÚ¯ÙˆÙ‡Ø§" aria-valuemin="240" aria-valuemax="560" aria-valuenow="320" tabindex="0" title="Ø¨Ø±Ø§ÛŒ ØªØºÛŒÛŒØ± Ø¹Ø±Ø¶ Ø¨Ú©Ø´ÛŒØ¯ (Ø¯ÙˆØ¨Ø§Ø± Ú©Ù„ÛŒÚ©: Ø¨Ø§Ø²Ù†Ø´Ø§Ù†ÛŒ)"></div>
+      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="تغییر عرض هرست گت‌وگوها" aria-valuemin="240" aria-valuemax="560" aria-valuenow="320" tabindex="0" title="برای تغییر عرض بکشید (دوبار کلیک: بازنشانی)"></div>
     </section>
 
     <main id="conversation">
       <div class="conv-empty" id="conv-empty"></div>
       <div id="conv-main" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1">
         <div class="conv-head">
-          <button class="icon-btn mobile-only back-btn" id="conv-back" aria-label="Ø¨Ø§Ø²Ú¯Ø´Øª"><i data-lucide="chevron-right" class="icon"></i></button>
+          <button class="icon-btn mobile-only back-btn" id="conv-back" aria-label="بازگشت"><i data-lucide="chevron-right" class="icon"></i></button>
           <div class="av md" id="conv-av"></div>
           <div class="ti"><div class="nm" id="conv-name"></div><div class="sub" id="conv-sub"></div></div>
           <div class="head-actions">
-            <button class="icon-btn" id="conv-search" title="Ø¬Ø³ØªØ¬Ùˆ" aria-label="Ø¬Ø³ØªØ¬Ùˆ Ø¯Ø± Ú†Øª"><i data-lucide="search" class="icon"></i></button>
-            <button class="icon-btn" id="conv-info" title="Ø§Ø·Ù„Ø§Ø¹Ø§Øª" aria-label="Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú†Øª"><i data-lucide="info" class="icon"></i></button>
-            <button class="icon-btn" id="conv-call" title="ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ" aria-label="ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ"><i data-lucide="phone" class="icon"></i></button>
-            <button class="icon-btn" id="conv-more" title="ÙÙŠØ±Ù‡" aria-label="Ù…Ù†ÙˆÛŒ Ø¨ÛŒØ´ØªØ±"><i data-lucide="more-vertical" class="icon"></i></button>
-            <button class="icon-btn" id="conv-ai" title="Ù‡ÙˆØ´ Ù…ØµÙ†ÙˆØ¹ÛŒ" aria-label="Ø¯Ø³ØªÛŒØ§Ø± Ù‡ÙˆØ´ Ù…ØµÙ†ÙˆØ¹ÛŒ"><i data-lucide="sparkles" class="icon"></i></button>
+            <button class="icon-btn" id="conv-search" title="جستجو" aria-label="جستجو در چت"><i data-lucide="search" class="icon"></i></button>
+            <button class="icon-btn" id="conv-info" title="اطلاعات" aria-label="اطلاعات چت"><i data-lucide="info" class="icon"></i></button>
+            <button class="icon-btn" id="conv-call" title="تماس صوتی" aria-label="تماس صوتی"><i data-lucide="phone" class="icon"></i></button>
+            <button class="icon-btn" id="conv-more" title="يره" aria-label="منوی بیشتر"><i data-lucide="more-vertical" class="icon"></i></button>
+            <button class="icon-btn" id="conv-ai" title="هوش مصنوعی" aria-label="دستیار هوش مصنوعی"><i data-lucide="sparkles" class="icon"></i></button>
           </div>
-          <div id="sel-toolbar" class="sel-toolbar hidden" role="toolbar" aria-label="Ø§Ù†ØªØ®Ø§Ø¨ Ù¾ÛŒØ§Ù…">
-            <button class="icon-btn" id="sel-close" title="Ø§Ù†ØµØ±Ø§Ù" aria-label="Ù„ØºÙˆ Ø§Ù†ØªØ®Ø§Ø¨"><i data-lucide="x" class="icon"></i></button>
+          <div id="sel-toolbar" class="sel-toolbar hidden" role="toolbar" aria-label="انتخاب پیام">
+            <button class="icon-btn" id="sel-close" title="انصرا" aria-label="لغو انتخاب"><i data-lucide="x" class="icon"></i></button>
             <span class="sel-count" id="sel-count"></span>
             <span class="sel-spacer"></span>
-            <button class="icon-btn" id="sel-delete" title="Ø­Ø°Ù Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡â€ŒÙ‡Ø§" aria-label="Ø­Ø°Ù Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡" hidden><i data-lucide="trash-2" class="icon"></i></button>
-            <button class="sel-fwd" id="sel-forward" title="ÙÙˆØ±ÙˆØ§Ø±Ø¯ Ù‡Ù…Ú¯ÛŒ"><span class="sel-fwd-ic"><i data-lucide="forward" class="icon"></i></span><span class="sel-fwd-tx">ÙÙˆØ±ÙˆØ§Ø±Ø¯</span></button>
+            <button class="icon-btn" id="sel-delete" title="حذ انتخاب‌شده‌ها" aria-label="حذ پیام‌های انتخاب‌شده" hidden><i data-lucide="trash-2" class="icon"></i></button>
+            <button class="sel-fwd" id="sel-forward" title="وروارد همگی"><span class="sel-fwd-ic"><i data-lucide="forward" class="icon"></i></span><span class="sel-fwd-tx">وروارد</span></button>
           </div>
         </div>
         <div id="autotr-banner" class="autotr-banner hidden" role="status" aria-live="polite"></div>
-        <div id="conv-searchbox" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)"><input id="conv-search-input" class="input" placeholder="Ø¬Ø³ØªØ¬Ùˆ Ø¯Ø± Ø§ÛŒÙ† Ú†Øª..." /></div>
+        <div id="conv-searchbox" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)"><input id="conv-search-input" class="input" placeholder="جستجو در گفتگو..." / aria-label="جستجو در این گفتگو"></div>
         <div id="now-playing-main" class="now-playing-main hidden" style="position:sticky;top:0;background:var(--surface);z-index:30;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;">
           <div class="np-art"><i data-lucide="music" class="icon"></i></div>
-          <div class="np-meta"><div class="np-title" id="np-title-main">Ø¯Ø± Ø­Ø§Ù„ Ù¾Ø®Ø´</div><div class="np-sub" id="np-sub-main"></div></div>
-          <button class="np-btn" id="np-toggle-main" aria-label="ØªÙˆÙ‚Ù/Ù¾Ø®Ø´"><i data-lucide="pause" class="icon"></i></button>
-          <button class="np-btn ghost" id="np-close-main" aria-label="Ø¨Ø³ØªÙ†"><i data-lucide="x" class="icon"></i></button>
+          <div class="np-meta"><div class="np-title" id="np-title-main">در حال پخش</div><div class="np-sub" id="np-sub-main"></div></div>
+          <button class="np-btn" id="np-toggle-main" aria-label="توق/پخش"><i data-lucide="pause" class="icon"></i></button>
+          <button class="np-btn ghost" id="np-close-main" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
           <div class="np-prog"><div class="np-fill" id="np-fill-main"></div></div>
         </div>
         <div id="messages"></div>
-        <button id="scroll-fab" class="scroll-fab hidden" title="Ø±ÙØªÙ† Ø¨Ù‡ Ù¾Ø§ÛŒÛŒÙ†"><i data-lucide="arrow-down" class="icon"></i></button>
+        <button id="scroll-fab" class="scroll-fab hidden" title="رتن به پایین"><i data-lucide="arrow-down" class="icon"></i></button>
         <div id="reply-bar" class="hidden"></div>
         <div id="emoji-pop" class="emoji-pop hidden"></div>
         <div id="attach-pop" class="attach-pop hidden"></div>
         <div class="composer" id="composer">
           <div class="tools">
-            <button class="icon-btn" id="composer-attach" title="Ù¾ÛŒÙˆØ³Øª" aria-label="Ù¾ÛŒÙˆØ³Øª ÙØ§ÛŒÙ„"><i data-lucide="paperclip" class="icon"></i></button>
+            <button class="icon-btn" id="composer-attach" title="پیوست" aria-label="پیوست ایل"><i data-lucide="paperclip" class="icon"></i></button>
             <input type="file" id="file-input" class="hidden" />
-            <button class="icon-btn" id="composer-emoji" title="Ø§ÛŒÙ…ÙˆØ¬ÛŒ" aria-label="Ø§Ù†ØªØ®Ø§Ø¨ Ø§ÛŒÙ…ÙˆØ¬ÛŒ"><i data-lucide="smile" class="icon"></i></button>
-            <button class="icon-btn" id="composer-sticker" title="Ø§Ø³ØªÛŒÚ©Ø±" aria-label="Ø§Ø±Ø³Ø§Ù„ Ø§Ø³ØªÛŒÚ©Ø±"><i data-lucide="sticker" class="icon"></i></button>
-            <button class="icon-btn" id="composer-mic" title="Ø¶Ø¨Ø· ØµØ¯Ø§" aria-label="Ø¶Ø¨Ø· Ù¾ÛŒØ§Ù… ØµÙˆØªÛŒ"><i data-lucide="mic" class="icon"></i></button>
+            <button class="icon-btn" id="composer-emoji" title="ایموجی" aria-label="انتخاب ایموجی"><i data-lucide="smile" class="icon"></i></button>
+            <button class="icon-btn" id="composer-sticker" title="استیکر" aria-label="ارسال استیکر"><i data-lucide="sticker" class="icon"></i></button>
+            <button class="icon-btn" id="composer-mic" title="ضبط صدا" aria-label="ضبط پیام صوتی"><i data-lucide="mic" class="icon"></i></button>
           </div>
-          <textarea id="composer-input" placeholder="Ù¾ÛŒØ§Ù… Ø¨Ù†ÙˆÛŒØ³..." rows="1"></textarea>
+          <textarea id="composer-input" placeholder="پیام بنویس..." rows="1" aria-label="نوشتن پیام"></textarea>
           <div id="mention-pop" class="mention-pop hidden"></div>
           <button type="button" class="send-btn" id="composer-send"><i data-lucide="send" class="icon"></i></button>
           <div id="rec-inline" class="rec-inline hidden">
-            <button class="rec-inline-btn rec-inline-del" id="rec-inline-del" title="Ù„ØºÙˆ"><i data-lucide="trash-2" class="icon"></i></button>
+            <button class="rec-inline-btn rec-inline-del" id="rec-inline-del" title="لغو"><i data-lucide="trash-2" class="icon"></i></button>
             <div class="rec-inline-center">
               <div class="rec-inline-dot"></div>
               <div class="rec-inline-time" id="rec-inline-time">0:00</div>
               <div class="rec-inline-wave" id="rec-inline-wave"></div>
             </div>
-            <button class="rec-inline-btn rec-inline-send" id="rec-inline-send" title="Ø§Ø±Ø³Ø§Ù„"><i data-lucide="send" class="icon"></i></button>
-            <button class="rec-inline-btn rec-inline-pause hidden" id="rec-inline-pause" title="Ù…Ú©Ø«"><i data-lucide="pause" class="icon"></i></button>
+            <button class="rec-inline-btn rec-inline-send" id="rec-inline-send" title="ارسال"><i data-lucide="send" class="icon"></i></button>
+            <button class="rec-inline-btn rec-inline-pause hidden" id="rec-inline-pause" title="مکث"><i data-lucide="pause" class="icon"></i></button>
           </div>
           <span id="rec-badge" class="rec-badge hidden"></span>
         </div>
@@ -175,29 +175,29 @@
     <div id="scrim" class="hidden"></div>
   </div>
 
-  <div id="pencil-menu" class="pencil-menu hidden" role="menu" aria-label="Ù…Ù†ÙˆÛŒ Ø³Ø§Ø®Øª Ú¯Ø±ÙˆÙ‡/Ú©Ø§Ù†Ø§Ù„">
+  <div id="pencil-menu" class="pencil-menu hidden" role="menu" aria-label="منوی ساخت گروه/کانال">
     <div class="pencil-menu-inner">
-      <button class="pencil-menu-close" aria-label="Ø¨Ø³ØªÙ†"><i data-lucide="x" class="icon"></i></button>
+      <button class="pencil-menu-close" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
       <div class="pencil-menu-section">
-        <div class="pencil-menu-item" data-type="group"><i data-lucide="square-pen" class="icon"></i><span> Ú¯Ø±ÙˆÙ‡ Ø¬Ø¯ÛŒØ¯</span></div>
-        <div class="pencil-menu-item" data-type="channel"><i data-lucide="folder" class="icon"></i><span> Ú©Ø§Ù†Ø§Ù„ Ø¬Ø¯ÛŒØ¯</span></div>
+        <div class="pencil-menu-item" data-type="group"><i data-lucide="square-pen" class="icon"></i><span> گروه جدید</span></div>
+        <div class="pencil-menu-item" data-type="channel"><i data-lucide="folder" class="icon"></i><span> کانال جدید</span></div>
       </div>
     </div>
   </div>
 
-  <div id="vx-palette" class="vx-palette hidden" role="dialog" aria-modal="true" aria-label="Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ Ùˆ Ø¯Ø³ØªÙˆØ±Ù‡Ø§">
+  <div id="vx-palette" class="vx-palette hidden" role="dialog" aria-modal="true" aria-label="جست‌وجو و دستورها">
     <div class="vx-palette-scrim" data-palette-close></div>
     <div class="vx-palette-box">
       <div class="vx-palette-search">
         <i data-lucide="search" class="icon" aria-hidden="true"></i>
-        <input id="vx-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="vx-palette-list" aria-autocomplete="list" aria-label="Ø¬Ø³Øªâ€ŒÙˆØ¬ÙˆÛŒ Ø¯Ø³ØªÙˆØ± ÛŒØ§ Ú¯ÙØªâ€ŒÙˆÚ¯Ùˆ" placeholder="Ø¯Ø³ØªÙˆØ± ÛŒØ§ Ú¯ÙØªâ€ŒÙˆÚ¯Ùˆâ€¦" autocomplete="off" spellcheck="false" />
+        <input id="vx-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="vx-palette-list" aria-autocomplete="list" aria-label="جست‌وجوی دستور یا گت‌وگو" placeholder="جستجوی دستور یا پیام..." autocomplete="off" spellcheck="false" />
         <kbd class="vx-kbd">Esc</kbd>
       </div>
-      <div id="vx-palette-list" class="vx-palette-list" role="listbox" aria-label="Ø¯Ø³ØªÙˆØ±Ù‡Ø§"></div>
+      <div id="vx-palette-list" class="vx-palette-list" role="listbox" aria-label="دستورها"></div>
       <div class="vx-palette-foot" aria-hidden="true">
-        <span><kbd class="vx-kbd">â†‘</kbd><kbd class="vx-kbd">â†“</kbd> Ø­Ø±Ú©Øª</span>
-        <span><kbd class="vx-kbd">Enter</kbd> Ø§Ø¬Ø±Ø§</span>
-        <span><kbd class="vx-kbd">Esc</kbd> Ø¨Ø³ØªÙ†</span>
+        <span><kbd class="vx-kbd">â†‘</kbd><kbd class="vx-kbd">â†“</kbd> حرکت</span>
+        <span><kbd class="vx-kbd">Enter</kbd> اجرا</span>
+        <span><kbd class="vx-kbd">Esc</kbd> بستن</span>
       </div>
     </div>
   </div>
@@ -220,7 +220,7 @@
   <!-- â•â•â• ring audio â•â•â• -->
   <!-- Call audio handled by Web Audio API in app.js -->
   <!-- â•â•â• incoming call overlay (Telegram style) â•â•â• -->
-  <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ ÙˆØ±ÙˆØ¯ÛŒ">
+  <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی ورودی">
     <div class="call-card call-incoming-card">
       <div class="call-avatar-wrap">
         <div class="call-avatar" id="call-incoming-avatar"></div>
@@ -228,41 +228,41 @@
         <div class="call-speaking" id="call-incoming-speaking" aria-hidden="true"></div>
       </div>
       <div class="call-info">
-        <div class="call-name" id="call-incoming-name">Ø¯Ø± Ø­Ø§Ù„ ØªÙ…Ø§Ø³â€¦</div>
-        <div class="call-sub" id="call-incoming-sub">ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ ÙˆØ±ÙˆØ¯ÛŒ</div>
+        <div class="call-name" id="call-incoming-name">در حال تماس…</div>
+        <div class="call-sub" id="call-incoming-sub">تماس صوتی ورودی</div>
       </div>
       <div class="call-actions call-actions-row">
-        <button class="call-btn call-decline" id="call-decline" aria-label="Ø±Ø¯"><i data-lucide="phone-off" class="icon"></i><span>Ø±Ø¯</span></button>
-        <button class="call-btn call-accept" id="call-accept" aria-label="Ù¾Ø°ÛŒØ±Ø´"><i data-lucide="phone" class="icon"></i><span>Ù¾Ø°ÛŒØ±Ø´</span></button>
+        <button class="call-btn call-decline" id="call-decline" aria-label="رد"><i data-lucide="phone-off" class="icon"></i><span>رد</span></button>
+        <button class="call-btn call-accept" id="call-accept" aria-label="پذیرش"><i data-lucide="phone" class="icon"></i><span>پذیرش</span></button>
       </div>
     </div>
   </div>
 
   <!-- â•â•â• outgoing call overlay (Telegram style) â•â•â• -->
-  <div id="call-outgoing" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ Ø®Ø±ÙˆØ¬ÛŒ">
+  <div id="call-outgoing" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی خروجی">
     <div class="call-card call-outgoing-card">
       <div class="call-avatar-wrap">
         <div class="call-avatar" id="call-outgoing-avatar"></div>
         <div class="call-ripple"></div>
       </div>
       <div class="call-info">
-        <div class="call-name" id="call-outgoing-name">Ø¯Ø± Ø­Ø§Ù„ ØªÙ…Ø§Ø³ Ø¨Ø§ â€¦</div>
-        <div class="call-sub" id="call-outgoing-sub">Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ù¾Ø°ÛŒØ±Ø´â€¦</div>
+        <div class="call-name" id="call-outgoing-name">در حال تماس با …</div>
+        <div class="call-sub" id="call-outgoing-sub">در انتظار پذیرش…</div>
       </div>
       <div class="call-actions">
-        <button class="call-btn call-hangup" id="call-hangup-outgoing" aria-label="Ø®ØªÙ…"><i data-lucide="phone-off" class="icon"></i><span>Ø®ØªÙ…</span></button>
+        <button class="call-btn call-hangup" id="call-hangup-outgoing" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
       </div>
     </div>
   </div>
 
   <!-- â•â•â• active call overlay (Telegram style) â•â•â• -->
-  <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="ØªÙ…Ø§Ø³ ÙØ¹Ø§Ù„">
+  <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس عال">
     <div class="call-card call-active-card">
       <div class="call-header">
         <div class="call-timer" id="call-timer">00:00</div>
         <div class="call-speaking-indicator" id="call-speaking-indicator" aria-hidden="true">
           <span class="speaking-dot"></span>
-          <span id="call-speaking-name">Ø¯Ø± Ø­Ø§Ù„ ØµØ­Ø¨Øªâ€¦</span>
+          <span id="call-speaking-name">در حال صحبت…</span>
         </div>
       </div>
       <div class="call-avatar-wrap">
@@ -270,26 +270,26 @@
         <div class="call-speaking" id="call-active-speaking" aria-hidden="true"></div>
       </div>
       <div class="call-info">
-        <div class="call-name" id="call-active-name">Ø¯Ø± Ø­Ø§Ù„ ØªÙ…Ø§Ø³â€¦</div>
-        <div class="call-sub" id="call-active-sub">ØªÙ…Ø§Ø³ ØµÙˆØªÛŒ</div>
+        <div class="call-name" id="call-active-name">در حال تماس…</div>
+        <div class="call-sub" id="call-active-sub">تماس صوتی</div>
       </div>
       <div class="call-actions call-actions-row">
-        <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="Ù‚Ø·Ø¹/ÙˆØµÙ„ Ù…ÛŒÚ©Ø±ÙˆÙÙˆÙ†"><i data-lucide="mic" class="icon"></i><span>Ù…ÛŒÙˆØª</span></button>
-        <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label="Ø¨Ù„Ù†Ø¯Ú¯Ùˆ/Ø¨ÛŒâ€ŒØµØ¯Ø§"><i data-lucide="speaker" class="icon"></i><span>Ø¨Ù„Ù†Ø¯Ú¯Ùˆ</span></button>
-        <button class="call-btn call-hangup" id="call-hangup" aria-label="Ø®ØªÙ…"><i data-lucide="phone-off" class="icon"></i><span>Ø®ØªÙ…</span></button>
+        <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="قطع/وصل میکروون"><i data-lucide="mic" class="icon"></i><span>میوت</span></button>
+        <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label="بلندگو/بی‌صدا"><i data-lucide="speaker" class="icon"></i><span>بلندگو</span></button>
+        <button class="call-btn call-hangup" id="call-hangup" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
       </div>
     </div>
   </div>
 
   <!-- â•â•â• minimized call bar (shown when call active + user returns to chat) â•â•â• -->
-  <div id="call-minibar" class="call-minibar hidden" role="button" aria-label="Ø¨Ø§Ø²Ú¯Ø´Øª Ø¨Ù‡ ØªÙ…Ø§Ø³ ÙØ¹Ø§Ù„">
+  <div id="call-minibar" class="call-minibar hidden" role="button" aria-label="بازگشت به تماس عال">
     <div class="call-minibar-inner">
       <div class="call-minibar-avatar" id="call-minibar-avatar"></div>
       <div class="call-minibar-info">
-        <div class="call-minibar-name" id="call-minibar-name">Ø¯Ø± Ø­Ø§Ù„ ØªÙ…Ø§Ø³â€¦</div>
+        <div class="call-minibar-name" id="call-minibar-name">در حال تماس…</div>
         <div class="call-minibar-timer" id="call-minibar-timer">00:00</div>
       </div>
-      <button class="call-minibar-hangup" id="call-minibar-hangup" aria-label="Ø®ØªÙ… ØªÙ…Ø§Ø³"><i data-lucide="phone-off" class="icon"></i></button>
+      <button class="call-minibar-hangup" id="call-minibar-hangup" aria-label="ختم تماس"><i data-lucide="phone-off" class="icon"></i></button>
     </div>
   </div>
 

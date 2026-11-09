@@ -8,6 +8,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PUBLIC_ORIGIN
+        value: https://vortexgram.onrender.com
+      - key: ALLOWED_ORIGINS
+        value: https://vortexgram.onrender.com
       - key: TRUST_PROXY
         value: "1"
       - key: ADMIN_PHONES
