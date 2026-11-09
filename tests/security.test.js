@@ -123,11 +123,14 @@ test('security: swtest removed, JSON 404, logout invalidation, sessions out of d
     assert.strictEqual(typeof r.d.error, 'string', 'json error body');
 
     // 3) ورود با توکن و باطل‌سازی با /api/logout
-    r = await api(base, 'GET', '/api/me', 'tokenAlice');
+    const regRes = await api(base, 'POST', '/api/register', null, { username: 'lt' + Date.now().toString().slice(-8), password: 'sekret123' });
+    assert.strictEqual(regRes.status, 200, 'register ok for logout test');
+    const logoutToken = regRes.d.token;
+    r = await api(base, 'GET', '/api/me', logoutToken);
     assert.strictEqual(r.status, 200, 'me ok before logout');
-    r = await api(base, 'POST', '/api/logout', 'tokenAlice');
+    r = await api(base, 'POST', '/api/logout', logoutToken);
     assert.strictEqual(r.status, 200, 'logout ok');
-    r = await api(base, 'GET', '/api/me', 'tokenAlice');
+    r = await api(base, 'GET', '/api/me', logoutToken);
     assert.strictEqual(r.status, 401, 'token invalid after logout');
 
     // 4) ساخت کاربر جدید → نشست در db.json نباید بنشیند
@@ -141,7 +144,9 @@ test('security: swtest removed, JSON 404, logout invalidation, sessions out of d
     const sessFile = dbFile.replace(/\.json$/i, '') + '.sessions.json';
     assert.ok(fs.existsSync(sessFile), 'sessions persisted to separate gitignored file');
     const sess = JSON.parse(fs.readFileSync(sessFile, 'utf8'));
-    assert.ok(sess[r.d.token], 'new token lives in sessions file');
+    const crypto = require('crypto');
+    const hashedToken = crypto.createHash('sha256').update(r.d.token).digest('hex');
+    assert.ok(sess[hashedToken], 'new token lives in sessions file (hashed)');
   });
 });
 

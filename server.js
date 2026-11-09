@@ -550,17 +550,23 @@ function normalizeSessions(now = Date.now()) {
 function newToken() {
   return crypto.randomBytes(32).toString('hex');
 }
+// هش کردن توکن نشست: فقط هش در دیتابیس ذخیره می‌شود
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 function createSession(username, deviceId) {
   const token = newToken();
+  const hashed = hashToken(token);
   const now = Date.now();
   const record = { username, exp: now + SESSION_TTL, iat: now, maxExp: now + SESSION_ABSOLUTE_MAX };
   if (deviceId) record.deviceId = deviceId;
-  sessions.set(token, record);
+  sessions.set(hashed, record);
   saveDB();
   return token;
 }
 function getSession(token, now = Date.now()) {
-  const record = normalizeSessionRecord(token, token && sessions.get(token), now);
+  const hashed = token ? hashToken(token) : null;
+  const record = normalizeSessionRecord(token, hashed && sessions.get(hashed), now);
   if (!record || !(record.exp > now) || !(record.maxExp > now)) {
     if (token) {
       sessions.delete(token);
@@ -1209,8 +1215,8 @@ app.post('/api/logout', auth, (req, res) => {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
   const cookieToken = cookieSessionToken(req);
-  if (token) sessions.delete(token);
-  if (cookieToken) sessions.delete(cookieToken);
+  if (token) sessions.delete(hashToken(token));
+  if (cookieToken) sessions.delete(hashToken(cookieToken));
   saveDB();
   clearSessionCookie(res);
   res.json({ ok: true });
@@ -1352,7 +1358,7 @@ function auth(req, res, next) {
   const user = username && db.users.find((u) => u.username === username);
   if (!user || user.banned) return res.status(401).json({ error: 'احراز هویت نامعتبر' });
   // نشست متحرک با سقف مطلق: هر فعالیت، عمر نشست را جلو می‌برد، اما هرگز از ۶۰ روز پس از صدور بیشتر نمی‌شود
-  const s = token && sessions.get(token);
+  const s = token && sessions.get(hashToken(token));
   if (s) {
     s.exp = Math.min(Date.now() + SESSION_TTL, Number.isFinite(s.maxExp) ? s.maxExp : Infinity);
     saveDB();
@@ -2389,9 +2395,9 @@ app.get('/api/users/search', auth, (req, res) => {
 // پروفایل عمومی هر کاربر (برای نمایش جلوه‌های تم در پروفایل)
 app.get('/api/user/sessions', auth, (req, res) => {
   const now = Date.now(); const sessions = [];
-  for (const [token, s] of (global.sessions || new Map())) {
+  for (const [token, s] of sessions) {
     if (s && s.username === req.user.username && (s.exp || 0) > now) {
-      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: token === (req.token || '') });
+      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: false });
     }
   }
   res.json({ sessions });
@@ -5599,7 +5605,10 @@ async function start() {
       normalizeGroups();
       purgeExpiredMessageDeletions();
       backfillUids();
-      try { if (db.sessions) for (const [k, v] of Object.entries(db.sessions)) sessions.set(k, v); } catch (e) {}
+      // Migrate old plaintext sessions to hashed tokens
+  // Old sessions had plaintext tokens as keys; new sessions use SHA-256 hashes.
+  // Hash the keys so old tokens still work (they are now hashed, not plaintext).
+  try { if (db.sessions) for (const [k, v] of Object.entries(db.sessions)) sessions.set(hashToken(k), v); } catch (e) {}
       normalizeSessions();
     }
   } catch (e) {
