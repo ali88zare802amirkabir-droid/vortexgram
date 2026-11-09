@@ -195,7 +195,7 @@
           if (act === 'report') { await handleReport(cun); return; }
           if (act === 'mute') { await handleMute(cun, cis); return; }
           if (act === 'copy-username') { try { await navigator.clipboard.writeText(location.origin + '/user/' + cun); toastMsg('انجام شد'); } catch(e){ toastMsg('@' + cun); } return; }
-          if (act === 'hero-av') { if (cu.avatar && window.openViewer) window.openViewer(cu.avatar, 'image'); else if (cis) await handleEditProfile(cu); return; }
+          if (act === 'hero-av') { if (cu.avatar && window.openViewer) window.openViewer(cu.avatar, 'image', cu.avatar, { profile: true }); else if (cis) await handleEditProfile(cu); return; }
         });
         panel.dataset.wired = '1';
       }
@@ -489,3 +489,4 @@
     };
   }
 })();
+

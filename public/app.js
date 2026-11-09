@@ -10820,14 +10820,17 @@ function openLightbox(items, startIndex, opts) {
     + '<div class="lightbox-caption"></div>'
     + '<div class="lightbox-thumbs"></div>'
     + '<div class="lightbox-actions">'
-    + '  <button data-act="download" aria-label="??????">' + ic('download') + '</button>'
-    + '  <button data-act="copy" aria-label="???">' + ic('copy') + '</button>'
-    + '  <button data-act="share" aria-label="??????">' + ic('share-2') + '</button>'
-    + '  <button data-act="reply" aria-label="????">' + ic('corner-down-left') + '</button>'
-    + '  <button data-act="forward" aria-label="???????">' + ic('forward') + '</button>'
-    + '  <button data-act="show-in-chat" aria-label="????? ?? ??">' + ic('message-square') + '</button>'
-    + '  <button data-act="edit" aria-label="??????">' + ic('edit-2') + '</button>'
-    + '  <button data-act="delete" class="danger" aria-label="???">' + ic('trash-2') + '</button>'
+    + (opts.profile
+      ? ('  <button data-act="download" aria-label="\\u062F\\u0627\\u0646\\u0644\\u0648\\u062F">' + ic('download') + '</button>'
+       + '  <button data-act="copy" aria-label="\\u06A9\\u067E\\u06CC">' + ic('copy') + '</button>')
+      : ('  <button data-act="download" aria-label="\\u062F\\u0627\\u0646\\u0644\\u0648\\u062F">' + ic('download') + '</button>'
+       + '  <button data-act="copy" aria-label="\\u06A9\\u067E\\u06CC">' + ic('copy') + '</button>'
+       + '  <button data-act="share" aria-label="\\u0627\\u0634\\u062A\\u0631\\u0627\\u06A9">' + ic('share-2') + '</button>'
+       + '  <button data-act="reply" aria-label="\\u067E\\u0627\\u0633\\u062E">' + ic('corner-down-left') + '</button>'
+       + '  <button data-act="forward" aria-label="\\u0641\\u0648\\u0631\\u0648\\u0627\\u0631\\u062F">' + ic('forward') + '</button>'
+       + '  <button data-act="show-in-chat" aria-label="\\u0646\\u0645\\u0627\\u06CC\\u0634 \\u062F\\u0631 \\u0686\\u062A">' + ic('message-square') + '</button>'
+       + '  <button data-act="edit" aria-label="\\u0648\\u06CC\\u0631\\u0627\\u06CC\\u0634">' + ic('edit-2') + '</button>'
+       + '  <button data-act="delete" class="danger" aria-label="\\u062D\\u0630\\u0641">' + ic('trash-2') + '</button>'))
     + '</div>';
   document.body.appendChild(v); luc(); applyIcons(v);
   vxOverlayOpen();
@@ -11088,11 +11091,12 @@ function openLightbox(items, startIndex, opts) {
 
 /* Override openViewer for images to use lightbox */
 const _origOpenViewer = openViewer;
-function openViewer(src, kind, origUrl) {
-  if (kind === 'video') return _origOpenViewer(src, kind, origUrl);
+function openViewer(src, kind, origUrl, opts) {
+  if (kind === 'video') return _origOpenViewer(src, kind, origUrl, opts);
   /* Collect media items from current chat if possible */
-  const items = [{ url: src, src: origUrl || src, name: '?????' }];
-  return openLightbox(items, 0, {});
+  opts = opts && typeof opts === 'object' ? opts : {};
+  const items = [{ url: src, src: origUrl || src, name: opts.name || '\u062A\u0635\u0648\u06CC\u0631' }];
+  return openLightbox(items, 0, Object.assign({ profile: !!opts.profile }, opts));
 }
 /* openVideoTools — Telegram-style "Send media" sheet for a single video. */
 function openVideoTools(file, opts) {

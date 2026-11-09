@@ -2594,3 +2594,29 @@ button.set-hit.ios-set-row,
 .cl-title, #cl-search-input, .cl-search input, #composer-input, .composer textarea, .view-head, .view-head h2, .tg-topbar-title {
   font-family: var(--font) !important;
 }
+
+
+/* v33 — Telegram-like profile photo viewer: centered image, slightly lower */
+.lightbox.profile-view .lightbox-stage,
+.lightbox .lightbox-stage {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding-top: min(8vh, 56px) !important; /* "وسط و کمی پایین" */
+  padding-bottom: 24px !important;
+  box-sizing: border-box !important;
+}
+.lightbox .lightbox-img {
+  margin: 0 auto !important;
+  display: block !important;
+  max-height: calc(100vh - 180px) !important;
+  max-width: min(92vw, 720px) !important;
+  object-fit: contain !important;
+}
+.lightbox.profile-view .lightbox-thumbs,
+.lightbox.profile-view .lightbox-caption { display: none !important; }
+.lightbox.profile-view .lightbox-actions {
+  justify-content: center !important;
+  gap: 18px !important;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}
