@@ -2542,3 +2542,49 @@ button.set-hit.ios-set-row,
   inset-inline-start: 16px !important;
   background: rgba(255,255,255,0.055) !important;
 }
+/* v31 — remove square/frame around group/channel edit avatar (Telegram-like) */
+#edit-scroll .tg-edit-avatar-wrap,
+.tg-panel-new .tg-edit-avatar-wrap,
+.tg-edit-avatar-wrap {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 12px 0 8px !important;
+  margin: 0 !important;
+  outline: none !important;
+}
+#edit-scroll .tg-edit-avatar,
+.tg-panel-new .tg-edit-avatar,
+.tg-edit-avatar {
+  border-radius: 50% !important;
+  border: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important; /* clip photo to circle */
+  outline: none !important;
+}
+#edit-scroll .tg-edit-avatar img,
+.tg-panel-new .tg-edit-avatar img,
+.tg-edit-avatar img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  background: transparent !important;
+}
+/* Keep camera badge usable when avatar clips; render as overlay ring-positioned sibling effect via wrap if needed.
+   Fallback: allow badge to show by giving avatar overflow visible only when badge exists? handled below. */
+#edit-scroll .tg-edit-avatar:has(.tg-edit-avatar-camera),
+.tg-panel-new .tg-edit-avatar:has(.tg-edit-avatar-camera),
+.tg-edit-avatar:has(.tg-edit-avatar-camera) {
+  overflow: visible !important; /* preserve camera badge click/visibility */
+}
+#edit-scroll .tg-edit-avatar:has(img),
+.tg-panel-new .tg-edit-avatar:has(img),
+.tg-edit-avatar:has(img) {
+  background: transparent !important;
+}
