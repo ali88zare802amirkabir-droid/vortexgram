@@ -1432,31 +1432,60 @@ function wireDesignControls() {
    incoming message appear late (only after the 2.5s reconnect + reload). We now
    keep the socket warm with an app-level ping, reconnect with backoff, and pull
    anything missed the moment a reconnect completes. */
-let wsRetry = 0, wsPingTimer = null, wsPongAt = 0, wsSawClose = false;
-function connectWS() {
+let wsRetry = 0, wsPingTimer = null, wsPongAt = 0, wsSawClose = false, _wsLastToast = 0, _wsConnToken = 0;
+function connectWS(force) {
+  try {
+    if (!force && state.ws && (state.ws.readyState === 0 || state.ws.readyState === 1)) return;
+  } catch (e) {}
+  const token = ++_wsConnToken;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(proto + '://' + location.host); state.ws = ws;
+  let ws;
+  try { ws = new WebSocket(proto + '://' + location.host); } catch (e) {
+    if (token !== _wsConnToken) return;
+    try { if (typeof toast === 'function' && state.token && Date.now() - _wsLastToast > 5000) { _wsLastToast = Date.now(); toast('\u0627\u062A\u0635\u0627\u0644 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u06CC\u0633\u062A'); } } catch (e2) {}
+    const wait = Math.min(30000, Math.round(1000 * Math.pow(2, wsRetry++)));
+    setTimeout(() => { if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
+    return;
+  }
+  state.ws = ws;
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: 'auth', token: state.token }));
+    if (token !== _wsConnToken || state.ws !== ws) { try { ws.close(); } catch (e) {} return; }
+    try { ws.send(JSON.stringify({ type: 'auth', token: state.token })); } catch (e) {}
     wsPongAt = Date.now();
     if (wsPingTimer) clearInterval(wsPingTimer);
     wsPingTimer = setInterval(() => {
+      if (token !== _wsConnToken || state.ws !== ws) { if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; } return; }
       if (ws.readyState !== 1) return;
-      /* Half-open guard: no traffic for 60s → force a clean reconnect. */
+      /* Half-open guard: no traffic for 60s => force a clean reconnect. */
       if (Date.now() - wsPongAt > 60000) { try { ws.close(); } catch (e) {} return; }
       try { ws.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (e) {}
     }, 25000);
   };
-  ws.onmessage = (ev) => { wsPongAt = Date.now(); try { handleWS(JSON.parse(ev.data)); } catch (e) { try { console.error('WS:', e && e.stack ? e.stack : e); } catch (e2) {} } };
+  ws.onmessage = (ev) => {
+    if (state.ws !== ws) return;
+    wsPongAt = Date.now();
+    try { handleWS(JSON.parse(ev.data)); } catch (e) { try { console.error('WS:', e && e.stack ? e.stack : e); } catch (e2) {} }
+  };
   ws.onclose = () => {
+    if (token !== _wsConnToken || state.ws !== ws) {
+      if (state.ws === ws) state.ws = null;
+      return;
+    }
     if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+    state.ws = null;
     wsSawClose = true;
-    try { if (typeof toast === 'function' && state.token) toast('اتصال برقرار نیست'); } catch(e){}
+    try {
+      if (typeof toast === 'function' && state.token && Date.now() - _wsLastToast > 5000) {
+        _wsLastToast = Date.now();
+        toast('\u0627\u062A\u0635\u0627\u0644 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u06CC\u0633\u062A');
+      }
+    } catch(e){}
     const wait = Math.min(30000, Math.round(1000 * Math.pow(2, wsRetry++)));
-    setTimeout(() => { if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
+    setTimeout(() => { if (token === _wsConnToken && state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
   };
   ws.onerror = () => { /* onclose drives the reconnect */ };
 }
+
 /* Fetch whatever was sent while the socket was down so nothing is missed. */
 function resyncAfterReconnect() {
   const r = state.room && state.rooms[state.room];
