@@ -2266,3 +2266,66 @@ button.set-hit.ios-set-row,
   .settings-sub .set-hit-flash { animation: none !important; }
 }
 
+/* ============================================================
+   v29 — Frameless avatars (Telegram-like): remove card/title frame,
+   keep only profile/group/channel photo with rounded corners.
+   Targets .tg-hero (info panel) and #edit-scroll avatar section.
+   ============================================================ */
+.tg-panel-new .tg-hero {
+  margin: 0 !important;
+  padding: 20px 16px 14px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.tg-panel-new .tg-hero-av {
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22) !important;
+  border: none !important;
+}
+.tg-panel-new .tg-hero-av img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block;
+}
+
+/* Group/channel edit: first section/avatar block — no framed card/title box */
+#edit-scroll .tg-edit-section:first-child,
+#edit-scroll .tg-edit-hero,
+#edit-scroll [class*="edit-avatar-section"],
+#edit-scroll [class*="avatar-section"] {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  padding-top: 14px !important;
+  padding-bottom: 10px !important;
+}
+#edit-scroll .tg-edit-section:first-child::after,
+#edit-scroll .tg-edit-hero::after { display: none !important; content: none !important; }
+/* Hide section title/header inside the avatar-only block if present */
+#edit-scroll .tg-edit-section:first-child .tg-edit-section-head,
+#edit-scroll .tg-edit-section:first-child > h3,
+#edit-scroll .tg-edit-section:first-child > h4,
+#edit-scroll .tg-edit-section:first-child .tg-section-head,
+#edit-scroll .tg-edit-hero .tg-edit-section-head { display: none !important; }
+/* Keep only the photo/avatar control prominent and rounded */
+#edit-scroll .tg-edit-section:first-child [data-act*="avatar"],
+#edit-scroll .tg-edit-section:first-child [data-action*="avatar"],
+#edit-scroll .tg-edit-section:first-child .tg-av,
+#edit-scroll .tg-edit-section:first-child .tg-avatar,
+#edit-scroll .tg-edit-section:first-child img.avatar,
+#edit-scroll .tg-edit-section:first-child .edit-avatar,
+#edit-scroll .tg-edit-hero [data-act*="avatar"],
+#edit-scroll .tg-edit-hero img {
+  border-radius: 50% !important;
+  overflow: hidden;
+}
