@@ -8069,43 +8069,41 @@ function setSearch(query) {
 function setCatRow(k) {
   const v = SETCATS[k]; if (!v) return '';
   const danger = v.action === 'logout';
-  return '<button type="button" class="set-cat ios-set-row' + (danger ? ' danger' : '') + '" data-cat="' + k + '"'
+  return '<button type="button" class="set-cat tg-set-row' + (danger ? ' danger' : '') + '" data-cat="' + k + '"'
     + (v.action ? ' data-action="' + v.action + '"' : '')
-    + ' aria-label="' + escAttr(v.title) + (v.desc ? '\u060c ' + escAttr(v.desc) : '') + '">'
-    + '<span class="set-cat-ic ios-set-ic" aria-hidden="true">' + ic(v.icon) + '</span>'
-    + '<span class="set-cat-txt ios-set-txt"><b>' + v.title + '</b><small>' + v.desc + '</small></span>'
-    + (danger ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i>')
+    + ' aria-label="' + escAttr(v.title) + '">'
+    + '<span class="set-cat-ic tg-set-ic" aria-hidden="true">' + ic(v.icon) + '</span>'
+    + '<span class="set-cat-txt tg-set-txt"><span class="tg-set-title">' + esc(v.title) + '</span></span>'
+    + (danger ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go tg-set-go" aria-hidden="true"></i>')
     + '</button>';
 }
 function renderSettingsMain(wrap) {
   const me = state.me || {};
   const body = document.createElement('div');
-  body.className = 'settings-main ios-settings';
+  body.className = 'settings-main tg-settings';
   const dn = esc(me.displayName || me.username || '');
   const un = esc(me.username || '');
-  const ph = me.phone ? '<small class="ios-profile-meta" dir="ltr">' + esc(me.phone) + '</small>' : '';
-  let h = '<div class="ios-set-hero-wrap">'
-    + '<div class="ios-set-titlebar">\u062A\u0646\u0638\u06CC\u0645\u0627\u062A</div>'
-    + '<div class="set-search ios-set-search"><i data-lucide="search" class="icon" aria-hidden="true"></i>'
-    + '<input id="set-search" type="search" placeholder="\u062C\u0633\u062A\u200C\u0648\u062C\u0648" aria-label="\u062C\u0633\u062A\u200C\u0648\u062C\u0648 \u062F\u0631 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A" autocomplete="off"></div>'
+  const ph = me.phone ? esc(me.phone) : '';
+  const subLine = [ph ? '<span dir="ltr">' + ph + '</span>' : '', un ? '<span dir="ltr">@' + un + '</span>' : ''].filter(Boolean).join(' <span class="tg-dot">\u00B7</span> ');
+  let h = ''
+    + '<div class="tg-set-profile" >'
+    + '  <button type="button" class="tg-set-profile-main" data-act="my-profile" aria-label="\u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0645\u0646">'
+    + '    <span class="set-account-av tg-set-profile-av" aria-hidden="true">' + avatarEl(me, 'lg').outerHTML + '</span>'
+    + '    <span class="tg-set-profile-meta">'
+    + '      <b class="tg-set-profile-name">' + dn + '</b>'
+    + '      <small class="tg-set-profile-sub">' + (subLine || '&nbsp;') + '</small>'
+    + '    </span>'
+    + '  </button>'
     + '</div>'
-    + '<div id="set-search-results" class="set-search-results ios-set-group" hidden></div>'
-    + '<div class="set-search-empty ios-set-empty" id="set-search-empty" hidden>\u0646\u062A\u06CC\u062C\u0647\u200C\u0627\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F</div>'
-    + '<div id="set-default">'
-    + '<div class="ios-set-group ios-profile-group">'
-    + '<button type="button" class="set-account ios-profile-card" data-act="my-profile" aria-label="\u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0645\u0646">'
-    + '<span class="set-account-av ios-profile-av" aria-hidden="true">' + avatarEl(me, 'lg').outerHTML + '</span>'
-    + '<span class="set-cat-txt ios-profile-txt"><b>' + dn + '</b>'
-    + '<small class="ios-profile-meta" dir="ltr">@' + un + '</small>' + ph
-    + '<small class="ios-profile-hint">\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062D\u0633\u0627\u0628\u060c \u0627\u0645\u0646\u06CC\u062A \u0648 \u062F\u0633\u062A\u06AF\u0627\u0647\u200C\u0647\u0627</small>'
-    + '</span>'
-    + '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i></button>'
-    + '</div>';
+    + '<div class="set-search tg-set-search"><i data-lucide="search" class="icon" aria-hidden="true"></i>'
+    + '<input id="set-search" type="search" placeholder="\u062C\u0633\u062A\u200C\u0648\u062C\u0648" aria-label="\u062C\u0633\u062A\u200C\u0648\u062C\u0648 \u062F\u0631 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A" autocomplete="off"></div>'
+    + '<div id="set-search-results" class="set-search-results tg-set-section" hidden></div>'
+    + '<div class="set-search-empty tg-set-empty" id="set-search-empty" hidden>\u0646\u062A\u06CC\u062C\u0647\u200C\u0627\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F</div>'
+    + '<div id="set-default" class="tg-set-default">';
   SETGRP_ORDER.forEach((g) => {
     const keys = Object.keys(SETCATS).filter((k) => SETCATS[k].grp === g);
     if (!keys.length) return;
-    const isLogout = (g === '\u0646\u0634\u0633\u062A');
-    h += '<div class="set-grp ios-set-grp"><span>' + g + '</span></div><div class="set-rows ios-set-group' + (isLogout ? ' ios-set-danger-group' : '') + '">' + keys.map(setCatRow).join('') + '</div>';
+    h += '<div class="set-rows tg-set-section">' + keys.map(setCatRow).join('') + '</div>';
   });
   h += '</div>';
   body.innerHTML = h;
@@ -8126,15 +8124,15 @@ function renderSettingsMain(wrap) {
   const sDefault = body.querySelector('#set-default');
   const runSearch = () => {
     const q = setNorm(sInput.value);
-    if (!q) { sResults.hidden = true; sEmpty.hidden = true; sDefault.hidden = false; sResults.innerHTML = ''; sResults.classList.remove('has-hits'); return; }
+    if (!q) { sResults.hidden = true; sEmpty.hidden = true; sDefault.hidden = false; sResults.innerHTML = ''; return; }
     const hits = setSearch(sInput.value);
-    sDefault.hidden = true; sResults.hidden = false; sEmpty.hidden = hits.length > 0; sResults.classList.toggle('has-hits', hits.length > 0);
+    sDefault.hidden = true; sResults.hidden = false; sEmpty.hidden = hits.length > 0;
     sResults.innerHTML = hits.map((e, i) => {
       const meta = SETCATS[e.cat] || {};
-      return '<button type="button" class="set-hit ios-set-row" data-hit="' + i + '" aria-label="' + escAttr(e.title + '\u060c ' + (e.sub || '')) + '">'
-        + '<span class="set-cat-ic ios-set-ic" aria-hidden="true">' + ic(meta.icon || 'compass') + '</span>'
-        + '<span class="set-cat-txt ios-set-txt"><b>' + esc(e.title) + '</b><small>' + esc(e.sub || '') + '</small></span>'
-        + '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i></button>';
+      return '<button type="button" class="set-hit tg-set-row" data-hit="' + i + '" aria-label="' + escAttr(e.title) + '">'
+        + '<span class="set-cat-ic tg-set-ic" aria-hidden="true">' + ic(meta.icon || 'compass') + '</span>'
+        + '<span class="set-cat-txt tg-set-txt"><span class="tg-set-title">' + esc(e.title) + '</span><small class="tg-set-sub">' + esc(e.sub || '') + '</small></span>'
+        + '<i data-lucide="chevron-left" class="icon set-cat-go tg-set-go" aria-hidden="true"></i></button>';
     }).join('');
     sResults.querySelectorAll('.set-hit').forEach((b) => {
       b.onclick = () => {

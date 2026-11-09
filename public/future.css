@@ -2329,3 +2329,216 @@ button.set-hit.ios-set-row,
   border-radius: 50% !important;
   overflow: hidden;
 }
+/* ============================================================
+   v30 — Telegram-style settings (replaces iOS-heavy feel)
+   Keeps all .set-* / #set-* hooks intact. Dark Chrono palette.
+   ============================================================ */
+
+/* Reset iOS-heavy wrappers when tg-settings is active */
+.settings-main.tg-settings {
+  max-width: 760px !important;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 0 !important;
+  background: transparent !important;
+}
+
+/* Profile header — Telegram-like: big centered avatar, name, phone/@username */
+.tg-set-profile {
+  padding: 18px 16px 14px;
+  background: transparent;
+}
+.tg-set-profile-main {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 8px 8px 6px !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--chrono-text, #f3f7ff) !important;
+  cursor: pointer;
+  border-radius: 16px;
+  transition: background 120ms ease;
+}
+.tg-set-profile-main:hover { background: rgba(255,255,255,0.03) !important; }
+.tg-set-profile-main:active { background: rgba(255,255,255,0.05) !important; }
+.tg-set-profile-av .av,
+.tg-set-profile-av img,
+.tg-set-profile-av [class*="av"] {
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.24) !important;
+  border: none !important;
+}
+.tg-set-profile-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+.tg-set-profile-name {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  color: var(--chrono-text, #f3f7ff) !important;
+  line-height: 1.2;
+}
+.tg-set-profile-sub {
+  font-size: 14px !important;
+  color: var(--chrono-text-3, rgba(243,247,255,0.52)) !important;
+  line-height: 1.3;
+}
+.tg-set-profile-sub .tg-dot { opacity: .6; padding: 0 2px; }
+
+/* Search — simple, flat */
+.settings-main.tg-settings .tg-set-search,
+.settings-main.tg-settings .set-search {
+  margin: 0 12px 12px !important;
+  padding: 0 12px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,0.06) !important;
+  border: 1px solid rgba(255,255,255,0.05) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.settings-main.tg-settings .tg-set-search input,
+.settings-main.tg-settings .set-search input {
+  font-size: 15px !important;
+  height: 38px !important;
+}
+
+/* Sections — flatter Telegram-like blocks */
+.settings-main.tg-settings .tg-set-section,
+.settings-main.tg-settings .set-rows.tg-set-section,
+.settings-main.tg-settings #set-search-results.tg-set-section {
+  margin: 0 0 18px !important;
+  border-radius: 0 !important;
+  background: rgba(255,255,255,0.035) !important;
+  border: none !important;
+  border-top: 1px solid rgba(255,255,255,0.055) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.055) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  overflow: hidden;
+}
+@media (min-width: 700px) {
+  .settings-main.tg-settings .tg-set-section,
+  .settings-main.tg-settings .set-rows.tg-set-section,
+  .settings-main.tg-settings #set-search-results.tg-set-section {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
+  }
+}
+
+/* Rows */
+.settings-main.tg-settings .tg-set-row,
+.settings-main.tg-settings .set-cat.tg-set-row,
+.settings-main.tg-settings .set-hit.tg-set-row {
+  min-height: 50px !important;
+  padding: 10px 16px !important;
+  gap: 14px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.settings-main.tg-settings .tg-set-section > .tg-set-row + .tg-set-row::before,
+.settings-main.tg-settings .tg-set-section > .set-cat + .set-cat::before,
+.settings-main.tg-settings .tg-set-section > .set-hit + .set-hit::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-start: 58px;
+  inset-inline-end: 0;
+  height: 1px;
+  background: rgba(255,255,255,0.055);
+  pointer-events: none;
+}
+.settings-main.tg-settings .tg-set-row:hover,
+.settings-main.tg-settings .set-cat:hover,
+.settings-main.tg-settings .set-hit:hover { background: rgba(255,255,255,0.04) !important; }
+.settings-main.tg-settings .tg-set-row:active { background: rgba(255,255,255,0.065) !important; }
+
+/* Icon — Telegram-style colored rounded square */
+.settings-main.tg-settings .tg-set-ic,
+.settings-main.tg-settings .set-cat-ic.tg-set-ic {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center; justify-content: center;
+  background: #3b82f6 !important; /* default Telegram-ish blue; varied below */
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.settings-main.tg-settings .tg-set-ic .icon,
+.settings-main.tg-settings .tg-set-ic svg { width: 17px !important; height: 17px !important; min-width: 17px !important; stroke-width: 2.1; }
+.settings-main.tg-settings .set-cat[data-cat="privacy"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="devices"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="power"] .tg-set-ic { background: #6b7280 !important; }
+.settings-main.tg-settings .set-cat[data-cat="notifications"] .tg-set-ic { background: #ef4444 !important; }
+.settings-main.tg-settings .set-cat[data-cat="chat"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="folders"] .tg-set-ic { background: #3b82f6 !important; }
+.settings-main.tg-settings .set-cat[data-cat="storage"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="language"] .tg-set-ic { background: #10b981 !important; }
+.settings-main.tg-settings .set-cat[data-cat="appearance"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="background"] .tg-set-ic,
+.settings-main.tg-settings .set-cat[data-cat="skins"] .tg-set-ic { background: #8b5cf6 !important; }
+.settings-main.tg-settings .set-cat[data-cat="ai"] .tg-set-ic { background: #06b6d4 !important; }
+.settings-main.tg-settings .set-cat[data-cat="help"] .tg-set-ic { background: #f59e0b !important; }
+.settings-main.tg-settings .set-cat.danger .tg-set-ic { background: #ef4444 !important; }
+
+/* Text */
+.settings-main.tg-settings .tg-set-txt { display: flex; flex-direction: column; gap: 1px; align-items: flex-start; min-width: 0; flex: 1 1 auto; }
+.settings-main.tg-settings .tg-set-title { font-size: 16px !important; font-weight: 500 !important; color: var(--chrono-text,#f3f7ff) !important; letter-spacing: -0.01em; }
+.settings-main.tg-settings .tg-set-sub { font-size: 13px !important; color: var(--chrono-text-3, rgba(243,247,255,0.5)) !important; }
+.settings-main.tg-settings .set-cat.danger .tg-set-title { color: #ff6b7a !important; }
+.settings-main.tg-settings .tg-set-go { color: rgba(243,247,255,0.22) !important; width: 18px !important; height: 18px !important; }
+
+/* Empty */
+.settings-main.tg-settings .tg-set-empty { margin: 8px 16px; padding: 16px; text-align: center; color: var(--chrono-text-3); font-size: 14px; background: transparent !important; border: none !important; }
+
+/* Subpages — flatter, Telegram-like (override heavy iOS v28 cards) */
+.settings-sub {
+  max-width: 760px !important;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.settings-sub .settings-sec {
+  margin: 0 0 18px !important;
+  border-radius: 0 !important;
+  background: rgba(255,255,255,0.035) !important;
+  border: none !important;
+  border-top: 1px solid rgba(255,255,255,0.055) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.055) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+@media (min-width: 700px) {
+  .settings-sub { padding-left: 12px !important; padding-right: 12px !important; }
+  .settings-sub .settings-sec { border-radius: 14px !important; border: 1px solid rgba(255,255,255,0.06) !important; }
+}
+.settings-sub .settings-sec > h3 {
+  padding: 14px 16px 6px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--chrono-text-3, rgba(243,247,255,0.5)) !important;
+}
+.settings-sub .settings-row {
+  min-height: 48px !important;
+  padding: 10px 16px !important;
+}
+.settings-sub .settings-sec > .settings-row + .settings-row::before {
+  inset-inline-start: 16px !important;
+  background: rgba(255,255,255,0.055) !important;
+}
