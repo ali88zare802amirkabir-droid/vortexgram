@@ -1048,7 +1048,8 @@ if (LIVEKIT_WS_URL) {
     }
   }
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
+  if (IS_PROD || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
@@ -1058,6 +1059,7 @@ app.use(express.json({ limit: '1mb' }));
 // Global rate limit: 300 requests per minute per IP
 const globalRateLimits = new Map();
 app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
   const ip = clientIp(req);
   const now = Date.now();
   const windowMs = 60 * 1000;
