@@ -368,3 +368,219 @@ a { color: var(--chrono-ion); }
   #nav-sidebar { box-shadow: none; }
   .cl-item, .chat-item { margin-inline: 4px; }
 }
+/* ============================================================
+   iOS-style chat (Chrono/iOS hybrid) - preserves JS hooks/classes
+   ============================================================ */
+
+/* Conversation area & header */
+#conversation {
+  background:
+    radial-gradient(800px 400px at 50% 0%, rgba(90,167,255,0.04), transparent 55%),
+    linear-gradient(180deg, rgba(8,13,22,0.15), rgba(8,13,22,0.35)) !important;
+}
+.conv-head {
+  min-height: 56px;
+  padding: 8px 12px !important;
+  background: rgba(13,20,32,0.72) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.07) !important;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+.conv-head .ti .nm, #conv-name { font-size: 16px !important; font-weight: 600 !important; letter-spacing: -0.015em; }
+.conv-head .ti .sub, #conv-sub { font-size: 12px !important; color: var(--chrono-text-3) !important; margin-top: 1px; }
+.conv-head .av { width: 36px !important; height: 36px !important; }
+
+/* Messages list - iOS spacing rhythm */
+#messages {
+  padding: 12px 12px 10px !important;
+  gap: 2px !important;
+  scroll-behavior: smooth;
+}
+
+/* Day separator - iOS floating label */
+.day-sep {
+  align-self: center !important;
+  margin: 14px 0 8px !important;
+  background: rgba(255,255,255,0.08) !important;
+  color: rgba(238,243,251,0.72) !important;
+  border: 1px solid rgba(255,255,255,0.05);
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(8px);
+}
+
+/* Message rows */
+.msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 1px 0;
+  max-width: 100%;
+}
+.msg .msg-av { flex: 0 0 auto; margin-bottom: 2px; }
+.msg.mine { justify-content: flex-end; }
+.msg:not(.mine) { justify-content: flex-start; }
+.msg.no-av:not(.mine) { padding-inline-start: 0; }
+
+/* Bubbles - iOS Messages feel */
+.msg .bubble {
+  position: relative;
+  max-width: min(72%, 560px) !important;
+  padding: 7px 12px 6px !important;
+  border-radius: 18px !important;
+  font-size: 15px !important;
+  line-height: 1.38 !important;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.12) !important;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Received (incoming) - iOS dark gray */
+.msg:not(.mine) .bubble {
+  background: linear-gradient(180deg, #2c3342, #252c39) !important;
+  color: #f2f5fa !important;
+  border: 1px solid rgba(255,255,255,0.06) !important;
+  border-bottom-left-radius: 18px !important;
+  border-bottom-right-radius: 18px !important;
+}
+[dir="rtl"] .msg:not(.mine) .bubble { border-bottom-right-radius: 6px !important; }
+[dir="ltr"] .msg:not(.mine) .bubble { border-bottom-left-radius: 6px !important; }
+
+/* Sent (outgoing) - iOS blue */
+.msg.mine .bubble {
+  background: linear-gradient(180deg, #3f8cff 0%, #0a84ff 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  box-shadow: 0 4px 14px rgba(10,132,255,0.22), 0 1px 2px rgba(0,0,0,0.1) !important;
+}
+[dir="rtl"] .msg.mine .bubble { border-bottom-left-radius: 6px !important; }
+[dir="ltr"] .msg.mine .bubble { border-bottom-right-radius: 6px !important; }
+
+/* Message text/content */
+.msg .bubble .msg-body, .msg .bubble .text, .msg .bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.msg.mine .bubble a { color: #dff0ff; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Meta: time + ticks - iOS subtle */
+.msg .msg-meta {
+  margin-top: 2px !important;
+  padding-inline: 2px !important;
+  gap: 4px !important;
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+.msg:not(.mine) .msg-meta { color: rgba(238,243,251,0.45) !important; opacity: 1 !important; }
+.msg.mine .msg-meta { color: rgba(255,255,255,0.72) !important; opacity: 1 !important; justify-content: flex-end; }
+.msg .msg-meta .icon, .msg .msg-meta svg { width: 14px; height: 14px; }
+.msg.mine .msg-meta .icon, .msg.mine .msg-meta svg { color: rgba(255,255,255,0.85) !important; }
+
+/* Reply preview inside bubble */
+.msg .bubble .reply-ref, .msg .bubble .reply-preview, .msg .bubble .msg-reply {
+  border-radius: 10px !important;
+  margin-bottom: 4px;
+  padding: 5px 8px !important;
+  font-size: 13px;
+}
+.msg:not(.mine) .bubble .reply-ref, .msg:not(.mine) .bubble .reply-preview {
+  background: rgba(0,0,0,0.18) !important;
+  border-inline-start: 2px solid rgba(90,167,255,0.5);
+}
+.msg.mine .bubble .reply-ref, .msg.mine .bubble .reply-preview {
+  background: rgba(0,0,0,0.14) !important;
+  border-inline-start: 2px solid rgba(255,255,255,0.5);
+}
+
+/* Reactions - iOS-like pills */
+.msg .reactions, .msg .msg-reactions { margin-top: 4px; gap: 4px; }
+.msg .reaction, .msg .reaction-badge {
+  background: rgba(255,255,255,0.08) !important;
+  border: 1px solid rgba(255,255,255,0.06) !important;
+  border-radius: 999px !important;
+  padding: 2px 7px !important;
+  font-size: 12px;
+}
+
+/* Composer - iOS Messages style */
+#conv-main .composer, .composer {
+  gap: 8px !important;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  background-color: rgba(13,20,32,0.78) !important;
+  background-image: none !important;
+  border-top: 1px solid rgba(255,255,255,0.07) !important;
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  align-items: flex-end !important;
+}
+.composer textarea {
+  background: rgba(255,255,255,0.06) !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
+  border-radius: 20px !important;
+  padding: 9px 14px !important;
+  min-height: 38px !important;
+  font-size: 16px !important; /* prevents iOS zoom; good on mobile */
+  line-height: 1.35 !important;
+  color: var(--chrono-text) !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+.composer textarea:focus {
+  background: rgba(255,255,255,0.075) !important;
+  border-color: rgba(90,167,255,0.35) !important;
+  box-shadow: 0 0 0 3px rgba(90,167,255,0.12) !important;
+}
+.composer .tools .icon-btn, .composer .icon-btn {
+  width: 34px; height: 34px;
+  color: var(--chrono-ion) !important;
+  border-radius: 999px !important;
+}
+.composer .tools .icon-btn:hover { background: rgba(90,167,255,0.12) !important; }
+.composer .send-btn, #send-btn {
+  width: 34px !important; height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #3f8cff 0%, #0a84ff 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(10,132,255,0.28) !important;
+  border: none !important;
+}
+.composer .send-btn .icon, #send-btn .icon, .composer .send-btn svg { color: #fff !important; }
+.composer .send-btn:disabled, #send-btn:disabled { opacity: 0.45; box-shadow: none !important; }
+
+/* Typing/recording states - keep functional */
+.composer.rec-mode, .composer.locked-mode { background: rgba(13,20,32,0.82) !important; }
+
+/* Message selection / highlight feedback */
+.msg-flash .bubble { animation: iosMsgFlash 1.2s ease-out; }
+@keyframes iosMsgFlash {
+  0% { box-shadow: 0 0 0 0 rgba(10,132,255,0.0); }
+  20% { box-shadow: 0 0 0 3px rgba(10,132,255,0.35); }
+  100% { box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+}
+.msg.mine.msg-flash .bubble { animation-name: iosMsgFlashMine; }
+@keyframes iosMsgFlashMine {
+  0% { box-shadow: 0 4px 14px rgba(10,132,255,0.22); }
+  20% { box-shadow: 0 0 0 3px rgba(255,255,255,0.25), 0 4px 14px rgba(10,132,255,0.22); }
+  100% { box-shadow: 0 4px 14px rgba(10,132,255,0.22), 0 1px 2px rgba(0,0,0,0.1); }
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+  .msg .bubble { max-width: 84% !important; font-size: 16px !important; }
+  #messages { padding: 10px 8px 8px !important; }
+  .composer { padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .msg-flash .bubble { animation: none !important; }
+  #messages { scroll-behavior: auto; }
+}
