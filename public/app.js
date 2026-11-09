@@ -10806,7 +10806,7 @@ function openLightbox(items, startIndex, opts) {
   if (!items || !items.length) return;
   if (_lb) _lb.close();
   let idx = Math.max(0, Math.min(startIndex || 0, items.length - 1));
-  const v = document.createElement('div'); v.className = 'lightbox';
+  const v = document.createElement('div'); v.className = 'lightbox' + (opts.profile ? ' profile-view' : '');
   v.innerHTML = ''
     + '<div class="lightbox-header">'
     + '  <button class="lb-close" aria-label="????">' + ic('x') + '</button>'
