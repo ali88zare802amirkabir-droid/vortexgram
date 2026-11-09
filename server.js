@@ -2448,14 +2448,45 @@ app.post('/api/user/:username/unblock', auth, (req, res) => {
   saveDB();
   res.json({ ok: true, blocked: req.user.blocked });
 });
-app.patch('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
-app.delete('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
+app.patch('/api/user/:username/contact', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!target) return res.status(400).json({ error: 'نام کاربری نامعتبر است' });
+  const u = db.users.find(x => x.username === target);
+  if (!u) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  if (target === req.user.username) return res.status(400).json({ error: 'نمی‌توانید خود را به مخاطبین اضافه کنید' });
+  if (!Array.isArray(req.user.contacts)) req.user.contacts = [];
+  if (!req.user.contacts.includes(target)) { req.user.contacts.push(target); saveDB(); }
+  res.json({ ok: true, contacts: req.user.contacts });
+});
+app.delete('/api/user/:username/contact', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!Array.isArray(req.user.contacts)) req.user.contacts = [];
+  const before = req.user.contacts.length;
+  req.user.contacts = req.user.contacts.filter(x => x !== target);
+  if (req.user.contacts.length !== before) saveDB();
+  res.json({ ok: true, contacts: req.user.contacts });
+});
 app.post('/api/user/:username/report', auth, (req, res) => { res.json({ ok: true, reported: true }); });
 app.post('/api/user/:username/clear-history', auth, (req, res) => { res.json({ ok: true }); });
 app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
-app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
+app.patch('/api/user/me', auth, (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  let changed = false;
+  if (Object.prototype.hasOwnProperty.call(body, 'displayName')) {
+    const displayName = String(body.displayName == null ? '' : body.displayName).trim().slice(0, 25);
+    if (displayName.length < 2) return res.status(400).json({ error: 'نام نمایشی باید حداقل ۲ کاراکتر باشد' });
+    req.user.displayName = displayName;
+    changed = true;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
+    req.user.bio = String(body.bio == null ? '' : body.bio).trim().slice(0, 70);
+    changed = true;
+  }
+  if (changed) { saveDB(); pushUsers(); broadcastProfile(req.user.username); }
+  res.json({ ok: true, me: publicUser(req.user) });
+});
 const aiProvider = require('./server/ai-provider');
 
 // ---------- AI translation (2.2) ----------

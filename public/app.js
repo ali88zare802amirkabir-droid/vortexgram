@@ -8040,34 +8040,43 @@ function setSearch(query) {
 function setCatRow(k) {
   const v = SETCATS[k]; if (!v) return '';
   const danger = v.action === 'logout';
-  return '<button type="button" class="set-cat' + (danger ? ' danger' : '') + '" data-cat="' + k + '"'
+  return '<button type="button" class="set-cat ios-set-row' + (danger ? ' danger' : '') + '" data-cat="' + k + '"'
     + (v.action ? ' data-action="' + v.action + '"' : '')
-    + ' aria-label="' + escAttr(v.title) + (v.desc ? '، ' + escAttr(v.desc) : '') + '">'
-    + '<span class="set-cat-ic" aria-hidden="true">' + ic(v.icon) + '</span>'
-    + '<span class="set-cat-txt"><b>' + v.title + '</b><small>' + v.desc + '</small></span>'
-    + (danger ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i>')
+    + ' aria-label="' + escAttr(v.title) + (v.desc ? '\u060c ' + escAttr(v.desc) : '') + '">'
+    + '<span class="set-cat-ic ios-set-ic" aria-hidden="true">' + ic(v.icon) + '</span>'
+    + '<span class="set-cat-txt ios-set-txt"><b>' + v.title + '</b><small>' + v.desc + '</small></span>'
+    + (danger ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i>')
     + '</button>';
 }
 function renderSettingsMain(wrap) {
   const me = state.me || {};
   const body = document.createElement('div');
-  body.className = 'settings-main';
-  let h = '<div class="set-search"><i data-lucide="search" class="icon" aria-hidden="true"></i>'
-    + '<input id="set-search" type="search" placeholder="جست‌وجو در تنظیمات…" aria-label="جست‌وجو در تنظیمات" autocomplete="off"></div>'
-    + '<div id="set-search-results" class="set-search-results" hidden></div>'
-    + '<div class="set-search-empty" id="set-search-empty" hidden>نتیجهٔ مطابق پیدا نشد</div>'
+  body.className = 'settings-main ios-settings';
+  const dn = esc(me.displayName || me.username || '');
+  const un = esc(me.username || '');
+  const ph = me.phone ? '<small class="ios-profile-meta" dir="ltr">' + esc(me.phone) + '</small>' : '';
+  let h = '<div class="ios-set-hero-wrap">'
+    + '<div class="ios-set-titlebar">\u062A\u0646\u0638\u06CC\u0645\u0627\u062A</div>'
+    + '<div class="set-search ios-set-search"><i data-lucide="search" class="icon" aria-hidden="true"></i>'
+    + '<input id="set-search" type="search" placeholder="\u062C\u0633\u062A\u200C\u0648\u062C\u0648" aria-label="\u062C\u0633\u062A\u200C\u0648\u062C\u0648 \u062F\u0631 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A" autocomplete="off"></div>'
+    + '</div>'
+    + '<div id="set-search-results" class="set-search-results ios-set-group" hidden></div>'
+    + '<div class="set-search-empty ios-set-empty" id="set-search-empty" hidden>\u0646\u062A\u06CC\u062C\u0647\u200C\u0627\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F</div>'
     + '<div id="set-default">'
-    + '<button type="button" class="set-account" data-act="my-profile" aria-label="حساب کاربری من">'
-    + '<span class="set-account-av" aria-hidden="true">' + avatarEl(me, 'md').outerHTML + '</span>'
-    + '<span class="set-cat-txt"><b>' + esc(me.displayName || me.username || '') + '</b>'
-    + '<small dir="ltr">@' + esc(me.username || '') + '</small>'
-    + (me.phone ? '<small dir="ltr">' + esc(me.phone) + '</small>' : '')
+    + '<div class="ios-set-group ios-profile-group">'
+    + '<button type="button" class="set-account ios-profile-card" data-act="my-profile" aria-label="\u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0645\u0646">'
+    + '<span class="set-account-av ios-profile-av" aria-hidden="true">' + avatarEl(me, 'lg').outerHTML + '</span>'
+    + '<span class="set-cat-txt ios-profile-txt"><b>' + dn + '</b>'
+    + '<small class="ios-profile-meta" dir="ltr">@' + un + '</small>' + ph
+    + '<small class="ios-profile-hint">\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062D\u0633\u0627\u0628\u060c \u0627\u0645\u0646\u06CC\u062A \u0648 \u062F\u0633\u062A\u06AF\u0627\u0647\u200C\u0647\u0627</small>'
     + '</span>'
-    + '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>';
+    + '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i></button>'
+    + '</div>';
   SETGRP_ORDER.forEach((g) => {
     const keys = Object.keys(SETCATS).filter((k) => SETCATS[k].grp === g);
     if (!keys.length) return;
-    h += '<div class="set-grp"><span>' + g + '</span></div><div class="set-rows">' + keys.map(setCatRow).join('') + '</div>';
+    const isLogout = (g === '\u0646\u0634\u0633\u062A');
+    h += '<div class="set-grp ios-set-grp"><span>' + g + '</span></div><div class="set-rows ios-set-group' + (isLogout ? ' ios-set-danger-group' : '') + '">' + keys.map(setCatRow).join('') + '</div>';
   });
   h += '</div>';
   body.innerHTML = h;
@@ -8082,23 +8091,21 @@ function renderSettingsMain(wrap) {
       renderView('settings');
     };
   });
-  /* Phase 5F — live filter. Hides the grouped list while a query is active and
-     shows matched controls; each hit deep-links into its section. */
   const sInput = body.querySelector('#set-search');
   const sResults = body.querySelector('#set-search-results');
   const sEmpty = body.querySelector('#set-search-empty');
   const sDefault = body.querySelector('#set-default');
   const runSearch = () => {
     const q = setNorm(sInput.value);
-    if (!q) { sResults.hidden = true; sEmpty.hidden = true; sDefault.hidden = false; sResults.innerHTML = ''; return; }
+    if (!q) { sResults.hidden = true; sEmpty.hidden = true; sDefault.hidden = false; sResults.innerHTML = ''; sResults.classList.remove('has-hits'); return; }
     const hits = setSearch(sInput.value);
-    sDefault.hidden = true; sResults.hidden = false; sEmpty.hidden = hits.length > 0;
+    sDefault.hidden = true; sResults.hidden = false; sEmpty.hidden = hits.length > 0; sResults.classList.toggle('has-hits', hits.length > 0);
     sResults.innerHTML = hits.map((e, i) => {
       const meta = SETCATS[e.cat] || {};
-      return '<button type="button" class="set-hit" data-hit="' + i + '" aria-label="' + escAttr(e.title + '، ' + (e.sub || '')) + '">'
-        + '<span class="set-cat-ic" aria-hidden="true">' + ic(meta.icon || 'compass') + '</span>'
-        + '<span class="set-cat-txt"><b>' + esc(e.title) + '</b><small>' + esc(e.sub || '') + '</small></span>'
-        + '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>';
+      return '<button type="button" class="set-hit ios-set-row" data-hit="' + i + '" aria-label="' + escAttr(e.title + '\u060c ' + (e.sub || '')) + '">'
+        + '<span class="set-cat-ic ios-set-ic" aria-hidden="true">' + ic(meta.icon || 'compass') + '</span>'
+        + '<span class="set-cat-txt ios-set-txt"><b>' + esc(e.title) + '</b><small>' + esc(e.sub || '') + '</small></span>'
+        + '<i data-lucide="chevron-left" class="icon set-cat-go ios-set-go" aria-hidden="true"></i></button>';
     }).join('');
     sResults.querySelectorAll('.set-hit').forEach((b) => {
       b.onclick = () => {
@@ -11265,26 +11272,179 @@ const CALL = {
 let LIVEKIT_ENABLED = false; // مقداردهی اولیه از سرور در initCalls()
 
 /* ---------- call state helpers ---------- */
-function callSetActive(v) { CALL.active = !!v; $('call-active').classList.toggle('hidden', !v); $('call-incoming').classList.add('hidden'); }
+function callSetActive(v) {
+  try{ensureCallMinControls();}catch(e){}
+  CALL.active = !!v;
+  if ($('call-incoming')) $('call-incoming').classList.add('hidden');
+  if (CALL._minimized && v) {
+    // keep showing float; update its status
+    if ($('call-active')) $('call-active').classList.add('hidden');
+    if ($('call-outgoing')) $('call-outgoing').classList.add('hidden');
+    showMinibar(true);
+    return;
+  }
+  if ($('call-active')) $('call-active').classList.toggle('hidden', !v);
+}
 function callSetIncoming(v) { $('call-incoming').classList.toggle('hidden', !v); $('call-active').classList.add('hidden'); }
 function callTimer() {
   if (!CALL.startTime) return;
   const ms = Date.now() - CALL.startTime;
-  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
-  $('call-timer').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  const m = Math.floor(ms / 60000), sec = Math.floor((ms % 60000) / 1000);
+  const txt = (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  if ($('call-timer')) $('call-timer').textContent = txt;
+  if ($('call-minibar-timer')) $('call-minibar-timer').textContent = txt;
 }
-function callStartTimer() { CALL.startTime = Date.now(); if (CALL.timerInterval) clearInterval(CALL.timerInterval); CALL.timerInterval = setInterval(callTimer, 1000); callTimer(); }
+
+function callStartTimer() { CALL._connected = true; CALL.startTime = Date.now(); if (CALL.timerInterval) clearInterval(CALL.timerInterval); CALL.timerInterval = setInterval(callTimer, 1000); callTimer(); }
 function callStopTimer() { if (CALL.timerInterval) { clearInterval(CALL.timerInterval); CALL.timerInterval = null; } CALL.startTime = null; $('call-timer').textContent = '00:00'; $('call-minibar-timer').textContent = '00:00'; }
 
 function showMinibar(v) {
   const mb = $('call-minibar');
-  if (!v) { mb.classList.add('hidden'); return; }
-  if (!CALL.active) return;
+  if (!v) { mb.classList.add('hidden'); if (CALL._pipWindow) try { CALL._pipWindow.close(); } catch(e){} CALL._pipWindow = null; return; }
+  if (!CALL.active && !($('call-outgoing') && !$('call-outgoing').classList.contains('hidden'))) return;
   mb.classList.remove('hidden');
-  $('call-minibar-name').textContent = CALL.peer || '…';
-  $('call-minibar-avatar').textContent = (CALL.peer || '…').slice(0, 1).toUpperCase();
-  // update timer every second while minibar visible
-  if (CALL.timerInterval) callTimer();
+  const nm = $('call-minibar-name'); if (nm) nm.textContent = CALL.peer || '????';
+  const av = $('call-minibar-avatar'); if (av) av.textContent = (CALL.peer || 'C').slice(0, 1).toUpperCase();
+  const t = $('call-minibar-timer');
+  if (t) t.textContent = CALL.startTime ? (function(){ const ms=Date.now()-CALL.startTime; const m=Math.floor(ms/60000),sec=Math.floor((ms%60000)/1000); return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec; })() : '\u062f\u0631 \u062d\u0627\u0644 \u0627\u062a\u0635\u0627\u0644\u2026';
+  if (CALL.timerInterval) try { callTimer(); } catch(e){}
+  initCallFloatUI();
+}
+
+function isCallConnectingOrConnected() {
+  const outgoingVisible = $('call-outgoing') && !$('call-outgoing').classList.contains('hidden');
+  const activeVisible = $('call-active') && !$('call-active').classList.contains('hidden');
+  return !!(outgoingVisible || (activeVisible && (CALL.active || CALL.startTime)));
+}
+
+
+function ensureCallMinControls() {
+  const mk = (card, beforeSel) => {
+    if (!card || card.querySelector('[data-call-min]')) return;
+    const wrap = document.createElement('div'); wrap.className = 'call-min-controls';
+    wrap.innerHTML = '<button type="button" class="call-min-primary" data-call-min="app" title="کوچک کردن و جابجایی" aria-label="کوچک کردن و جابجایی"><span aria-hidden="true">\u25A3</span> <span>کوچک کردن</span></button>'
+      + ('documentPictureInPicture' in window ? '<button type="button" class="call-float-btn" data-call-min="desktop" title="شناور روی دسکتاپ" aria-label="شناور روی دسکتاپ">\u2197</button>' : '');
+      + ('documentPictureInPicture' in window ? '<button type="button" class="call-float-btn" data-call-min="desktop" title="????? ??? ??????" aria-label="????? ??? ??????">?</button>' : '');
+    const anchor = beforeSel ? card.querySelector(beforeSel) : null;
+    if (anchor && anchor.parentNode === card) card.insertBefore(wrap, anchor); else card.insertBefore(wrap, card.firstChild);
+  };
+  try { mk(document.querySelector('#call-outgoing .call-card'), '.call-avatar-wrap'); } catch(e){}
+  try { mk(document.querySelector('#call-active .call-card'), '.call-header'); } catch(e){}
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest('[data-call-min]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if (typeof minimizeCallToFloat === 'function') minimizeCallToFloat(b.getAttribute('data-call-min') === 'desktop' ? 'desktop' : 'app');
+}, true);
+
+function minimizeCallToFloat(mode) {
+  try {
+    if (!isCallConnectingOrConnected() && !CALL.active) return;
+    if ($('call-outgoing')) $('call-outgoing').classList.add('hidden');
+    if ($('call-active')) $('call-active').classList.add('hidden');
+    if ($('call-incoming')) $('call-incoming').classList.add('hidden');
+    try{ensureCallMinControls();}catch(e){} CALL._minimized = true;
+    CALL._floatMode = (mode === 'desktop') ? 'desktop' : 'app';
+    showMinibar(true);
+    if (CALL._floatMode === 'desktop') popCallToDesktopPiP();
+  } catch (e) { console.warn('minimizeCallToFloat', e); }
+}
+
+function restoreCallFromFloat() {
+  try{ensureCallMinControls();}catch(e){}
+  try {
+    CALL._minimized = false;
+    showMinibar(false);
+    if (CALL._pipWindow) try { CALL._pipWindow.close(); } catch(e){} CALL._pipWindow = null;
+    if (CALL.startTime || CALL._connected) {
+      if ($('call-active')) $('call-active').classList.remove('hidden');
+      if ($('call-outgoing')) $('call-outgoing').classList.add('hidden');
+    } else if (CALL.active) {
+      if ($('call-outgoing')) $('call-outgoing').classList.remove('hidden');
+      if ($('call-active')) $('call-active').classList.add('hidden');
+    }
+  } catch (e) { console.warn('restoreCallFromFloat', e); }
+}
+
+async function popCallToDesktopPiP() {
+  try {
+    if (!('documentPictureInPicture' in window)) {
+      if (typeof toast === 'function') toast('????? ?????? ???????? ???????? ???? ????????? ????? ??');
+      CALL._floatMode = 'app'; return;
+    }
+    if (CALL._pipWindow) try { CALL._pipWindow.close(); } catch(e){}
+    const pipWin = await window.documentPictureInPicture.requestWindow({ width: 340, height: 188 });
+    CALL._pipWindow = pipWin; CALL._floatMode = 'desktop';
+    try { [...document.styleSheets].forEach((ss) => { try { const css = [...ss.cssRules].map(r=>r.cssText).join(''); const st = pipWin.document.createElement('style'); st.textContent = css; pipWin.document.head.appendChild(st); } catch(e){ if (ss.href){ const l=pipWin.document.createElement('link'); l.rel='stylesheet'; l.href=ss.href; pipWin.document.head.appendChild(l);} } }); } catch(e){}
+    pipWin.document.body.style.margin='0'; pipWin.document.body.style.background='#0b1018';
+    const root = pipWin.document.createElement('div'); root.innerHTML = renderCallPipHTML(); pipWin.document.body.appendChild(root);
+    const bind=()=>{ const back=root.querySelector('[data-pip="back"]'); if(back) back.onclick=()=>{ try{pipWin.close()}catch(e){} restoreCallFromFloat(); }; const hang=root.querySelector('[data-pip="hang"]'); if(hang) hang.onclick=()=>{ try{pipWin.close()}catch(e){} if(typeof endCall==='function') endCall(); }; const app=root.querySelector('[data-pip="app"]'); if(app) app.onclick=()=>{ try{pipWin.close()}catch(e){} CALL._floatMode='app'; showMinibar(true); }; };
+    bind();
+    const tick=setInterval(()=>{ if(pipWin.closed){ clearInterval(tick); CALL._pipWindow=null; if(CALL._minimized&&(CALL.active||CALL._connected)){ CALL._floatMode='app'; showMinibar(true);} return;} const t=root.querySelector('[data-pip-timer]'); if(t) t.textContent = CALL.startTime ? (function(){ const ms=Date.now()-CALL.startTime; const m=Math.floor(ms/60000),sec=Math.floor((ms%60000)/1000); return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec; })() : '\u062f\u0631 \u062d\u0627\u0644 \u0627\u062a\u0635\u0627\u0644\u2026'; const st=root.querySelector('[data-pip-status]'); if(st) st.textContent = CALL.startTime ? '\u062a\u0645\u0627\u0633 \u0635\u0648\u062a\u06cc \u0628\u0631\u0642\u0631\u0627\u0631' : '\u062f\u0631 \u062d\u0627\u0644 \u0627\u062a\u0635\u0627\u0644\u2026'; }, 500);
+    pipWin.addEventListener('pagehide', ()=>clearInterval(tick));
+  } catch (e) { console.warn('popCallToDesktopPiP', e); CALL._floatMode='app'; if(typeof toast==='function') toast('????? ?????? ????? ???? ???? ????????? ???? ??'); }
+}
+
+function renderCallPipHTML() {
+  const esc = c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]||c);
+  const name = String(CALL.peer||'????').replace(/[&<>"']/g, esc);
+  const av = name.slice(0,1).toUpperCase();
+  const timer = CALL.startTime ? '00:00' : '\u062f\u0631 \u062d\u0627\u0644 \u0627\u062a\u0635\u0627\u0644\u2026';
+  return '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;gap:12px;padding:14px;height:100%;box-sizing:border-box;background:radial-gradient(130% 120% at 0% 0%,#1a2742,#090e18);color:#f3f7ff">'
+    + '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4ea1ff,#7c8cff);font-weight:800;font-size:19px;box-shadow:0 10px 24px rgba(78,161,255,.28)">'+av+'</div>'
+    + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+name+'</div><div data-pip-status style="font-size:12px;color:rgba(243,247,255,.68)">\u062f\u0631 \u062d\u0627\u0644 \u0627\u062a\u0635\u0627\u0644\u2026</div><div data-pip-timer style="font-size:12px;color:#8fd3ff;font-variant-numeric:tabular-nums">'+timer+'</div></div>'
+    + '<div style="display:flex;flex-direction:column;gap:7px"><button data-pip="back" title="?????? ?? ?????????" style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;cursor:pointer">?</button><button data-pip="app" title="??? ???? ?????????" style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;cursor:pointer">?</button><button data-pip="hang" title="????? ????" style="width:32px;height:32px;border-radius:10px;border:0;background:#ff5a6a;color:#fff;cursor:pointer">?</button></div></div>';
+}
+
+let _callFloatWired = false;
+function initCallFloatUI() {
+  const mb = $('call-minibar'); if (!mb) return;
+  if (!mb.dataset.enhanced) {
+    const inner = mb.querySelector('.call-minibar-inner') || mb;
+    let ctrls = inner.querySelector('.call-minibar-ctrls');
+    if (!ctrls) {
+      ctrls = document.createElement('div'); ctrls.className = 'call-minibar-ctrls';
+      ctrls.innerHTML = '<button type="button" class="call-float-btn" data-cf="expand" aria-label="باز کردن" title="باز کردن">\u2922</button>'
+        + '<button type="button" class="call-float-btn" data-cf="desktop" aria-label="شناور روی دسکتاپ" title="شناور روی دسکتاپ">\u2197</button>'
+        + '<button type="button" class="call-float-btn is-danger" data-cf="hang" aria-label="پایان تماس" title="پایان تماس">\u2715</button>';
+        + '<button type="button" class="call-float-btn" data-cf="desktop" aria-label="????? ??? ??????" title="????? ??? ??????">?</button>'
+        + '<button type="button" class="call-float-btn is-danger" data-cf="hang" aria-label="?????" title="????? ????">?</button>';
+      const oldHang = inner.querySelector('#call-minibar-hangup'); if (oldHang) oldHang.style.display = 'none';
+      inner.appendChild(ctrls);
+    }
+    mb.dataset.enhanced = '1';
+  }
+  if (!mb.dataset.drag) {
+    mb.dataset.drag = '1'; let drag = null; let didDrag = false;
+    const onDown = (e) => {
+      if (e.target.closest('button')) return;
+      const pt=e.touches?e.touches[0]:e; const r=mb.getBoundingClientRect();
+      mb.style.left=r.left+'px'; mb.style.top=r.top+'px'; mb.style.right='auto'; mb.style.bottom='auto'; mb.style.transform='none';
+      drag={dx:pt.clientX-r.left,dy:pt.clientY-r.top,sx:pt.clientX,sy:pt.clientY}; didDrag=false;
+    };
+    const onMove = (e) => {
+      if(!drag) return;
+      const pt=e.touches?e.touches[0]:e;
+      if (Math.abs(pt.clientX-drag.sx) > 4 || Math.abs(pt.clientY-drag.sy) > 4) didDrag = true;
+      if (!didDrag) return;
+      const x=Math.min(Math.max(8,pt.clientX-drag.dx),window.innerWidth-mb.offsetWidth-8);
+      const y=Math.min(Math.max(8,pt.clientY-drag.dy),window.innerHeight-mb.offsetHeight-8);
+      mb.style.left=x+'px'; mb.style.top=y+'px';
+      e.preventDefault();
+    };
+    const onUp = ()=>{ if (didDrag) { mb._suppressRestoreClick = Date.now(); } drag=null; didDrag=false; };
+    mb.addEventListener('mousedown', onDown); mb.addEventListener('touchstart', onDown, {passive:true});
+    window.addEventListener('mousemove', onMove); window.addEventListener('touchmove', onMove, {passive:false});
+    window.addEventListener('mouseup', onUp); window.addEventListener('touchend', onUp);
+  }
+  if (!_callFloatWired) {
+    _callFloatWired = true;
+    mb.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cf]');
+      if (b) { e.stopPropagation(); const a=b.getAttribute('data-cf'); if(a==='expand') restoreCallFromFloat(); else if(a==='desktop') popCallToDesktopPiP(); else if(a==='hang' && typeof endCall==='function') endCall(); return; }
+      if (!e.target.closest('#call-minibar-hangup') && !(mb._suppressRestoreClick && Date.now() - mb._suppressRestoreClick < 350)) restoreCallFromFloat();
+    });
+  }
 }
 
 function setSpeaking(identity, speaking) {
@@ -11326,9 +11486,18 @@ function initCallUI() {
     speakerBtn.style.display = 'none';
   }
 
-  /* close overlays on backdrop click */
+  /* backdrop click: minimize to floating (in-app) when connecting/connected; never abruptly end active call */
   document.querySelectorAll('.call-overlay').forEach((el) => {
-    el.addEventListener('click', (ev) => { if (ev.target === el) { if (CALL.active) endCall(); else declineCall(); } });
+    el.addEventListener('click', (ev) => {
+      if (ev.target !== el) return;
+      const outgoingVisible = !($('call-outgoing') && $('call-outgoing').classList.contains('hidden'));
+      const activeVisible = !($('call-active') && $('call-active').classList.contains('hidden'));
+      if (outgoingVisible || (activeVisible && CALL.active)) {
+        minimizeCallToFloat('app');
+      } else {
+        declineCall();
+      }
+    });
   });
 }
 
@@ -11449,25 +11618,32 @@ function showIncomingCall(room, from, fromName) {
 
 function showCallingUI(peer) {
   try {
-    // switch to outgoing overlay
-    $('call-incoming').classList.add('hidden');
-    $('call-outgoing').classList.remove('hidden');
-    $('call-outgoing-name').textContent = 'در حال تماس با ' + (peer || '…');
-    $('call-outgoing-sub').textContent = 'در انتظار پذیرش…';
-    $('call-outgoing-avatar').textContent = (peer || '…').slice(0, 1).toUpperCase();
+    // Populate outgoing UI (for restore/expand) but default to small draggable float while ringing/connecting
+    if ($('call-incoming')) $('call-incoming').classList.add('hidden');
+    if ($('call-active')) $('call-active').classList.add('hidden');
+    if ($('call-outgoing-name')) $('call-outgoing-name').textContent = 'در حال تماس با ' + (peer || '?');
+    if ($('call-outgoing-sub')) $('call-outgoing-sub').textContent = 'در حال زنگ زدن…';
+    if ($('call-outgoing-avatar')) $('call-outgoing-avatar').textContent = (peer || '?').slice(0, 1).toUpperCase();
+    if ($('call-outgoing')) $('call-outgoing').classList.remove('hidden');
 
-    // play calltone via Web Audio
-    try {
-      if (typeof startCallRingtone === 'function') {
-        startCallRingtone(false);
-      }
-    } catch (e) {}
-
+    // play calltone
+    try { if (typeof startCallRingtone === 'function') startCallRingtone(false); } catch (e) {}
     const hangupBtn = $('call-hangup-outgoing');
-    hangupBtn.onclick = (e) => { e.stopPropagation(); endCall(); };
-    callSetIncoming(false); // hides both overlays, then we show outgoing manually
-    $('call-outgoing').classList.remove('hidden');
-  } catch (e) { toast('خطا در نمایش تماس خروجی: ' + (e && e.message)); }
+    if (hangupBtn) hangupBtn.onclick = (e) => { e.stopPropagation(); endCall(); };
+
+    // User request: while ringing/connecting, show as small draggable floating window (inside messenger)
+    try {
+      CALL._minimized = true;
+      CALL._floatMode = 'app';
+      // hide big overlays, show draggable float
+      if ($('call-outgoing')) $('call-outgoing').classList.add('hidden');
+      showMinibar(true);
+      const mt = $('call-minibar-timer'); if (mt && !CALL.startTime) mt.textContent = '\u062f\u0631 \u062d\u0627\u0644 \u0632\u0646\u06af \u0632\u062f\u0646\u2026';
+    } catch (e) {
+      // fallback: show full outgoing overlay
+      if ($('call-outgoing')) $('call-outgoing').classList.remove('hidden');
+    }
+  } catch (e) { if (typeof toast==='function') toast('??? ?? ????? ???? ?????: ' + (e && e.message)); }
 }
 
 function acceptCall() {
@@ -11509,6 +11685,7 @@ function declineCall() {
 }
 
 function endCall() {
+  try { CALL._minimized = false; CALL._connected = false; if (CALL._pipWindow) { try{CALL._pipWindow.close()}catch(e){} CALL._pipWindow=null; } if ($('call-minibar')) $('call-minibar').classList.add('hidden'); } catch(e){}
   if (CALL._ending) return;
   CALL._ending = true;
   try {
@@ -11791,3 +11968,22 @@ var _ringCtx=null,_ringInterval=null;
 function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{var p=_ringCtx.resume(); if(p&&p.catch)p.catch(function(){});}catch(e){}}function beep(){try{if(!_ringCtx||_ringCtx.state==='closed')return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
 function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){var c=_ringCtx;_ringCtx=null;try{if(c.state!=='closed'){var p=c.close(); if(p&&p.catch)p.catch(function(){});}}catch(e){}}}catch(e){}}
 
+
+
+// robust call overlay outside click -> minimize when connecting/connected
+document.addEventListener('click', function(ev){
+  try {
+    const ov = ev.target.closest('.call-overlay');
+    if (!ov || ov.classList.contains('hidden')) return;
+    if (ev.target.closest('.call-card')) return; // inside window/card
+    // clicked on overlay backdrop (outside card)
+    const outgoingVisible = $('call-outgoing') && !$('call-outgoing').classList.contains('hidden');
+    const activeVisible = $('call-active') && !$('call-active').classList.contains('hidden');
+    if (outgoingVisible || (activeVisible && (CALL.active || CALL._connected || CALL.startTime))) {
+      ev.preventDefault(); ev.stopPropagation();
+      minimizeCallToFloat('app');
+    } else if ($('call-incoming') && !$('call-incoming').classList.contains('hidden')) {
+      // keep existing behavior for incoming ring? don't auto-decline unexpectedly; allow existing handlers
+    }
+  } catch(e){}
+}, true);
