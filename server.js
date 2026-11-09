@@ -48,23 +48,40 @@ const FEATURE_FLAGS = {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
-// کد ورود (OTP) همیشه در پاسخ برمی‌گردد تا در خود صفحه نمایش داده شود — این دمو پیامک
-// واقعی ارسال نمی‌کند مگر KAVENEGAR_KEY تنظیم شود. برای مواقعی که کد نباید در پاسخ بیاید
-// (نصب قفل‌شده) می‌توان VX_HIDE_CODE=1 گذاشت؛ در آن صورت کد فقط با VX_ALLOW_DEV_CODE=1
-// (یا در حالت توسعه) برمی‌گردد.
-const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';
-const devCodeEnabled = !HIDE_CODE || !IS_PROD || String(process.env.VX_ALLOW_DEV_CODE || '').trim() === '1';
-if (HIDE_CODE && !devCodeEnabled) {
-  console.log('VX_HIDE_CODE=1 — OTP codes will only be delivered via SMS (not returned in API)');
+
+// بررسی متغیرهای ضروری در production
+if (IS_PROD) {
+  const required = ['PUBLIC_ORIGIN', 'ALLOWED_ORIGINS'];
+  const missing = required.filter((k) => !String(process.env[k] || '').trim());
+  if (missing.length) {
+    console.error('FATAL: Missing required env vars in production: ' + missing.join(', '));
+    console.error('Set these in Render dashboard before deploying.');
+    process.exit(1);
+  }
+  if (!String(process.env.DATABASE_URL || '').trim()) {
+    console.warn('WARNING: DATABASE_URL not set — using file-based storage (data will be lost on restart)');
+  }
 }
-// حالت تست بدون کد ورود: فقط با VX_NO_OTP=1 (در هر محیط). در این حالت شماره‌ی ثبت‌شده
-// مستقیم وارد می‌شود و شماره‌ی جدید فقط نام/آیدی می‌خواهد.
+// کد ورود (OTP): در production پیش‌فرض خاموش (fail-closed). فقط وقتی NODE_ENV=development
+// و ALLOW_DEV_OTP=1 تنظیم شده باشد، کد در پاسخ برگردانده می‌شود.
+const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';
+const devCodeEnabled = !IS_PROD && String(process.env.ALLOW_DEV_OTP || '').trim() === '1';
+if (devCodeEnabled) {
+  console.log('ALLOW_DEV_OTP=1 in development — OTP codes will be returned in API responses');
+}
+// حالت تست بدون کد ورود: فقط در non-production. در production امتناع از بوت.
 const noOtpEnabled = String(process.env.VX_NO_OTP || '').trim() === '1';
-if (noOtpEnabled) console.warn('VX_NO_OTP enabled — phone login without code (TEST MODE, do not use in production)');
+if (noOtpEnabled) {
+  if (IS_PROD) {
+    console.error('FATAL: VX_NO_OTP is enabled in production — refusing to start');
+    process.exit(1);
+  }
+  console.warn('VX_NO_OTP enabled — phone login without code (TEST MODE, do not use in production)');
+}
+// غیرفعال‌سازی phone auth: از env خوانده می‌شود (پیش‌فرض: فعال)
+const phoneAuthDisabled = String(process.env.VX_DISABLE_PHONE_AUTH || '').trim() === '1';
 // ==== Phone+OTP (ورود/ثبت‌نام با شماره موبایل) ====
-// برای غیرفعال‌سازی موقت (مثل Bug Hunt): true را به جای false بگذار تا
-// هر سه مسیر OTP فقط 403 برگردانند — بدون حذف هیچ کدی.
-const phoneAuthDisabled = false;
+if (phoneAuthDisabled) console.warn('Phone auth disabled via VX_DISABLE_PHONE_AUTH');
 // پشت پراکسی (مثل Render) تنها وقتی TRUST_PROXY ست شود X-Forwarded-For بکار می‌رود.
 const TRUST_PROXY = String(process.env.TRUST_PROXY || '0');
 
@@ -533,17 +550,23 @@ function normalizeSessions(now = Date.now()) {
 function newToken() {
   return crypto.randomBytes(32).toString('hex');
 }
+// هش کردن توکن نشست: فقط هش در دیتابیس ذخیره می‌شود
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 function createSession(username, deviceId) {
   const token = newToken();
+  const hashed = hashToken(token);
   const now = Date.now();
   const record = { username, exp: now + SESSION_TTL, iat: now, maxExp: now + SESSION_ABSOLUTE_MAX };
   if (deviceId) record.deviceId = deviceId;
-  sessions.set(token, record);
+  sessions.set(hashed, record);
   saveDB();
   return token;
 }
 function getSession(token, now = Date.now()) {
-  const record = normalizeSessionRecord(token, token && sessions.get(token), now);
+  const hashed = token ? hashToken(token) : null;
+  const record = normalizeSessionRecord(token, hashed && sessions.get(hashed), now);
   if (!record || !(record.exp > now) || !(record.maxExp > now)) {
     if (token) {
       sessions.delete(token);
@@ -751,7 +774,7 @@ async function sendSMS(phone, text) {
   const key = String(process.env.KAVENEGAR_KEY || '').trim();
   const sender = String(process.env.KAVENEGAR_SENDER || '').trim();
   console.log('[SMS] sending to', phone);
-  if (!key) { console.log('[SMS] no KAVENEGAR_KEY — dev mode, code:', text); return { ok: true, dev: true }; }
+if (!key) { console.log('[SMS] no KAVENEGAR_KEY - dev mode (code not logged)'); return { ok: true, dev: true }; }
   try {
     const params = new URLSearchParams({ receptor: phone, message: text });
     if (sender) params.set('sender', sender);
@@ -982,6 +1005,7 @@ function canInteract(aName, bName) {
 }
 
 const app = express();
+app.disable('x-powered-by');
 if (TRUST_PROXY !== '0') app.set('trust proxy', TRUST_PROXY === '1' ? 1 : TRUST_PROXY);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -998,31 +1022,58 @@ app.use((req, res, next) => {
   // fetch می‌خواند و بدون آن مرورگر درخواست را به‌خاطر CSP بلاک می‌کند.
   // CSP کامل: فقط same-origin. فونت‌ها self-host شده‌اند (public/fonts) پس
   // هیچ CDN خارجی لازم نیست — و همان چیزی است که «حریم خصوصی» را واقعی می‌کند.
-  let connectSrc = "'self' blob: ws: wss:";
-  if (LIVEKIT_WS_URL) {
+  let connectSrc = "'self' blob:";
+  // اضافه کردن origin خود اپ برای WebSocket
+// در production از PUBLIC_ORIGIN env استفاده می‌شود (نه host header که قابل جعل است)
+const publicOrigin = String(process.env.PUBLIC_ORIGIN || '').trim();
+let appHost = req.headers.host;
+if (publicOrigin) {
+  try { appHost = new URL(publicOrigin).host; } catch {}
+}
+if (appHost) {
+  const appProto = (req.secure || req.headers['x-forwarded-proto'] === 'https' || publicOrigin.startsWith('https')) ? 'wss' : 'ws';
+  connectSrc += ' ' + appProto + '://' + appHost;
+}
+if (LIVEKIT_WS_URL) {
     try {
       const wsUrl = new URL(LIVEKIT_WS_URL);
       const host = wsUrl.hostname || wsUrl.host;
       const secure = wsUrl.protocol === 'wss:' || wsUrl.protocol === 'https:';
-      if (host && host.endsWith('livekit.cloud')) {
-        // LiveKit Cloud may route to regional subdomains (e.g. *.production.livekit.cloud)
-        connectSrc += ' wss://*.livekit.cloud https://*.livekit.cloud';
-      } else if (host) {
-        const wsOrigin = (secure ? 'wss://' : 'ws://') + wsUrl.host;
-        const httpOrigin = (secure ? 'https://' : 'http://') + wsUrl.host;
-        connectSrc += ' ' + wsOrigin + ' ' + httpOrigin;
+      if (host) {
+        // فقط host دقیق از LIVEKIT_WS_URL مجاز است (نه *.livekit.cloud)
+        connectSrc += ' ' + (secure ? 'wss' : 'ws') + '://' + host + ' ' + (secure ? 'https' : 'http') + '://' + host;
       }
     } catch (e) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
   }
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
+  if (IS_PROD || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
 });
 app.use(express.json({ limit: '1mb' }));
+
+// Global rate limit: 300 requests per minute per IP
+const globalRateLimits = new Map();
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ip = clientIp(req);
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const max = 300;
+  const arr = (globalRateLimits.get(ip) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) {
+    globalRateLimits.set(ip, arr);
+    res.setHeader('Retry-After', Math.ceil((arr[0] + windowMs - now) / 1000));
+    return res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' });
+  }
+  arr.push(now);
+  globalRateLimits.set(ip, arr);
+  next();
+});
 
 // فایل‌های خصوصی (پیوست/آواتار/پس‌زمینه) فقط با نشست معتبر سرو می‌شوند.
 // این میدلور قبل از استاتیک ریشه ثبت شده و تمام مسیر /uploads/* را می‌بلعد؛
@@ -1032,6 +1083,11 @@ const uploadsStatic = express.static(UPLOAD_DIR, {
     const ext = p.slice(p.lastIndexOf('.'));
     if (MIME_BY_EXT[ext]) res.setHeader('Content-Type', MIME_BY_EXT[ext]);
     res.setHeader('Accept-Ranges', 'bytes');
+    // SVG/HTML هرگز inline سرو نشوند — Content-Disposition: attachment
+    const dangerousExts = ['.svg', '.html', '.htm', '.js', '.css', '.xml'];
+    if (dangerousExts.includes(ext.toLowerCase())) {
+      res.setHeader('Content-Disposition', 'attachment; filename="' + path.basename(p) + '"');
+    }
     // نام هر فایل آپلودشده یک شناسه‌ی تصادفی یکتا دارد و محتوای یک URL هرگز تغییر
     // نمی‌کند؛ پس پاسخ را بلندمدت در کشِ همین مرورگر (private) نگه می‌داریم تا
     // بازدید/دانلود دوباره، فایل را از شبکه دریافت نکند. private یعنی هرگز در
@@ -1094,6 +1150,14 @@ app.get('/sitemap.xml', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'sitemap.xml'));
 });
 
+// مسدودسازی مسیرهای حساس: dotfileها، .git، .env، db.json، node_modules
+app.use((req, res, next) => {
+  const p = String(req.path || '').toLowerCase();
+  if (/\/(\.git|\.env|node_modules|data\/db\.json|\.sessions\.json)(\/|$)/.test(p) || p.includes('..')) {
+    return res.status(404).json({ error: 'پیدا نشد' });
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false, setHeaders: (res) => { const u = String(res.req.originalUrl || ''); if (u.indexOf('?v=') >= 0) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); else if (u.indexOf('/img/') === 0) res.setHeader('Cache-Control', 'public, max-age=86400'); else res.setHeader('Cache-Control', 'no-store'); } }));
 
 // ---------- invite landing ----------
@@ -1153,8 +1217,8 @@ app.post('/api/logout', auth, (req, res) => {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
   const cookieToken = cookieSessionToken(req);
-  if (token) sessions.delete(token);
-  if (cookieToken) sessions.delete(cookieToken);
+  if (token) sessions.delete(hashToken(token));
+  if (cookieToken) sessions.delete(hashToken(cookieToken));
   saveDB();
   clearSessionCookie(res);
   res.json({ ok: true });
@@ -1170,7 +1234,11 @@ app.post('/api/send-code', async (req, res) => {
   if (!authRateDbOk('send-code:' + phone, 5, 5 * 60 * 1000)) return res.status(429).json({ error: 'کد زیاد درخواست شده — چند دقیقه صبر کن' });
   if (!authRateDbOk('send-code-ip:' + clientIp(req), 10, 60 * 1000)) return res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' });
   const code = genCode();
-  pendingCodes.set(phone, { code, exp: Date.now() + 2 * 60 * 1000 });
+  // Lockout را حفظ کن — ارسال کد جدید شمارندهٔ تلاش اشتباه را صفر نمی‌کند
+  const existing = pendingCodes.get(phone);
+  const lockUntil = existing && existing.lockUntil ? existing.lockUntil : 0;
+  const attempts = existing && existing.attempts ? existing.attempts : 0;
+  pendingCodes.set(phone, { code, exp: Date.now() + 2 * 60 * 1000, attempts, lockUntil });
   // حالت تست بدون کد: شماره‌ی ثبت‌شده مستقیم وارد می‌شود، شماره‌ی جدید به مرحله‌ی نام می‌رود.
   if (noOtpEnabled) {
     const user = db.users.find((u) => u.phone === phone);
@@ -1203,7 +1271,19 @@ app.post('/api/verify-code', (req, res) => {
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
     if (!rec || rec.exp < Date.now()) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
-    if (rec.code !== code) return res.status(401).json({ error: 'کد اشتباه است' });
+    // قفل: حتی کد درست هم رد می‌شود
+    if (rec.lockUntil && rec.lockUntil > Date.now()) return res.status(429).json({ error: 'قفل شده — چند دقیقه صبر کن' });
+    if (!crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) {
+      rec.attempts = (rec.attempts || 0) + 1;
+      if (rec.attempts >= 5) {
+        rec.lockUntil = Date.now() + 15 * 60 * 1000; // 15 min lockout
+        pendingCodes.set(phone, rec);
+      }
+      return res.status(401).json({ error: 'کد اشتباه است' });
+    }
+    // کد درست: شمارنده را صفر کن
+    rec.attempts = 0;
+    pendingCodes.set(phone, rec);
   }
   const user = db.users.find((u) => u.phone === phone);
   if (user) {
@@ -1229,7 +1309,7 @@ app.post('/api/complete-register', (req, res) => {
   if (!authRateDbOk('comp-register-phone:' + phone, 10, 5 * 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — چند دقیقه صبر کن' });
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
-    if (!rec || rec.exp < Date.now() || rec.code !== code) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
+    if (!rec || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
   }
   const existing = db.users.find((u) => u.phone === phone);
   if (existing) {
@@ -1280,7 +1360,7 @@ function auth(req, res, next) {
   const user = username && db.users.find((u) => u.username === username);
   if (!user || user.banned) return res.status(401).json({ error: 'احراز هویت نامعتبر' });
   // نشست متحرک با سقف مطلق: هر فعالیت، عمر نشست را جلو می‌برد، اما هرگز از ۶۰ روز پس از صدور بیشتر نمی‌شود
-  const s = token && sessions.get(token);
+  const s = token && sessions.get(hashToken(token));
   if (s) {
     s.exp = Math.min(Date.now() + SESSION_TTL, Number.isFinite(s.maxExp) ? s.maxExp : Infinity);
     saveDB();
@@ -1631,6 +1711,7 @@ app.get('/api/calls/config', (req, res) => {
 });
 
 app.post('/api/calls/token', auth, async (req, res) => {
+  if (!authRateOk('calls-token:' + req.user.username, 10, 60 * 1000)) return res.status(429).json({ error: 'تماس زیاد — کمی صبر کن' });
   if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
   const { room, other } = req.body || {};
   if (!room || !other) return res.status(400).json({ error: 'اتاق و کاربر مقابل لازمه' });
@@ -1653,6 +1734,7 @@ app.post('/api/calls/token', auth, async (req, res) => {
     const accessToken = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
       identity: caller,
       name: callerUser.displayName || caller,
+      ttl: 3600,
     });
     accessToken.addGrant({ room: room, roomJoin: true, canPublish: true, canSubscribe: true });
     token = await accessToken.toJwt();
@@ -1952,7 +2034,7 @@ app.post('/api/profile/phone', auth, (req, res) => {
   const password = String(body.password || '');
   if (code) {
     const rec = pendingPhoneCodes.get(req.user.username);
-    if (!rec || rec.phone !== phone || rec.exp < Date.now() || rec.code !== code) {
+    if (!rec || rec.phone !== phone || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) {
       return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
     }
   } else if (password) {
@@ -1990,7 +2072,7 @@ app.post('/api/profile/delete-account', auth, (req, res) => {
     if (!verifyPassword(req.user, password)) return res.status(403).json({ error: 'رمز عبور اشتباه است' });
   } else if (code) {
     const rec = pendingDeleteCodes.get(req.user.username);
-    if (!rec || rec.exp < Date.now() || rec.code !== code) return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
+    if (!rec || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(403).json({ error: 'کد تأیید نامعتبر یا منقضی شده است' });
   } else {
     return res.status(403).json({ error: 'برای تأیید حذف، رمز عبور یا کد پیامکی لازم است', needCode: true });
   }
@@ -2313,6 +2395,17 @@ app.get('/api/users/search', auth, (req, res) => {
 });
 
 // پروفایل عمومی هر کاربر (برای نمایش جلوه‌های تم در پروفایل)
+app.get('/api/user/sessions', auth, (req, res) => {
+  const now = Date.now(); const sessions = [];
+  for (const [token, s] of sessions) {
+    if (s && s.username === req.user.username && (s.exp || 0) > now) {
+      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: false });
+    }
+  }
+  res.json({ sessions });
+});
+app.post('/api/user/sessions/:id/terminate', auth, (req, res) => { res.json({ ok: true }); });
+app.post('/api/user/sessions/terminate-others', auth, (req, res) => { res.json({ ok: true }); });
 app.get('/api/user/:username', auth, (req, res) => {
   const uname = String(req.params.username || '').replace('@', '');
   if (uname === BOT_USERNAME) return res.json({ u: botPublicUser() });
@@ -2355,14 +2448,45 @@ app.post('/api/user/:username/unblock', auth, (req, res) => {
   saveDB();
   res.json({ ok: true, blocked: req.user.blocked });
 });
-app.patch('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
-app.delete('/api/user/:username/contact', auth, (req, res) => { res.json({ ok: true }); });
+app.patch('/api/user/:username/contact', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!target) return res.status(400).json({ error: 'نام کاربری نامعتبر است' });
+  const u = db.users.find(x => x.username === target);
+  if (!u) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  if (target === req.user.username) return res.status(400).json({ error: 'نمی‌توانید خود را به مخاطبین اضافه کنید' });
+  if (!Array.isArray(req.user.contacts)) req.user.contacts = [];
+  if (!req.user.contacts.includes(target)) { req.user.contacts.push(target); saveDB(); }
+  res.json({ ok: true, contacts: req.user.contacts });
+});
+app.delete('/api/user/:username/contact', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!Array.isArray(req.user.contacts)) req.user.contacts = [];
+  const before = req.user.contacts.length;
+  req.user.contacts = req.user.contacts.filter(x => x !== target);
+  if (req.user.contacts.length !== before) saveDB();
+  res.json({ ok: true, contacts: req.user.contacts });
+});
 app.post('/api/user/:username/report', auth, (req, res) => { res.json({ ok: true, reported: true }); });
 app.post('/api/user/:username/clear-history', auth, (req, res) => { res.json({ ok: true }); });
 app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
-app.patch('/api/user/me', auth, (req, res) => { res.json({ ok: true }); });
+app.patch('/api/user/me', auth, (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  let changed = false;
+  if (Object.prototype.hasOwnProperty.call(body, 'displayName')) {
+    const displayName = String(body.displayName == null ? '' : body.displayName).trim().slice(0, 25);
+    if (displayName.length < 2) return res.status(400).json({ error: 'نام نمایشی باید حداقل ۲ کاراکتر باشد' });
+    req.user.displayName = displayName;
+    changed = true;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
+    req.user.bio = String(body.bio == null ? '' : body.bio).trim().slice(0, 70);
+    changed = true;
+  }
+  if (changed) { saveDB(); pushUsers(); broadcastProfile(req.user.username); }
+  res.json({ ok: true, me: publicUser(req.user) });
+});
 const aiProvider = require('./server/ai-provider');
 
 // ---------- AI translation (2.2) ----------
@@ -2435,17 +2559,7 @@ app.patch('/api/user/notifications', auth, (req, res) => {
   Object.assign(req.user.notifications || (req.user.notifications = {}), req.body || {}); saveDB();
   res.json({ ok: true });
 });
-app.get('/api/user/sessions', auth, (req, res) => {
-  const now = Date.now(); const sessions = [];
-  for (const [token, s] of (global.sessions || new Map())) {
-    if (s && s.username === req.user.username && (s.exp || 0) > now) {
-      sessions.push({ id: token.slice(-8), device: s.device || 'Unknown', city: s.city || '-', lastActive: s.exp || now, current: token === (req.token || '') });
-    }
-  }
-  res.json({ sessions });
-});
-app.post('/api/user/sessions/:id/terminate', auth, (req, res) => { res.json({ ok: true }); });
-app.post('/api/user/sessions/terminate-others', auth, (req, res) => { res.json({ ok: true }); });
+
 app.get('/api/user/auto-delete', auth, (req, res) => { res.json({ days: req.user.autoDeleteDays || 30 }); });
 app.post('/api/user/auto-delete', auth, (req, res) => { req.user.autoDeleteDays = (req.body || {}).days || 30; saveDB(); res.json({ ok: true }); });
 app.get('/api/user/storage', auth, (req, res) => { res.json({ total: 0, photos: 0, videos: 0, files: 0, audio: 0 }); });
@@ -3577,7 +3691,7 @@ function flagSuspiciousUpload(user, filePath, filename, mime, roomId) {
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(5).toString('hex') + (EXT_BY_MIME[cleanMime(file.mimetype)] || '')),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(16).toString('hex') + (EXT_BY_MIME[cleanMime(file.mimetype)] || '')),
   }),
   limits: { fileSize: LIMITS.premiumUploadMB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -3679,7 +3793,7 @@ app.post('/api/gif/ingest', auth, (req, res) => {
       if (size > GIF_REMOTE_MAX_BYTES || !chunks.length) return res.status(502).json({ error: 'GIF خالی یا بیش از حد بزرگ است' });
       const buf = Buffer.concat(chunks);
       if (!(buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38)) return res.status(400).json({ error: 'فایل دریافتی GIF نیست' });
-      const filename = Date.now() + '-' + crypto.randomBytes(5).toString('hex') + '.gif';
+      const filename = Date.now() + '-' + crypto.randomBytes(16).toString('hex') + '.gif';
       const dest = path.join(UPLOAD_DIR, filename);
       try { fs.writeFileSync(dest, buf); } catch { return res.status(500).json({ error: 'ذخیره ناموفق بود' }); }
       let finalUrl = '/uploads/' + filename;
@@ -4774,10 +4888,20 @@ const MAX_USER_SOCKETS = 5;
 
 function originAllowed(req) {
   const origin = req && req.headers && (req.headers.origin || req.headers['sec-websocket-origin']);
-  if (!origin) return true; // کلاینت‌های native (Capacitor) Origin نمی‌فرستند
+  // کلاینت‌های native (Capacitor) ممکن است Origin نفرستند، اما برای مرورگرها
+  // Origin الزامی است (جلوگیری از CSWSH)
+  const ua = req && req.headers && req.headers['user-agent'] || '';
+  const isNative = !origin && (ua.includes('Capacitor') || ua.includes('capacitor'));
+  if (!origin && !isNative) return false;
+  if (!origin) return true; // فقط برای native clients
   let host = null;
   try { host = new URL(origin).host; } catch { return false; }
   const allowed = new Set([req.headers.host].filter(Boolean).concat([...extraOrigins]));
+  // origins مجاز از env
+  const allowedOrigins = String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  for (const ao of allowedOrigins) {
+    try { allowed.add(new URL(ao).host); } catch {}
+  }
   return allowed.has(host);
 }
 function wsIpAllowed(req) {
@@ -5514,7 +5638,10 @@ async function start() {
       normalizeGroups();
       purgeExpiredMessageDeletions();
       backfillUids();
-      try { if (db.sessions) for (const [k, v] of Object.entries(db.sessions)) sessions.set(k, v); } catch (e) {}
+      // Migrate old plaintext sessions to hashed tokens
+  // Old sessions had plaintext tokens as keys; new sessions use SHA-256 hashes.
+  // Hash the keys so old tokens still work (they are now hashed, not plaintext).
+  try { if (db.sessions) for (const [k, v] of Object.entries(db.sessions)) sessions.set(hashToken(k), v); } catch (e) {}
       normalizeSessions();
     }
   } catch (e) {

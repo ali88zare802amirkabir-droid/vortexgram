@@ -1,4 +1,4 @@
-/* public/tg/group-info.js — Telegram-fidelity group / channel info panel
+﻿/* public/tg/group-info.js â€” Telegram-fidelity group / channel info panel
    Complete Telegram UI: hero, quick actions, info sections, tabs,
    members list, media grid, edit, mute, share, delete/leave, scrim close.
    Reuses VXGroupSettings data layer + VXShared UI primitives. */
@@ -28,7 +28,7 @@
 
   const mobile = () => window.innerWidth < 768;
 
-  /* ── current panel state ── */
+  /* â”€â”€ current panel state â”€â”€ */
   let curPanel = null, curScrim = null, isClosing = false;
   function doClose() {
     if (isClosing) return;
@@ -44,7 +44,7 @@
   }
   function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); doClose(); } }
 
-  /* ── main entry ── */
+  /* â”€â”€ main entry â”€â”€ */
   async function openGroupInfo(rid) {
     if (!rid) return;
 
@@ -67,7 +67,7 @@
       panel.className = 'tg-panel-new';
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
-      panel.setAttribute('aria-label', 'اطلاعات گروه');
+      panel.setAttribute('aria-label', 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡');
       document.body.appendChild(panel);
     }
     const oldScrim = document.querySelector('.tg-scrim-new');
@@ -84,7 +84,7 @@
     scrim.classList.add('is-open');
     document.body.classList.add('tg-open');
 
-    panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>در حال بارگذاری…</span></div></div>';
+    panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒâ€¦</span></div></div>';
 
     try {
       const d = await svc().getInfo();
@@ -97,34 +97,34 @@
       const info = S().info;
       const isCh = S().isChannel;
       const subtitle = isCh
-        ? faNum(info.memberCount || 0) + ' مشترک'
-        : faNum(info.memberCount || 0) + ' عضو';
+        ? faNum(info.memberCount || 0) + ' Ù…Ø´ØªØ±Ú©'
+        : faNum(info.memberCount || 0) + ' Ø¹Ø¶Ùˆ';
       const linkDisplay = (link) => {
-        if (!link) return 'ندارد';
+        if (!link) return 'Ù†Ø¯Ø§Ø±Ø¯';
         try { return link.replace(/^https?:\/\/[^/]+\//, ''); } catch (e) { return link; }
       };
 
       /* badges */
       let badgesHtml = '';
-      if (info.verified) badgesHtml += '<span class="tg-badge">' + I('check-circle') + ' تایید شده</span>';
-      if (info.restricted) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('alert-triangle') + ' محدود</span>';
+      if (info.verified) badgesHtml += '<span class="tg-badge">' + I('check-circle') + ' ØªØ§ÛŒÛŒØ¯ Ø´Ø¯Ù‡</span>';
+      if (info.restricted) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('alert-triangle') + ' Ù…Ø­Ø¯ÙˆØ¯</span>';
       if (info.scam) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('shield-alert') + 'clam</span>';
-      if (info.fake) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('user-x') + ' جعلی</span>';
+      if (info.fake) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('user-x') + ' Ø¬Ø¹Ù„ÛŒ</span>';
 
       /* topbar */
       let h = topbarHTML({
         close: true,
-        title: isCh ? 'اطلاعات کانال' : 'اطلاعات گروه',
+        title: isCh ? 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø§Ù†Ø§Ù„' : 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡',
         actions: S().isStaff
-          ? [{ act: 'edit', icon: 'edit-3', label: 'ویرایش' }]
-          : [{ act: 'more', icon: 'more-vertical', label: 'بیشتر' }],
+          ? [{ act: 'edit', icon: 'edit-3', label: 'ÙˆÛŒØ±Ø§ÛŒØ´' }]
+          : [{ act: 'more', icon: 'more-vertical', label: 'Ø¨ÛŒØ´ØªØ±' }],
       });
 
       h += '<div class="tg-scroll">';
 
       /* hero */
       h += '<div class="tg-hero">';
-      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0" aria-label="تصویر پروفایل">';
+      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0" aria-label="ØªØµÙˆÛŒØ± Ù¾Ø±ÙˆÙØ§ÛŒÙ„">';
       h += info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT((info.name || '?').slice(0, 1));
       if (S().isStaff) h += '<span class="tg-av-edit">' + I('edit-3') + '</span>';
       h += '</div>';
@@ -135,35 +135,35 @@
 
       /* quick actions */
       h += '<div class="tg-quick">';
-      if (isCh) h += '<button type="button" class="tg-quick-btn" data-act="share" aria-label="اشتراک‌گذاری">' + I('share') + '<span>اشتراک‌گذاری</span></button>';
-      else h += '<button type="button" class="tg-quick-btn" data-act="add-members" aria-label="افزودن عضو">' + I('user-plus') + '<span>افزودن عضو</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="search" aria-label="جستجو">' + I('search') + '<span>جستجو</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="mute" aria-label="بی‌صدا">' + I('volume-x') + '<span>بی‌صدا</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '<span>بیشتر</span></button>';
+      if (isCh) h += '<button type="button" class="tg-quick-btn" data-act="share" aria-label="Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ">' + I('share') + '<span>Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ</span></button>';
+      else h += '<button type="button" class="tg-quick-btn" data-act="add-members" aria-label="Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ">' + I('user-plus') + '<span>Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ</span></button>';
+      h += '<button type="button" class="tg-quick-btn" data-act="search" aria-label="Ø¬Ø³ØªØ¬Ùˆ">' + I('search') + '<span>Ø¬Ø³ØªØ¬Ùˆ</span></button>';
+      h += '<button type="button" class="tg-quick-btn" data-act="mute" aria-label="Ø¨ÛŒâ€ŒØµØ¯Ø§">' + I('volume-x') + '<span>Ø¨ÛŒâ€ŒØµØ¯Ø§</span></button>';
+      h += '<button type="button" class="tg-quick-btn" data-act="more" aria-label="Ø¨ÛŒØ´ØªØ±">' + I('more-horizontal') + '<span>Ø¨ÛŒØ´ØªØ±</span></button>';
       h += '</div>';
 
       /* info section */
       let infoBody = '';
-      infoBody += rowHTML({ icon: 'link', title: 'لینک', value: linkDisplay(info.inviteLink), act: 'copy-link' });
-      infoBody += rowHTML({ icon: 'hash', title: 'آیدی', value: info.username ? '@' + info.username : 'ندارد', ltr: !!info.username, act: info.username ? 'copy-username' : null, static: !info.username });
+      infoBody += rowHTML({ icon: 'link', title: 'Ù„ÛŒÙ†Ú©', value: linkDisplay(info.inviteLink), act: 'copy-link' });
+      infoBody += rowHTML({ icon: 'hash', title: 'Ø¢ÛŒØ¯ÛŒ', value: info.username ? '@' + info.username : 'Ù†Ø¯Ø§Ø±Ø¯', ltr: !!info.username, act: info.username ? 'copy-username' : null, static: !info.username });
       if (info.description) {
-        infoBody += rowHTML({ icon: 'info', title: 'توضیحات', sub: info.description, act: 'toggle-desc', go: true });
+        infoBody += rowHTML({ icon: 'info', title: 'ØªÙˆØ¶ÛŒØ­Ø§Øª', sub: info.description, act: 'toggle-desc', go: true });
       } else if (S().isStaff) {
-        infoBody += rowHTML({ icon: 'info', title: 'توضیحات', sub: 'افزودن توضیح', act: 'edit-desc' });
+        infoBody += rowHTML({ icon: 'info', title: 'ØªÙˆØ¶ÛŒØ­Ø§Øª', sub: 'Ø§ÙØ²ÙˆØ¯Ù† ØªÙˆØ¶ÛŒØ­', act: 'edit-desc' });
       }
       h += sectionHTML({ body: infoBody });
 
       /* notifications */
       h += sectionHTML({
-        body: rowHTML({ icon: 'bell', title: 'اعلان‌ها', sub: 'فعال', toggle: 'muted', on: true }),
-        foot: 'اعلان‌های این گفتگو روشن است.',
+        body: rowHTML({ icon: 'bell', title: 'Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§', sub: 'ÙØ¹Ø§Ù„', toggle: 'muted', on: true }),
+        foot: 'Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§ÛŒ Ø§ÛŒÙ† Ú¯ÙØªÚ¯Ùˆ Ø±ÙˆØ´Ù† Ø§Ø³Øª.',
       });
 
       /* tabs */
       const tabs = isCh
         ? ['media', 'files', 'links', 'music', 'voice', 'gif']
         : ['members', 'media', 'files', 'links', 'music', 'voice', 'gif'];
-      const tabLabels = { members: 'اعضا', media: 'رسانه', files: 'فایل‌ها', links: 'لینک‌ها', music: 'موسیقی', voice: 'صدا', gif: 'GIF' };
+      const tabLabels = { members: 'Ø§Ø¹Ø¶Ø§', media: 'Ø±Ø³Ø§Ù†Ù‡', files: 'ÙØ§ÛŒÙ„â€ŒÙ‡Ø§', links: 'Ù„ÛŒÙ†Ú©â€ŒÙ‡Ø§', music: 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ', voice: 'ØµØ¯Ø§', gif: 'GIF' };
       h += '<div class="tg-tabs" role="tablist">';
       tabs.forEach((t, i) => {
         h += '<button type="button" class="tg-tab' + (i === 0 ? ' active' : '') + '" data-tab="' + t + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + tabLabels[t] + '</button>';
@@ -174,9 +174,9 @@
       /* danger zone */
       let dangerBody = '';
       if (S().isOwner) {
-        dangerBody += rowHTML({ icon: 'trash-2', title: isCh ? 'حذف کانال' : 'حذف گروه', act: 'delete', danger: true });
+        dangerBody += rowHTML({ icon: 'trash-2', title: isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡', act: 'delete', danger: true });
       } else {
-        dangerBody += rowHTML({ icon: 'log-out', title: isCh ? 'ترک کانال' : 'ترک گروه', act: 'leave', danger: true });
+        dangerBody += rowHTML({ icon: 'log-out', title: isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡', act: 'leave', danger: true });
       }
       h += sectionHTML({ body: dangerBody });
 
@@ -184,7 +184,7 @@
       panel.innerHTML = h;
       reloadIcons(panel);
 
-      /* ── wiring ── */
+      /* â”€â”€ wiring â”€â”€ */
       if (!panel.dataset.wired) {
         panel.addEventListener('click', async (e) => {
           const btn = e.target.closest('[data-act]');
@@ -195,10 +195,10 @@
           if (act === 'close') { doClose(); return; }
           if (act === 'edit') { await openEditPage(); return; }
           if (act === 'edit-desc') { await openEditPage(); return; }
-          if (act === 'hero-av') { if (S().isStaff) { await pickAvatar(); } else if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
+          if (act === 'hero-av') { if (info && info.avatar && window.openViewer) { window.openViewer(info.avatar, 'image', info.avatar, { profile: true }); return; } if (S().isStaff) { await pickAvatar(); } return; }
           if (act === 'more') { await handleMore(); return; }
           if (act === 'share') { await handleShare(); return; }
-          if (act === 'search') { toastMsg('جستجو'); return; }
+          if (act === 'search') { toastMsg('Ø¬Ø³ØªØ¬Ùˆ'); return; }
           if (act === 'add-members') { await handleAddMembers(); return; }
           if (act === 'mute') { await handleMute(); return; }
           if (act === 'toggle-desc') { await handleToggleDesc(btn); return; }
@@ -221,7 +221,7 @@
       scrim.addEventListener('click', doClose);
       panel.querySelectorAll('[data-act="close"]').forEach((btn) => { btn.onclick = doClose; });
 
-      /* ── tabs ── */
+      /* â”€â”€ tabs â”€â”€ */
       const tabBody = panel.querySelector('#tg-tab-body');
       async function loadTab(kind) {
         tabBody.innerHTML = skeletonRows(5);
@@ -230,7 +230,7 @@
             const d = await svc().listMembers();
             S().members = d.members || [];
             let html = '';
-            if (S().isStaff) html += rowHTML({ icon: 'user-plus', title: 'افزودن عضو', primary: true, act: 'add-members' });
+            if (S().isStaff) html += rowHTML({ icon: 'user-plus', title: 'Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ', primary: true, act: 'add-members' });
             const sorted = (S().members || []).slice().sort((a, b) => {
               const rank = (m) => (m.role === 'owner' ? 0 : m.role === 'admin' ? 1 : 2);
               return rank(a) - rank(b) || String(a.displayName || a.username || '').localeCompare(String(b.displayName || b.username || ''), 'fa');
@@ -240,19 +240,19 @@
               html += '<div class="tg-cell" data-act="member" data-username="' + escA(m.username) + '" role="button" tabindex="0">';
               html += '<div class="tg-cell-avatar">' + (m.avatar ? '<img src="' + escA(m.avatar) + '" alt="">' : escT((m.displayName || m.username || '?').slice(0, 2))) + '</div>';
               html += '<div class="tg-cell-info">';
-              html += '<div class="tg-cell-name">' + escT(m.displayName || m.username) + (isMe ? ' (شما)' : '') + '</div>';
-              html += '<div class="tg-cell-status">' + (m.role === 'owner' ? 'مالک' : m.role === 'admin' ? 'ادمین' : 'عضو') + (m.online ? ' · آنلاین' : '') + '</div>';
+              html += '<div class="tg-cell-name">' + escT(m.displayName || m.username) + (isMe ? ' (Ø´Ù…Ø§)' : '') + '</div>';
+              html += '<div class="tg-cell-status">' + (m.role === 'owner' ? 'Ù…Ø§Ù„Ú©' : m.role === 'admin' ? 'Ø§Ø¯Ù…ÛŒÙ†' : 'Ø¹Ø¶Ùˆ') + (m.online ? ' Â· Ø¢Ù†Ù„Ø§ÛŒÙ†' : '') + '</div>';
               html += '</div>';
-              if (m.role === 'owner' || m.role === 'admin') html += '<span class="tg-cell-role">' + (m.role === 'owner' ? 'مالک' : 'ادمین') + '</span>';
+              if (m.role === 'owner' || m.role === 'admin') html += '<span class="tg-cell-role">' + (m.role === 'owner' ? 'Ù…Ø§Ù„Ú©' : 'Ø§Ø¯Ù…ÛŒÙ†') + '</span>';
               html += '</div>';
             });
-            if (!sorted.length) html = emptyHTML('users', 'عضوی وجود ندارد');
+            if (!sorted.length) html = emptyHTML('users', 'Ø¹Ø¶ÙˆÛŒ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯');
             tabBody.innerHTML = html;
           } else {
             const d = await svc().listMedia(kind);
             const items = d.items || [];
             if (!items.length) {
-              const label = { media: 'رسانه‌ای ارسال نشده است', files: 'فایلی ارسال نشده است', links: 'لینکی ارسال نشده است', music: 'موسیقی ارسال نشده است', voice: 'پیام صوتی ارسال نشده است', gif: 'GIF ارسال نشده است' }[kind] || 'موردی نیست';
+              const label = { media: 'Ø±Ø³Ø§Ù†Ù‡â€ŒØ§ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', files: 'ÙØ§ÛŒÙ„ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', links: 'Ù„ÛŒÙ†Ú©ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', music: 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', voice: 'Ù¾ÛŒØ§Ù… ØµÙˆØªÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', gif: 'GIF Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª' }[kind] || 'Ù…ÙˆØ±Ø¯ÛŒ Ù†ÛŒØ³Øª';
               tabBody.innerHTML = emptyHTML(kind === 'links' ? 'link' : kind === 'music' ? 'music' : kind === 'voice' ? 'mic' : 'image', label);
             } else {
               let gridHtml = '<div class="tg-media-grid">';
@@ -272,7 +272,7 @@
             }
           }
         } catch (e) {
-          tabBody.innerHTML = emptyHTML('alert-triangle', (e && e.message) || 'خطا در بارگذاری');
+          tabBody.innerHTML = emptyHTML('alert-triangle', (e && e.message) || 'Ø®Ø·Ø§ Ø¯Ø± Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ');
         }
       }
 
@@ -290,33 +290,33 @@
 
     } catch (e) {
       console.error('openGroupInfo error:', e.message, e.stack);
-      panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>خطا: ' + (e && e.message ? e.message : 'نامشخص') + '</span><button type="button" class="tg-btn is-primary" data-act="retry">تلاش دوباره</button></div></div>';
+      panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>Ø®Ø·Ø§: ' + (e && e.message ? e.message : 'Ù†Ø§Ù…Ø´Ø®Øµ') + '</span><button type="button" class="tg-btn is-primary" data-act="retry">ØªÙ„Ø§Ø´ Ø¯ÙˆØ¨Ø§Ø±Ù‡</button></div></div>';
       panel.querySelector('[data-act="retry"]').onclick = () => { doClose(); openGroupInfo(rid); };
     }
   }
 
-  /* ───────────────────────── Edit Page (Telegram Web K style) ───────────────────────── */
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Edit Page (Telegram Web K style) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   const PERM_DEFS = [
-    ['sendMessages', 'ارسال پیام', 'message-square', 'blue'],
-    ['sendPhotos', 'عکس', 'image', 'green'],
-    ['sendVideos', 'ویدیو', 'film', 'purple'],
-    ['sendStickers', 'استیکر و GIF', 'sticker', 'orange'],
-    ['sendMusic', 'موسیقی', 'music', 'pink'],
-    ['sendFiles', 'فایل', 'file', 'blue'],
-    ['sendVoice', 'پیام صوتی', 'mic', 'green'],
-    ['sendVideoMessages', 'پیام ویدیویی', 'video', 'purple'],
-    ['sendPolls', 'نظرسنجی', 'bar-chart-2', 'orange'],
-    ['embedLinks', 'پیش‌نمایش لینک', 'link', 'blue'],
-    ['addMembers', 'افزودن عضو', 'user-plus', 'green'],
-    ['pinMessages', 'پین کردن پیام', 'pin', 'red'],
-    ['changeInfo', 'تغییر اطلاعات گروه', 'edit-3', 'purple'],
+    ['sendMessages', 'Ø§Ø±Ø³Ø§Ù„ Ù¾ÛŒØ§Ù…', 'message-square', 'blue'],
+    ['sendPhotos', 'Ø¹Ú©Ø³', 'image', 'green'],
+    ['sendVideos', 'ÙˆÛŒØ¯ÛŒÙˆ', 'film', 'purple'],
+    ['sendStickers', 'Ø§Ø³ØªÛŒÚ©Ø± Ùˆ GIF', 'sticker', 'orange'],
+    ['sendMusic', 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ', 'music', 'pink'],
+    ['sendFiles', 'ÙØ§ÛŒÙ„', 'file', 'blue'],
+    ['sendVoice', 'Ù¾ÛŒØ§Ù… ØµÙˆØªÛŒ', 'mic', 'green'],
+    ['sendVideoMessages', 'Ù¾ÛŒØ§Ù… ÙˆÛŒØ¯ÛŒÙˆÛŒÛŒ', 'video', 'purple'],
+    ['sendPolls', 'Ù†Ø¸Ø±Ø³Ù†Ø¬ÛŒ', 'bar-chart-2', 'orange'],
+    ['embedLinks', 'Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ù„ÛŒÙ†Ú©', 'link', 'blue'],
+    ['addMembers', 'Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ', 'user-plus', 'green'],
+    ['pinMessages', 'Ù¾ÛŒÙ† Ú©Ø±Ø¯Ù† Ù¾ÛŒØ§Ù…', 'pin', 'red'],
+    ['changeInfo', 'ØªØºÛŒÛŒØ± Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡', 'edit-3', 'purple'],
   ];
 
   function permOn(s, k) { return !(s && s.permissions && s.permissions[k] === false); }
 
   async function openEditPage() {
-    if (!S().isStaff) { toastMsg('فقط مدیران می‌توانند اطلاعات را ویرایش کنند.'); return; }
+    if (!S().isStaff) { toastMsg('ÙÙ‚Ø· Ù…Ø¯ÛŒØ±Ø§Ù† Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ù†Ø¯ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø±Ø§ ÙˆÛŒØ±Ø§ÛŒØ´ Ú©Ù†Ù†Ø¯.'); return; }
     const info = S().info;
     const settings = S().settings || {};
     const isCh = S().isChannel;
@@ -358,9 +358,9 @@
 
       /* Topbar */
       h += '<header class="tg-topbar">';
-      h += '<button type="button" class="tg-iconbtn" data-act="edit-close" aria-label="بستن">' + I('x') + '</button>';
-      h += '<div class="tg-topbar-title">ویرایش ' + (isCh ? 'کانال' : 'گروه') + '</div>';
-      h += '<button type="button" id="edit-save-btn" class="tg-iconbtn is-accent" data-act="edit-save" aria-label="ذخیره" disabled>' + I('check') + '</button>';
+      h += '<button type="button" class="tg-iconbtn" data-act="edit-close" aria-label="Ø¨Ø³ØªÙ†">' + I('x') + '</button>';
+      h += '<div class="tg-topbar-title">ÙˆÛŒØ±Ø§ÛŒØ´ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '</div>';
+      h += '<button type="button" id="edit-save-btn" class="tg-iconbtn is-accent" data-act="edit-save" aria-label="Ø°Ø®ÛŒØ±Ù‡" disabled>' + I('check') + '</button>';
       h += '</header>';
 
       h += '<div class="tg-scroll" id="edit-scroll">';
@@ -368,7 +368,7 @@
       /* Avatar section */
       h += '<div class="tg-edit-section">';
       h += '<div class="tg-edit-avatar-wrap">';
-      h += '<div class="tg-edit-avatar" data-act="edit-pick-avatar" role="button" tabindex="0" aria-label="تغییر تصویر">';
+      h += '<div class="tg-edit-avatar" data-act="edit-pick-avatar" role="button" tabindex="0" aria-label="ØªØºÛŒÛŒØ± ØªØµÙˆÛŒØ±">';
       h += info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT((info.name || '?').slice(0, 1));
       h += '<span class="tg-edit-avatar-camera">' + I('camera') + '</span>';
       h += '</div>';
@@ -377,69 +377,69 @@
 
       /* Name field */
       h += '<div class="tg-edit-field">';
-      h += '<div class="tg-edit-field-label">نام</div>';
-      h += '<input type="text" class="tg-edit-input" id="edit-name" value="' + escA(draft.name) + '" placeholder="نام ' + (isCh ? 'کانال' : 'گروه') + '" maxlength="128" aria-label="نام">';
-      h += '<div class="tg-edit-field-meta"><span>حداکثر ۱۲۸ کاراکتر</span><span id="edit-name-count">' + faNum(draft.name.length) + '/۱۲۸</span></div>';
+      h += '<div class="tg-edit-field-label">Ù†Ø§Ù…</div>';
+      h += '<input type="text" class="tg-edit-input" id="edit-name" value="' + escA(draft.name) + '" placeholder="Ù†Ø§Ù… ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" maxlength="128" aria-label="Ù†Ø§Ù…">';
+      h += '<div class="tg-edit-field-meta"><span>Ø­Ø¯Ø§Ú©Ø«Ø± Û±Û²Û¸ Ú©Ø§Ø±Ø§Ú©ØªØ±</span><span id="edit-name-count">' + faNum(draft.name.length) + '/Û±Û²Û¸</span></div>';
       h += '</div>';
 
       /* Description field */
       h += '<div class="tg-edit-field">';
-      h += '<div class="tg-edit-field-label">توضیحات</div>';
-      h += '<textarea class="tg-edit-textarea" id="edit-description" placeholder="توضیح کوتاه درباره این ' + (isCh ? 'کانال' : 'گروه') + '" aria-label="توضیحات">' + escT(draft.description) + '</textarea>';
-      h += '<div class="tg-edit-field-meta"><span>حداکثر ۲۵۵ کاراکتر</span><span id="edit-desc-count">' + faNum(draft.description.length) + '/۲۵۵</span></div>';
+      h += '<div class="tg-edit-field-label">ØªÙˆØ¶ÛŒØ­Ø§Øª</div>';
+      h += '<textarea class="tg-edit-textarea" id="edit-description" placeholder="ØªÙˆØ¶ÛŒØ­ Ú©ÙˆØªØ§Ù‡ Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ø§ÛŒÙ† ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" aria-label="ØªÙˆØ¶ÛŒØ­Ø§Øª">' + escT(draft.description) + '</textarea>';
+      h += '<div class="tg-edit-field-meta"><span>Ø­Ø¯Ø§Ú©Ø«Ø± Û²ÛµÛµ Ú©Ø§Ø±Ø§Ú©ØªØ±</span><span id="edit-desc-count">' + faNum(draft.description.length) + '/Û²ÛµÛµ</span></div>';
       h += '</div>';
 
       /* Username field (only for public or if can be made public) */
       if (isPublic || settings.username !== undefined) {
         h += '<div class="tg-edit-field">';
-        h += '<div class="tg-edit-field-label">آیدی</div>';
-        h += '<input type="text" class="tg-edit-input" id="edit-username" value="' + escA(draft.username) + '" placeholder="آیدی ' + (isCh ? 'کانال' : 'گروه') + '" maxlength="32" aria-label="آیدی">';
-        h += '<div class="tg-edit-field-meta"><span id="edit-username-status">' + (usernameStatus === 'checking' ? 'بررسی می‌شود…' : usernameStatus === 'available' ? 'مجاز' : usernameStatus === 'taken' ? 'اشغاست' : 'نامعتبر') + '</span><span id="edit-username-dot"></span></div>';
+        h += '<div class="tg-edit-field-label">Ø¢ÛŒØ¯ÛŒ</div>';
+        h += '<input type="text" class="tg-edit-input" id="edit-username" value="' + escA(draft.username) + '" placeholder="Ø¢ÛŒØ¯ÛŒ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" maxlength="32" aria-label="Ø¢ÛŒØ¯ÛŒ">';
+        h += '<div class="tg-edit-field-meta"><span id="edit-username-status">' + (usernameStatus === 'checking' ? 'Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯â€¦' : usernameStatus === 'available' ? 'Ù…Ø¬Ø§Ø²' : usernameStatus === 'taken' ? 'Ø§Ø´ØºØ§Ø³Øª' : 'Ù†Ø§Ù…Ø¹ØªØ¨Ø±') + '</span><span id="edit-username-dot"></span></div>';
         h += '</div>';
       }
 
       /* Visibility */
       h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">نوع ' + (isCh ? 'کانال' : 'گروه') + '</div>';
+      h += '<div class="tg-edit-section-head">Ù†ÙˆØ¹ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '</div>';
       h += '<div class="tg-edit-row" data-act="edit-visibility" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">عمومی</div>';
-      h += '<div class="tg-edit-row-sub">' + (isPublic ? 'هر کسی می‌تواند پیدا شود' : 'فقط با لینک دعوت') + '</div>';
-      h += '<div class="tg-edit-row-trailing">' + (isPublic ? 'عمومی' : 'خصوصی') + '</div>';
+      h += '<div class="tg-edit-row-title">Ø¹Ù…ÙˆÙ…ÛŒ</div>';
+      h += '<div class="tg-edit-row-sub">' + (isPublic ? 'Ù‡Ø± Ú©Ø³ÛŒ Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ø¯ Ù¾ÛŒØ¯Ø§ Ø´ÙˆØ¯' : 'ÙÙ‚Ø· Ø¨Ø§ Ù„ÛŒÙ†Ú© Ø¯Ø¹ÙˆØª') + '</div>';
+      h += '<div class="tg-edit-row-trailing">' + (isPublic ? 'Ø¹Ù…ÙˆÙ…ÛŒ' : 'Ø®ØµÙˆØµÛŒ') + '</div>';
       h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
       h += '</div>';
       h += '</section>';
 
       /* Behavior section */
       h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">تنظیمات</div>';
+      h += '<div class="tg-edit-section-head">ØªÙ†Ø¸ÛŒÙ…Ø§Øª</div>';
 
       /* History visible (groups only) */
       if (!isCh) {
         h += '<div class="tg-edit-row-toggle" data-act="edit-history-visible" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">سابقه چت برای اعضای جدید</div>';
-        h += '<div class="tg-edit-row-sub">' + (draft.historyVisible ? 'قابل مشاهده' : 'پنهان') + '</div>';
+        h += '<div class="tg-edit-row-title">Ø³Ø§Ø¨Ù‚Ù‡ Ú†Øª Ø¨Ø±Ø§ÛŒ Ø§Ø¹Ø¶Ø§ÛŒ Ø¬Ø¯ÛŒØ¯</div>';
+        h += '<div class="tg-edit-row-sub">' + (draft.historyVisible ? 'Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡' : 'Ù¾Ù†Ù‡Ø§Ù†') + '</div>';
         h += '<div class="tg-edit-toggle ' + (draft.historyVisible ? 'on' : '') + '"></div>';
         h += '</div>';
       }
 
       /* Protected content */
       h += '<div class="tg-edit-row-toggle" data-act="edit-protected-content" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">محتوای محافظت‌شده</div>';
-      h += '<div class="tg-edit-row-sub">ممنوعیت کپی، فوروارد و ذخیره</div>';
+      h += '<div class="tg-edit-row-title">Ù…Ø­ØªÙˆØ§ÛŒ Ù…Ø­Ø§ÙØ¸Øªâ€ŒØ´Ø¯Ù‡</div>';
+      h += '<div class="tg-edit-row-sub">Ù…Ù…Ù†ÙˆØ¹ÛŒØª Ú©Ù¾ÛŒØŒ ÙÙˆØ±ÙˆØ§Ø±Ø¯ Ùˆ Ø°Ø®ÛŒØ±Ù‡</div>';
       h += '<div class="tg-edit-toggle ' + (draft.protectedContent ? 'on' : '') + '"></div>';
       h += '</div>';
 
       /* Join approval */
       h += '<div class="tg-edit-row-toggle" data-act="edit-join-request" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">تأیید عضویت</div>';
-      h += '<div class="tg-edit-row-sub">ورود با تأیید مدیر</div>';
+      h += '<div class="tg-edit-row-title">ØªØ£ÛŒÛŒØ¯ Ø¹Ø¶ÙˆÛŒØª</div>';
+      h += '<div class="tg-edit-row-sub">ÙˆØ±ÙˆØ¯ Ø¨Ø§ ØªØ£ÛŒÛŒØ¯ Ù…Ø¯ÛŒØ±</div>';
       h += '<div class="tg-edit-toggle ' + (draft.joinByRequest ? 'on' : '') + '"></div>';
       h += '</div>';
 
       /* Slow mode (groups only) */
       if (!isCh) {
         h += '<div class="tg-edit-row" data-act="edit-slow-mode" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">حالت آهسته</div>';
+        h += '<div class="tg-edit-row-title">Ø­Ø§Ù„Øª Ø¢Ù‡Ø³ØªÙ‡</div>';
         h += '<div class="tg-edit-row-trailing">' + slowLabel(draft.slowMode) + '</div>';
         h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
         h += '</div>';
@@ -450,29 +450,29 @@
       /* Channel-specific settings */
       if (isCh) {
         h += '<section class="tg-edit-section">';
-        h += '<div class="tg-edit-section-head">تنظیمات کانال</div>';
+        h += '<div class="tg-edit-section-head">ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ú©Ø§Ù†Ø§Ù„</div>';
 
         h += '<div class="tg-edit-row-toggle" data-act="edit-sign-messages" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">امضای پیام‌ها</div>';
-        h += '<div class="tg-edit-row-sub">نام ادمین در پیام‌ها نمایش داده شود</div>';
+        h += '<div class="tg-edit-row-title">Ø§Ù…Ø¶Ø§ÛŒ Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§</div>';
+        h += '<div class="tg-edit-row-sub">Ù†Ø§Ù… Ø§Ø¯Ù…ÛŒÙ† Ø¯Ø± Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆØ¯</div>';
         h += '<div class="tg-edit-toggle ' + (draft.signMessages ? 'on' : '') + '"></div>';
         h += '</div>';
 
         h += '<div class="tg-edit-row-toggle" data-act="edit-show-admin-names" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">نمایش نام ادمین‌ها</div>';
-        h += '<div class="tg-edit-row-sub">نام‌های ادمین‌ها در لیست اعضا نمایش داده شود</div>';
+        h += '<div class="tg-edit-row-title">Ù†Ù…Ø§ÛŒØ´ Ù†Ø§Ù… Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§</div>';
+        h += '<div class="tg-edit-row-sub">Ù†Ø§Ù…â€ŒÙ‡Ø§ÛŒ Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§ Ø¯Ø± Ù„ÛŒØ³Øª Ø§Ø¹Ø¶Ø§ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆØ¯</div>';
         h += '<div class="tg-edit-toggle ' + (draft.showAdminNames ? 'on' : '') + '"></div>';
         h += '</div>';
 
         h += '<div class="tg-edit-row" data-act="edit-discussion" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">گروه گفتگو</div>';
+        h += '<div class="tg-edit-row-title">Ú¯Ø±ÙˆÙ‡ Ú¯ÙØªÚ¯Ùˆ</div>';
         h += '<div class="tg-edit-row-trailing">' + discussionLabel() + '</div>';
         h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
         h += '</div>';
 
         h += '<div class="tg-edit-row-toggle" data-act="edit-silent-send" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">ارسال بی‌صدا به‌صورت پیش‌فرض</div>';
-        h += '<div class="tg-edit-row-sub">پیام‌ها بدون صدای اعلان ارسال شوند</div>';
+        h += '<div class="tg-edit-row-title">Ø§Ø±Ø³Ø§Ù„ Ø¨ÛŒâ€ŒØµØ¯Ø§ Ø¨Ù‡â€ŒØµÙˆØ±Øª Ù¾ÛŒØ´â€ŒÙØ±Ø¶</div>';
+        h += '<div class="tg-edit-row-sub">Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ Ø¨Ø¯ÙˆÙ† ØµØ¯Ø§ÛŒ Ø§Ø¹Ù„Ø§Ù† Ø§Ø±Ø³Ø§Ù„ Ø´ÙˆÙ†Ø¯</div>';
         h += '<div class="tg-edit-toggle ' + (draft.silentSendDefault ? 'on' : '') + '"></div>';
         h += '</div>';
 
@@ -481,9 +481,9 @@
 
       /* Permissions */
       h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">مجوزها</div>';
+      h += '<div class="tg-edit-section-head">Ù…Ø¬ÙˆØ²Ù‡Ø§</div>';
       h += '<div class="tg-edit-row" data-act="edit-permissions" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">مجوزهای اعضا</div>';
+      h += '<div class="tg-edit-row-title">Ù…Ø¬ÙˆØ²Ù‡Ø§ÛŒ Ø§Ø¹Ø¶Ø§</div>';
       h += '<div class="tg-edit-row-trailing">' + permSummary(settings) + '</div>';
       h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
       h += '</div>';
@@ -491,9 +491,9 @@
 
       /* Admins */
       h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">مدیریت</div>';
+      h += '<div class="tg-edit-section-head">Ù…Ø¯ÛŒØ±ÛŒØª</div>';
       h += '<div class="tg-edit-row" data-act="edit-admins" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">ادمین‌ها</div>';
+      h += '<div class="tg-edit-row-title">Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§</div>';
       h += '<div class="tg-edit-row-trailing">' + faNum(info.staffCount || 0) + '</div>';
       h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
       h += '</div>';
@@ -501,13 +501,13 @@
 
       /* Danger zone */
       h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">منطقه خطرناک</div>';
+      h += '<div class="tg-edit-section-head">Ù…Ù†Ø·Ù‚Ù‡ Ø®Ø·Ø±Ù†Ø§Ú©</div>';
       h += '<div class="tg-edit-row tg-edit-row-danger" data-act="edit-delete" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">' + (isCh ? 'حذف کانال' : 'حذف گروه') + '</div>';
+      h += '<div class="tg-edit-row-title">' + (isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡') + '</div>';
       h += '<div class="tg-edit-row-trailing">' + I('trash-2') + '</div>';
       h += '</div>';
       h += '<div class="tg-edit-row tg-edit-row-danger" data-act="edit-leave" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">' + (isCh ? 'ترک کانال' : 'ترک گروه') + '</div>';
+      h += '<div class="tg-edit-row-title">' + (isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡') + '</div>';
       h += '<div class="tg-edit-row-trailing">' + I('log-out') + '</div>';
       h += '</div>';
       h += '</section>';
@@ -521,15 +521,15 @@
       return faNum(on) + '/' + faNum(PERM_DEFS.length);
     }
     function slowLabel(v) {
-      if (!v) return 'خاموش';
-      if (v < 60) return faNum(v) + ' ثانیه';
-      if (v < 3600) return faNum(Math.round(v / 60)) + ' دقیقه';
-      return faNum(Math.round(v / 3600)) + ' ساعت';
+      if (!v) return 'Ø®Ø§Ù…ÙˆØ´';
+      if (v < 60) return faNum(v) + ' Ø«Ø§Ù†ÛŒÙ‡';
+      if (v < 3600) return faNum(Math.round(v / 60)) + ' Ø¯Ù‚ÛŒÙ‚Ù‡';
+      return faNum(Math.round(v / 3600)) + ' Ø³Ø§Ø¹Øª';
     }
     function discussionLabel() {
-      if (!settings.discussionGroupId) return 'متصل نیست';
+      if (!settings.discussionGroupId) return 'Ù…ØªØµÙ„ Ù†ÛŒØ³Øª';
       const g = (window.state && window.state.groups || []).find((x) => x.id === settings.discussionGroupId);
-      return g ? g.name : 'متصل';
+      return g ? g.name : 'Ù…ØªØµÙ„';
     }
 
     panel.innerHTML = buildEditHTML();
@@ -543,9 +543,9 @@
 
     function updateCounts() {
       const nameCount = document.getElementById('edit-name-count');
-      if (nameCount) nameCount.textContent = faNum(nameInput ? nameInput.value.length : 0) + '/۱۲۸';
+      if (nameCount) nameCount.textContent = faNum(nameInput ? nameInput.value.length : 0) + '/Û±Û²Û¸';
       const descCount = document.getElementById('edit-desc-count');
-      if (descCount) descCount.textContent = faNum(descInput ? descInput.value.length : 0) + '/۲۵۵';
+      if (descCount) descCount.textContent = faNum(descInput ? descInput.value.length : 0) + '/Û²ÛµÛµ';
     }
 
     if (nameInput) {
@@ -591,10 +591,10 @@
       const statusEl = document.getElementById('edit-username-status');
       const dotEl = document.getElementById('edit-username-dot');
       if (!statusEl) return;
-      if (usernameStatus === 'checking') { statusEl.textContent = 'بررسی می‌شود…'; dotEl.className = 'tg-edit-username-dot checking'; }
-      else if (usernameStatus === 'available') { statusEl.textContent = 'مجاز'; dotEl.className = 'tg-edit-username-dot available'; }
-      else if (usernameStatus === 'taken') { statusEl.textContent = 'اشغال شده'; dotEl.className = 'tg-edit-username-dot taken'; }
-      else { statusEl.textContent = 'نامعتبر'; dotEl.className = 'tg-edit-username-dot invalid'; }
+      if (usernameStatus === 'checking') { statusEl.textContent = 'Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯â€¦'; dotEl.className = 'tg-edit-username-dot checking'; }
+      else if (usernameStatus === 'available') { statusEl.textContent = 'Ù…Ø¬Ø§Ø²'; dotEl.className = 'tg-edit-username-dot available'; }
+      else if (usernameStatus === 'taken') { statusEl.textContent = 'Ø§Ø´ØºØ§Ù„ Ø´Ø¯Ù‡'; dotEl.className = 'tg-edit-username-dot taken'; }
+      else { statusEl.textContent = 'Ù†Ø§Ù…Ø¹ØªØ¨Ø±'; dotEl.className = 'tg-edit-username-dot invalid'; }
     }
 
     /* Delegated click handler */
@@ -623,7 +623,7 @@
       if (act === 'edit-admins') { await openAdminsPage(); return; }
       if (act === 'edit-delete') { await handleDelete(); return; }
       if (act === 'edit-leave') { await handleLeave(); return; }
-      if (act === 'edit-discussion') { toastMsg('گروه گفتگو'); return; }
+      if (act === 'edit-discussion') { toastMsg('Ú¯Ø±ÙˆÙ‡ Ú¯ÙØªÚ¯Ùˆ'); return; }
     });
 
     function renderToggle(btn, on) {
@@ -633,9 +633,9 @@
 
     function updateCounts() {
       const nameCount = document.getElementById('edit-name-count');
-      if (nameCount && nameInput) nameCount.textContent = faNum(nameInput.value.length) + '/۱۲۸';
+      if (nameCount && nameInput) nameCount.textContent = faNum(nameInput.value.length) + '/Û±Û²Û¸';
       const descCount = document.getElementById('edit-desc-count');
-      if (descCount && descInput) descCount.textContent = faNum(descInput.value.length) + '/۲۵۵';
+      if (descCount && descInput) descCount.textContent = faNum(descInput.value.length) + '/Û²ÛµÛµ';
     }
 
     async function saveEdit() {
@@ -678,20 +678,46 @@
         dirty = false;
         paintSave();
         syncGroupToState();
-        toastMsg('ذخیره شد');
+        toastMsg('Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯');
         doClose();
         openGroupInfo(S().rid);
-      } catch (e) { toastMsg(e.message || 'خطا در ذخیره'); }
+      } catch (e) { toastMsg(e.message || 'Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡'); }
+    }
+
+    
+    function _propagateGroupAvatar(gid, avatar) {
+      try {
+        const st = window.state;
+        if (st && st.groups) { const g = st.groups.find(function(x){ return x && String(x.id)===String(gid); }); if (g) g.avatar = avatar || null; }
+        if (typeof window.buildChatList === 'function') window.buildChatList();
+        else if (typeof window.scheduleChatListRefresh === 'function') window.scheduleChatListRefresh(20);
+        const rid = 'group:' + gid;
+        if (st && st.room === rid) {
+          const cav = document.getElementById('conv-av');
+          const g2 = st.groups && st.groups.find(function(x){ return x && String(x.id)===String(gid); });
+          if (cav && g2 && typeof window.avatarEl === 'function') {
+            const av = window.avatarEl(g2.avatar ? { avatar: g2.avatar, displayName: g2.name } : { displayName: g2.name }, 'sm');
+            av.id = 'conv-av';
+            cav.replaceWith(av);
+            const n = document.getElementById('conv-name');
+            if (n) n.onclick = av.onclick = function(){ if (st.room) window.openRoomInfo && window.openRoomInfo(st.room); };
+          } else if (cav) {
+            const img = cav.querySelector('img');
+            if (avatar) { if (img) img.src = avatar; else cav.innerHTML = '<img src="'+String(avatar).replace(/"/g,'&quot;')+'" alt="">'; }
+            else if (img) img.remove();
+          }
+        }
+      } catch(e){}
     }
 
     async function pickAvatar() {
       const v = await actionSheet({
-        title: 'تصویر ' + (isCh ? 'کانال' : 'گروه'),
-        items: [{ label: 'انتخاب عکس', icon: 'image', value: 'pick' }, { label: 'حذف عکس', icon: 'trash-2', value: 'clear', danger: true }],
+        title: 'ØªØµÙˆÛŒØ± ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡'),
+        items: [{ label: 'Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³', icon: 'image', value: 'pick' }, { label: 'Ø­Ø°Ù Ø¹Ú©Ø³', icon: 'trash-2', value: 'clear', danger: true }],
       });
       if (!v) return;
       if (v === 'clear') {
-        try { await svc().updateInfo({ avatar: '' }); info.avatar = null; panel.innerHTML = buildEditHTML(); reloadIcons(panel); toastMsg('حذف شد'); } catch (e) { toastMsg(e.message); }
+        try { await svc().updateInfo({ avatar: '' }); info.avatar = null; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, null); toastMsg('Ø­Ø°Ù Ø´Ø¯'); } catch (e) { toastMsg(e.message); }
         return;
       }
       const inp = document.createElement('input');
@@ -703,8 +729,8 @@
         if (!f) return;
         try {
           const r = await svc().uploadAvatar(f);
-          if (r && r.ok) { info.avatar = r.avatar; panel.innerHTML = buildEditHTML(); reloadIcons(panel); toastMsg('تصویر به‌روز شد'); }
-          else toastMsg((r && r.error) || 'بارگذاری نشد');
+          if (r && r.ok) { info.avatar = r.avatar; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, r.avatar); toastMsg('ØªØµÙˆÛŒØ± Ø¨Ù‡â€ŒØ±ÙˆØ² Ø´Ø¯'); }
+          else toastMsg((r && r.error) || 'Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ù†Ø´Ø¯');
         } catch (e) { toastMsg(e.message); }
       };
       inp.click();
@@ -712,10 +738,10 @@
 
     async function openVisibilitySheet() {
       const items = [
-        { label: 'عمومی', value: 'public', icon: 'globe', checked: draft.visibility === 'public' },
-        { label: 'خصوصی', value: 'private', icon: 'lock', checked: draft.visibility === 'private' },
+        { label: 'Ø¹Ù…ÙˆÙ…ÛŒ', value: 'public', icon: 'globe', checked: draft.visibility === 'public' },
+        { label: 'Ø®ØµÙˆØµÛŒ', value: 'private', icon: 'lock', checked: draft.visibility === 'private' },
       ];
-      const v = await actionSheet({ title: 'نوع ' + (isCh ? 'کانال' : 'گروه'), items });
+      const v = await actionSheet({ title: 'Ù†ÙˆØ¹ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡'), items });
       if (v == null) return;
       draft.visibility = v;
       setDirty();
@@ -724,9 +750,9 @@
     }
 
     async function openSlowSheet() {
-      const opts = [[0, 'خاموش'], [10, '۱۰ ثانیه'], [30, '۳۰ ثانیه'], [60, '۱ دقیقه'], [300, '۵ دقیقه'], [900, '۱۵ دقیقه'], [3600, '۱ ساعت']];
+      const opts = [[0, 'Ø®Ø§Ù…ÙˆØ´'], [10, 'Û±Û° Ø«Ø§Ù†ÛŒÙ‡'], [30, 'Û³Û° Ø«Ø§Ù†ÛŒÙ‡'], [60, 'Û± Ø¯Ù‚ÛŒÙ‚Ù‡'], [300, 'Ûµ Ø¯Ù‚ÛŒÙ‚Ù‡'], [900, 'Û±Ûµ Ø¯Ù‚ÛŒÙ‚Ù‡'], [3600, 'Û± Ø³Ø§Ø¹Øª']];
       const v = await actionSheet({
-        title: 'حالت آهسته',
+        title: 'Ø­Ø§Ù„Øª Ø¢Ù‡Ø³ØªÙ‡',
         items: opts.map(([val, lab]) => ({ label: lab, value: val, checked: draft.slowMode === val })),
       });
       if (v == null) return;
@@ -740,7 +766,7 @@
       const items = PERM_DEFS.map(([key, label, icon, color]) => ({
         label: label, value: key, icon: icon, checked: permOn(settings, key),
       }));
-      const v = await actionSheet({ title: 'مجوزهای اعضا', items });
+      const v = await actionSheet({ title: 'Ù…Ø¬ÙˆØ²Ù‡Ø§ÛŒ Ø§Ø¹Ø¶Ø§', items });
       if (v == null) return;
       // Toggle the permission
       const newPerms = { ...settings.permissions };
@@ -748,12 +774,12 @@
       try {
         await svc().updateSettings({ permissions: newPerms });
         settings.permissions = newPerms;
-        toastMsg('ذخیره شد');
+        toastMsg('Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯');
       } catch (e) { toastMsg(e.message); }
     }
 
     async function openAdminsPage() {
-      toastMsg('مدیریت ادمین‌ها');
+      toastMsg('Ù…Ø¯ÛŒØ±ÛŒØª Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§');
     }
 
     /* Initialize */
@@ -761,19 +787,19 @@
     if (usernameInput) checkUsername();
   }
 
-  /* ───────────────────────── action handlers ───────────────────────── */
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ action handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   async function handleMore() {
     const items = [];
-    items.push({ label: 'اشتراک‌گذاری لینک', icon: 'share', value: 'share' });
+    items.push({ label: 'Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ Ù„ÛŒÙ†Ú©', icon: 'share', value: 'share' });
     if (S().isStaff) {
-      items.push({ label: 'ویرایش نام', icon: 'edit-3', value: 'edit' });
-      items.push({ label: 'ویرایش توضیحات', icon: 'edit-3', value: 'edit-desc' });
-      items.push({ label: 'تغییر آواتار', icon: 'image', value: 'edit-avatar' });
+      items.push({ label: 'ÙˆÛŒØ±Ø§ÛŒØ´ Ù†Ø§Ù…', icon: 'edit-3', value: 'edit' });
+      items.push({ label: 'ÙˆÛŒØ±Ø§ÛŒØ´ ØªÙˆØ¶ÛŒØ­Ø§Øª', icon: 'edit-3', value: 'edit-desc' });
+      items.push({ label: 'ØªØºÛŒÛŒØ± Ø¢ÙˆØ§ØªØ§Ø±', icon: 'image', value: 'edit-avatar' });
     }
-    if (S().isOwner) items.push({ label: S().isChannel ? 'حذف کانال' : 'حذف گروه', icon: 'trash-2', value: 'delete', danger: true });
-    else items.push({ label: S().isChannel ? 'ترک کانال' : 'ترک گروه', icon: 'log-out', value: 'leave', danger: true });
-    const v = await actionSheet({ title: 'بیشتر', items });
+    if (S().isOwner) items.push({ label: S().isChannel ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡', icon: 'trash-2', value: 'delete', danger: true });
+    else items.push({ label: S().isChannel ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡', icon: 'log-out', value: 'leave', danger: true });
+    const v = await actionSheet({ title: 'Ø¨ÛŒØ´ØªØ±', items });
     if (!v) return;
     if (v === 'share') { await handleShare(); }
     else if (v === 'edit') { await openEditPage(); }
@@ -785,35 +811,35 @@
 
   async function handleShare() {
     const link = S().info && S().info.inviteLink;
-    if (!link) { toastMsg('لینکی موجود نیست'); return; }
+    if (!link) { toastMsg('Ù„ÛŒÙ†Ú©ÛŒ Ù…ÙˆØ¬ÙˆØ¯ Ù†ÛŒØ³Øª'); return; }
     try { if (navigator.share) { await navigator.share({ title: S().info.name, url: link }); return; } } catch (e) {}
     copyText(link);
   }
 
-  async function handleAddMembers() { toastMsg('افزودن عضو'); }
+  async function handleAddMembers() { toastMsg('Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ'); }
 
   async function handleMute() {
     const items = [
-      { label: 'برای ۱ ساعت', value: 3600e3 },
-      { label: 'برای ۸ ساعت', value: 8 * 3600e3 },
-      { label: 'برای ۲ روز', value: 2 * 86400e3 },
-      { label: 'همیشه', value: 0 },
+      { label: 'Ø¨Ø±Ø§ÛŒ Û± Ø³Ø§Ø¹Øª', value: 3600e3 },
+      { label: 'Ø¨Ø±Ø§ÛŒ Û¸ Ø³Ø§Ø¹Øª', value: 8 * 3600e3 },
+      { label: 'Ø¨Ø±Ø§ÛŒ Û² Ø±ÙˆØ²', value: 2 * 86400e3 },
+      { label: 'Ù‡Ù…ÛŒØ´Ù‡', value: 0 },
     ];
-    const v = await actionSheet({ title: 'بی‌صدا کردن', items });
+    const v = await actionSheet({ title: 'Ø¨ÛŒâ€ŒØµØ¯Ø§ Ú©Ø±Ø¯Ù†', items });
     if (v == null) return;
     try { localStorage.setItem('vx_mute_until_' + S().rid, String(Date.now() + v)); } catch (e) {}
-    toastMsg('بی‌صدا شد');
+    toastMsg('Ø¨ÛŒâ€ŒØµØ¯Ø§ Ø´Ø¯');
     doClose();
     openGroupInfo(S().rid);
   }
 
   async function handleDelete() {
     const isCh = S().isChannel;
-    const ok = await confirmDialog({ title: isCh ? 'حذف کانال؟' : 'حذف گروه؟', text: 'این عمل قابل بازگشت نیست.', ok: 'حذف', cancel: 'انصراف', danger: true });
+    const ok = await confirmDialog({ title: isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„ØŸ' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡ØŸ', text: 'Ø§ÛŒÙ† Ø¹Ù…Ù„ Ù‚Ø§Ø¨Ù„ Ø¨Ø§Ø²Ú¯Ø´Øª Ù†ÛŒØ³Øª.', ok: 'Ø­Ø°Ù', cancel: 'Ø§Ù†ØµØ±Ø§Ù', danger: true });
     if (!ok) return;
     try {
       await svc().destroy();
-      toastMsg('حذف شد');
+      toastMsg('Ø­Ø°Ù Ø´Ø¯');
       doClose();
       if (typeof switchNav === 'function') switchNav('chats');
     } catch (e) { toastMsg(e.message); }
@@ -821,11 +847,11 @@
 
   async function handleLeave() {
     const isCh = S().isChannel;
-    const ok = await confirmDialog({ title: isCh ? 'ترک کانال؟' : 'ترک گروه؟', text: 'دیگر پیامی از این ' + (isCh ? 'کانال' : 'گروه') + ' دریافت نخواهید کرد.', ok: 'ترک', cancel: 'انصراف', danger: true });
+    const ok = await confirmDialog({ title: isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„ØŸ' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡ØŸ', text: 'Ø¯ÛŒÚ¯Ø± Ù¾ÛŒØ§Ù…ÛŒ Ø§Ø² Ø§ÛŒÙ† ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + ' Ø¯Ø±ÛŒØ§ÙØª Ù†Ø®ÙˆØ§Ù‡ÛŒØ¯ Ú©Ø±Ø¯.', ok: 'ØªØ±Ú©', cancel: 'Ø§Ù†ØµØ±Ø§Ù', danger: true });
     if (!ok) return;
     try {
       await svc().leave();
-      toastMsg(isCh ? 'کانال را ترک کردید' : 'گروه را ترک کردید');
+      toastMsg(isCh ? 'Ú©Ø§Ù†Ø§Ù„ Ø±Ø§ ØªØ±Ú© Ú©Ø±Ø¯ÛŒØ¯' : 'Ú¯Ø±ÙˆÙ‡ Ø±Ø§ ØªØ±Ú© Ú©Ø±Ø¯ÛŒØ¯');
       doClose();
       if (typeof switchNav === 'function') switchNav('chats');
     } catch (e) { toastMsg(e.message); }
@@ -840,10 +866,10 @@
     btn.classList.toggle('is-open', !open);
   }
 
-  /* ── export ── */
+  /* â”€â”€ export â”€â”€ */
   window.VXGroupInfoNew = { open: async function (rid) { try { await openGroupInfo(rid); } catch (e) { console.error('VXGroupInfoNew.open error:', e.message); } } };
 
-  /* ── wire into existing openInfo ── */
+  /* â”€â”€ wire into existing openInfo â”€â”€ */
   if (window.VXGroupSettings && window.VXGroupSettings.openInfo) {
     const origOpen = window.VXGroupSettings.openInfo;
     window.VXGroupSettings.openInfo = function (rid) {
@@ -852,3 +878,4 @@
     };
   }
 })();
+
