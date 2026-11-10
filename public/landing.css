@@ -1788,16 +1788,22 @@ html.has-js.loaded .hero-visual { opacity: 1; transform: none; }
     position: relative;
     max-width: 100vw;
     overflow: hidden;
-    padding-inline: 0;
+    padding-inline: 16px;
   }
 
   html.has-js .feature-grid.is-strip {
     display: flex;
+    flex-direction: row;
     flex-wrap: nowrap;
     width: max-content;
     gap: 14px;
-    padding-inline: 22px 20px;
+    padding-inline: 0;
     animation: featMq 54s linear infinite;
+    will-change: transform;
+    direction: ltr;
+  }
+  html.has-js .feature-grid.is-strip .feature-card {
+    direction: rtl;
   }
   html.has-js .feature-grid.is-strip:hover { animation-play-state: paused; }
   html.has-js .feature-grid.is-strip .feature-card {
