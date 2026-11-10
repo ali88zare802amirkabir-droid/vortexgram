@@ -22,46 +22,65 @@
   <link rel="stylesheet" href="shell.css?v=13" />
 <link rel="stylesheet" href="group-settings.css?v=2" />
   <link rel="stylesheet" href="user-profile.css?v=1" />
-  <link rel="stylesheet" href="future.css?v=34" />
+  <link rel="stylesheet" href="future.css?v=35" />
   <script src="icons.js?v=91"></script>
   <script src="design.js?v=4"></script>
 </head>
 <body>
   <div id="auth-screen">
+    <div class="auth-bg" aria-hidden="true">
+      <span class="auth-orb auth-orb-a"></span>
+      <span class="auth-orb auth-orb-b"></span>
+      <span class="auth-orb auth-orb-c"></span>
+      <span class="auth-noise"></span>
+    </div>
     <div id="boot-splash">
+      <div class="auth-mark" aria-hidden="true"><span></span></div>
       <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">پیامرسان URIDOX</p>
+      <p class="tag">در حال آماده‌سازی…</p>
       <div class="boot-spinner"></div>
-      <p class="boot-hint">در حال اتصال…</p>
+      <p class="boot-hint">چند لحظه صبر کنید</p>
     </div>
     <div id="auth-box" class="auth-box hidden">
-      <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">// پروتکل گیمینگ ۲۱۲۶ — پیام‌رسان نسل بعدی</p>
-      <div id="auth-step-phone">
-        <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرعال است — از «ورود با رمز عبور» استاده کن.</p>
-        <input id="auth-phone" type="tel" inputmode="numeric" placeholder="شماره موبایل (۰۹۱۲۳۴۵۶۷۸۹)" maxlength="11" autocomplete="tel" />
-        <button class="primary" id="auth-send">دریات کد</button>
-        <button class="auth-switch" id="auth-to-pass">ورود با رمز عبور</button>
+      <div class="auth-head">
+        <div class="auth-mark" aria-hidden="true"><span></span></div>
+        <div class="brand">URIDOX<b>Messenger</b></div>
+        <p class="tag">گفت‌وگوی ساده، سریع و امن</p>
       </div>
-      <div id="auth-step-pass" class="hidden">
+      <div id="auth-step-phone" class="auth-step">
+        <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرفعال است — از «ورود با رمز عبور» استفاده کنید.</p>
+        <label class="auth-label" for="auth-phone">شماره موبایل</label>
+        <input id="auth-phone" type="tel" inputmode="numeric" placeholder="۰۹۱۲۳۴۵۶۷۸۹" maxlength="11" autocomplete="tel" />
+        <button class="primary" id="auth-send">دریافت کد</button>
+        <button class="auth-switch" id="auth-to-pass">ورود با نام کاربری و رمز عبور</button>
+      </div>
+      <div id="auth-step-pass" class="auth-step hidden">
+        <label class="auth-label" for="auth-pass-username">نام کاربری</label>
         <input id="auth-pass-username" type="text" placeholder="نام کاربری" maxlength="20" autocomplete="username" />
+        <label class="auth-label" for="auth-pass-password">رمز عبور</label>
         <input id="auth-pass-password" type="password" placeholder="رمز عبور" maxlength="64" autocomplete="current-password" />
-        <button class="primary" id="auth-pass-login">ورود</button>
+        <button class="primary" id="auth-pass-login">ورود به حساب</button>
         <button class="auth-switch" id="auth-pass-to-phone">ورود با شماره موبایل</button>
       </div>
-      <div id="auth-step-code" class="hidden">
-        <p id="auth-phone-label" class="hint" style="text-align:center;margin-bottom:6px"></p>
+      <div id="auth-step-code" class="auth-step hidden">
+        <p id="auth-phone-label" class="hint auth-phone-label"></p>
         <div id="auth-shown-code" class="auth-shown-code hidden"></div>
+        <label class="auth-label" for="auth-code">کد تایید</label>
         <input id="auth-code" type="text" inputmode="numeric" placeholder="کد ۶ رقمی" maxlength="6" autocomplete="one-time-code" />
-        <button class="primary" id="auth-verify">تایید کد</button>
+        <button class="primary" id="auth-verify">تایید و ادامه</button>
       </div>
-      <div id="auth-step-name" class="hidden">
-        <input id="auth-name" type="text" placeholder="نام نمایشی" maxlength="25" />
-        <input id="auth-username" type="text" placeholder="نام کاربری (اختیاری)" maxlength="20" />
+      <div id="auth-step-name" class="auth-step hidden">
+        <p class="auth-step-hint hint">یک نام نمایشی انتخاب کنید؛ نام کاربری اختیاری است.</p>
+        <label class="auth-label" for="auth-name">نام نمایشی</label>
+        <input id="auth-name" type="text" placeholder="مثلاً: علی" maxlength="25" />
+        <label class="auth-label" for="auth-username">نام کاربری (اختیاری)</label>
+        <input id="auth-username" type="text" placeholder="مثلاً: ali_dev" maxlength="20" />
         <button class="primary" id="auth-finish">ساخت حساب</button>
       </div>
       <p id="auth-error" class="auth-error"></p>
-      <button class="auth-logout" id="auth-logout">خروج از حساب علی</button>
+      <div class="auth-foot">
+        <button class="auth-logout" id="auth-logout">خروج از حساب</button>
+      </div>
     </div>
   </div>
 
