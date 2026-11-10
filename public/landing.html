@@ -12,12 +12,10 @@
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="format-detection" content="telephone=no" />
   <link rel="canonical" href="https://vortexgram.onrender.com/" />
-
   <link rel="icon" type="image/png" sizes="192x192" href="img/icons/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="img/icons/icon-512.png" />
   <link rel="apple-touch-icon" href="img/icons/icon-192.png" />
 
-  <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="VortexGram" />
   <meta property="og:locale" content="fa_IR" />
@@ -25,19 +23,16 @@
   <meta property="og:description" content="بیش از یک پیام‌رسان... یک دنیای ارتباط امن و پیشرفته. چت بیدرنگ، گروه و کانال، پیام صوتی و فایل — مستقیم در مرورگر." />
   <meta property="og:url" content="https://vortexgram.onrender.com/" />
   <meta property="og:image" content="https://vortexgram.onrender.com/img/og-cover.png" />
-  <meta property="og:image:secure_url" content="https://vortexgram.onrender.com/img/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="VortexGram — پیام‌رسان امن و پیشرفته تحت وب" />
 
-  <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="VortexGram | پیام‌رسان امن، سریع و پیشرفته تحت وب" />
-  <meta name="twitter:description" content="بیش از یک پیام‌رسان... یک دنیای ارتباط امن و پیشرفته. بدون نصب، مستقیم در مرورگر." />
+  <meta name="twitter:description" content="بیش از یک پیام‌رسان... یک دنیای ارتباط امن و پیشرفته." />
   <meta name="twitter:image" content="https://vortexgram.onrender.com/img/og-cover.png" />
 
   <script src="landing-theme.js?v=1"></script>
-
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="font-face.css?v=1" />
   <link rel="stylesheet" href="landing.css?v=12" />
@@ -46,44 +41,10 @@
   {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://vortexgram.onrender.com/#organization",
-        "name": "VortexGram",
-        "url": "https://vortexgram.onrender.com/",
-        "logo": { "@type": "ImageObject", "url": "https://vortexgram.onrender.com/img/icons/icon-512.png", "width": 512, "height": 512 }
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://vortexgram.onrender.com/#website",
-        "url": "https://vortexgram.onrender.com/",
-        "name": "VortexGram",
-        "description": "پیام‌رسان امن، سریع و پیشرفته تحت وب",
-        "inLanguage": "fa-IR",
-        "publisher": { "@id": "https://vortexgram.onrender.com/#organization" }
-      },
-      {
-        "@type": "WebPage",
-        "@id": "https://vortexgram.onrender.com/#webpage",
-        "url": "https://vortexgram.onrender.com/",
-        "name": "VortexGram | پیام‌رسان امن، سریع و پیشرفته تحت وب",
-        "isPartOf": { "@id": "https://vortexgram.onrender.com/#website" },
-        "about": { "@id": "https://vortexgram.onrender.com/#product" },
-        "inLanguage": "fa-IR",
-        "description": "بیش از یک پیام‌رسان... یک دنیای ارتباط امن و پیشرفته."
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": "https://vortexgram.onrender.com/#product",
-        "name": "VortexGram",
-        "applicationCategory": "CommunicationApplication",
-        "applicationSubCategory": "Instant messaging",
-        "operatingSystem": "Web, Android",
-        "url": "https://vortexgram.onrender.com/app",
-        "inLanguage": "fa-IR",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IRR", "availability": "https://schema.org/InStock" },
-        "featureList": ["چت بیدرنگ (WebSocket)", "امنیت پیشرفته", "سرعت بالا", "همگام‌سازی ابری", "گروه و کانال", "پیام صوتی، عکس و فایل"]
-      }
+      {"@type":"Organization","@id":"https://vortexgram.onrender.com/#organization","name":"VortexGram","url":"https://vortexgram.onrender.com/","logo":{"@type":"ImageObject","url":"https://vortexgram.onrender.com/img/icons/icon-512.png"}},
+      {"@type":"WebSite","@id":"https://vortexgram.onrender.com/#website","url":"https://vortexgram.onrender.com/","name":"VortexGram","inLanguage":"fa-IR","publisher":{"@id":"https://vortexgram.onrender.com/#organization"}},
+      {"@type":"WebPage","@id":"https://vortexgram.onrender.com/#webpage","url":"https://vortexgram.onrender.com/","name":"VortexGram | پیام‌رسان امن، سریع و پیشرفته تحت وب","isPartOf":{"@id":"https://vortexgram.onrender.com/#website"},"inLanguage":"fa-IR"},
+      {"@type":"SoftwareApplication","@id":"https://vortexgram.onrender.com/#product","name":"VortexGram","applicationCategory":"CommunicationApplication","operatingSystem":"Web, Android","url":"https://vortexgram.onrender.com/app","offers":{"@type":"Offer","price":"0","priceCurrency":"IRR"}}
     ]
   }
   </script>
@@ -94,18 +55,16 @@
 
   <header class="site-header" id="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="VortexGram — صفحهٔ اصلی">
+      <a class="brand" href="/" aria-label="VortexGram — خانه">
         <span class="brand-mark" aria-hidden="true"><img src="img/icons/icon-192.png" alt="" width="28" height="28" decoding="async" /></span>
         <span class="brand-name">Vortex<small>Gram</small></span>
       </a>
-
       <nav class="site-nav" aria-label="ناوبری اصلی" id="site-nav">
         <a href="#features">امکانات</a>
         <a href="#showcase">محصول</a>
         <a href="#security">امنیت و حریم خصوصی</a>
         <a href="#faq">پرسش‌های رایج</a>
       </nav>
-
       <div class="header-actions">
         <div class="theme-switch" id="theme-switch">
           <button type="button" class="theme-btn icon-btn" id="theme-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-pop" aria-label="تغییر ظاهر">
@@ -114,9 +73,9 @@
             <span class="visually-hidden" data-theme-label>سیستم</span>
           </button>
           <div class="theme-pop" id="theme-pop" role="menu" aria-label="انتخاب ظاهر" hidden>
-            <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="light" class="topt"><span>روشن</span></button>
-            <button type="button" role="menuitemradio" aria-checked="true" data-theme-opt="system" class="topt"><span>سیستم</span></button>
-            <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="dark" class="topt"><span>تاریک</span></button>
+            <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="light" class="topt"><span>روشن</span><b class="topt-check" aria-hidden="true"></b></button>
+            <button type="button" role="menuitemradio" aria-checked="true" data-theme-opt="system" class="topt"><span>سیستم</span><b class="topt-check" aria-hidden="true"></b></button>
+            <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="dark" class="topt"><span>تاریک</span><b class="topt-check" aria-hidden="true"></b></button>
           </div>
         </div>
         <a class="btn btn-primary btn-sm" href="/app" rel="nofollow">ورود / شروع</a>
@@ -131,10 +90,7 @@
   <div class="mobile-menu" id="mobile-menu" hidden>
     <div class="mobile-menu-inner container">
       <nav class="m-nav" aria-label="ناوبری موبایل">
-        <a href="#features">امکانات</a>
-        <a href="#showcase">محصول</a>
-        <a href="#security">امنیت و حریم خصوصی</a>
-        <a href="#faq">پرسش‌های رایج</a>
+        <a href="#features">امکانات</a><a href="#showcase">محصول</a><a href="#security">امنیت و حریم خصوصی</a><a href="#faq">پرسش‌های رایج</a>
       </nav>
       <div class="m-divider" role="separator"></div>
       <p class="m-label">ظاهر</p>
@@ -164,12 +120,12 @@
           </h1>
           <p class="subhead">یک دنیای ارتباط امن و پیشرفته. با VortexGram بیدرنگ گفتگو کنید، فایل و پیام صوتی ارسال کنید و گروه/کانال بسازید — مستقیم در مرورگر، بدون نصب.</p>
           <ul class="hero-features-row" aria-label="ویژگی‌های کلیدی">
-            <li><span class="hf-ic" aria-hidden="true">✓</span>امنیت پیشرفته</li>
-            <li><span class="hf-ic" aria-hidden="true">✓</span>سرعت بالا</li>
-            <li><span class="hf-ic" aria-hidden="true">✓</span>همگام‌سازی ابری</li>
+            <li><span class="hf-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>امنیت پیشرفته</li>
+            <li><span class="hf-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>سرعت بالا</li>
+            <li><span class="hf-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A7 7 0 1 0 5 17.9"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg></span>همگام‌سازی ابری</li>
           </ul>
           <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="/app" rel="nofollow">ورود به VortexGram</a>
+            <a class="btn btn-primary btn-lg" href="/app" rel="nofollow">ورود به VortexGram <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
             <a class="btn btn-glass btn-lg" href="/app" rel="nofollow">ساخت حساب</a>
           </div>
           <ul class="hero-badges" role="list">
@@ -181,56 +137,80 @@
         <div class="hero-visual" aria-hidden="true">
           <div class="device">
             <div class="chat-window">
-              <div class="cw-head">
-                <span class="cw-av"></span>
-                <span class="cw-id"><strong>VortexGram</strong><em>آنلاین</em></span>
-              </div>
+              <div class="cw-head"><span class="cw-av"><img src="img/avatars/sara.webp" alt="" width="34" height="34" loading="eager" decoding="async" /></span><span class="cw-id"><strong>سارا</strong><em>آنلاین</em></span></div>
               <div class="cw-body">
                 <div class="cw-day">امروز</div>
-                <div class="cw-msg in"><div class="bubble"><p>سلام! به VortexGram خوش آمدید 👋</p><time>۱۲:۰۰</time></div></div>
-                <div class="cw-msg out"><div class="bubble"><p>با امنیت، سرعت و زیبایی گفتگو می‌کنیم.</p><time>۱۲:۰۱ ✓✓</time></div></div>
+                <div class="cw-msg in"><div class="bubble"><p>سلام! به VortexGram خوش اومدی 👋</p><time>۱۲:۰۴</time></div></div>
+                <div class="cw-msg out"><div class="bubble"><p>سلام! خیلی سریع و شیکه.</p><time>۱۲:۰۵ ✓✓</time></div></div>
+                <div class="cw-msg in"><div class="bubble"><p>امن، سریع و همیشه در دسترس.</p><time>۱۲:۰۶ ✓✓</time></div></div>
               </div>
-              <div class="cw-input"><span class="ci-field">پیام بنویس...</span></div>
+              <div class="cw-input"><span class="ci-field">پیام بنویس...</span><span class="ci-send">➤</span></div>
             </div>
+            <div class="chip chip-realtime">چت بیدرنگ — WebSocket</div>
+            <div class="chip chip-lock">ورود امن و محافظت‌شده</div>
           </div>
         </div>
       </div>
-      <a class="scroll-cue" href="#features" aria-label="مشاهده امکانات"><span>↓</span></a>
+      <a class="scroll-cue" href="#features" aria-label="مشاهده امکانات"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></a>
     </section>
 
     <div class="marquee" aria-label="امکانات VortexGram">
       <div class="mq-track">
         <div class="mq-group">
-          <span class="mq-item"><strong>امنیت پیشرفته</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>سرعت بالا</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>همگام‌سازی ابری</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>چت بیدرنگ</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>تحت وب</strong> — بدون نصب</span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>گروه و کانال</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>Vortex AI</strong></span><span class="mq-star">✦</span>
+          <span class="mq-item"><strong>امنیت پیشرفته</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>سرعت بالا</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>همگام‌سازی ابری</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>چت بیدرنگ</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>گروه و کانال</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>Vortex AI</strong></span><span class="mq-star" aria-hidden="true">✦</span>
         </div>
         <div class="mq-group" aria-hidden="true">
-          <span class="mq-item"><strong>امنیت پیشرفته</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>سرعت بالا</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>همگام‌سازی ابری</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>چت بیدرنگ</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>تحت وب</strong> — بدون نصب</span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>گروه و کانال</strong></span><span class="mq-star">✦</span>
-          <span class="mq-item"><strong>Vortex AI</strong></span><span class="mq-star">✦</span>
+          <span class="mq-item"><strong>امنیت پیشرفته</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>سرعت بالا</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>همگام‌سازی ابری</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>چت بیدرنگ</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>گروه و کانال</strong></span><span class="mq-star" aria-hidden="true">✦</span>
+          <span class="mq-item"><strong>Vortex AI</strong></span><span class="mq-star" aria-hidden="true">✦</span>
         </div>
       </div>
     </div>
+
+    <section class="pillars" aria-label="ویژگی‌های کلیدی">
+      <div class="container pillar-grid stagger">
+        <article class="pillar"><span class="pillar-ic" aria-hidden="true">🛡</span><div><strong>امنیت پیشرفته</strong><p>ورود امن، هش رمز عبور، قفل PIN و کنترل دسترسی.</p></div></article>
+        <article class="pillar"><span class="pillar-ic" aria-hidden="true">⚡</span><div><strong>سرعت بالا</strong><p>ارسال و دریافت بیدرنگ پیام‌ها با WebSocket.</p></div></article>
+        <article class="pillar"><span class="pillar-ic" aria-hidden="true">☁</span><div><strong>همگام‌سازی ابری</strong><p>دسترسی پایدار به گفتگوها در دستگاه‌های مختلف.</p></div></article>
+        <article class="pillar"><span class="pillar-ic" aria-hidden="true">📱</span><div><strong>کاملاً واکنش‌گرا</strong><p>تجربه‌ای یکپارچه از موبایل تا دسکتاپ.</p></div></article>
+      </div>
+    </section>
+
+    <section class="stats section-sm" aria-label="ارقام کلیدی">
+      <div class="container stats-grid" id="stats-grid">
+        <div class="stat-tile" data-reveal="zoom"><b class="stat-num" data-count="9">۰</b><span class="stat-cap">تم رنگی سفارشی</span></div>
+        <div class="stat-tile" data-reveal="zoom"><b class="stat-num" data-count="8">۰</b><span class="stat-cap">رنگ آکسانت</span></div>
+        <div class="stat-tile" data-reveal="zoom"><b class="stat-num" data-count="14">۰</b><span class="stat-cap">روز اعتبار نشست</span></div>
+        <div class="stat-tile" data-reveal="zoom"><b class="stat-num" data-count="22" data-prefix="+">+۰</b><span class="stat-cap">نقطهٔ محدودیت نرخ</span></div>
+      </div>
+    </section>
 
     <section class="features section" id="features">
       <div class="container">
         <p class="section-kicker">امکانات</p>
         <h2>امکانات VortexGram</h2>
-        <p class="section-sub">یک پیام‌رسان مدرن، امن و کامل برای ارتباط بی‌وقفه.</p>
+        <p class="section-sub">مجموعه‌ای کامل از ابزارهای ارتباطی، با تجربه‌ای مدرن، سریع و امن.</p>
         <div class="feature-grid stagger">
-          <article class="feature-card"><h3>چت بیدرنگ</h3><p>ارسال فوری با WebSocket، وضعیت خوانده‌شده و ویرایش/حذف.</p></article>
-          <article class="feature-card"><h3>ورود امن</h3><p>ورود با شماره موبایل یا نام کاربری و رمز عبور، قفل PIN.</p></article>
-          <article class="feature-card"><h3>گروه، کانال و رسانه</h3><p>گروه و کانال، عکس، ویدیو، فایل، پیام صوتی با پیش‌نمایش.</p></article>
-          <article class="feature-card"><h3>واکنش، نظرسنجی و AI</h3><p>واکنش، پاسخ، نظرسنجی، جستجو و دستیار Vortex AI.</p></article>
+          <article class="feature-card"><span class="fc-ic">💬</span><h3>چت بیدرنگ</h3><p>پیام فوری، وضعیت خوانده‌شده، ویرایش و حذف.</p></article>
+          <article class="feature-card"><span class="fc-ic">🔒</span><h3>ورود امن</h3><p>OTP یا نام کاربری/رمز، با قفل PIN.</p></article>
+          <article class="feature-card"><span class="fc-ic">🖼</span><h3>رسانه و فایل</h3><p>ارسال عکس، ویدیو، فایل و پیش‌نمایش.</p></article>
+          <article class="feature-card"><span class="fc-ic">🎙</span><h3>پیام صوتی</h3><p>ضبط و پخش پیام صوتی در گفتگو.</p></article>
+          <article class="feature-card"><span class="fc-ic">👥</span><h3>گروه و کانال</h3><p>مدیریت اعضا، نقش‌ها و لینک دعوت.</p></article>
+          <article class="feature-card"><span class="fc-ic">😊</span><h3>واکنش و پاسخ</h3><p>واکنش، ریپلای، فوروارد، نظرسنجی.</p></article>
+          <article class="feature-card"><span class="fc-ic">🔍</span><h3>جستجو و پروفایل</h3><p>یافتن کاربران و مدیریت پروفایل.</p></article>
+          <article class="feature-card"><span class="fc-ic">🎨</span><h3>شخصی‌سازی</h3><p>تم تیره/روشن، آکسانت و پس‌زمینه.</p></article>
+          <article class="feature-card"><span class="fc-ic">📲</span><h3>PWA و نصب</h3><p>نصب روی موبایل و دسکتاپ.</p></article>
+          <article class="feature-card"><span class="fc-ic">✨</span><h3>Vortex AI</h3><p>خلاصه‌سازی، ترجمه و پیشنهاد پاسخ.</p></article>
+          <article class="feature-card"><span class="fc-ic">🔔</span><h3>اعلان‌ها</h3><p>اعلان پیام‌های جدید و شمارنده.</p></article>
+          <article class="feature-card"><span class="fc-ic">⚙</span><h3>ابزارهای گفتگو</h3><p>چک‌لیست، ویرایش و مدیریت پیام.</p></article>
         </div>
       </div>
     </section>
@@ -239,40 +219,58 @@
       <div class="container">
         <p class="section-kicker">محصول</p>
         <h2>محصول را ببین</h2>
-        <p class="section-sub">ظاهر مدرن و شیشه‌ای هماهنگ با هویت VortexGram.</p>
+        <p class="section-sub">نمایی از محیط واقعی VortexGram.</p>
+        <div class="showcase-grid stagger">
+          <figure class="screen-card"><div class="screen-shot dark-deck"><img src="img/screens/chat.webp" alt="صفحهٔ چت VortexGram" width="640" height="1334" loading="lazy" decoding="async" /></div><figcaption>صفحهٔ چت</figcaption></figure>
+          <figure class="screen-card"><div class="screen-shot dark-deck"><img src="img/screens/chats.webp" alt="لیست گفتگوهای VortexGram" width="640" height="1334" loading="lazy" decoding="async" /></div><figcaption>لیست گفتگوها</figcaption></figure>
+          <figure class="screen-card"><div class="screen-shot dark-deck"><img src="img/screens/profile.webp" alt="پروفایل کاربر در VortexGram" width="640" height="1334" loading="lazy" decoding="async" /></div><figcaption>پروفایل کاربر</figcaption></figure>
+        </div>
       </div>
     </section>
 
     <section class="security section" id="security">
       <div class="container security-grid">
         <div class="security-copy">
-          <p class="section-kicker">امنیت</p>
+          <p class="section-kicker">اعتماد</p>
           <h2>حریم خصوصی و امنیت</h2>
-          <p class="lede">امنیت، اصل بنیادین VortexGram است.</p>
-          <ul class="security-list">
-            <li><strong>هش سcrypt</strong> — رمزهای عبور به‌صورت امن هش می‌شوند</li>
-            <li><strong>پیوست‌های محافظت‌شده</strong> — دسترسی فقط با نشست معتبر</li>
-            <li><strong>کنترل کاربر</strong> — بلاک، نشست‌ها و قفل PIN</li>
-            <li><strong>محدودسازی نرخ</strong> — محافظت در برابر سوءاستفاده</li>
+          <p class="lede">امنیت در VortexGram بخشی از معماری محصول است.</p>
+          <ul class="security-list stagger" role="list">
+            <li><span class="sl-ic">🛡</span><div><strong>هش رمز عبور با scrypt</strong><p>رمزها به‌صورت امن و غیرقابل‌بازگشت هش می‌شوند.</p></div></li>
+            <li><span class="sl-ic">🔐</span><div><strong>پیوست‌های محافظت‌شده</strong><p>دسترسی به رسانه‌ها با نشست معتبر کنترل می‌شود.</p></div></li>
+            <li><span class="sl-ic">👤</span><div><strong>کنترل حریم خصوصی</strong><p>بلاک کاربران، مدیریت نشست‌ها و قفل PIN.</p></div></li>
+            <li><span class="sl-ic">⏱</span><div><strong>محدودسازی نرخ و اتصال</strong><p>کاهش سوءاستفاده و حفاظت از سرویس.</p></div></li>
           </ul>
+          <a class="btn btn-outline" href="/privacy">مشاهده حریم خصوصی</a>
+        </div>
+        <div class="security-card" data-reveal="zoom">
+          <div class="sc-grid stagger">
+            <div><b>scrypt</b><small>هش رمز عبور</small></div>
+            <div><b>۳۰ روز</b><small>اعتبار نشست</small></div>
+            <div><b>+۲۲</b><small>نقطه محدودیت نرخ</small></div>
+            <div><b>PIN/OTP</b><small>لایه‌های ورود</small></div>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="faq section" id="faq">
       <div class="container faq-inner">
-        <p class="section-kicker">پرسش‌های رایج</p>
-        <h2>سؤالات متداول</h2>
-        <details class="faq-item" open><summary>VortexGram چیست؟</summary><p>VortexGram یک پیام‌رسان تحت وب مدرن و فارسی با تمرکز بر امنیت، سرعت و زیبایی است.</p></details>
-        <details class="faq-item"><summary>آیا نیاز به نصب دارد؟</summary><p>خیر، مستقیماً در مرورگر استفاده می‌شود و قابل نصب به‌عنوان PWA نیز هست.</p></details>
-        <details class="faq-item"><summary>چگونه شروع کنم؟</summary><p>روی «ورود / شروع» کلیک کنید و با شماره موبایل یا نام کاربری وارد شوید.</p></details>
+        <p class="section-kicker">راهنما</p>
+        <h2>پرسش‌های رایج</h2>
+        <details class="faq-item" open><summary>VortexGram چیست؟</summary><p>VortexGram یک پیام‌رسان تحت وب مدرن و فارسی با تمرکز بر امنیت، سرعت و تجربهٔ کاربری است.</p></details>
+        <details class="faq-item"><summary>آیا برای استفاده نیاز به نصب دارم؟</summary><p>خیر، مستقیماً در مرورگر اجرا می‌شود و می‌توانید آن را به‌عنوان PWA نصب کنید.</p></details>
+        <details class="faq-item"><summary>چگونه حساب ایجاد کنم؟</summary><p>از بخش «ورود / شروع» با شماره موبایل (OTP) یا نام کاربری و رمز عبور وارد شوید.</p></details>
+        <details class="faq-item"><summary>آیا روی موبایل کار می‌کند؟</summary><p>بله، کاملاً واکنش‌گراست و روی موبایل و دسکتاپ به‌خوبی کار می‌کند.</p></details>
+        <details class="faq-item"><summary>چه محتواهایی قابل ارسال است؟</summary><p>متن، عکس، ویدیو، فایل، پیام صوتی، واکنش، پاسخ، نظرسنجی و موارد دیگر.</p></details>
       </div>
     </section>
 
     <section class="final-cta section">
+      <div class="aura aura-2" aria-hidden="true"></div>
       <div class="container cta-box">
-        <h2>ارتباط امن و سریع را با VortexGram شروع کنید</h2>
-        <p>رایگان، تحت وب، بدون نیاز به نصب</p>
+        <p class="section-kicker">شروع کنید</p>
+        <h2>ارتباط امن و سریع را با VortexGram تجربه کنید.</h2>
+        <p>رایگان، تحت وب و بدون نیاز به نصب — همین حالا وارد شوید.</p>
         <div class="cta-actions">
           <a class="btn btn-primary btn-lg" href="/app" rel="nofollow">شروع استفاده</a>
           <a class="btn btn-glass btn-lg" href="/app" rel="nofollow">ساخت حساب</a>
@@ -284,15 +282,15 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <a class="brand" href="/"><span class="brand-mark"><img src="img/icons/icon-192.png" alt="" width="28" height="28"></span><span class="brand-name">Vortex<small>Gram</small></span></a>
+        <a class="brand" href="/" aria-label="VortexGram — خانه"><span class="brand-mark" aria-hidden="true"><img src="img/icons/icon-192.png" alt="" width="28" height="28" loading="lazy" decoding="async" /></span><span class="brand-name">Vortex<small>Gram</small></span></a>
         <p>بیش از یک پیام‌رسان؛ یک دنیای ارتباط امن و پیشرفته.</p>
       </div>
-      <nav class="footer-nav">
-        <div class="fn-col"><strong>محصول</strong><a href="#features">امکانات</a><a href="#showcase">محصول</a><a href="/app">ورود</a></div>
+      <nav class="footer-nav" aria-label="لینک‌های فوتر">
+        <div class="fn-col"><strong>محصول</strong><a href="#features">امکانات</a><a href="#showcase">نمای محصول</a><a href="/app" rel="nofollow">ورود</a></div>
         <div class="fn-col"><strong>بیشتر</strong><a href="/privacy">حریم خصوصی</a><a href="/terms">قوانین استفاده</a><a href="#faq">پرسش‌های رایج</a></div>
       </nav>
     </div>
-    <div class="container footer-bottom"><span>© ۲۰۲۶ VortexGram</span><span>ارتباط امن، سریع و پیشرفته</span></div>
+    <div class="container footer-bottom"><span>© ۲۰۲۶ VortexGram</span><span class="footer-made">ارتباط امن، سریع و پیشرفته</span></div>
   </footer>
 
   <script src="landing.js?v=9" defer></script>
