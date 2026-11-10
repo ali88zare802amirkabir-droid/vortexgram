@@ -3289,3 +3289,207 @@ button.set-hit.ios-set-row,
   .auth-shown-code { min-width: 0 !important; width: 100%; font-size: 32px !important; letter-spacing: .32em !important; text-indent: .32em; }
   #auth-code { font-size: 24px !important; letter-spacing: .4em !important; text-indent: .4em; }
 }
+
+
+/* ===================== AUTH v38 — light sapphire (day/light/ios), same layout & feel ===================== */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-screen {
+  background: radial-gradient(120% 100% at 50% 0%, #f3f9ff 0%, #e7f1ff 45%, #dcedff 100%) !important;
+  color-scheme: light;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-bg::after {
+  background:
+    radial-gradient(800px 400px at 50% 110%, rgba(56,132,255,.14), transparent 60%),
+    radial-gradient(600px 300px at 0% 0%, rgba(99,102,241,.10), transparent 55%),
+    radial-gradient(500px 260px at 100% 10%, rgba(14,165,233,.10), transparent 55%);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-orb { opacity: .42; filter: blur(90px); }
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-orb-a {
+  background: radial-gradient(circle, rgba(56,132,255,.35) 0%, rgba(56,132,255,0) 70%);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-orb-b {
+  background: radial-gradient(circle, rgba(99,102,241,.28) 0%, rgba(99,102,241,0) 70%);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-orb-c {
+  background: radial-gradient(circle, rgba(14,165,233,.22) 0%, rgba(14,165,233,0) 70%);
+  opacity: .30;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-noise {
+  opacity: .03;
+  mix-blend-mode: multiply;
+}
+
+/* Card — frosted light sapphire glass, same size/placement/radii */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box.auth-box {
+  background: linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(244,250,255,.82) 100%) !important;
+  border: 1px solid rgba(59,130,246,.14) !important;
+  box-shadow:
+    0 30px 80px -30px rgba(15,23,42,.18),
+    0 18px 40px -24px rgba(37,99,235,.18),
+    0 0 0 1px rgba(255,255,255,.7) inset,
+    inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box.auth-box::before {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box.auth-box::after {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+}
+
+/* Typography */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box .brand,
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #boot-splash .brand {
+  color: #0f172a !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box .brand b,
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #boot-splash .brand b {
+  color: #2563eb !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box .tag,
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #boot-splash .tag {
+  color: #4b647f;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #boot-splash .boot-hint {
+  color: #64748b;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-step-title {
+  color: #0f172a;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-step-code .auth-step-title {
+  background: linear-gradient(180deg, #0f172a 20%, #2563eb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-label {
+  color: #4b647f;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-step-hint {
+  color: #516b8a;
+  background: rgba(37,99,235,.05);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-error {
+  color: #dc2626;
+}
+
+/* Inputs */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box input {
+  background: rgba(255,255,255,.75) !important;
+  border: 1px solid rgba(59,130,246,.16) !important;
+  color: #0f172a !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(15,23,42,.04);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box input::placeholder {
+  color: #7b93ad;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box input:hover {
+  border-color: rgba(37,99,235,.24) !important;
+  background: rgba(255,255,255,.88) !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box input:focus {
+  border-color: rgba(37,99,235,.45) !important;
+  box-shadow: 0 0 0 4px rgba(37,99,235,.12), inset 0 1px 0 rgba(255,255,255,.8) !important;
+  background: #ffffff !important;
+}
+
+/* Primary button — sapphire on light */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box button.primary,
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-step-code #auth-verify {
+  color: #ffffff !important;
+  background: linear-gradient(180deg, #4ea1ff 0%, #2f7bff 55%, #2563eb 100%) !important;
+  box-shadow: 0 14px 30px -12px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 1px rgba(255,255,255,.12) inset !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-box button.primary:hover,
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-step-code #auth-verify:hover {
+  box-shadow: 0 18px 36px -12px rgba(37,99,235,.55), inset 0 1px 0 rgba(255,255,255,.32) !important;
+}
+
+/* Secondary links */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-switch {
+  color: #2563eb;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-switch:hover {
+  background: rgba(37,99,235,.08);
+  color: #1d4ed8;
+}
+
+/* Phone label pill */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-phone-label {
+  background: rgba(37,99,235,.06);
+  border: 1px solid rgba(37,99,235,.12);
+  color: #27476f !important;
+}
+
+/* Code hero */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-code-ring {
+  border-color: rgba(37,99,235,.28);
+  box-shadow: 0 0 0 1px rgba(37,99,235,.06) inset, 0 0 30px rgba(37,99,235,.12);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-code-ring.r2 {
+  border-color: rgba(37,99,235,.14);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-code-icon {
+  color: #ffffff;
+  background: linear-gradient(145deg, #5bb5ff 0%, #2f7bff 45%, #4f46e5 100%);
+  box-shadow: 0 14px 34px -12px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.45);
+}
+
+/* Shown code chip */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-shown-code {
+  color: #0f2f5c !important;
+  background: linear-gradient(180deg, rgba(37,99,235,.10) 0%, rgba(255,255,255,.75) 100%) !important;
+  border: 1px solid rgba(37,99,235,.22) !important;
+  box-shadow:
+    0 20px 50px -24px rgba(37,99,235,.28),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    0 0 0 1px rgba(37,99,235,.06) inset !important;
+  text-shadow: none;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-shown-code::after {
+  color: #245ea8;
+  background: #f4f9ff;
+  border: 1px solid rgba(37,99,235,.18);
+}
+
+/* OTP slots + input */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-otp-slots span {
+  background: rgba(255,255,255,.7);
+  border: 1px solid rgba(59,130,246,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-otp-field:focus-within .auth-otp-slots span {
+  border-color: rgba(37,99,235,.32);
+  background: rgba(37,99,235,.06);
+  box-shadow: 0 0 0 1px rgba(37,99,235,.08) inset;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-code {
+  color: #0f172a !important;
+  caret-color: #2563eb;
+  /* keep transparent bg/border as in dark hero OTP; slots provide the surface */
+  background: transparent !important;
+  border-color: transparent !important;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #auth-code::placeholder {
+  color: #8aa3bf;
+}
+
+/* Footer & misc */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-foot {
+  border-top-color: rgba(37,99,235,.10);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-logout {
+  color: #64748b;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-logout:hover {
+  color: #334155;
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) #boot-splash .boot-spinner {
+  border-color: rgba(37,99,235,.18);
+  border-top-color: #2563eb;
+}
+
+/* Mark stays sapphire; subtle tune for light */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-mark {
+  box-shadow: 0 16px 36px -14px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 1px rgba(255,255,255,.18) inset;
+}
+
+/* Keep form size, placement, spacing, radii, and responsive behavior unchanged */
