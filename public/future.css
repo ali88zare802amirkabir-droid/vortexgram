@@ -4073,3 +4073,211 @@ button.set-hit.ios-set-row,
 }
 :is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-switch { color: #2563eb; }
 :is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-switch:hover { color: #1d4ed8; background: rgba(37,99,235,.06); }
+
+
+/* ===================== AUTH v41 — chic hero & side-by-side features ===================== */
+/* Hero: cooler, more chic presence */
+.auth-hero::before {
+  content: "";
+  position: absolute;
+  width: min(520px, 70%);
+  height: min(520px, 70%);
+  inset-inline-start: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, rgba(78,161,255,.14) 0%, rgba(99,102,241,.08) 35%, transparent 70%);
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
+}
+.auth-hero-inner { position: relative; z-index: 1; max-width: 560px; }
+
+.auth-hero-icon-wrap {
+  width: 126px;
+  height: 126px;
+  margin-bottom: 28px;
+}
+.auth-hero-icon-glow {
+  inset: 8%;
+  filter: blur(28px);
+  opacity: .55;
+  background: radial-gradient(circle, rgba(90,180,255,.45), rgba(99,102,241,.18) 55%, transparent 74%);
+}
+.auth-hero-icon-ring {
+  inset: -8px;
+  border-radius: 38px;
+  border: 1px solid rgba(170,220,255,.22);
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02));
+  box-shadow: 0 0 0 1px rgba(255,255,255,.05) inset, 0 28px 60px -26px rgba(78,161,255,.45);
+}
+.auth-hero-icon-ring::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  border: 1px solid rgba(255,255,255,.06);
+  pointer-events: none;
+}
+.auth-hero-icon {
+  width: 108px;
+  height: 108px;
+  border-radius: 28px;
+  box-shadow: 0 24px 50px -20px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.14) inset, 0 0 0 6px rgba(78,161,255,.06);
+}
+
+.auth-hero-kicker {
+  margin-bottom: 16px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  color: #eaf6ff;
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+  border: 1px solid rgba(170,220,255,.20);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px -14px rgba(78,161,255,.35);
+}
+.auth-hero-title {
+  margin-bottom: 18px;
+  font-size: clamp(46px, 5.2vw, 72px);
+  line-height: 1.0;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f8ff 35%, #bfe3ff 70%, #8fd0ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 28px rgba(78,161,255,.18));
+}
+.auth-hero-tagline {
+  margin-bottom: 30px;
+  font-size: clamp(17px, 1.55vw, 22px);
+  line-height: 1.8;
+  color: rgba(235,245,255,.9);
+  max-width: 36ch;
+  position: relative;
+}
+.auth-hero-tagline span {
+  color: #ffffff;
+  font-weight: 650;
+  background: linear-gradient(90deg, rgba(78,161,255,.0), rgba(78,161,255,.12), rgba(78,161,255,0));
+  padding: 0 .15em;
+  border-radius: 6px;
+}
+
+/* Features: side-by-side, chic cards */
+.auth-hero-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+}
+.auth-hero-feature {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 12px;
+  border-radius: 18px;
+  color: rgba(242,248,255,.96);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  background: linear-gradient(180deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.03) 100%);
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 28px -20px rgba(0,0,0,.55);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.auth-hero-feature:hover {
+  transform: translateY(-2px);
+  border-color: rgba(150,210,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 34px -20px rgba(78,161,255,.28);
+  background: linear-gradient(180deg, rgba(255,255,255,.095) 0%, rgba(255,255,255,.04) 100%);
+}
+.auth-hero-feature .feat-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(145deg, rgba(120,200,255,.28), rgba(78,161,255,.12));
+  border: 1px solid rgba(160,220,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 20px -12px rgba(78,161,255,.35);
+}
+.auth-hero-feature .feat-icon svg { width: 20px; height: 20px; stroke: currentColor; }
+
+/* Keep features side-by-side on tablet/mobile where space allows */
+@media (max-width: 980px) {
+  .auth-hero-features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    max-width: 520px;
+  }
+  .auth-hero-feature { padding: 14px 10px; font-size: 13px; }
+  .auth-hero-feature .feat-icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: 12px; }
+}
+@media (max-width: 420px) {
+  .auth-hero-features { gap: 8px; }
+  .auth-hero-feature { padding: 12px 8px; font-size: 12.5px; border-radius: 14px; }
+  .auth-hero-feature .feat-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  .auth-hero-feature .feat-icon svg { width: 18px; height: 18px; }
+}
+
+/* Light sapphire: chic hero & side-by-side features */
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero::before {
+  background: radial-gradient(circle, rgba(56,132,255,.12) 0%, rgba(99,102,241,.06) 35%, transparent 70%);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-icon-glow {
+  background: radial-gradient(circle, rgba(56,132,255,.28), rgba(99,102,241,.10) 55%, transparent 74%);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-icon-ring {
+  border-color: rgba(37,99,235,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.4));
+  box-shadow: 0 0 0 1px rgba(255,255,255,.7) inset, 0 28px 60px -28px rgba(37,99,235,.22);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-icon-ring::after { border-color: rgba(255,255,255,.5); }
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-icon {
+  box-shadow: 0 24px 50px -22px rgba(37,99,235,.2), 0 0 0 1px rgba(255,255,255,.75) inset, 0 0 0 6px rgba(37,99,235,.06);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-kicker {
+  color: #1d4ed8;
+  background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(240,247,255,.7));
+  border-color: rgba(37,99,235,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 20px -14px rgba(37,99,235,.18);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-title {
+  background: linear-gradient(135deg, #0b2447 0%, #123a7a 40%, #1d4ed8 75%, #2563eb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(37,99,235,.12));
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-tagline { color: #2f5678; }
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-tagline span {
+  color: #0f2f57;
+  background: linear-gradient(90deg, rgba(37,99,235,0), rgba(37,99,235,.08), rgba(37,99,235,0));
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-feature {
+  color: #17324d;
+  background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(244,250,255,.7));
+  border-color: rgba(37,99,235,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 12px 28px -20px rgba(37,99,235,.14);
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-feature:hover {
+  border-color: rgba(37,99,235,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 18px 34px -20px rgba(37,99,235,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(244,250,255,.8));
+}
+:is([data-theme="day"], [data-theme="light"], [data-theme="ios"]) .auth-hero-feature .feat-icon {
+  color: #1d4ed8;
+  background: linear-gradient(145deg, rgba(37,99,235,.12), rgba(37,99,235,.06));
+  border-color: rgba(37,99,235,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 10px 20px -12px rgba(37,99,235,.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-hero-feature { transition: none !important; }
+}
