@@ -1273,7 +1273,9 @@ app.post('/api/verify-code', (req, res) => {
     if (!rec || rec.exp < Date.now()) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
     // قفل: حتی کد درست هم رد می‌شود
     if (rec.lockUntil && rec.lockUntil > Date.now()) return res.status(429).json({ error: 'قفل شده — چند دقیقه صبر کن' });
-    if (!crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) {
+    const recCode = String(rec.code || '');
+    const inCode = String(code || '');
+    if (recCode.length !== inCode.length || !crypto.timingSafeEqual(Buffer.from(recCode), Buffer.from(inCode))) {
       rec.attempts = (rec.attempts || 0) + 1;
       if (rec.attempts >= 5) {
         rec.lockUntil = Date.now() + 15 * 60 * 1000; // 15 min lockout
@@ -1309,7 +1311,9 @@ app.post('/api/complete-register', (req, res) => {
   if (!authRateDbOk('comp-register-phone:' + phone, 10, 5 * 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — چند دقیقه صبر کن' });
   const rec = pendingCodes.get(phone);
   if (!noOtpEnabled) {
-    if (!rec || rec.exp < Date.now() || !crypto.timingSafeEqual(Buffer.from(String(rec.code)), Buffer.from(String(code)))) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
+    const recCode = rec ? String(rec.code || '') : '';
+    const inCode = String(code || '');
+    if (!rec || rec.exp < Date.now() || recCode.length !== inCode.length || !crypto.timingSafeEqual(Buffer.from(recCode), Buffer.from(inCode))) return res.status(401).json({ error: 'کد نامعتبر یا منقضی شده' });
   }
   const existing = db.users.find((u) => u.phone === phone);
   if (existing) {
