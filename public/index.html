@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="shell.css?v=13" />
 <link rel="stylesheet" href="group-settings.css?v=2" />
   <link rel="stylesheet" href="user-profile.css?v=1" />
-  <link rel="stylesheet" href="future.css?v=36" />
+  <link rel="stylesheet" href="future.css?v=37" />
   <script src="icons.js?v=91"></script>
   <script src="design.js?v=4"></script>
 </head>
@@ -48,6 +48,7 @@
         <p class="tag">گفت‌وگوی ساده، سریع و امن</p>
       </div>
       <div id="auth-step-phone" class="auth-step">
+        <p class="auth-step-title">خوش آمدید</p>
         <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرفعال است — از «ورود با رمز عبور» استفاده کنید.</p>
         <label class="auth-label" for="auth-phone">شماره موبایل</label>
         <input id="auth-phone" type="tel" inputmode="numeric" placeholder="۰۹۱۲۳۴۵۶۷۸۹" maxlength="11" autocomplete="tel" />
@@ -55,6 +56,7 @@
         <button class="auth-switch" id="auth-to-pass">ورود با نام کاربری و رمز عبور</button>
       </div>
       <div id="auth-step-pass" class="auth-step hidden">
+        <p class="auth-step-title">ورود با رمز عبور</p>
         <label class="auth-label" for="auth-pass-username">نام کاربری</label>
         <input id="auth-pass-username" type="text" placeholder="نام کاربری" maxlength="20" autocomplete="username" />
         <label class="auth-label" for="auth-pass-password">رمز عبور</label>
@@ -63,13 +65,27 @@
         <button class="auth-switch" id="auth-pass-to-phone">ورود با شماره موبایل</button>
       </div>
       <div id="auth-step-code" class="auth-step hidden">
+        <div class="auth-code-hero" aria-hidden="true">
+          <span class="auth-code-ring"></span>
+          <span class="auth-code-ring r2"></span>
+          <span class="auth-code-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+          </span>
+        </div>
+        <p class="auth-step-title">تایید ورود</p>
         <p id="auth-phone-label" class="hint auth-phone-label"></p>
-        <div id="auth-shown-code" class="auth-shown-code hidden"></div>
-        <label class="auth-label" for="auth-code">کد تایید</label>
-        <input id="auth-code" type="text" inputmode="numeric" placeholder="کد ۶ رقمی" maxlength="6" autocomplete="one-time-code" />
+        <div class="auth-code-display-wrap">
+          <div id="auth-shown-code" class="auth-shown-code hidden"></div>
+        </div>
+        <label class="auth-label" for="auth-code">کد ۶ رقمی را وارد کنید</label>
+        <div class="auth-otp-field">
+          <input id="auth-code" type="text" inputmode="numeric" placeholder="• • • • • •" maxlength="6" autocomplete="one-time-code" />
+          <div class="auth-otp-slots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
         <button class="primary" id="auth-verify">تایید و ادامه</button>
       </div>
       <div id="auth-step-name" class="auth-step hidden">
+        <p class="auth-step-title">تکمیل پروفایل</p>
         <p class="auth-step-hint hint">یک نام نمایشی انتخاب کنید؛ نام کاربری اختیاری است.</p>
         <label class="auth-label" for="auth-name">نام نمایشی</label>
         <input id="auth-name" type="text" placeholder="مثلاً: علی" maxlength="25" />
