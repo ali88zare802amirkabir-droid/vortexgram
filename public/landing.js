@@ -367,19 +367,21 @@
 
   /* ---------- Features: mobile auto-rotating strip ----------
      On phones (≤640px) the feature cards become one seamless
-     marquee band, cloned in half for the -50% loop. skips the
-     effect entirely when reduced-motion is requested. */
+     marquee band, cloned in half for the -50% loop. */
   var featGrid = document.querySelector('.feature-grid');
-  if (featGrid && !reduced && window.matchMedia) {
+  if (featGrid && window.matchMedia) {
     var featMQ = window.matchMedia('(max-width: 640px)');
     var featClones = null;
 
     function buildFeatStrip() {
-      if (featMQ.matches) {
-        if (!featClones) {
-          var cards = Array.prototype.slice.call(featGrid.querySelectorAll('.feature-card'));
-          var originals = cards.filter(function (c) { return !c.hasAttribute('data-clone'); });
-          if (!originals.length) return;
+      var isMobile = featMQ.matches || window.innerWidth <= 640;
+      if (isMobile) {
+        var originals = Array.prototype.slice.call(featGrid.querySelectorAll('.feature-card:not([data-clone])'));
+        if (!originals.length) return;
+        // rebuild clones if missing or count mismatch
+        var existingClones = featGrid.querySelectorAll('[data-clone]');
+        if (!featClones || existingClones.length !== originals.length) {
+          existingClones.forEach(function (cl) { cl.remove(); });
           featClones = originals.map(function (c) {
             var cl = c.cloneNode(true);
             cl.setAttribute('data-clone', '');
@@ -389,10 +391,11 @@
           var frag = document.createDocumentFragment();
           featClones.forEach(function (cl) { frag.appendChild(cl); });
           featGrid.appendChild(frag);
-          featGrid.classList.add('is-strip');
         }
-      } else if (featClones) {
-        featClones.forEach(function (cl) { cl.remove(); });
+        featGrid.classList.add('is-strip');
+      } else {
+        var clones = featGrid.querySelectorAll('[data-clone]');
+        if (clones.length) clones.forEach(function (cl) { cl.remove(); });
         featClones = null;
         featGrid.classList.remove('is-strip');
       }
@@ -404,5 +407,10 @@
       clearTimeout(featRT);
       featRT = setTimeout(buildFeatStrip, 150);
     });
+    // also retry once fonts/layout settle on mobile
+    if (featMQ.matches || window.innerWidth <= 640) {
+      setTimeout(buildFeatStrip, 300);
+      setTimeout(buildFeatStrip, 1200);
+    }
   }
 })();

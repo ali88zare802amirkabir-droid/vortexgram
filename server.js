@@ -1254,10 +1254,10 @@ app.post('/api/send-code', async (req, res) => {
   }
   const sms = await sendSMS(phone, `کد ورود VORTEXGRAM: ${code}`);
   const out = { ok: true };
-  // کد همیشه در همین صفحه نمایش داده می‌شود (ارسال پیامک لازم نیست).
-  // فقط با VX_HIDE_CODE=1 و بدون VX_ALLOW_DEV_CODE از پاسخ حذف می‌شود.
-  if (devCodeEnabled) out.devCode = code;
-  if (sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کد در کنسول سرور چاپ شد';
+  // کد ورود به‌صورت در‌صفحه (مثل تلگرام) به کلاینت برگردانده می‌شود.
+  // فقط اگر VX_HIDE_CODE=1 تنظیم شده باشد (برای محیط‌هایی که واقعاً پیامک می‌فرستند) حذف می‌شود.
+  if (!HIDE_CODE) out.devCode = code;
+  if (sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — اما کد در همین صفحه نمایش داده شد';
   res.json(out);
 });
 
