@@ -1430,33 +1430,108 @@ function wireDesignControls() {
 /* WEBSOCKET */
 /* Live delivery hardening: proxies (Render) drop idle sockets, which made an
    incoming message appear late (only after the 2.5s reconnect + reload). We now
-   keep the socket warm with an app-level ping, reconnect with backoff, and pull
-   anything missed the moment a reconnect completes. */
+   keep the socket warm with an app-level ping, reconnect with backoff + jitter,
+   and pull anything missed the moment a reconnect completes. */
 let wsRetry = 0, wsPingTimer = null, wsPongAt = 0, wsSawClose = false;
-function connectWS() {
+let _wsConnecting = false, _wsStopped = false, _wsRetryTimer = null, _wsConnToken = 0, _wsLastToast = 0;
+function _wsBackoffMs(attempt, retryAfterSec) {
+  const base = Math.min(30000, 1000 * Math.pow(2, Math.max(0, attempt)));
+  const jitter = Math.floor(Math.random() * Math.max(250, Math.floor(base * 0.3)));
+  const byAttempt = Math.min(30000, base + jitter);
+  const byHeader = retryAfterSec > 0 ? Math.min(30000, Math.max(1000, Math.ceil(retryAfterSec * 1000))) : 0;
+  return Math.max(byAttempt, byHeader);
+}
+function connectWS(force) {
+  if (!state.token) return;
+  if (_wsStopped && !force) return;
+  if (_wsRetryTimer) { clearTimeout(_wsRetryTimer); _wsRetryTimer = null; }
+  try {
+    if (!force && state.ws && (state.ws.readyState === 0 || state.ws.readyState === 1)) return;
+  } catch (e) {}
+  if (_wsConnecting) return;
+  const appVisible = (() => { try { return $('app') && !$('app').classList.contains('hidden'); } catch (e) { return true; } })();
+  if (!appVisible) return;
+  _wsConnecting = true;
+  const token = ++_wsConnToken;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(proto + '://' + location.host); state.ws = ws;
+  let ws;
+  try {
+    ws = new WebSocket(proto + '://' + location.host);
+  } catch (e) {
+    _wsConnecting = false;
+    if (token !== _wsConnToken) return;
+    const wait = _wsBackoffMs(wsRetry, 0);
+    wsRetry++;
+    if (wsRetry >= 6) {
+      _wsStopped = true;
+      try { if (typeof toast === 'function' && Date.now() - _wsLastToast > 3000) { _wsLastToast = Date.now(); toast('????? ?????? ????? ??? ???? ??? ?????? ???? ??????'); } } catch (e2) {}
+      return;
+    }
+    _wsRetryTimer = setTimeout(() => { _wsRetryTimer = null; if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
+    return;
+  }
+  state.ws = ws;
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: 'auth', token: state.token }));
+    _wsConnecting = false;
+    if (token !== _wsConnToken || state.ws !== ws) { try { ws.close(); } catch (e) {} return; }
+    try { ws.send(JSON.stringify({ type: 'auth', token: state.token })); } catch (e) {}
     wsPongAt = Date.now();
     if (wsPingTimer) clearInterval(wsPingTimer);
     wsPingTimer = setInterval(() => {
+      if (token !== _wsConnToken || state.ws !== ws) { if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; } return; }
       if (ws.readyState !== 1) return;
-      /* Half-open guard: no traffic for 60s → force a clean reconnect. */
+      /* Half-open guard: no traffic for 60s => force a clean reconnect. */
       if (Date.now() - wsPongAt > 60000) { try { ws.close(); } catch (e) {} return; }
       try { ws.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (e) {}
     }, 25000);
   };
-  ws.onmessage = (ev) => { wsPongAt = Date.now(); try { handleWS(JSON.parse(ev.data)); } catch (e) { try { console.error('WS:', e && e.stack ? e.stack : e); } catch (e2) {} } };
+  ws.onmessage = (ev) => {
+    if (state.ws !== ws) return;
+    wsPongAt = Date.now();
+    try { handleWS(JSON.parse(ev.data)); } catch (e) { try { console.error('WS:', e && e.stack ? e.stack : e); } catch (e2) {} }
+  };
   ws.onclose = () => {
+    _wsConnecting = false;
+    if (token !== _wsConnToken || state.ws !== ws) {
+      if (state.ws === ws) state.ws = null;
+      return;
+    }
     if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+    state.ws = null;
     wsSawClose = true;
-    try { if (typeof toast === 'function' && state.token) toast('اتصال برقرار نیست'); } catch(e){}
-    const wait = Math.min(30000, Math.round(1000 * Math.pow(2, wsRetry++)));
-    setTimeout(() => { if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
+    const wait = _wsBackoffMs(wsRetry, 0);
+    wsRetry++;
+    try {
+      const visible = $('app') && !$('app').classList.contains('hidden');
+      if (visible && typeof toast === 'function' && state.token && Date.now() - _wsLastToast > 5000) {
+        _wsLastToast = Date.now();
+        if (wsRetry >= 6 || _wsStopped) {
+          toast('????? ?????? ????? ??? ???? ??? ?????? ???? ??????');
+        } else {
+          toast('????? ?????? ????');
+        }
+      }
+    } catch (e) {}
+    if (wsRetry >= 6) {
+      _wsStopped = true;
+      return; // stop flood loop; will retry on next explicit connectWS(true)/visibility
+    }
+    _wsRetryTimer = setTimeout(() => {
+      _wsRetryTimer = null;
+      if (token === _wsConnToken && state.token && $('app') && !$('app').classList.contains('hidden')) connectWS();
+    }, wait);
   };
   ws.onerror = () => { /* onclose drives the reconnect */ };
 }
+try {
+  window.addEventListener('online', () => { if (_wsStopped) { _wsStopped = false; wsRetry = Math.max(0, wsRetry - 2); } try { connectWS(true); } catch(e){} });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && _wsStopped && state.token) {
+      _wsStopped = false; wsRetry = Math.max(0, wsRetry - 2);
+      try { connectWS(true); } catch(e){}
+    }
+  });
+} catch(e){}
 /* Fetch whatever was sent while the socket was down so nothing is missed. */
 function resyncAfterReconnect() {
   const r = state.room && state.rooms[state.room];
@@ -1470,7 +1545,7 @@ function resyncAfterReconnect() {
 function handleWS(d) {
   switch (d.type) {
     case 'ready': state.me = d.me; state.groups = d.groups || []; state.chatState = d.chatState || {}; state.readState = d.readState || {}; state.pinned = d.pinned || {}; state.dmRooms = d.dmRooms || []; for (const [rid, pv] of Object.entries(d.previews || {})) { const pr = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); if (pr.messages.length && !pr.previewOnly) { if (pv && (!pr.last || pv.time > pr.last.time)) { const idx = pr.messages.findIndex((m) => m.id === pv.id); if (idx >= 0) pr.messages[idx] = pv; else { pr.messages.push(pv); pr.lastSync = Date.now(); } pr.last = pv; } pr.unread = pv && (pv.unread !== undefined) ? pv.unread : pr.unread; } else { pr.messages = pv ? [pv] : []; pr.last = pv || null; pr.unread = pv ? (pv.unread || 0) : 0; pr.previewOnly = true; } } loadReactionConfig(); loadAiConfig(); loadTranslations(); loadTranscripts(); renderNav(); renderDock(); buildChatList(); scheduleRoomsPersist(); handleInviteFollow(); handleGroupInvite();
-      wsRetry = 0;
+      wsRetry = 0; _wsStopped = false;
       if (wsSawClose) { wsSawClose = false; try { resyncAfterReconnect(); } catch (e) {} }
       try { flushOutbox(); } catch (e) {}
       /* چتِ لینک مستقیم فقط وقتی باز می‌شود که WebSocket آماده و احرازهویت شده باشد */

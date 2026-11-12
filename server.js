@@ -516,7 +516,7 @@ setInterval(() => {
     if (filtered.length) authAttempts.set(k, filtered); else authAttempts.delete(k);
   }
   for (const [k, arr] of wsConnTimes) {
-    const filtered = arr.filter((t) => now - t < 10000);
+    const filtered = arr.filter((t) => now - t < WS_HANDSHAKE_WINDOW_MS);
     if (filtered.length) wsConnTimes.set(k, filtered); else wsConnTimes.delete(k);
   }
   for (const [k, per] of wsRateLimits) {
@@ -4849,11 +4849,20 @@ wss.maxPayload = 512 * 1024; // جلوگیری از پیام‌های غول‌�
 
 // سخت‌گیری در برقراری اتصال WS: مبدأ (Origin) باید مجاز باشد و هر IP سقف تعداد
 // اتصال/نرخ اتصال دارد (خنثی‌سازی مسدودسازی/سواریِ اینفریود).
-const wsConnTimes = new Map(); // ip -> [timestamps]
-const wsConnCount = new Map(); // ip -> تعداد اتصال باز
+const wsConnTimes = new Map(); // ip -> [timestamps] (handshake attempts counted for rate limit)
+const wsConnCount = new Map(); // ip -> تعداد اتصال باز (concurrent)
 const extraOrigins = new Set(String(process.env.VX_ALLOWED_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean));
-const MAX_WS_CONNS_PER_IP = 12;
+// WS handshake rate limit (separate from /api and static). Env-tunable.
+const WS_HANDSHAKE_LIMIT = Math.max(1, parseInt(process.env.WS_HANDSHAKE_LIMIT || '30', 10) || 30); // attempts per IP per window
+const WS_HANDSHAKE_WINDOW_MS = Math.max(1000, parseInt(process.env.WS_HANDSHAKE_WINDOW_MS || '60000', 10) || 60000);
+const MAX_WS_CONNS_PER_IP = Math.max(1, parseInt(process.env.WS_MAX_CONNS_PER_IP || '50', 10) || 50); // concurrent per IP (NAT/proxy-safe)
+const WS_HANDSHAKE_LIMIT_LOCAL = Math.max(WS_HANDSHAKE_LIMIT, 10000); // very high in non-production for loopback
 const MAX_USER_SOCKETS = 5;
+
+function isLoopbackIp(ip) {
+  const v = String(ip || '').trim().toLowerCase();
+  return v === '127.0.0.1' || v === '::1' || v === 'localhost';
+}
 
 function originAllowed(req) {
   const origin = req && req.headers && (req.headers.origin || req.headers['sec-websocket-origin']);
@@ -4873,26 +4882,66 @@ function originAllowed(req) {
   }
   return allowed.has(host);
 }
-function wsIpAllowed(req) {
+function wsHandshakeAllowed(req) {
   const ip = clientIp(req);
   const now = Date.now();
-  const arr = (wsConnTimes.get(ip) || []).filter((t) => now - t < 10000);
-  if (arr.length >= 8) { wsConnTimes.set(ip, arr); return false; }
-  arr.push(now);
-  wsConnTimes.set(ip, arr);
-  if ((wsConnCount.get(ip) || 0) >= MAX_WS_CONNS_PER_IP) return false;
-  return true;
+  const isLocalDev = !IS_PROD && isLoopbackIp(ip);
+  const limit = isLocalDev ? WS_HANDSHAKE_LIMIT_LOCAL : WS_HANDSHAKE_LIMIT;
+  const windowMs = WS_HANDSHAKE_WINDOW_MS;
+  const arr = (wsConnTimes.get(ip) || []).filter((t) => now - t < windowMs);
+  if (!isLocalDev && arr.length >= limit) {
+    wsConnTimes.set(ip, arr);
+    const retryAfter = Math.max(1, Math.ceil(((arr[0] || now) + windowMs - now) / 1000));
+    return { ok: false, ip, retryAfter, reason: 'handshake-rate' };
+  }
+  // Count handshake attempt (separate, reasonable limit so normal successful connections are not affected).
+  if (!isLocalDev) {
+    arr.push(now);
+    wsConnTimes.set(ip, arr);
+  }
+  const maxConns = isLocalDev ? Math.max(MAX_WS_CONNS_PER_IP, 500) : MAX_WS_CONNS_PER_IP;
+  if ((wsConnCount.get(ip) || 0) >= maxConns) {
+    // Concurrent cap hit: don't consume handshake-attempt quota for this transient state.
+    if (!isLocalDev) {
+      const i = arr.lastIndexOf(now);
+      if (i !== -1) arr.splice(i, 1);
+      if (arr.length) wsConnTimes.set(ip, arr); else wsConnTimes.delete(ip);
+    }
+    return { ok: false, ip, retryAfter: 2, reason: 'concurrent' };
+  }
+  return { ok: true, ip };
 }
 
 const onUpgrade = (req, socket, head) => {
   if (!originAllowed(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
-  if (!wsIpAllowed(req)) { socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); socket.destroy(); return; }
-  const ip = clientIp(req);
+  const check = wsHandshakeAllowed(req);
+  if (!check.ok) {
+    const ra = Math.max(1, Number(check.retryAfter) || 1);
+    socket.write('HTTP/1.1 429 Too Many Requests\r\nRetry-After: ' + ra + '\r\nConnection: close\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+  const ip = check.ip;
   wsConnCount.set(ip, (wsConnCount.get(ip) || 0) + 1);
-  wss.handleUpgrade(req, socket, head, (ws) => {
-    ws.__ip = ip;
-    wss.emit('connection', ws, req);
-  });
+  let decremented = false;
+  const decConn = () => {
+    if (decremented) return;
+    decremented = true;
+    wsConnCount.set(ip, Math.max(0, (wsConnCount.get(ip) || 1) - 1));
+  };
+  socket.on('error', decConn);
+  socket.on('close', decConn);
+  try {
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      socket.off('error', decConn);
+      socket.off('close', decConn);
+      ws.__ip = ip;
+      wss.emit('connection', ws, req);
+    });
+  } catch (e) {
+    decConn();
+    try { socket.destroy(); } catch (e2) {}
+  }
 };
 server.on('upgrade', onUpgrade);
 
