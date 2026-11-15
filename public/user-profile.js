@@ -99,7 +99,7 @@
     const confirmDialog = useShared('confirmDialog');
     let html = '<div style="padding:24px 16px 8px;text-align:center">';
     html += '<div class="profile-av-wrap" style="width:112px;height:112px;border-radius:50%;margin-inline:auto;overflow:hidden;background:linear-gradient(135deg,var(--surface-container-high),var(--surface-container));box-shadow:0 8px 30px rgba(0,0,0,.35);position:relative">';
-    html += u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy">' : '<div style="width:100%;height:100%;display:grid;place-items:center;font-size:40px;color:var(--primary)"><i data-lucide="user" class="icon"></i></div>';
+    html += u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy">' : '<div style="width:100%;height:100%;display:grid;place-items:center;font-size:40px;font-weight:700;color:var(--primary-400,#7FA2FF)">' + esc(String(u.displayName || u.username || u.name || 'U').trim().charAt(0).toUpperCase() || 'U') + '</div>';
     html += '</div>';
     html += '<h1 class="profile-name">' + esc(u.displayName || u.username || '') + (u.verified ? '<span style="font-size:13px;color:var(--primary);margin-inline-start:4px">✓</span>' : '') + '</h1>';
     html += '<div style="font-size:13px;color:var(--on-surface-variant)">' + (u.online ? 'آنلاین' : (u.lastSeen ? 'آخرین بازدید ' + esc(u.lastSeen) : 'یازدهم اخیر')) + '</div>';
@@ -111,7 +111,7 @@
     html += '<button type="button" class="tg-btn" data-act="more"><i data-lucide="more-vertical" class="icon"></i><span>بیشتر</span></button>';
     html += '</div>';
     let infoBody = '';
-    infoBody += '<div style="display:flex;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span style="font-size:14px">نام کاربری</span><span style="margin-inline-start:auto;font-size:14px;direction:ltr">@' + esc(u.username || '') + '</span></div>';
+    if (u.username && String(u.username) !== 'undefined') infoBody += '<div style="display:flex;padding:10px 0;border-bottom:1px solid var(--border-soft, rgba(255,255,255,.06))"><span style="font-size:14px">نام کاربری</span><span style="margin-inline-start:auto;font-size:14px;direction:ltr">@' + esc(u.username) + '</span></div>';
     if (u.bio) infoBody += '<div style="display:flex;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);align-items:flex-start"><span style="font-size:14px;color:var(--on-surface-variant)">درباره</span><span style="font-size:14px">' + esc(u.bio) + '</span></div>';
     if (u.phone) infoBody += '<div style="display:flex;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span style="font-size:14px;color:var(--on-surface-variant)">شماره</span><span style="font-size:14px;direction:ltr">' + esc(u.phone) + '</span></div>';
     if (u.birthday) infoBody += '<div style="display:flex;padding:10px 0"><span style="font-size:14px;color:var(--on-surface-variant)">تولد</span><span style="font-size:14px">' + esc(u.birthday) + '</span></div>';

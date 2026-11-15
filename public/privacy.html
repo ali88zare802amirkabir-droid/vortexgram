@@ -2,131 +2,118 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حریم خصوصی | VortexGram</title>
-  <meta name="description" content="سیاست حریم خصوصی VortexGram — چه داده‌هایی جمع‌آوری و چگونه محافظت می‌شود." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>حریم خصوصی | URIDOX Messenger</title>
+  <meta name="description" content="سیاست حریم خصوصی و نحوه حفاظت از داده‌ها در URIDOX Messenger." />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#07090f" />
-  <script src="landing-theme.js?v=1"></script>
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#060A14" />
   <link rel="canonical" href="https://vortexgram.onrender.com/privacy.html" />
   <link rel="icon" type="image/png" sizes="192x192" href="img/icons/icon-192.png" />
+  <script>
+  (function(){
+    try {
+      var ls = window.localStorage;
+      var pref = ls ? ls.getItem('vx_theme_pref') : null;
+      var oldTheme = ls ? ls.getItem('vx_theme') : null;
+      var oldAuto = ls ? ls.getItem('vx_theme_auto') : null;
+      var darks = {night:1,dark:1,amoled:1,cyber:1,midnight:1,'midnight-rose':1,matrix:1,synthwave:1,sunset:1,forest:1};
+      var lights = {day:1,light:1,ios:1};
+      if (pref !== 'system' && pref !== 'light' && pref !== 'dark' && pref !== 'schedule') {
+        if (oldAuto === 'system') pref = 'system';
+        else if (oldAuto === 'schedule') pref = 'schedule';
+        else if (oldTheme && lights[oldTheme]) pref = 'light';
+        else if (oldTheme && darks[oldTheme]) pref = 'dark';
+        else if (oldTheme) pref = 'dark';
+        else pref = 'system';
+        try { if (ls) ls.setItem('vx_theme_pref', pref); } catch(e){}
+      }
+      var resolved = 'dark';
+      if (pref === 'light') resolved = 'light';
+      else if (pref === 'dark') resolved = 'dark';
+      else if (pref === 'schedule') { var h=(new Date()).getHours(); resolved = (h>=20||h<7)?'dark':'light'; }
+      else { resolved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'; }
+      var dataTheme = resolved === 'light' ? 'day' : 'night';
+      if (resolved === 'dark' && oldTheme && darks[oldTheme] && oldTheme !== 'night') dataTheme = oldTheme;
+      if (resolved === 'light' && oldTheme && lights[oldTheme]) dataTheme = oldTheme;
+      var root = document.documentElement;
+      root.setAttribute('data-theme', dataTheme);
+      root.setAttribute('data-theme-pref', pref);
+      root.style.colorScheme = resolved;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F6FC' : '#060A14');
+    } catch(e) { try { document.documentElement.setAttribute('data-theme','night'); document.documentElement.style.colorScheme='dark'; } catch(e2){} }
+  })();
+  </script>
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="font-face.css?v=1" />
-  <link rel="stylesheet" href="landing.css?v=2" />
-  <link rel="stylesheet" href="legal.css?v=1" />
+  <link rel="stylesheet" href="design-system.css?v=8" />
+  <link rel="stylesheet" href="landing.css?v=10" />
+  <link rel="stylesheet" href="legal.css?v=2" />
 </head>
 <body>
-
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/" aria-label="VortexGram — خانه">
-        <span class="brand-mark" aria-hidden="true"><i></i></span>
-        <span class="brand-name">Vortex<small>Gram</small></span>
-      </a>
-      <div class="header-actions">
-        <a class="btn btn-ghost" href="/app">ورود</a>
-        <a class="btn btn-primary" href="/app">ساخت حساب</a>
+  <div class="lp-bg" aria-hidden="true"><canvas id="lp-neural" class="lp-neural"></canvas><div class="lp-grid"></div></div>
+  <header class="lp-header">
+    <div class="lp-container lp-header-inner">
+      <a class="lp-brand" href="/" aria-label="URIDOX Messenger — صفحه اصلی"><span class="lp-mark" aria-hidden="true"><span>U</span></span><span class="lp-wordmark">URIDOX <small class="lp-grad">Messenger</small></span></a>
+      <div class="lp-actions">
+        <a class="lp-btn lp-btn-glass lp-btn-sm" href="/app">ورود</a>
+        <a class="lp-btn lp-btn-primary lp-btn-sm" href="/">صفحه اصلی</a>
       </div>
     </div>
   </header>
 
   <main class="legal">
-    <div class="container legal-inner">
-      <p class="section-kicker">سیاست</p>
+    <div class="lp-container legal-inner">
+      <p class="section-kicker">حقوقی</p>
       <h1>حریم خصوصی</h1>
-      <p class="legal-updated">آخرین به‌روزرسانی: شهریور ۱۴۰۵</p>
+      <p class="legal-updated">آخرین به‌روزرسانی: ۱۴۰۵</p>
 
       <section>
-        <h2>ما چه داده‌ای را نگه می‌داریم</h2>
-        <p>برای فعالیت VortexGram داده‌های زیر ذخیره می‌شوند:</p>
+        <h2>داده‌هایی که جمع‌آوری می‌کنیم</h2>
+        <p>برای ارائه‌ی خدمات URIDOX Messenger، ممکن است اطلاعات زیر پردازش شود:</p>
         <ul>
-          <li>نام کاربری (username) و نام نمایشی شما.</li>
-          <li>شماره موبایل (در صورت ثبت با شماره) برای ارسال کد تأیید.</li>
-          <li>پیام‌ها و فایل‌های ارسالی شما (تا زمانی که حساب فعال باشد).</li>
-          <li>بیوگرافی و تصویر پروفایل، در صورت تعیین.</li>
-          <li>سوابق ورود به دستگاه‌ها (برای مشاهده «دستگاه‌های من» در اپ).</li>
-          <li>فراداده‌ی امنیتی لازم برای جلوگیری از سوءاستفاده، مانند تلاش‌های محدودشده‌ی ورود و رویدادهای مدیریتی.</li>
-          <li>تنظیمات ظاهری شما (تم، رنگ، پس‌زمینه) که روی خود دستگاه نیز ذخیره می‌شود.</li>
-        </ul>
-        <p>هیچ داده‌ای برای تبلیغات جمع‌آوری نمی‌شود. اما وقتی <strong>خودتان</strong> یکی از قابلیت‌های هوش مصنوعی را فعال می‌کنید (مثلاً «خلاصه»، «ترجمه» یا پیام دادن در چت ربات)، متن انتخاب‌شده‌ی گفتگو برای تولید پاسخ به ارائه‌دهنده‌ی مدل هوش مصنوعی ارسال می‌شود. بدون درخواست صریح شما، هیچ پیامی از گفتگوهای شما به‌صورت خودکار به بیرون فرستاده نمی‌شود.</p>
-        <ul>
-          <li>درخواست شما ممکن است به یکی از چند ارائه‌دهندهٔ تنظیم‌شده روی این سرور فرستاده شود؛ تنظیم و ترتیب آن‌ها را مدیر سرور تعیین می‌کند (راهنمای فنی: <code>docs/AI_PROVIDERS.md</code>).</li>
-          <li>متن ارسالی در سمت سرور پیش از ارسال، از نظر محتوای آسیب‌زا بررسی می‌شود و در طول پاسخ به شما سقف طول دارد.</li>
-          <li>برای هر کاربر سهمیهٔ روزانهٔ هوش مصنوعی وجود دارد؛ پس از تمام شدن سهمیه، سرویس تا روز بعد (ساعت ۰۰:۰۰ به وقت UTC) پاسخ نمی‌دهد. شمارندهٔ سهمیه فقط عدد است و هویت بینده‌ها ذخیره نمی‌شود.</li>
-          <li>کلیدهای ارائه‌دهندگان هرگز در پاسخ‌ها یا لاگ‌ها افشا نمی‌شوند.</li>
-        </ul>
-        <h3>قابلیت‌هایی که محتوای گفتگو را به ارائه‌دهنده می‌فرستند</h3>
-        <p>برای این کارها، بارِ اول یک پرسش رضایت فارسی به شما نشان داده می‌شود و تا وقتی خودتان نپذیرید، هیچ داده‌ای فرستاده نمی‌شود:</p>
-        <ul>
-          <li><strong>خلاصهٔ امروز</strong> — متن پیام‌های امروزِ گفتگویی که باز کرده‌اید.</li>
-          <li><strong>ترجمهٔ ماشینی</strong> — متن همان یک پیامی که روی «ترجمه» زده‌اید. ترجمه همیشه زیر پیام اصلی نمایش داده می‌شود و جای متن اصلی را نمی‌گیرد.</li>
-          <li><strong>تبدیل پیام صوتی به متن</strong> — فایل صوتی همان پیامی که روی «تبدیل به متن» زده‌اید.</li>
-          <li><strong>دستیار هوشمند</strong> — پیامی که خودتان در پنجرهٔ دستیار می‌نویسید، و در صورت نیاز متن گفتگوی باز.</li>
-          <li><strong>یادآوری خلاصهٔ خودکار</strong> — فقط در صورتی که مدیر سرور آن را برای یک کانالی که ربات آن را اداره می‌کند تنظیم کرده باشد.</li>
-        </ul>
-        <p><strong>پیام‌های ذخیره‌شده (نشانک‌ها)</strong> هرگز به هوش مصنوعی ارسال نمی‌شوند؛ آن‌ها فقط در حساب خودتان ذخیره می‌شوند و هیچ کاربر دیگری به آن‌ها دسترسی ندارد.</p>
-      </section>
-
-      <section>
-        <h2>محافظت از حساب شما</h2>
-        <ul>
-          <li>رمزهای عبور به‌صورت هش‌شده با الگوریتم scrypt ذخیره می‌شوند؛ یعنی حتی سرور نیز رمز اصلی شما را نمی‌داند.</li>
-          <li>نشست‌های ورود با توکن تصادفی و کوکی HttpOnly و SameSite=Strict مدیریت می‌شوند؛ نشست فعال حداکثر ۱۴ روز تمدید می‌شود و سقف مطلق آن ۶۰ روز است. با خروج از حساب، همه‌ی نشست‌های همان مرورگر و توکن سمت سرور باطل می‌شوند.</li>
-          <li>می‌توانید از قفل PIN اختیاری استفاده کنید تا باز شدن اپ روی دستگاه شما نیاز به کد داشته باشد.</li>
-          <li>شماره موبایل خود را با کد تأیید یک‌بارمصرف (OTP) هنگام ثبت تأیید می‌کنید.</li>
+          <li>اطلاعات حساب کاربری (مانند نام کاربری و نام نمایشی).</li>
+          <li>محتوای پیام‌ها و رسانه‌هایی که ارسال یا دریافت می‌کنید.</li>
+          <li>اطلاعات فنی لازم برای ارائه و بهبود سرویس (مانند شناسه نشست و گزارش خطا).</li>
         </ul>
       </section>
 
       <section>
-        <h2>محتوا و پیام‌ها</h2>
-        <p>VortexGram رمزنگاری سرتاسری ندارد؛ یعنی پیام‌ها روی دستگاه شما رمزنگاری سرتاسری نمی‌شوند و سرور برای ارائه‌ی سرویس به آن‌ها دسترسی دارد. دسترسی به فایل‌های پیوست فقط از طریق یک نشست معتبر ممکن است و این فایل‌ها در کشِ عمومی مرورگر ذخیره نمی‌شوند.</p>
-        <p>اقدامی که برای محافظت بیشتر از شما انجام می‌شود: وقتی پیامی حذف شود، آن پیام (به‌همراه مشخصات حذف‌کننده و زمان) حداکثر ۳۰ روزه در یک لوگ داخلی ثبت می‌شود تا سوءاستفاده‌ها قابل پیگیری باشد، سپس به‌صورت خودکار پاک می‌شود. این لوگ به‌صورت خودکار برای هیچ فردی نمایش داده نمی‌شود.</p>
+        <h2>نحوه استفاده از داده‌ها</h2>
+        <ul>
+          <li>ارائه، نگهداری و بهبود قابلیت‌های پیام‌رسانی و هوش مصنوعی.</li>
+          <li>حفاظت از امنیت حساب‌ها و جلوگیری از سوءاستفاده.</li>
+          <li>پاسخ‌گویی به درخواست‌های پشتیبانی در چارچوب قوانین.</li>
+        </ul>
       </section>
 
       <section>
-        <h2>هوش مصنوعی</h2>
-        <p>وقتی از خلاصه‌سازی، پیشنهاد پاسخ، ترجمه یا بازنویسی استفاده می‌کنید، فقط همان متن انتخاب‌شده به ارائه‌دهنده‌ی مدل هوش مصنوعی ارسال می‌شود تا پاسخ تولید کند. تاریخچه‌ی کامل حساب شما برای تبلیغات یا آموزش مدل ارسال نمی‌شود.</p>
+        <h2>امنیت</h2>
+        <p>ما از تدابیر امنیتی متناسب برای محافظت از حساب‌ها و داده‌ها استفاده می‌کنیم. با این حال، هیچ روش انتقال یا ذخیره‌سازی داده‌ای کاملاً بدون ریسک نیست.</p>
       </section>
 
       <section>
-        <h2>اعلان‌ها</h2>
-        <p>اعلان پیام‌های جدید، در مرورگر شما و به‌صورت محلی ساخته می‌شوند. برای فعال‌کردن آن‌ها، مرورگر از شما اجازه می‌گیرد و هر زمان بخواهید می‌توانید آن را از تنظیمات مرورگر غیرفعال کنید. متن اعلان‌ها روی سرور نگهداری نمی‌شود.</p>
-      </section>
-
-      <section>
-        <h2>مدیریت و نظارت</h2>
-        <p>VortexGram دارای بخش مدیریت داخلی است که برای حفظ نظم و مقابله با سوءاستفاده از آن استفاده می‌شود: تأیید تغییر نام نمایشی، بررسی گزارش‌های کاربران، مسدودسازی حساب‌های متخلف، محدودسازی حساب‌ها، ورود اضطراری ادمین اصلی به حساب، و خواندن پیام اتاق‌ها در صورت نیاز مدیریتی. این ابزارها فقط برای مدیریت امنیت سرویس در دسترس مدیران است و رویدادهای مهم مدیریتی (بدون محتوای پیام) در گزارش حسابرسی ثبت می‌شود.</p>
-      </section>
-
-      <section>
-        <h2>حذف و کنترل</h2>
-        <p>شما می‌توانید گفتگوی خصوصی را حذف کنید، دیگران را بلاک کنید و دستگاه‌های لاگین‌شده را مشاهده کنید — همه از داخل تنظیمات اپ. برای حذف کامل حساب با ما در تماس باشید.</p>
-      </section>
-
-      <section>
-        <h2>ذخیره‌سازی داده</h2>
-        <p>داده‌ها روی سرور VortexGram ذخیره می‌شوند. در نسخه‌های رایگان میزبانی ابری ممکن است داده‌ها بدون تضمین پایداری ذخیره شوند؛ این مورد توسط سرویس‌دهنده مدیریت می‌شود و برای اطمینان از ماندگاری، نسخه‌ی پشتیبان تهیه کنید.</p>
+        <h2>حقوق شما</h2>
+        <p>شما می‌توانید از طریق تنظیمات حساب یا تماس با پشتیبانی، درخواست دسترسی، اصلاح یا حذف اطلاعات حساب خود را ثبت کنید؛ مشروط به الزامات قانونی و فنی.</p>
       </section>
 
       <section>
         <h2>تماس</h2>
-        <p>برای هرگونه سؤال درباره این سیاست، از بخش گفتگو با پشتیبانی داخل اپ اقدام کنید.</p>
+        <p>در صورت داشتن پرسش درباره حریم خصوصی، از طریق کانال‌های رسمی پشتیبانی URIDOX Messenger با ما در ارتباط باشید.</p>
       </section>
-
-      <a class="btn btn-primary" href="/app" style="margin-top:30px">بازگشت به VortexGram</a>
     </div>
   </main>
 
-  <footer class="site-footer" style="margin-top:60px">
-    <div class="container footer-bottom">
-      <span>© ۲۰۲۶ VortexGram</span>
-      <nav style="display:flex;gap:20px" aria-label="لینک‌های فوتر">
-        <a href="/privacy.html">حریم خصوصی</a>
-        <a href="/terms.html">قوانین استفاده</a>
-        <a href="/">صفحه اصلی</a>
-      </nav>
+  <footer class="lp-footer" style="margin-top:40px">
+    <div class="lp-container footer-bottom" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <span>© URIDOX Messenger</span>
+      <nav style="display:flex;gap:16px;flex-wrap:wrap" aria-label="پیوندهای حقوقی"><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a><a href="/">صفحه اصلی</a></nav>
     </div>
   </footer>
 
+  <script src="design.js?v=6"></script>
+  <script src="auth-neural.js?v=4"></script>
+  <script src="landing.js?v=9"></script>
 </body>
 </html>

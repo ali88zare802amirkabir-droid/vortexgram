@@ -1,7 +1,7 @@
 {
-  "name": "VORTEXGRAM — پیام‌رسان",
-  "short_name": "VORTEX",
-  "description": "پیام‌رسان نسل بعدی VORTEX Messenger",
+  "name": "URIDOX Messenger — پیام‌رسان",
+  "short_name": "URIDOX",
+  "description": "پیام‌رسان نسل بعدی URIDOX Messenger",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

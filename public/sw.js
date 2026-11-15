@@ -1,5 +1,5 @@
-var CACHE = 'vortex-v242';
-var SHELL = ['/', '/app', '/manifest.json', '/landing.css?v=8', '/landing-theme.js?v=1', '/landing.js?v=8', '/privacy.html', '/terms.html', '/font-face.css?v=1', '/fonts/Vazirmatn-var.woff2', '/style.css?v=176', '/tokens.css?v=4', '/shell.css?v=13', '/group-settings.css?v=2', '/app.js?v=212', '/group-settings.js?v=9', '/sanitize.js?v=1', '/emoji-effect.js?v=6', '/icons.js?v=91', '/effects.js?v=78', '/design.js?v=3', '/pwa.js?v=4', '/map-picker.js?v=6'];
+var CACHE = 'vortex-v302';
+var SHELL = ['/', '/app', '/manifest.json', '/landing.css?v=8', '/landing-theme.js?v=2', '/landing.js?v=8', '/privacy.html', '/terms.html', '/font-face.css?v=1', '/fonts/Vazirmatn-var.woff2', '/style.css?v=202', '/tokens.css?v=8', '/shell.css?v=26', '/design-system.css?v=17', '/vortex.css?v=12', '/auth-neural.js?v=4', '/group-settings.css?v=17', '/app.js?v=239', '/group-settings.js?v=9', '/tg/group-info.js?v=22', '/tg/user-info.js?v=18', '/sanitize.js?v=1', '/emoji-effect.js?v=7', '/icons.js?v=93', '/effects.js?v=78', '/design.js?v=5', '/pwa.js?v=5', '/map-picker.js?v=6'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

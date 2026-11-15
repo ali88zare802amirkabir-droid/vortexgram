@@ -963,8 +963,8 @@ function canSee(viewerName, owner, key) {
   if (tier === 'contacts') return relatesTo(viewerName, owner.username);
   return true; /* 'everybody' or unset default */
 }
-/* Read receipts are per-reader: a viewer may not see a reader's receipt when the
-   reader turned read receipts off. Returns a filtered copy of a read-state map. */
+/* Read receipts: if a user has read receipts off, they neither give receipts nor
+   see others' receipts (standard behavior). Returns a filtered copy of a read-state map. */
 function readReceiptsEnabled(username) {
   const u = db.users.find((x) => x.username === username);
   const p = (u && u.settings && u.settings.privacy) || {};
@@ -972,10 +972,12 @@ function readReceiptsEnabled(username) {
 }
 function filterReadStateFor(viewerName, rs) {
   const out = {};
+  const viewerCanSeeOthers = !viewerName || readReceiptsEnabled(viewerName);
   for (const [rid, readers] of Object.entries(rs || {})) {
     const kept = {};
     for (const [reader, time] of Object.entries(readers || {})) {
-      if (reader === viewerName || readReceiptsEnabled(reader)) kept[reader] = time;
+      if (reader === viewerName) { kept[reader] = time; continue; }
+      if (viewerCanSeeOthers && readReceiptsEnabled(reader)) kept[reader] = time;
     }
     if (Object.keys(kept).length) out[rid] = kept;
   }
@@ -1047,7 +1049,7 @@ if (LIVEKIT_WS_URL) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'sha256-lcnobenJs5a2OIeMX42KZDSzEFLMj8Tb/BAA+jBv72k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
   if (IS_PROD || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -1452,6 +1454,10 @@ const SETTINGS_DEFAULTS = {
   notifications: {
     enabled: true, sound: true, preview: true, privateMessages: true, groupMessages: true,
     channelMessages: true, reactions: true, badgeCount: true, desktop: true, calls: true, inAppSound: true,
+    badgeMode: 'chats',
+    private: { show: true, preview: true, sound: 'default' },
+    group: { show: true, preview: true, sound: 'default' },
+    channel: { show: true, preview: true, sound: 'default' },
   },
   data: {
     autoDownloadPhotos: true, autoDownloadVideos: false, saveData: false,
@@ -1514,6 +1520,10 @@ const SETTINGS_ENUMS = {
   'calls.camera': ['front', 'back'],
   'calls.ringtone': ['default', 'silent', 'custom'],
   'calls.quality': ['sd', 'hd', 'fullhd'],
+  'notifications.badgeMode': ['chats', 'messages'],
+  'notifications.private.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
+  'notifications.group.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
+  'notifications.channel.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
 };
 /* Legacy theme names are accepted from older clients but stored canonically. */
 const THEME_MIGRATE = {
@@ -1526,6 +1536,9 @@ const SETTINGS_BOOLS = [
   'notifications.privateMessages', 'notifications.groupMessages', 'notifications.channelMessages',
   'notifications.reactions', 'notifications.badgeCount', 'notifications.desktop',
   'notifications.calls', 'notifications.inAppSound',
+  'notifications.private.show', 'notifications.private.preview',
+  'notifications.group.show', 'notifications.group.preview',
+  'notifications.channel.show', 'notifications.channel.preview',
   'data.autoDownloadPhotos', 'data.autoDownloadVideos', 'data.saveData',
   'data.autoDownloadOnMobile', 'data.autoDownloadOnWifi', 'data.saveToGallery',
   'appearance.reduceGlass', 'appearance.aurora', 'appearance.animations',
@@ -3005,7 +3018,15 @@ function buildForwardCopy(src, destRoomId, fromUser) {
   if (Array.isArray(src.album)) copy.album = src.album.slice(0, 10);
   if (src.poll && typeof src.poll === 'object') copy.poll = JSON.parse(JSON.stringify(src.poll));
   if (src.checklist && typeof src.checklist === 'object') copy.checklist = JSON.parse(JSON.stringify(src.checklist));
-  copy.fwdFrom = String(src.fwdFrom || src.from || fromUser.username).slice(0, 40);
+  // Forward privacy: hide link to original account if restricted
+  const origAuthor = String(src.fwdFrom || src.from || fromUser.username).slice(0, 40);
+  const origUser = db.users.find((u) => u.username === origAuthor);
+  if (origUser && !canSee(fromUser.username, origUser, 'forwards')) {
+    copy.fwdFrom = '';
+    copy.fwdHidden = true;
+  } else {
+    copy.fwdFrom = origAuthor;
+  }
   // ارجاع ریپلای: به پیامِ اتاقِ مبدأ اشاره می‌کند، در مقصد معتبر نیست؛
   // فقط نام و متن بریده‌شده نگه داشته می‌شود (بدون id تا jump به مکانِ غلط نرود).
   if (src.replyTo && typeof src.replyTo === 'object') {
@@ -4803,14 +4824,42 @@ app.post('/api/chats/state', auth, (req, res) => {
   const body = req.body || {};
   if (body.key && 'value' in body) {
     const key = String(body.key).slice(0, 60);
-    if (key && /^[a-zA-Z0-9._-]+$/.test(key)) cur[key] = !!body.value;
+    if (key === 'muted') {
+      cur.muted = !!body.value;
+      cur.mutedUntil = body.value ? 'forever' : null;
+    } else if (key && /^[a-zA-Z0-9._-]+$/.test(key)) {
+      cur[key] = !!body.value;
+    }
   } else {
     if ('archived' in body) cur.archived = !!body.archived;
     if ('pinned' in body) cur.pinned = !!body.pinned;
+    if ('muted' in body) {
+      if (body.muted === false || body.muted === null) { cur.muted = false; cur.mutedUntil = null; }
+      else { cur.muted = true; cur.mutedUntil = 'forever'; }
+    }
+    if ('mutedUntil' in body) {
+      const mu = body.mutedUntil;
+      if (mu === null || mu === false || mu === 0) { cur.muted = false; cur.mutedUntil = null; }
+      else if (mu === 'forever') { cur.muted = true; cur.mutedUntil = 'forever'; }
+      else {
+        const ts = Number(mu);
+        if (Number.isFinite(ts) && ts > Date.now() - 1000) { cur.muted = true; cur.mutedUntil = ts; }
+        else { cur.muted = false; cur.mutedUntil = null; }
+      }
+    }
+    if (body.notify && typeof body.notify === 'object' && !Array.isArray(body.notify)) {
+      const n = {};
+      if ('show' in body.notify) n.show = !!body.notify.show;
+      if ('preview' in body.notify) n.preview = !!body.notify.preview;
+      if ('sound' in body.notify) n.sound = body.notify.sound == null ? null : String(body.notify.sound).slice(0, 40);
+      cur.notify = n;
+    } else if (body.notify === null) {
+      delete cur.notify;
+    }
   }
   st[roomId] = cur;
   saveDB();
-  res.json({ ok: true });
+  res.json({ ok: true, state: cur });
 });
 
 // تیک خوانده‌شدن
@@ -5113,11 +5162,23 @@ wss.on('connection', (ws, req) => {
       if (roomId.startsWith('dm:')) {
         const parts = roomId.slice(3).split('|');
         const other = parts.find((p) => p !== username);
-        if (!other || other === username) return wsSend(ws, { type: 'error', text: 'اتاق نامعتبر' });
-        if (other !== BOT_USERNAME && !db.users.some((u) => u.username === other)) return wsSend(ws, { type: 'error', text: 'کاربر مقابل یافت نشد' });
+        if (!other || other === username) return wsSend(ws, { type: 'error', text: 'چت نامعتبر' });
+        if (other !== BOT_USERNAME && !db.users.some((u) => u.username === other)) return wsSend(ws, { type: 'error', text: 'کاربر مقصد پیدا نشد' });
         const otherUser = db.users.find((u) => u.username === other);
-        if (otherUser && Array.isArray(otherUser.blocked) && otherUser.blocked.includes(username)) return wsSend(ws, { type: 'error', text: 'شما توسط این کاربر مسدود شده‌اید' });
-        if (user.blocked && Array.isArray(user.blocked) && user.blocked.includes(other)) return wsSend(ws, { type: 'error', text: 'شما این کاربر را مسدود کرده‌اید' });
+        if (otherUser && Array.isArray(otherUser.blocked) && otherUser.blocked.includes(username)) return wsSend(ws, { type: 'error', text: 'امکان ارسال پیام وجود ندارد' });
+        if (user.blocked && Array.isArray(user.blocked) && user.blocked.includes(other)) return wsSend(ws, { type: 'error', text: 'ابتدا این کاربر را از مسدود خارج کنید' });
+        if (otherUser && (data.kind === 'voice' || data.kind === 'audio')) {
+          const vp = (otherUser.settings && otherUser.settings.privacy) || {};
+          let vt = vp.voiceMessages; if (vt === undefined) vt = (SETTINGS_DEFAULTS.privacy.voiceMessages || 'everybody');
+          const vAlways = Array.isArray(vp.alwaysShare) ? vp.alwaysShare : [];
+          const vNever = Array.isArray(vp.neverShare) ? vp.neverShare : [];
+          let canVoice = true;
+          if (vNever.includes(username)) canVoice = false;
+          else if (vAlways.includes(username)) canVoice = true;
+          else if (vt === 'nobody') canVoice = false;
+          else if (vt === 'contacts' && !relatesTo(username, other)) canVoice = false;
+          if (!canVoice) return wsSend(ws, { type: 'error', text: 'ارسال پیام صوتی برای این کاربر مجاز نیست' });
+        }
       }
       if (!canPost(roomId, username)) return wsSend(ws, { type: 'error', text: 'در کانال فقط مدیران می‌توانند پیام بفرستند' });
       const kind = ['text', 'sticker', 'image', 'gif', 'video', 'audio', 'voice', 'file', 'poll', 'checklist', 'album', 'location'].includes(data.kind) ? data.kind : 'text';

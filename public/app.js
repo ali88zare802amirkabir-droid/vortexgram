@@ -1,7 +1,7 @@
 /* VORTEX Messenger — frontend (Premium Dark Cyber rebuild). Backend contract preserved. */
 const $ = (s) => document.getElementById(s);
 const BOT_USERNAME = 'vortex_bot';
-const BOT_NAME = 'Vortex AI';
+const BOT_NAME = 'URIDOX AI';
 const BOT_UID = 100000;
 let REACTIONS = ['👍', '❤️', '😂', '🥰', '😡', '👎', '🔥'];
 const REACTION_LABELS = { '👍': 'thumbs up', '❤️': 'heart', '😂': 'laughing face', '🥰': 'smiling face with hearts', '😡': 'angry face', '👎': 'thumbs down', '🔥': 'fire' };
@@ -569,14 +569,61 @@ function api(path, opts = {}) {
   if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
   return fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? opts.body : undefined });
 }
-function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('toast').appendChild(t); setTimeout(() => t.remove(), 2600); }
+function toast(m, type, opts) {
+  const root = $('toast'); if (!root) return null;
+  if (type && typeof type === 'object' && !opts) { opts = type; type = opts.type || ''; }
+  opts = opts || {};
+  const msg = String(m == null ? '' : m);
+  let t = type || '';
+  if (!t) {
+    if (/\u0642\u0637\u0639|\u0627\u062a\u0635\u0627\u0644 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062f|\u0622\u0641\u0644\u0627\u06cc\u0646|disconnect|offline|\u0627\u06cc\u0646\u062a\u0631\u0646\u062a/i.test(msg)) t = 'disconnect';
+    else if (/\u062e\u0637\u0627|\u0646\u0627\u0645\u0648\u0641\u0642|\u0646\u0634\u062f|\u0631\u062f \u0634\u062f|\u0646\u0645\u06cc\u200c\u062a\u0648\u0627\u0646|\u0646\u0627\u0645\u0639\u062a\u0628\u0631|\u0645\u0633\u062f\u0648\u062f/i.test(msg)) t = 'error';
+    else if (/\u0634\u062f|\u0645\u0648\u0641\u0642|\u0630\u062e\u06cc\u0631\u0647|\u06a9\u067e\u06cc|\u0627\u0646\u062c\u0627\u0645|\u0627\u0631\u0633\u0627\u0644|\u067e\u06cc\u0648\u0633\u062a|\u062a\u0627\u06cc\u06cc\u062f|\u062b\u0628\u062a|\u0627\u0641\u0632\u0648\u062f\u0647|\u062d\u0630\u0641 \u0634\u062f|\u062a\u0631\u06a9|\u0639\u0636\u0648/i.test(msg)) t = 'success';
+  }
+  if (t !== 'success' && t !== 'error' && t !== 'disconnect') t = '';
+  if (opts.id) {
+    try { root.querySelectorAll('[data-toast-id="' + opts.id + '"]').forEach((n) => n.remove()); } catch (e) {}
+  }
+  const icons = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    disconnect: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+  };
+  const el = document.createElement('div');
+  el.className = 'toast' + (t ? ' toast-' + t : '');
+  if (opts.id) el.dataset.toastId = String(opts.id);
+  if (t && icons[t]) {
+    el.innerHTML = '<span class="toast-ic">' + icons[t] + '</span><span class="toast-msg"></span>';
+    el.querySelector('.toast-msg').textContent = msg;
+  } else {
+    el.textContent = msg;
+  }
+  root.appendChild(el);
+  if (!opts.persistent) {
+    const dur = Number.isFinite(opts.duration) ? Math.max(0, opts.duration) : 2600;
+    setTimeout(() => {
+      try {
+        if (!el.isConnected) return;
+        el.classList.add('toast-out');
+        setTimeout(() => { try { el.remove(); } catch(e){} }, 350);
+      } catch(e){}
+    }, dur);
+  }
+  return el;
+}
 function avatarEl(u, size) {
   const a = document.createElement('div'); a.className = 'av ' + (size || 'sm');
+  const display = String((u && (u.displayName || u.username || u.name)) || '').trim() || '?';
   if (u && u.avatar) { const i = document.createElement('img'); i.src = u.avatar; a.appendChild(i); }
-  else a.textContent = initial(u && (u.displayName || u.displayName) ? u.displayName : (u && (u.username || u.displayName) ? (u.displayName || u.username) : '?'));
-  const key = String(a.textContent || '').trim() || '?';
-  let g = 0; for (let i = 0; i < key.length; i++) { g = ((g * 31) + key.charCodeAt(i)) >>> 0; }
-  a.classList.add('hg-' + (g % 8));
+  else a.textContent = initial(display);
+  // hash on full name for stable per-user color (6 harmonious gradients)
+  let g = 0; for (let i = 0; i < display.length; i++) { g = ((g * 31) + display.charCodeAt(i)) >>> 0; }
+  a.classList.add('hg-' + (g % 6));
+  try {
+    const meU = (typeof state !== 'undefined' && state && state.me) ? String(state.me.username || state.me.id || '') : '';
+    const uU = u ? String(u.username || u.id || '') : '';
+    if (meU && uU && meU === uU) a.classList.add('me');
+  } catch (e) {}
   if (u && (u.danger || u.restricted)) { const mf = document.createElement('span'); mf.className = 'av-flag' + (u.restricted && !u.danger ? ' av-rest' : ''); mf.textContent = u.danger ? '!' : '⛔'; a.appendChild(mf); }
   return a;
 }
@@ -628,13 +675,17 @@ function closeDrawers() { $('nav-sidebar').classList.remove('m-open'); showScrim
   window.visualViewport.addEventListener('scroll', onVv);
 })();
 const state = {
-  token: localStorage.getItem('ft_token') || null, me: null, ws: null,
+  token: (function(){ try { return localStorage.getItem('ft_token'); } catch(e){ return null; } })() || null, me: null, ws: null,
   groups: [], users: [], chatState: {}, readState: {}, pinned: {},
   room: null, replyTo: null, rooms: {}, chatFilter: 'all', search: '', nav: 'chats', notifications: [], groupSearch: [], userSearch: [],
   deletedIds: new Set(), renderedRooms: new Set(), uidCache: {},
-  fontScale: parseInt(localStorage.getItem('vx_fontsize') || '14', 10),
+  fontScale: parseInt((function(){ try { return localStorage.getItem('vx_fontsize'); } catch(e){ return null; } })() || '14', 10),
   profileReturnRoom: null,
   profileReturnNav: null,
+  settingsCat: 'main',
+  settingsSub: null,
+  settingsFocus: null,
+  settingsStack: [],
 };
 const MSG_RENDER_LIMIT = 100;
 
@@ -655,7 +706,17 @@ const AUTH_PHONE_OFF = false;
 let authPhoneVal = '', authBusy = false;
 function showAuthStep(s) { stepPhone.classList.toggle('hidden', s !== 'phone'); stepCode.classList.toggle('hidden', s !== 'code'); stepName.classList.toggle('hidden', s !== 'name'); if (stepPass) stepPass.classList.toggle('hidden', s !== 'pass'); authError.textContent = ''; }
 function authErr(m, ok) { authError.textContent = m; authError.style.color = ok ? 'var(--success)' : 'var(--danger)'; }
-function authBusyState(busy) { authBusy = busy; $('auth-send').disabled = busy; $('auth-verify').disabled = busy; $('auth-finish').disabled = busy; const pl = $('auth-pass-login'); if (pl) pl.disabled = busy; if (busy) { $('auth-send').textContent = 'در حال ارسال…'; } else { $('auth-send').textContent = 'دریافت کد'; } }
+function authBusyState(busy) {
+  authBusy = !!busy;
+  const btns = [$('auth-send'), $('auth-verify'), $('auth-finish'), $('auth-pass-login')].filter(Boolean);
+  btns.forEach(b => { b.disabled = authBusy; b.classList.toggle('is-loading', authBusy); b.setAttribute('aria-busy', authBusy ? 'true' : 'false'); });
+  const send = $('auth-send');
+  if (send) {
+    const label = send.querySelector('.ux-btn-label') || send.querySelector('span');
+    const text = authBusy ? 'در حال ارسال…' : 'ادامه';
+    if (label) label.textContent = text; else send.textContent = text;
+  }
+}
 function normalizePhoneDisplay(p) { return p.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()]/g, ''); }
 // ذخیرهٔ هویت هر شماره روی دستگاه — تا دفعهٔ بعد دیگر نام/آیدی نپرسد
 function phoneProfiles() { try { return JSON.parse(localStorage.getItem('vx_phone_accounts') || '{}'); } catch { return {}; } }
@@ -777,20 +838,26 @@ if (AUTH_PHONE_OFF) {
 function applyAppearance() {
   const D = window.VXDesign;
   if (D) {
-    /* VXDesign is the single writer for theme, accent (incl. custom accent
-       variables), aurora, bubble radius and the reduce-glass fallback. */
-    D.setTheme(localStorage.getItem('vx_theme') || 'night');
-    D.setAccent(localStorage.getItem('vx_accent') || 'blue', localStorage.getItem('vx_accent_custom') || '');
-    D.setFont(localStorage.getItem('vx_font') || 'default');
+    /* VXDesign is the single writer for theme/pref, accent, aurora, radius, etc.
+       Never reset theme/pref to a default here — read from the authoritative state. */
+    try {
+      if (typeof D.setAccent === 'function') D.setAccent(localStorage.getItem('vx_accent') || D.accent || 'blue', localStorage.getItem('vx_accent_custom') || D.accentCustom || '');
+      if (typeof D.setFont === 'function') D.setFont(localStorage.getItem('vx_font') || D.font || 'default');
+    } catch (e) {}
   } else {
-    const th = localStorage.getItem('vx_theme') || 'night';
-    if (th === 'night' || th === 'cyber' || !th) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', th);
-    document.documentElement.setAttribute('data-accent', localStorage.getItem('vx_accent') || 'blue');
+    // Fallback only; bootstrap/design.js should have set theme already.
+    const pref = (function(){ try { return localStorage.getItem('vx_theme_pref'); } catch(e){ return null; } })();
+    if (!pref) {
+      let th = 'night'; try { th = localStorage.getItem('vx_theme') || 'night'; } catch(e){}
+      if (th === 'night' || th === 'cyber' || !th) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', th);
+    }
+    let acc = 'blue'; try { acc = localStorage.getItem('vx_accent') || 'blue'; } catch(e){}
+    document.documentElement.setAttribute('data-accent', acc);
   }
   const fs = state.fontScale || 14;
   document.documentElement.style.fontSize = fs + 'px';
   applyBackground();
-  const fontKey = localStorage.getItem('vx_font') || 'default';
+  let fontKey = 'default'; try { fontKey = localStorage.getItem('vx_font') || 'default'; } catch(e){}
   const FONT_MAP = { default: '', mono: '"JetBrains Mono","Vazirmatn",ui-monospace,monospace', round: '"Nunito","Vazirmatn",system-ui,sans-serif', vazir: '"Vazirmatn","Inter",system-ui,sans-serif' };
   document.body.style.fontFamily = FONT_MAP[fontKey] || '';
 }
@@ -841,11 +908,11 @@ const VXSettings = {
       if (!r.ok) return;
       const d = await r.json().catch(() => ({}));
       if (!d.settings) return;
-      /* Capture the device's current appearance BEFORE adopting, so a user who
-         picked a theme in an older client isn't silently reset to the default
-         just because the server hasn't seen that choice yet. */
+      /* Capture device appearance BEFORE adopting. Theme pref is local-first:
+         an explicit/local pref must never be overwritten by server default/old. */
+      const localPref = (function(){ try { return localStorage.getItem('vx_theme_pref'); } catch(e){ return null; } })();
       const cap = {
-        theme: localStorage.getItem('vx_theme') || 'night',
+        theme: (window.VXDesign && window.VXDesign.theme) || localStorage.getItem('vx_theme') || 'night',
         accent: localStorage.getItem('vx_accent') || 'blue',
         bubbleRadius: (window.VXDesign && window.VXDesign.bubbleRadius) || 'round',
         aurora: window.VXDesign ? !!window.VXDesign.aurora : true,
@@ -854,20 +921,35 @@ const VXSettings = {
         animations: window.VXDesign ? !!window.VXDesign.animations : true,
         wallMotion: window.VXDesign ? !!window.VXDesign.wallMotion : false,
       };
-      this.adopt(d.settings, { silent: true });
+      this.adopt(d.settings, { silent: true, keepTheme: true });
       const sa = (d.stored && d.stored.appearance) || null;
       const finalApp = {};
-      for (const k of Object.keys(VX_SETTINGS_DEFAULTS.appearance)) finalApp[k] = (sa && sa[k] !== undefined) ? sa[k] : cap[k];
+      for (const k of Object.keys(VX_SETTINGS_DEFAULTS.appearance)) {
+        if (k === 'theme') {
+          // Local pref/key exists (bootstrap/migration always sets it) => never overwrite with server.
+          // Only seed from server if truly no local pref key existed.
+          if (localPref) finalApp[k] = cap[k];
+          else if (sa && sa[k] !== undefined) finalApp[k] = sa[k];
+          else finalApp[k] = cap[k];
+        } else {
+          finalApp[k] = (sa && sa[k] !== undefined) ? sa[k] : cap[k];
+        }
+      }
       vxSetPath(this._cache, 'appearance', finalApp);
-      this.applyAppearance();
-      if (!sa) this.flush(); /* first run on this account: persist current appearance */
+      this.applyAppearance({ keepTheme: true });
+      if (!sa) this.flush();
     } catch (e) {}
   },
   adopt(settings, opts) {
+    opts = opts || {};
+    const prevTheme = (window.VXDesign && window.VXDesign.theme) || (function(){ try { return localStorage.getItem('vx_theme'); } catch(e){ return null; } })();
     this._cache = vxDeepMerge(VX_SETTINGS_DEFAULTS, settings || {});
     this._loaded = true;
-    this.applyAppearance();
-    if (!(opts && opts.silent) && state.nav === 'settings' && document.querySelector('.view-body')) {
+    if (opts.keepTheme && prevTheme) {
+      try { vxSetPath(this._cache, 'appearance.theme', prevTheme); } catch(e){}
+    }
+    this.applyAppearance(opts);
+    if (!opts.silent && state.nav === 'settings' && document.querySelector('.view-body')) {
       try { renderView('settings'); } catch (e) {}
     }
   },
@@ -890,23 +972,28 @@ const VXSettings = {
       this.lastFlushAt = Date.now();
     } catch (e) {}
   },
-  /* Appearance settings win over localStorage; the rest of the app still reads
-     the vx_* keys, so mirror the resolved values back for instant, consistent paint. */
-  applyAppearance() {
+  /* Mirror appearance to localStorage/Design. Theme is controlled by VXDesign pref
+     (system/light/dark/schedule) and must not be reset to defaults here. */
+  applyAppearance(opts) {
+    opts = opts || {};
     const a = (this._cache && this._cache.appearance) || VX_SETTINGS_DEFAULTS.appearance;
     try {
-      if (a.theme) localStorage.setItem('vx_theme', a.theme);
+      if (!opts.keepTheme && a.theme && !localStorage.getItem('vx_theme_pref')) {
+        localStorage.setItem('vx_theme', a.theme);
+      }
       if (a.accent) localStorage.setItem('vx_accent', a.accent);
     } catch (e) {}
     const D = window.VXDesign;
     if (D) {
+      if (!opts.keepTheme && a.theme && !localStorage.getItem('vx_theme_pref')) {
+        try { D.setTheme(a.theme); } catch(e){}
+      }
       if (typeof a.bubbleRadius === 'string') D.setBubbleRadius(a.bubbleRadius);
       if (typeof a.aurora === 'boolean') D.setAurora(a.aurora);
       if (typeof a.reduceGlass === 'boolean') D.setReduceGlass(a.reduceGlass);
       if (typeof a.power === 'string' && typeof D.setPower === 'function') D.setPower(a.power);
       if (typeof a.animations === 'boolean' && typeof D.setAnimations === 'function') D.setAnimations(a.animations);
       if (typeof a.wallMotion === 'boolean' && typeof D.setWallMotion === 'function') D.setWallMotion(a.wallMotion);
-      if (typeof D.setThemeAuto === 'function' && localStorage.getItem('vx_themeauto')) D.setThemeAuto(localStorage.getItem('vx_themeauto'));
     }
     applyAppearance();
   },
@@ -914,11 +1001,20 @@ const VXSettings = {
 
 /* ENTER */
 function enterApp() {
+  try { window.__vortexAuthAmbient && window.__vortexAuthAmbient.stop && window.__vortexAuthAmbient.stop(); } catch(e) {}
+  try { window.__uridoxNeural && window.__uridoxNeural.stop && window.__uridoxNeural.stop(); } catch(e) {}
   $('auth-screen').classList.add('hidden'); $('app').classList.remove('hidden');
-  /* لینک مستقیم مثل /app?room=dm:ali|sara&uid=100005 ⇒ همان چت باز شود */
+  /* deep link / view restore */
   const deep = urlRoom();
+  const _sp = new URLSearchParams(location.search);
+  const _deepView = _sp.get('view');
   if (deep) state._deepRoom = deep;
-  syncUrl(deep, { replace: true });
+  if (_deepView === 'settings') {
+    state.settingsCat = (typeof resolveCat === 'function' ? resolveCat(_sp.get('cat') || 'main') : (_sp.get('cat') || 'main'));
+    state.settingsSub = _sp.get('sub') || null;
+    state._deepView = 'settings';
+  }
+  if (!_deepView) syncUrl(deep, { replace: true });
   wireDesignControls(); renderDesignControls();
   state.userFolders = null; // reload per-account folders now that state.me is known
   renderFolderBar();
@@ -934,6 +1030,9 @@ function enterApp() {
   if (state.me.isAdmin) {
     api('/api/admin/users').then((r) => r.json()).then((d) => { if (d.users) { state.users = d.users; buildChatList(); } }).catch(() => {});
     api('/api/admin/requests').then((r) => r.json()).then((d) => { const list = (d.requests || []).filter((s) => s.status === 'pending'); state.signupCount = list.length; renderNav(); }).catch(() => {});
+  }
+  if (state._deepView === 'settings' && !deep) {
+    try { switchNav('settings'); } catch(e) {}
   }
   if (pinIsSet()) pinShow('login');
 }
@@ -1015,7 +1114,7 @@ function pinCreateScreen() {
   pin.innerHTML = '<div class="pin-backdrop"></div>' +
     '<div class="pin-card">' +
     '<div class="pin-title" id="pin-title">یک PIN وارد کنید</div>' +
-    '<div class="pin-sub">برای ورود به VORTEX</div>' +
+    '<div class="pin-sub">برای ورود به URIDOX Messenger</div>' +
     '<div class="pin-dots"></div>' +
     '<div class="pin-err" id="pin-err"></div>' +
     '<div class="pin-keypad"></div>' +
@@ -1046,7 +1145,7 @@ function pinShow(mode) {
   const title = $('pin-title');
   if (mode === 'set') { title.textContent = 'تنظیم PIN'; $('pin-sub').textContent = 'یک PIN ۶ رقمی انتخاب کنید'; }
   else if (mode === 'change') { title.textContent = 'تغییر PIN'; $('pin-sub').textContent = 'PIN جدید را وارد کنید'; }
-  else { title.textContent = 'PIN وارد کنید'; $('pin-sub').textContent = 'برای ورود به VORTEX'; }
+  else { title.textContent = 'PIN وارد کنید'; $('pin-sub').textContent = 'برای ورود به URIDOX Messenger'; }
   $('pin-screen').classList.remove('hidden');
 }
 function pinHide() { const s = $('pin-screen'); if (s) s.classList.add('hidden'); }
@@ -1110,8 +1209,8 @@ function renderConvEmpty() {
   host.dataset.built = '1';
   const wrap = document.createElement('div'); wrap.className = 'ce-wrap';
   const mark = document.createElement('div'); mark.className = 'ce-mark';
-  mark.setAttribute('aria-hidden', 'true'); mark.textContent = 'V';
-  const h = document.createElement('h2'); h.textContent = 'به VORTEX خوش آمدید';
+  mark.setAttribute('aria-hidden', 'true'); mark.textContent = 'U';
+  const h = document.createElement('h2'); h.textContent = 'به URIDOX Messenger خوش آمدید';
   const p = document.createElement('p'); p.textContent = 'پیام‌رسان سریع و امن — گفت‌وگو، فایل، ویس و ری‌اکشن، همه در یک‌جا. برای شروع یک گفت‌وگو را انتخاب کنید.';
   const cta = document.createElement('div'); cta.className = 'ce-cta';
   const b1 = document.createElement('button'); b1.className = 'btn primary'; b1.type = 'button';
@@ -1197,17 +1296,37 @@ function updateBottomNav() {
 function switchNav(id) {
   state.nav = id;
   updateBottomNav();
-  /* leaving settings always re-opens it at the category list, never a stale sub-page */
-  if (id !== 'settings') state.settingsCat = 'main';
-  if (id !== 'settings') state.settingsFocus = null;
+  if (id === 'settings') {
+    // Restore from URL if present, otherwise default to main
+    try {
+      const p = new URLSearchParams(location.search);
+      if (p.get('view') === 'settings') {
+        state.settingsCat = resolveCat(p.get('cat') || 'main');
+        state.settingsSub = p.get('sub') || null;
+      } else {
+        state.settingsCat = 'main';
+        state.settingsSub = null;
+      }
+    } catch(e) { state.settingsCat = 'main'; state.settingsSub = null; }
+    state.settingsFocus = null;
+    state.settingsStack = [];
+  } else {
+    state.settingsCat = 'main';
+    state.settingsSub = null;
+    state.settingsFocus = null;
+    state.settingsStack = [];
+  }
   updateBottomNav();
   if (isMobile()) $('nav-sidebar').classList.remove('m-open');
   if (id === 'chats') { setMode('chats'); if (isMobile()) { closeDrawers(); $('conversation').classList.remove('chat-open'); } }
   else { setMode('view'); renderView(id); closeDrawers(); if (isMobile()) { $('conversation').classList.add('chat-open'); } }
-  /* نشانی صفحه با زبانهٔ فعال هماهنگ شود (برای دکمهٔ برگشت مرورگر) */
-  syncUrl(id === 'chats' ? state.room : null, { view: id === 'chats' ? null : id });
+  /* URL sync */
+  if (id === 'settings') {
+    try { setSettingsUrl(state.settingsCat || 'main', state.settingsSub || null, true); } catch(e) {}
+  } else {
+    syncUrl(id === 'chats' ? state.room : null, { view: id === 'chats' ? null : id });
+  }
   document.querySelectorAll('.nav-item').forEach((e) => e.classList.toggle('active', e.dataset.nav === id));
-  /* Phase 4: morph the floating pill highlight to the matching tab */
   if (pillEl) requestAnimationFrame(() => syncPillIndicator(true));
   if (pillBtns.chats) syncPillBadge(totalUnread());
 }
@@ -1345,18 +1464,21 @@ function pillActiveId() {
 
 /** Total unread across every room, for the pill's Chats badge. */
 function totalUnread() {
-  let n = 0;
   try {
-    for (const rid in state.rooms) {
+    const S = (typeof VXSettings !== 'undefined') ? VXSettings : null;
+    const mode = S ? (S.get('notifications.badgeMode') || 'chats') : 'chats';
+    let n = 0;
+    for (const rid of Object.keys(state.rooms || {})) {
       const r = state.rooms[rid];
       if (!r || r.archived) continue;
-      n += computeUnread(rid, r) || 0;
+      const flags = (state.chatState && state.chatState[rid]) || {};
+      if (isChatMutedActive(flags)) continue;
+      const unread = computeUnread(rid, r) || 0;
+      if (unread > 0) n += (mode === 'messages' ? unread : 1);
     }
-  } catch (e) { return 0; }
-  return n;
+    return n;
+  } catch(e) { return 0; }
 }
-
-/** Unread badge on the Chats tab. */
 function syncPillBadge(total) {
   const b = pillBtns.chats;
   if (!b) return;
@@ -1433,7 +1555,7 @@ function wireDesignControls() {
    keep the socket warm with an app-level ping, reconnect with backoff + jitter,
    and pull anything missed the moment a reconnect completes. */
 let wsRetry = 0, wsPingTimer = null, wsPongAt = 0, wsSawClose = false;
-let _wsConnecting = false, _wsStopped = false, _wsRetryTimer = null, _wsConnToken = 0, _wsLastToast = 0;
+let _wsConnecting = false, _wsStopped = false, _wsRetryTimer = null, _wsConnToken = 0, _wsLastToast = 0, _disconnectToast = null;
 function _wsBackoffMs(attempt, retryAfterSec) {
   const base = Math.min(30000, 1000 * Math.pow(2, Math.max(0, attempt)));
   const jitter = Math.floor(Math.random() * Math.max(250, Math.floor(base * 0.3)));
@@ -1464,7 +1586,12 @@ function connectWS(force) {
     wsRetry++;
     if (wsRetry >= 6) {
       _wsStopped = true;
-      try { if (typeof toast === 'function' && Date.now() - _wsLastToast > 3000) { _wsLastToast = Date.now(); toast('????? ?????? ????? ??? ???? ??? ?????? ???? ??????'); } } catch (e2) {}
+      try {
+        if (typeof toast === 'function') {
+          const msg = '\u0627\u062a\u0635\u0627\u0644 \u0628\u0647 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062f. \u0644\u0637\u0641\u0627\u064b \u0628\u0639\u062f\u0627\u064b \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f.';
+          _disconnectToast = toast(msg, 'disconnect', { id: 'ws-disconnect', persistent: true });
+        }
+      } catch (e2) {}
       return;
     }
     _wsRetryTimer = setTimeout(() => { _wsRetryTimer = null; if (state.token && $('app') && !$('app').classList.contains('hidden')) connectWS(); }, wait);
@@ -1503,12 +1630,16 @@ function connectWS(force) {
     wsRetry++;
     try {
       const visible = $('app') && !$('app').classList.contains('hidden');
-      if (visible && typeof toast === 'function' && state.token && Date.now() - _wsLastToast > 5000) {
-        _wsLastToast = Date.now();
-        if (wsRetry >= 6 || _wsStopped) {
-          toast('????? ?????? ????? ??? ???? ??? ?????? ???? ??????');
+      if (visible && typeof toast === 'function' && state.token) {
+        const msg = (wsRetry >= 6 || _wsStopped)
+          ? 'اتصال به سرور برقرار نشد. لطفاً بعداً دوباره تلاش کنید.'
+          : 'اتصال قطع شد؛ در حال تلاش برای اتصال مجدد...';
+        if (_disconnectToast && _disconnectToast.isConnected) {
+          const m = _disconnectToast.querySelector('.toast-msg');
+          if (m) m.textContent = msg; else _disconnectToast.textContent = msg;
+          _disconnectToast.className = 'toast toast-disconnect';
         } else {
-          toast('????? ?????? ????');
+          _disconnectToast = toast(msg, 'disconnect', { id: 'ws-disconnect', persistent: true });
         }
       }
     } catch (e) {}
@@ -1546,7 +1677,16 @@ function handleWS(d) {
   switch (d.type) {
     case 'ready': state.me = d.me; state.groups = d.groups || []; state.chatState = d.chatState || {}; state.readState = d.readState || {}; state.pinned = d.pinned || {}; state.dmRooms = d.dmRooms || []; for (const [rid, pv] of Object.entries(d.previews || {})) { const pr = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); if (pr.messages.length && !pr.previewOnly) { if (pv && (!pr.last || pv.time > pr.last.time)) { const idx = pr.messages.findIndex((m) => m.id === pv.id); if (idx >= 0) pr.messages[idx] = pv; else { pr.messages.push(pv); pr.lastSync = Date.now(); } pr.last = pv; } pr.unread = pv && (pv.unread !== undefined) ? pv.unread : pr.unread; } else { pr.messages = pv ? [pv] : []; pr.last = pv || null; pr.unread = pv ? (pv.unread || 0) : 0; pr.previewOnly = true; } } loadReactionConfig(); loadAiConfig(); loadTranslations(); loadTranscripts(); renderNav(); renderDock(); buildChatList(); scheduleRoomsPersist(); handleInviteFollow(); handleGroupInvite();
       wsRetry = 0; _wsStopped = false;
-      if (wsSawClose) { wsSawClose = false; try { resyncAfterReconnect(); } catch (e) {} }
+      if (wsSawClose) {
+        wsSawClose = false;
+        try {
+          /* «متصل شد» replaces «قطع شد» using the same toast id */
+          _disconnectToast = toast('متصل شد', 'success', { id: 'ws-disconnect', duration: 2200 });
+        } catch (e) { _disconnectToast = null; }
+        try { resyncAfterReconnect(); } catch (e) {}
+      } else {
+        try { if (_disconnectToast) { _disconnectToast.remove(); _disconnectToast = null; } } catch (e) {}
+      }
       try { flushOutbox(); } catch (e) {}
       /* چتِ لینک مستقیم فقط وقتی باز می‌شود که WebSocket آماده و احرازهویت شده باشد */
       if (state._deepRoom) { const deep = state._deepRoom; state._deepRoom = null; try { openRoom(deep, { fromHistory: true }); } catch (e) {} }
@@ -1634,7 +1774,7 @@ function handleWS(d) {
     case 'auth-failed': logout(true); break;
     case 'kicked': toast('حساب شما مسدود شد'); logout(true); break;
     case 'premium-changed': if (state.me) { state.me.isPremium = d.isPremium; renderNav(); } break;
-    case 'settings-updated': if (d.settings) { VXSettings.adopt(d.settings, { silent: (Date.now() - (VXSettings.lastFlushAt || 0)) < 4000 }); } break;
+    case 'settings-updated': if (d.settings) { VXSettings.adopt(d.settings, { silent: (Date.now() - (VXSettings.lastFlushAt || 0)) < 4000, keepTheme: true }); } break;
     case 'rename-result': if (state.me) { if (d.approved) { state.me.displayName = d.displayName; toast('نام نمایشی شما تایید شد'); } else toast('درخواست تغییر نام شما رد شد'); renderNav(); } break;
     case 'call:invite': handleWSCall(d); break;
     case 'call:accept': handleWSCall(d); break;
@@ -1839,11 +1979,14 @@ function chatItemEl(r) {
     + (kindIcon ? '<span class="ci-type" aria-hidden="true">' + ic(kindIcon) + '</span>' : '')
     + '</div>'
     + '<div class="ci-body">'
-    + '<div class="ci-row1"><div class="ci-name">' + esc(r.title) + tag + '</div><div class="ci-time">' + esc(time) + '</div></div>'
+    + '<div class="ci-row1"><div class="ci-name">' + esc(r.title) + tag + '</div></div>'
     + '<div class="ci-row2">' + flags
     + '<div class="ci-last">' + esc(r.lastMsg) + '</div>'
-    + (unread ? '<div class="ci-badge' + (r.muted ? ' muted' : '') + '">' + (r.unread > 99 ? '۹۹+' : r.unread) + '</div>' : '')
-    + '</div></div>';
+    + '</div></div>'
+    + '<div class="ci-meta">'
+    + '<div class="ci-time">' + esc(time) + '</div>'
+    + (unread ? '<div class="ci-badge' + (r.muted ? ' muted' : '') + '">' + (r.unread > 99 ? '۹۹+' : r.unread) + '</div>' : '<span class="ci-badge-spacer" aria-hidden="true"></span>')
+    + '</div>';
 
   // swipe layers: drag toward the writing-mode start to expose the end actions
   const start = document.createElement('div');
@@ -2025,6 +2168,7 @@ function groupSearchItemEl(g) {
   return it;
 }
 function computeUnread(rid, r) {
+  if (typeof computeUnreadRaw === 'function') return computeUnreadRaw(rid, r);
   if (!r) return 0;
   if (r.previewOnly) return r.unread || 0;
   if (!r.last) return 0;
@@ -2222,6 +2366,68 @@ function renderFolderBar() {
     const again = bar.querySelector('.vx-folder[data-folder="' + keepFocus + '"]');
     if (again) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
   }
+  // Edge fade (24px) on side with more content, active on initial state
+  if (!bar._vxTabsFadeBound) {
+    bar._vxTabsFadeBound = true;
+    bar.addEventListener('scroll', () => updateClTabsFades(bar), { passive: true });
+    window.addEventListener('resize', () => updateClTabsFades(bar));
+  }
+  requestAnimationFrame(() => updateClTabsFades(bar));
+}
+
+function updateClTabsFades(bar) {
+  bar = bar || $('cl-tabs');
+  if (!bar) return;
+  // ensure wrapper with overlay fades exists (non-scrolling container)
+  ensureClTabsWrap(bar);
+  const sw = bar.scrollWidth, cw = bar.clientWidth, sl = bar.scrollLeft;
+  const max = sw - cw;
+  if (max <= 1) {
+    bar.style.webkitMaskImage = 'none';
+    bar.style.maskImage = 'none';
+    setClTabEdgeFades(bar, false, false);
+    return;
+  }
+  const dir = (getComputedStyle(bar).direction || document.documentElement.getAttribute('dir') || 'rtl');
+  let fromStart, fromEnd, fadeLeft, fadeRight;
+  if (dir === 'rtl') {
+    if (sl < 0) fromStart = Math.abs(sl);
+    else fromStart = sl; // 0 or Firefox-like positive from start
+    fromEnd = Math.max(0, max - fromStart);
+    fadeRight = fromStart > 1 ? '24px' : '0px'; // physical right = logical start
+    fadeLeft = fromEnd > 1 ? '24px' : '0px';    // physical left = logical end
+  } else {
+    fromStart = Math.max(0, sl);
+    fromEnd = Math.max(0, max - fromStart);
+    fadeLeft = fromStart > 1 ? '24px' : '0px';
+    fadeRight = fromEnd > 1 ? '24px' : '0px';
+  }
+  const mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
+  bar.style.webkitMaskImage = mask;
+  bar.style.maskImage = mask;
+  setClTabEdgeFades(bar, fadeLeft !== '0px', fadeRight !== '0px');
+}
+
+function ensureClTabsWrap(bar) {
+  if (!bar || (bar.parentElement && bar.parentElement.classList && bar.parentElement.classList.contains('cl-tabs-wrap'))) return;
+  const parent = bar.parentNode;
+  if (!parent) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'cl-tabs-wrap';
+  parent.insertBefore(wrap, bar);
+  wrap.appendChild(bar);
+  const left = document.createElement('div'); left.className = 'cl-tab-fade cl-tab-fade-left';
+  const right = document.createElement('div'); right.className = 'cl-tab-fade cl-tab-fade-right';
+  wrap.appendChild(left); wrap.appendChild(right);
+}
+
+function setClTabEdgeFades(bar, showLeft, showRight) {
+  const wrap = bar && bar.parentElement && bar.parentElement.classList.contains('cl-tabs-wrap') ? bar.parentElement : null;
+  if (!wrap) return;
+  const left = wrap.querySelector('.cl-tab-fade-left');
+  const right = wrap.querySelector('.cl-tab-fade-right');
+  if (left) left.classList.toggle('is-visible', !!showLeft);
+  if (right) right.classList.toggle('is-visible', !!showRight);
 }
 
 /** Create or edit a user folder: name + the chats it contains. */
@@ -2572,6 +2778,89 @@ function searchChatMessages(q) {
   });
 }
 
+
+/* ── Notification dispatch (Phase 1-c, single path) ── */
+function getRoomNotifyType(rid) {
+  if (!rid) return 'private';
+  if (rid.startsWith('group:')) {
+    try { const g = (state.groups||[]).find(x => 'group:' + x.id === rid || String(x.id) === rid.slice(6)); if (g && (g.type === 'channel' || g.isChannel)) return 'channel'; } catch(e) {}
+    return 'group';
+  }
+  return 'private';
+}
+function isChatMutedActive(flags) {
+  if (!flags) return false;
+  const mu = flags.mutedUntil;
+  if (mu === 'forever') return true;
+  if (typeof mu === 'number') return mu > Date.now();
+  if (!mu && flags.muted === true) return true; // legacy
+  return false;
+}
+function getChatNotifConfig(rid, msg) {
+  // Returns { show, preview, sound, muted, skipBadge }
+  const S = (typeof VXSettings !== 'undefined') ? VXSettings : null;
+  const get = (p, d) => { try { const v = S && S.get(p); return v === undefined ? d : v; } catch(e) { return d; } };
+  const globalOn = get('notifications.enabled', true);
+  const type = getRoomNotifyType(rid);
+  const base = 'notifications.' + type;
+  const legacyKey = type === 'private' ? 'notifications.privateMessages' : type === 'group' ? 'notifications.groupMessages' : 'notifications.channelMessages';
+  let show = get(base + '.show', get(legacyKey, true));
+  let preview = get(base + '.preview', get('notifications.preview', true));
+  let sound = get(base + '.sound', 'default');
+  const inAppSound = get('notifications.inAppSound', true);
+  const desktop = get('notifications.desktop', true);
+  const flags = (state.chatState && state.chatState[rid]) || {};
+  const muted = isChatMutedActive(flags);
+  // Per-chat exceptions override (show/preview/sound) when present
+  if (flags.notify && typeof flags.notify === 'object') {
+    if ('show' in flags.notify) show = !!flags.notify.show;
+    if ('preview' in flags.notify) preview = !!flags.notify.preview;
+    if ('sound' in flags.notify && flags.notify.sound != null) sound = flags.notify.sound;
+  }
+  if (!globalOn) show = false;
+  if (muted) { show = false; sound = 'none'; }
+  return { type, show, preview, sound: inAppSound ? sound : 'none', desktop, muted, skipBadge: muted };
+}
+function dispatchChatNotification(m, opts) {
+  opts = opts || {};
+  if (!m || !m.roomId) return;
+  if (state.me && m.from === state.me.username) return;
+  const rid = m.roomId;
+  const isActive = rid === state.room && !document.hidden;
+  const cfg = getChatNotifConfig(rid, m);
+  // Unread/badge: "اگر برای چت خاموش است ... نه افزایش نشان" - skip badge increment for muted
+  if (!isActive) {
+    const r = state.rooms[rid];
+    if (r) {
+      // compute unread normally but respect mute for global badge; store raw unread on room
+      r.unread = computeUnreadRaw(rid, r);
+      r.unreadForBadge = cfg.skipBadge ? 0 : r.unread;
+    }
+  }
+  // No sound/desktop for active room or muted/disabled
+  if (isActive) return;
+  if (cfg.sound && cfg.sound !== 'none') playNotifSoundName(cfg.sound);
+  if (cfg.show && cfg.desktop && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      const title = (typeof roomTitle === 'function') ? roomTitle(rid) : 'پیام جدید';
+      const body = cfg.preview ? (typeof previewText === 'function' ? previewText(m) : '') : 'پیام جدید';
+      new Notification(title, { body: body || '' });
+    } catch(e) {}
+  }
+}
+function computeUnreadRaw(rid, r) {
+  if (!r) return 0;
+  if (r.previewOnly) return r.unread || 0;
+  if (!r.last) return 0;
+  const rs = (state.readState || {})[rid] || {};
+  var uname = (state.me && state.me.username) || null;
+  if (!uname && state.token) { try { var _p = String(state.token).split('.')[1]; var _j = JSON.parse(atob(_p.replace(/-/g,'+').replace(/_/g,'/'))); uname = _j.sub || _j.username || null; } catch(e){} }
+  if (!uname) uname = 'user';
+  const read = rs[uname] || 0;
+  if (r.last.time <= read) return 0;
+  return (r.messages || []).filter((m) => m.time > read && m.from !== uname).length;
+}
+
 function onNewMessage(m) {
   const rid = m.roomId; const r = state.rooms[rid] || (state.rooms[rid] = { messages: [], last: null, unread: 0 }); r.previewOnly = false;
   // Prevent duplicates - check by id
@@ -2603,12 +2892,12 @@ function onNewMessage(m) {
       }, 350);
     }
   }
-  else { r.unread = computeUnread(rid, r); beep(); pushNotification(m); }
+  else { dispatchChatNotification(m); }
   scheduleChatListRefresh(rid === state.room ? 120 : 250);
 }
 function pushNotification(m) {
-  if (m.from === state.me.username || !('Notification' in window) || Notification.permission !== 'granted') return;
-  try { new Notification(roomTitle(m.roomId), { body: previewText(m) }); } catch (e) {}
+  // Unified dispatch path (Phase 1-c). Kept for compatibility.
+  try { dispatchChatNotification(m); } catch(e) {}
 }
 function scrollBottom() { const c = $('messages'); c.scrollTop = c.scrollHeight; }
 function jumpToMsg(id) { const el = document.querySelector('#messages .msg[data-id="' + id + '"]'); if (!el) { toast('پیام هدف در این گفتگو بارگذاری نشده'); return; } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const b = el.querySelector('.bubble'); if (b) { b.style.transition = 'box-shadow 0.3s'; b.style.boxShadow = '0 0 0 2.5px var(--accent)'; setTimeout(() => { b.style.boxShadow = ''; }, 1800); } }
@@ -4747,8 +5036,8 @@ function renderStickerGrid(grid) {
 }
 async function renderGifGrid(grid) {
   grid.innerHTML = '';
-  // اول «پرطرفدار» را هم��انی می‌کشیم تا به انتظار IndexedDB وابسته نباشد؛ اگر
-  // IndexedDB کند/مسدود باشد، پنل نباید خالی بماند.
+  // ابتدا بخش «پرطرفدار» را بلافاصله نمایش می‌دهیم تا به انتظار IndexedDB وابسته نباشد؛ اگر
+  // IndexedDB کند یا مسدود باشد، پنل نباید خالی بماند.
   const t2 = document.createElement('div');
   t2.className = 'gif-grid-title';
   t2.textContent = 'پرطرفدار';
@@ -6631,15 +6920,47 @@ const EMOJI_CATEGORIES = {
 const ALL_EMOJIS = [...new Set(Object.values(EMOJI_CATEGORIES).flat())];
 let _beepCtx = null;
 function beep() {
+  // Legacy: route through default sound
+  playNotifSoundName('default');
+}
+
+function playNotifSoundName(name) {
   try {
+    if (!name || name === 'none') return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!_beepCtx) _beepCtx = new AC();
     if (_beepCtx.state === 'suspended') _beepCtx.resume();
-    const o = _beepCtx.createOscillator(); const g = _beepCtx.createGain();
-    o.connect(g); g.connect(_beepCtx.destination);
-    o.frequency.value = 660; g.gain.value = 0.04;
-    o.start(); o.stop(_beepCtx.currentTime + 0.12);
+    const ctx = _beepCtx;
+    const patterns = {
+      default: [[660,0,0.08,0.04],[880,0.1,0.08,0.035]],
+      note: [[523,0,0.1,0.045],[659,0.12,0.12,0.04]],
+      pop: [[440,0,0.06,0.045],[660,0.07,0.06,0.04]],
+      chime: [[784,0,0.12,0.04],[988,0.14,0.14,0.035],[1175,0.3,0.16,0.03]],
+      bubble: [[520,0,0.05,0.04],[620,0.06,0.05,0.035],[720,0.12,0.06,0.03]],
+      ping: [[1200,0,0.09,0.035]],
+    };
+    const seq = patterns[name] || patterns.default;
+    seq.forEach(([freq, t, dur, gain]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = name === 'chime' ? 'sine' : 'triangle';
+      o.frequency.value = freq;
+      g.gain.value = gain || 0.04;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + dur);
+    });
+  } catch (e) {}
+}
+function initAuthNeural() {
+  try {
+    const canvas = document.getElementById('auth-neural-canvas');
+    if (!canvas || !window.URIDOXAuthNeural) return;
+    if (!window.__uridoxNeural) {
+      window.__uridoxNeural = window.URIDOXAuthNeural.create(canvas);
+    }
+    if (window.__uridoxNeural && window.__uridoxNeural.start) window.__uridoxNeural.start();
   } catch (e) {}
 }
 async function logout(force) { if (!force && !(await uConfirm('آیا می‌خواهید از حساب خارج شوید؟'))) return; try { if (state.token) await fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + state.token } }); } catch (e) {} try { if (state.ws) state.ws.close(); } catch (e) {} closeAttachPop(); attachSelection = []; clearRoomsCache(); localStorage.removeItem('ft_token'); localStorage.removeItem('ft_me'); localStorage.removeItem('ft_me_ts'); location.reload(); }
@@ -6651,10 +6972,12 @@ function showAuth() {
     try { if (typeof enterApp === 'function') { state.token = state.token || t; enterApp(); try { if (typeof refreshMeSession === 'function') refreshMeSession(); } catch(e){} return; } } catch(e){}
   }
   $('auth-screen').classList.remove('hidden');
+  try { window.__vortexAuthAmbient && window.__vortexAuthAmbient.start && window.__vortexAuthAmbient.start(); } catch(e) {}
+  try { initAuthNeural && initAuthNeural(); } catch(e) {}
   const sp = $('boot-splash'); if (sp) sp.classList.add('hidden');
   const box = $('auth-box'); if (box) box.classList.remove('hidden');
   const lb = $('auth-logout');
-  if (lb) lb.style.display = (localStorage.getItem('ft_token') || localStorage.getItem('ft_admin_token')) ? '' : 'none';
+  if (lb) { var _t1,_t2; try{_t1=localStorage.getItem('ft_token');}catch(e){_t1=null;} try{_t2=localStorage.getItem('ft_admin_token');}catch(e){_t2=null;} lb.style.display = (_t1 || _t2) ? '' : 'none'; }
   try { if (typeof showAuthStep === 'function') showAuthStep('phone'); } catch(e){}
 }
 
@@ -7834,7 +8157,7 @@ async function startGroup(isChannel) {
 }
 
 /* THEME */
-function cycleTheme() { const themes = ['day', 'night', 'dark']; const cur = localStorage.getItem('vx_theme') || 'night'; const idx = (themes.indexOf(cur) + 1) % themes.length; localStorage.setItem('vx_theme', themes[idx]); applyAppearance(); toast('تم: ' + themes[idx]); }
+function cycleTheme() { const D = window.VXDesign; if (D && typeof D.setPref === 'function') { const pref = D.pref; const next = pref === 'dark' ? 'light' : (pref === 'light' ? 'system' : 'dark'); D.setPref(next); try { VXSettings.set('appearance.theme', D.theme); } catch(e){} } else { const themes = ['day', 'night', 'dark']; const cur = localStorage.getItem('vx_theme') || 'night'; const idx = (themes.indexOf(cur) + 1) % themes.length; localStorage.setItem('vx_theme', themes[idx]); applyAppearance(); } }
 function applyVX() { $('app').classList.add('vx'); document.documentElement.style.setProperty('--radius', localStorage.getItem('vx_radius') || '18px'); }
 
 /* FONT SIZE (settings) */
@@ -7845,45 +8168,121 @@ async function aiOnMessage(roomId) { const inp = $('ai-input'); const text = inp
 function appendAIMsg(role, text) { const box = $('ai-conv'); const el = document.createElement('div'); el.className = 'ai-msg ' + role; el.textContent = text; box.appendChild(el); box.scrollTop = box.scrollHeight; return el; }
 
 /* VIEW ROUTER */
-function renderView(id) {
+function renderView(id, opts) {
+  opts = opts || {};
   updateBottomNav();
   setMode('view'); viewHost.classList.remove('hidden'); viewHost.innerHTML = ''; viewHost.dataset.view = id;
   const title = NAV.find((n) => n.id === id);
   let icon = (title && title.icon) || 'layout';
   let label = title ? title.label : id;
-  const subCat = (id === 'settings' && state.settingsCat && state.settingsCat !== 'main') ? state.settingsCat : null;
-  if (subCat && SETCATS[subCat]) { icon = SETCATS[subCat].icon; label = '<span class="crumb">تنظیمات</span>' + SETCATS[subCat].title; }
+
+  // Settings navigation state
+  if (id === 'settings') {
+    state.settingsCat = resolveCat(state.settingsCat || 'main');
+    state.settingsSub = state.settingsSub || null;
+  }
+
+  const isSettings = id === 'settings';
+  const cat = isSettings ? (state.settingsCat || 'main') : null;
+  const sub = isSettings ? (state.settingsSub || null) : null;
+  const twoCol = isSettings && window.innerWidth >= 1280;
+  const onPage = isSettings && (cat !== 'main' || sub);
+
+  // Header
+  let headerIcon = icon;
+  let headerLabel = label;
+  let showBackToSettings = false;
+  if (isSettings) {
+    if (onPage) {
+      const cmeta = SETCATS[cat] || { icon: 'settings', title: cat };
+      headerIcon = cmeta.icon || 'settings';
+      // If sub-page, try to get a better title
+      if (sub) {
+        const subTitles = { lastSeen:'آخرین بازدید و آنلاین', profilePhoto:'عکس پروفایل', phone:'شماره تلفن', bio:'بیوگرافی', birthday:'تاریخ تولد', forwards:'پیام‌های هدایت‌شده', calls:'تماس‌ها', voiceMessages:'پیام‌های صوتی', addToGroups:'دعوت به گروه و کانال', groups:'دعوت به گروه و کانال', messages:'چه کسی می‌تواند پیام دهد', blocked:'کاربران مسدود', devices:'دستگاه‌ها و نشست‌ها', password:'رمز عبور', readReceipts:'رسید خواندن', presence:'وضعیت آنلاین', typing:'نمایش در حال تایپ', private:'چت‌های خصوصی', group:'گروه‌ها', channel:'کانال‌ها', exceptions:'استثناها و گفتگوهای بی‌صدا', wallpaper:'پس‌زمینه چت' };
+        if (sub.indexOf('ex:') === 0) headerLabel = (sub.split(':')[1] === 'alwaysShare' ? 'همیشه مجاز' : 'هرگز مجاز');
+        else headerLabel = subTitles[sub] || cmeta.title || 'تنظیمات';
+      } else {
+        headerLabel = cmeta.title || 'تنظیمات';
+      }
+      if (!twoCol) showBackToSettings = true;
+    } else {
+      headerIcon = 'settings';
+      headerLabel = 'تنظیمات';
+    }
+  }
+
   const h = document.createElement('div'); h.className = 'view-head';
-  h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + (subCat ? 'بازگشت به تنظیمات' : 'بازگشت') + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(icon) + '<h2>' + label + '</h2>';
+  const backLabel = (isSettings && showBackToSettings) ? 'بازگشت' : 'بازگشت';
+  h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
   viewHost.appendChild(h);
-  const back = h.querySelector('#view-back'); if (back) back.onclick = () => { if (subCat) { state.settingsCat = 'main'; renderView('settings'); } else switchNav('chats'); };
+  const back = h.querySelector('#view-back');
+  if (back) back.onclick = () => {
+    if (isSettings && showBackToSettings) settingsBack();
+    else switchNav('chats');
+  };
+
   const wrap = document.createElement('div'); wrap.className = 'view-body'; viewHost.appendChild(wrap);
+
   if (id === 'ai') {
-    wrap.innerHTML = '<div class="ai-card"><div class="ai-conv" id="ai-conv"></div><div class="ai-input-row"><input id="ai-input" placeholder="از دستیار بپرس…" /><button id="ai-send">' + ic('send') + '</button></div><div class="ai-actions"><button data-a="summarize">' + ic('file-text') + ' خلاصه چت</button><button data-a="reply">' + ic('corner-down-left') + ' پیشنهاد پاسخ</button><button data-a="translate">' + ic('languages') + ' ترجمه</button><button data-a="rewrite">' + ic('edit-3') + ' بازنویسی</button></div></div>';
+    wrap.innerHTML = '<div class="ai-card"><div class="ai-conv" id="ai-conv"></div><div class="ai-input-row"><input id="ai-input" placeholder="به دستیار پیام دهید…" /><button id="ai-send">' + ic('send') + '</button></div><div class="ai-actions"><button data-a="summarize">' + ic('file-text') + ' خلاصه کن</button><button data-a="reply">' + ic('corner-down-left') + ' پیشنهاد پاسخ</button><button data-a="translate">' + ic('languages') + ' ترجمه</button><button data-a="rewrite">' + ic('edit-3') + ' بازنویسی</button></div></div>';
     $('ai-send').onclick = () => aiOnMessage(state.room); $('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') aiOnMessage(state.room); });
-    wrap.querySelectorAll('.ai-actions button').forEach((b) => b.onclick = async () => { const a = b.dataset.a; if (a === 'summarize' && !state.room) return toast('اول یک چت باز کن'); if (a === 'reply' && !state.room) return toast('اول یک چت باز کن'); const act = a === 'summarize' ? 'summarize' : a === 'reply' ? 'reply' : a === 'translate' ? 'translate' : 'rewrite'; const d = await (await api('/api/ai', { method: 'POST', body: JSON.stringify({ action: act, roomId: state.room, text: $('ai-input').value }) })).json(); appendAIMsg('bot', d.result || d.error || ''); });
+    wrap.querySelectorAll('.ai-actions button').forEach((b) => b.onclick = async () => { const a = b.dataset.a; if (a === 'summarize' && !state.room) return toast('ابتدا یک چت باز کن'); if (a === 'reply' && !state.room) return toast('ابتدا یک چت باز کن'); const act = a === 'summarize' ? 'summarize' : a === 'reply' ? 'reply' : a === 'translate' ? 'translate' : 'rewrite'; const d = await (await api('/api/ai', { method: 'POST', body: JSON.stringify({ action: act, roomId: state.room, text: $('ai-input').value }) })).json(); appendAIMsg('bot', d.result || d.error || ''); });
   } else if (id === 'contacts') { renderContacts(wrap); }
   else if (id === 'settings') {
-    const cat = state.settingsCat || 'main';
-    if (cat !== 'main') {
-      renderSettingsSub(cat, wrap);
+    if (twoCol) {
+      const effectiveCat = (cat === 'main') ? 'profile-edit' : cat;
+      if (cat === 'main') { state.settingsCat = effectiveCat; }
+      wrap.classList.add('settings-two-col');
+      const layout = document.createElement('div');
+      layout.className = 'settings-layout';
+      const navPane = document.createElement('div');
+      navPane.className = 'settings-pane settings-pane-nav';
+      const contentPane = document.createElement('div');
+      contentPane.className = 'settings-pane settings-pane-content';
+      renderSettingsMain(navPane, state.settingsCat);
+      renderSettingsPage(state.settingsCat, sub, contentPane);
+      layout.appendChild(navPane); layout.appendChild(contentPane);
+      wrap.appendChild(layout);
     } else {
-      renderSettingsMain(wrap);
+      wrap.classList.remove('settings-two-col');
+      const content = document.createElement('div');
+      content.className = 'set-page-content';
+      if (cat === 'main' && !sub) {
+        renderSettingsMain(content);
+      } else {
+        renderSettingsPage(cat, sub, content);
+      }
+      wrap.appendChild(content);
+      // Slide animation
+      const slide = opts.slide;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (slide && !reduce) {
+        const dir = document.documentElement.dir || 'rtl';
+        const forward = slide === 'forward';
+        // In RTL, forward goes "left" visually? Telegram slides content from left when going deeper in RTL.
+        const cls = forward ? 'set-slide-in-forward' : 'set-slide-in-back';
+        content.classList.add(cls);
+        setTimeout(() => content.classList.remove(cls), 300);
+      }
     }
-  }   else if (id === 'communities') { wrap.innerHTML = groupsHTML('group'); bindGroupCards(wrap); }
+    // URL sync (replace on direct render without explicit nav)
+    if (!opts.noUrl) {
+      try { setSettingsUrl(state.settingsCat || 'main', state.settingsSub || null, true); } catch(e) {}
+    }
+  } else if (id === 'communities') { wrap.innerHTML = groupsHTML('group'); bindGroupCards(wrap); }
   else if (id === 'channels') { wrap.innerHTML = groupsHTML('channel'); bindGroupCards(wrap); }
   else if (id === 'discover') { renderDiscover(wrap); }
-  else if (id === 'cloud') { wrap.innerHTML = '<div class="placeholder">☁️ حافظه ابری — فایل‌های شما اینجا نمایش داده می‌شوند. (نمونه)</div>'; }
+  else if (id === 'cloud') { wrap.innerHTML = '<div class="placeholder">ابر ذخیره سازی - در دسترس نیست.</div>'; }
   else if (id === 'tasks') { renderTasks(wrap); }
   else if (id === 'calendar') { renderCalendar(wrap); }
   else if (id === 'bookmarks') { renderBookmarksInto(wrap); }
   else if (id === 'saved') { renderSavedList(wrap); }
-  else if (id === 'users') { if (state.me.isAdmin) renderUsers(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
-  else if (id === 'signups') { if (state.me.isAdmin) renderSignups(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
-  else if (id === 'reports') { if (state.me.isAdmin) renderReports(wrap); else wrap.innerHTML = '<div class="placeholder">دسترسی ندارید.</div>'; }
-  else if (id === 'stats') { if (state.me.isAdmin) renderStats(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
-  else if (id === 'audit') { if (state.me.isAdmin) renderAudit(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای ادمین در دسترس است.</div>'; }
-  else { wrap.innerHTML = '<div class="placeholder">این بخش در نسخه نمایشی در دسترس است.</div>'; }
+  else if (id === 'users') { if (state.me && state.me.isAdmin) renderUsers(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
+  else if (id === 'signups') { if (state.me && state.me.isAdmin) renderSignups(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
+  else if (id === 'reports') { if (state.me && state.me.isAdmin) renderReports(wrap); else wrap.innerHTML = '<div class="placeholder">دسترسی ندارید.</div>'; }
+  else if (id === 'stats') { if (state.me && state.me.isAdmin) renderStats(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
+  else if (id === 'audit') { if (state.me && state.me.isAdmin) renderAudit(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
+  else { wrap.innerHTML = '<div class="placeholder">این بخش در نسخه‌ی فعلی در دسترس نیست.</div>'; }
   luc();
 }
 function gridCard(id, name, em) { return '<div class="grid-card" data-gc="' + id + '"><div class="gc-ic">' + em + '</div><div class="gc-name">' + name + '</div></div>'; }
@@ -8029,136 +8428,301 @@ function renderCalendar(wrap) {
   h += '</div>';
   wrap.innerHTML = h; luc();
 }
-function applyBackground() { document.documentElement.style.setProperty('--chat-bg', localStorage.getItem('vx_bg') || ''); if (localStorage.getItem('vx_bgimg')) document.documentElement.style.setProperty('--chat-bg-img', "url('" + localStorage.getItem('vx_bgimg') + "')"); else document.documentElement.style.removeProperty('--chat-bg-img'); if (window.VXDesign && window.VXDesign.syncWallpaper) window.VXDesign.syncWallpaper(); }
+function applyBackground() { var _bg='', _bgimg=''; try { _bg = localStorage.getItem('vx_bg') || ''; } catch(e){} try { _bgimg = localStorage.getItem('vx_bgimg') || ''; } catch(e){} document.documentElement.style.setProperty('--chat-bg', _bg); if (_bgimg) document.documentElement.style.setProperty('--chat-bg-img', "url('" + _bgimg + "')"); else document.documentElement.style.removeProperty('--chat-bg-img'); try { if (window.VXDesign && window.VXDesign.syncWallpaper) window.VXDesign.syncWallpaper(); } catch(e){} }
 function persistActiveSkin() {
-  const th = localStorage.getItem('vx_theme') || 'night';
-  const ac = localStorage.getItem('vx_accent') || 'blue';
+  let th = 'night', ac = 'blue';
+  try { th = localStorage.getItem('vx_theme') || 'night'; } catch(e){}
+  try { ac = localStorage.getItem('vx_accent') || 'blue'; } catch(e){}
   const s = SKINS.find((x) => x.theme === th && x.accent === ac);
   const id = s ? s.id : 'default';
-  localStorage.setItem('vx_skin', id);
+  try { localStorage.setItem('vx_skin', id); } catch(e){}
   if (state.me) state.me.activeSkin = id;
-  api('/api/skin', { method: 'POST', body: JSON.stringify({ skin: id }) }).catch(() => {});
+  try { api('/api/skin', { method: 'POST', body: JSON.stringify({ skin: id }) }).catch(() => {}); } catch(e){}
 }
-const SETCATS = {
-  account:       { title: 'حساب کاربری من',   icon: 'user',        desc: 'نام، بیو، شناسه، شماره و دستگاه‌ها', grp: 'حساب' },
-  chat:          { title: 'تنظیمات گفتگو',    icon: 'message-circle', desc: 'تایپینگ، ارسال با Enter و ظاهر گفتگو', grp: 'پیام‌رسانی' },
-  privacy:       { title: 'حریم خصوصی و امنیت', icon: 'lock',      desc: 'آخرین بازدید، عکس، رمز عبور',        grp: 'پیام‌رسانی' },
-  notifications: { title: 'اعلان‌ها و صداها',  icon: 'bell',        desc: 'اعلان دسکتاپ و هشدار صوتی',          grp: 'پیام‌رسانی' },
-  storage:       { title: 'داده و حافظه',      icon: 'hard-drive',  desc: 'دانلود خودکار و پاک‌سازی رسانه‌ها',    grp: 'پیام‌رسانی' },
-  power:         { title: 'صرفه‌جویی در باتری', icon: 'battery',    desc: 'کاهش افکت و مصرف باتری',             grp: 'پیام‌رسانی' },
-  folders:       { title: 'پوشه‌های گفتگو',   icon: 'layers',      desc: 'دسته‌بندی چت‌ها در پوشه‌ها',          grp: 'پیام‌رسانی' },
-  devices:       { title: 'دستگاه‌ها',        icon: 'smartphone',  desc: 'نشست‌های فعال و خروج از دستگاه',      grp: 'پیام‌رسانی' },
-  language:      { title: 'زبان',              icon: 'languages',   desc: 'زبان برنامه و دکمهٔ ترجمه',          grp: 'پیام‌رسانی' },
-  ai:            { title: 'Vortex AI',         icon: 'sparkles',    desc: 'دستیار هوشمند، ترجمه و خلاصه‌سازی',   grp: 'پیام‌رسانی' },
-  appearance:    { title: 'نمایش و تم',       icon: 'palette',     desc: 'تم، رنگ، فونت و گردی گوشه‌ها',      grp: 'ظاهر' },
-  background:    { title: 'پس‌زمینه',         icon: 'image',       desc: 'رنگ یا تصویر پس‌زمینه گفتگو',        grp: 'ظاهر' },
-  skins:         { title: 'اسکین‌ها و تم‌ها', icon: 'paintbrush',  desc: 'پوسته‌های آماده پیام‌رسان',          grp: 'ظاهر' },
-  help:          { title: 'درباره',            icon: 'info',        desc: 'نسخه، قوانین و پرسش‌های متداول',       grp: 'بیشتر' },
-  logout:        { title: 'خروج از حساب',     icon: 'log-out',     desc: 'خروج از این دستگاه',                 grp: 'نشست', action: 'logout' }
-};
-const SETGRP_ORDER = ['حساب', 'پیام‌رسانی', 'ظاهر', 'بیشتر', 'نشست'];
+/* ═══════════════════════════════════════════════════════════════
+   SETTINGS — Phase 1 restructure (Telegram-like IA, own UI)
+   Navigation: stack-based (cat/sub), URL ?view=settings&cat=&sub=
+   Skins store (renderSkinsSub/openSkinPreview/SKINS) is UNCHANGED.
+   ═══════════════════════════════════════════════════════════════ */
 
-/* Phase 5F — settings search. Indexes section titles plus individual controls with
-   Persian + English synonyms so both languages find the same item. Each hit deep-links
-   into its category and (when `focus` is set) scrolls to and highlights the control. */
-const SET_SEARCH_INDEX = [
-  { cat: 'account', title: 'نام نمایشی و بیو', sub: 'حساب کاربری', kw: 'display name bio biography username at نام بیو پروفایل شناسه', focus: '#acc-bio' },
-  { cat: 'account', title: 'عکس پروفایل و پوشش', sub: 'حساب کاربری', kw: 'avatar photo cover profile عکس پروفایل تصویر', focus: '#acc-avatar' },
-  { cat: 'account', title: 'دستگاه‌های متصل و نشست‌ها', sub: 'حساب کاربری', kw: 'devices sessions active login logout دستگاه نشست ورود خروج متصل', focus: '#acc-devices' },
-  { cat: 'account', title: 'تاریخ تولد', sub: 'حساب کاربری', kw: 'birthday birth date تولد تاریخ سالگرد', focus: '#acc-birthday' },
-  { cat: 'account', title: 'وضعیت ایموجی', sub: 'حساب کاربری', kw: 'emoji status mood وضعیت ایموجی حالت', focus: '#acc-emoji' },
-  { cat: 'account', title: 'لینک پروفایل', sub: 'حساب کاربری', kw: 'profile link share url qr لینک پروفایل اشتراک اشتراک‌گذاری', focus: '#acc-link' },
-  { cat: 'appearance', title: 'تم و حالت شب', sub: 'نمایش و تم', kw: 'theme dark light amoled night mode تم تاریک روشن شب حالت', focus: '[data-theme]' },
-  { cat: 'appearance', title: 'رنگ لهجه (Accent)', sub: 'نمایش و تم', kw: 'accent color palette رنگ لهجه تم اصلی', focus: '#app-accents' },
-  { cat: 'appearance', title: 'گردی گوشه حباب', sub: 'نمایش و تم', kw: 'bubble radius corner round گردی گوشه حباب', focus: '[data-bradius]' },
-  { cat: 'appearance', title: 'کیفیت شیشه (کاهش افکت)', sub: 'نمایش و تم', kw: 'glass performance reduce blur شیشه کیفیت عملکرد افکت', focus: '#app-reduceglass' },
-  { cat: 'background', title: 'پس‌زمینه گفتگو', sub: 'پس‌زمینه', kw: 'background wallpaper chat پس زمینه تصویر گفتگو', focus: '#bg-pick' },
-  { cat: 'skins', title: 'اسکین‌ها و پوسته‌ها', sub: 'ظاهر', kw: 'skins themes preset پوسته اسکین آماده', focus: '' },
-  { cat: 'notifications', title: 'اعلان‌ها و صدا', sub: 'پیام‌رسانی', kw: 'notification sound alert desktop اعلان صدا هشدار دسکتاپ', focus: '#notif-enabled' },
-  { cat: 'notifications', title: 'پیش‌نمایش پیام', sub: 'پیام‌رسانی', kw: 'preview message notifications پیش نمایش پیام', focus: '#notif-preview' },
-  { cat: 'chat', title: 'نمایش «در حال نوشتن»', sub: 'پیام‌رسانی', kw: 'typing indicator در حال نوشتن تایپ', focus: '#chat-typing' },
-  { cat: 'chat', title: 'ارسال با کلید Enter', sub: 'پیام‌رسانی', kw: 'enter send key ارسال اینتر کلید', focus: '#chat-enter' },
-  { cat: 'privacy', title: 'آخرین بازدید و آنلاین', sub: 'حریم خصوصی', kw: 'last seen online presence آخرین بازدید آنلاین حضور', focus: '#priv-lastseen' },
-  { cat: 'privacy', title: 'چه کسی عکس پروفایل را ببیند', sub: 'حریم خصوصی', kw: 'profile photo privacy عکس پروفایل حریم', focus: '#priv-photo' },
-  { cat: 'privacy', title: 'چه کسی بیوگرافی را ببیند', sub: 'حریم خصوصی', kw: 'bio about biography بیوگرافی درباره توضیحات حریم', focus: '#priv-bio' },
-  { cat: 'privacy', title: 'چه کسی شمارهٔ تلفن را ببیند', sub: 'حریم خصوصی', kw: 'phone number شماره تلفن موبایل حریم', focus: '#priv-phone' },
-  { cat: 'privacy', title: 'چه کسی تاریخ تولد را ببیند', sub: 'حریم خصوصی', kw: 'birthday birthdate privacy تولد تاریخ حریم', focus: '#priv-birthday' },
-  { cat: 'privacy', title: 'تیک خوانده‌شدن', sub: 'حریم خصوصی', kw: 'read receipts tick تیک خوانده شدن', focus: '#priv-read' },
-  { cat: 'privacy', title: 'رمز عبور', sub: 'حریم خصوصی', kw: 'password passcode pin رمز عبور پین قفل', focus: '#pw-new' },
-  { cat: 'language', title: 'زبان برنامه', sub: 'زبان و ترجمه', kw: 'language locale interface زبان برنامه رابط', focus: '#lang-code' },
-  { cat: 'language', title: 'دکمهٔ ترجمه پیام', sub: 'زبان و ترجمه', kw: 'translate translation دکمه ترجمه', focus: '#lang-translate' },
-  { cat: 'storage', title: 'دانلود خودکار رسانه', sub: 'ذخیره‌سازی', kw: 'auto download media data saver دانلود خودکار رسانه داده', focus: '#data-photos' },
-  { cat: 'storage', title: 'پاک‌سازی حافظه پنهان', sub: 'ذخیره‌سازی', kw: 'cache clear storage حافظه پنهان پاک پاکسازی', focus: '#st-clear' },
-  { cat: 'folders', title: 'پوشه‌های گفتگو', sub: 'پوشه‌ها', kw: 'folders organize chats پوشه دسته بندی سازماندهی', focus: '' },
-  { cat: 'power', title: 'صرفه‌جویی در باتری', sub: 'ظاهر', kw: 'battery power saving saver performance باتری صرفه جویی مصرف انرژی', focus: '[data-power]' },
-  { cat: 'devices', title: 'دستگاه‌های متصل', sub: 'دستگاه‌ها', kw: 'devices sessions active login دستگاه نشست ورود خروج متصل', focus: '#dev-list' },
-  { cat: 'ai', title: 'Vortex AI', sub: 'دستیار هوشمند', kw: 'ai assistant summarize translate دستیار هوشمند خلاصه ترجمه', focus: '#ai-enabled' },
-  { cat: 'help', title: 'راهنما، نسخه و قوانین', sub: 'بیشتر', kw: 'help faq version about support privacy terms راهنما نسخه درباره قوانین حریم پشتیبانی', focus: '#help-version' },
-  { cat: 'logout', title: 'خروج از حساب', sub: 'نشست', kw: 'logout sign out exit خروج حساب', action: 'logout' }
-];
-/* Same normalisation idea as emoji keys: strip joiners/marks, unify Arabic vs Persian
-   letters, map Eastern digits to ASCII, then lower-case. */
+const SETGRP_ORDER = ['حساب', 'تنظیمات کلی', 'اعلان‌ها و صداها', 'حریم خصوصی و امنیت', 'داده و حافظه', 'پوشه‌های گفتگو', 'ظاهر', 'هوش مصنوعی', 'کمک و درباره', 'نشست'];
+
+const SETCATS = {
+  /* حساب */
+  'profile-edit':    { title: 'ویرایش پروفایل', icon: 'user-pen',    desc: 'نام، آواتار، نام کاربری، شماره، بیو', grp: 'حساب' },
+  /* تنظیمات کلی */
+  'general':         { title: 'تنظیمات کلی',     icon: 'sliders-horizontal', desc: 'ارسال، متن، پس‌زمینه، زبان، انیمیشن', grp: 'تنظیمات کلی' },
+  /* اعلان‌ها */
+  'notifications':   { title: 'اعلان‌ها و صداها', icon: 'bell',      desc: 'خصوصی، گروه، کانال و استثناها', grp: 'اعلان‌ها و صداها' },
+  /* حریم خصوصی */
+  'privacy':         { title: 'حریم خصوصی و امنیت', icon: 'shield',  desc: 'دید، مسدودها، دستگاه‌ها و امنیت', grp: 'حریم خصوصی و امنیت' },
+  /* داده و حافظه */
+  'data':            { title: 'داده و حافظه',     icon: 'hard-drive', desc: 'دانلود خودکار، مصرف و کش', grp: 'داده و حافظه' },
+  /* پوشه‌ها */
+  'folders':         { title: 'پوشه‌های گفتگو',  icon: 'folder',     desc: 'دسته‌بندی گفتگوها', grp: 'پوشه‌های گفتگو' },
+  /* ظاهر */
+  'skins':           { title: 'اسکین‌ها و تم‌ها', icon: 'paintbrush', desc: 'پوسته‌های آماده', grp: 'ظاهر' },
+  'appearance':      { title: 'ظاهر گفتگو',       icon: 'palette',    desc: 'رنگ تأکید، حباب، شیشه و چگالی', grp: 'ظاهر' },
+  /* AI */
+  'ai':              { title: 'URIDOX AI',        icon: 'sparkles',   desc: 'دستیار هوشمند', grp: 'هوش مصنوعی' },
+  /* کمک */
+  'help':            { title: 'کمک و درباره',     icon: 'info',       desc: 'پرسش‌ها، حریم خصوصی، شرایط، نسخه', grp: 'کمک و درباره' },
+  /* خروج */
+  'logout':          { title: 'خروج از حساب',     icon: 'log-out',    desc: 'خروج از این نشست', grp: 'نشست', action: 'logout', danger: true },
+};
+
+const SET_CAT_ALIASES = {
+  account: 'profile-edit', chat: 'general', storage: 'data', devices: 'privacy',
+  power: 'data', background: 'general', language: 'general', effects: 'appearance',
+};
+function resolveCat(cat) {
+  if (!cat || cat === 'main') return cat || 'main';
+  if (SETCATS[cat]) return cat;
+  if (SET_CAT_ALIASES[cat]) return SET_CAT_ALIASES[cat];
+  return cat;
+}
+
+/* ── Live subtitles ── */
+function getCatSubtitle(cat) {
+  try {
+    const S = VXSettings;
+    const me = state.me || {};
+    if (cat === 'profile-edit') return (me.phone ? me.phone + ' · ' : '') + '@' + (me.username || '');
+    if (cat === 'general') {
+      const lang = S.get('language.code') === 'en' ? 'English' : 'فارسی';
+      const enter = S.get('chat.enterToSend') !== false ? 'ارسال با Enter' : 'ارسال با دکمه';
+      return lang + '، ' + enter;
+    }
+    if (cat === 'notifications') {
+      const on = S.get('notifications.enabled') !== false;
+      return on ? 'فعال' : 'غیرفعال';
+    }
+    if (cat === 'privacy') {
+      const ls = S.get('privacy.lastSeen') || 'everybody';
+      const map = { everybody: 'همه', contacts: 'مخاطبین', nobody: 'هیچ‌کس' };
+      const al = Array.isArray(S.get('privacy.alwaysShare')) ? S.get('privacy.alwaysShare').length : 0;
+      const nv = Array.isArray(S.get('privacy.neverShare')) ? S.get('privacy.neverShare').length : 0;
+      const ex = al + nv;
+      return 'آخرین بازدید: ' + (map[ls] || 'همه') + (ex ? '، ' + ex + ' استثنا' : '');
+    }
+    if (cat === 'data') return S.get('data.saveData') ? 'صرفه‌جویی فعال' : 'استاندارد';
+    if (cat === 'folders') { const n = (typeof userFolders === 'function' ? userFolders() : []).length; return n ? n + ' پوشه' : 'بدون پوشه'; }
+    if (cat === 'skins') {
+      try { const id = localStorage.getItem('vx_skin') || 'default'; const sk = (typeof SKINS !== 'undefined' ? SKINS : []).find(x=>x.id===id); return sk ? sk.name : 'پیش‌فرض'; } catch(e) { return ''; }
+    }
+    if (cat === 'appearance') return 'رنگ، حباب، شیشه، چگالی';
+    if (cat === 'ai') return S.get('ai.enabled') !== false ? 'فعال' : 'غیرفعال';
+    if (cat === 'help') return 'راهنما، قوانین، نسخه';
+  } catch(e) {}
+  return '';
+}
+
+/* ── URL / stack navigation ── */
+function setSettingsUrl(cat, sub, replace) {
+  try {
+    const p = new URLSearchParams(location.search);
+    p.set('view', 'settings');
+    if (cat && cat !== 'main') p.set('cat', cat); else p.delete('cat');
+    if (sub) p.set('sub', sub); else p.delete('sub');
+    const url = location.pathname + '?' + p.toString();
+    if (replace) history.replaceState({ view: 'settings', cat: cat || 'main', sub: sub || null }, '', url);
+    else history.pushState({ view: 'settings', cat: cat || 'main', sub: sub || null }, '', url);
+  } catch(e) {}
+}
+function settingsNavigate(cat, sub, opts) {
+  opts = opts || {};
+  const prev = { cat: state.settingsCat || 'main', sub: state.settingsSub || null };
+  const next = { cat: resolveCat(cat || 'main'), sub: sub || null };
+  if (prev.cat === next.cat && prev.sub === next.sub && !opts.force) return;
+  state.settingsStack = state.settingsStack || [];
+  if (!opts.back && !opts.replace) state.settingsStack.push(prev);
+  state.settingsCat = next.cat;
+  state.settingsSub = next.sub;
+  state.settingsFocus = opts.focus || null;
+  if (!opts.noUrl) setSettingsUrl(next.cat, next.sub, !!opts.replace);
+  renderView('settings', { slide: opts.back ? 'back' : 'forward', noUrl: true });
+}
+function settingsBack() {
+  const stack = state.settingsStack || [];
+  if (stack.length) {
+    const prev = stack.pop();
+    state.settingsCat = prev.cat; state.settingsSub = prev.sub;
+    setSettingsUrl(prev.cat, prev.sub, true);
+    renderView('settings', { slide: 'back', noUrl: true });
+    return;
+  }
+  const cat = state.settingsCat || 'main';
+  const sub = state.settingsSub || null;
+  if (sub) { settingsNavigate(cat, null, { back: true, replace: true }); return; }
+  if (cat !== 'main') { settingsNavigate('main', null, { back: true, replace: true }); return; }
+  switchNav('chats');
+}
+window.addEventListener('popstate', () => {
+  try {
+    if (state.nav !== 'settings') return;
+    const p = new URLSearchParams(location.search);
+    if (p.get('view') === 'settings') {
+      state.settingsCat = resolveCat(p.get('cat') || 'main');
+      state.settingsSub = p.get('sub') || null;
+      state.settingsStack = [];
+      renderView('settings', { slide: 'back', noUrl: true });
+    } else {
+      state.settingsCat = 'main'; state.settingsSub = null; state.settingsStack = [];
+    }
+  } catch(e) {}
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.nav === 'settings' && window.innerWidth < 1280) {
+    e.preventDefault(); settingsBack();
+  }
+}, true);
+
+/* ── Search ── */
 function setNorm(s) {
   return String(s == null ? '' : s)
     .replace(/[\u200c\u200d\u200e\u200f\ufe0f]/g, '')
-    .replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+    .replace(/\u064a/g, '\u06cc').replace(/\u0643/g, '\u06a9')
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .toLowerCase().trim();
 }
+function buildSetSearchIndex() {
+  return [
+    { cat: 'profile-edit', title: 'ویرایش پروفایل', sub2: 'حساب', kw: 'profile edit نام آواتار پروفایل' },
+    { cat: 'profile-edit', title: 'نام نمایشی', sub2: 'حساب', kw: 'display name نام', focus: '#pe-name' },
+    { cat: 'profile-edit', title: 'نام کاربری', sub2: 'حساب', kw: 'username @ یوزرنیم', focus: '#pe-username' },
+    { cat: 'profile-edit', title: 'شماره تلفن', sub2: 'حساب', kw: 'phone شماره موبایل', focus: '#pe-phone' },
+    { cat: 'profile-edit', title: 'بیوگرافی', sub2: 'حساب', kw: 'bio بیو درباره', focus: '#pe-bio' },
+    { cat: 'profile-edit', title: 'وضعیت', sub2: 'حساب', kw: 'status emoji وضعیت ایموجی', focus: '#pe-status' },
+    { cat: 'profile-edit', title: 'تاریخ تولد', sub2: 'حساب', kw: 'birthday تولد', focus: '#pe-birthday' },
+    { cat: 'general', title: 'ارسال با Enter', sub2: 'تنظیمات کلی', kw: 'enter send ارسال اینتر', focus: '#gen-enter' },
+    { cat: 'general', title: 'اندازه متن', sub2: 'تنظیمات کلی', kw: 'text size font اندازه متن', focus: '#gen-textscale' },
+    { cat: 'general', title: 'پس‌زمینه چت', sub2: 'تنظیمات کلی', kw: 'wallpaper background پس زمینه', focus: '#gen-wallpaper' },
+    { cat: 'general', title: 'زبان', sub2: 'تنظیمات کلی', kw: 'language زبان', focus: '#gen-lang' },
+    { cat: 'general', title: 'انیمیشن‌ها', sub2: 'تنظیمات کلی', kw: 'animation انیمیشن', focus: '#gen-anim' },
+    { cat: 'skins', title: 'اسکین‌ها و تم‌ها', sub2: 'تنظیمات کلی', kw: 'skin theme تم اسکین پوسته' },
+    { cat: 'notifications', title: 'اعلان‌های خصوصی', sub2: 'اعلان‌ها', kw: 'private خصوصی' },
+    { cat: 'notifications', title: 'اعلان‌های گروه', sub2: 'اعلان‌ها', kw: 'group گروه' },
+    { cat: 'notifications', title: 'اعلان‌های کانال', sub2: 'اعلان‌ها', kw: 'channel کانال' },
+    { cat: 'notifications', title: 'پیش‌نمایش پیام', sub2: 'اعلان‌ها', kw: 'preview پیش نمایش' },
+    { cat: 'notifications', title: 'صدا', sub2: 'اعلان‌ها', kw: 'sound صدا' },
+    { cat: 'notifications', title: 'اعلان دسکتاپ', sub2: 'اعلان‌ها', kw: 'desktop دسکتاپ' },
+    { cat: 'notifications', title: 'نشان خوانده‌نشده', sub2: 'اعلان‌ها', kw: 'badge شمارنده نشان' },
+    { cat: 'notifications', title: 'استثناها', sub2: 'اعلان‌ها', kw: 'exception استثنا' },
+    { cat: 'privacy', sub: 'lastSeen', title: 'آخرین بازدید و آنلاین', sub2: 'حریم خصوصی', kw: 'last seen online آخرین بازدید آنلاین' },
+    { cat: 'privacy', sub: 'profilePhoto', title: 'عکس پروفایل', sub2: 'حریم خصوصی', kw: 'photo avatar عکس' },
+    { cat: 'privacy', sub: 'phone', title: 'شماره تلفن', sub2: 'حریم خصوصی', kw: 'phone شماره' },
+    { cat: 'privacy', sub: 'bio', title: 'بیوگرافی', sub2: 'حریم خصوصی', kw: 'bio بیو' },
+    { cat: 'privacy', sub: 'birthday', title: 'تاریخ تولد', sub2: 'حریم خصوصی', kw: 'birthday تولد' },
+    { cat: 'privacy', sub: 'forwards', title: 'پیام‌های هدایت‌شده', sub2: 'حریم خصوصی', kw: 'forward فوروارد هدایت' },
+    { cat: 'privacy', sub: 'calls', title: 'تماس‌ها', sub2: 'حریم خصوصی', kw: 'calls تماس' },
+    { cat: 'privacy', sub: 'voiceMessages', title: 'پیام‌های صوتی', sub2: 'حریم خصوصی', kw: 'voice صوتی ویس' },
+    { cat: 'privacy', sub: 'addToGroups', title: 'دعوت به گروه و کانال', sub2: 'حریم خصوصی', kw: 'groups invite گروه دعوت' },
+    { cat: 'privacy', sub: 'messages', title: 'چه کسی می‌تواند پیام دهد', sub2: 'حریم خصوصی', kw: 'messages پیام' },
+    { cat: 'privacy', sub: 'blocked', title: 'کاربران مسدود', sub2: 'حریم خصوصی', kw: 'blocked مسدود بلاک' },
+    { cat: 'privacy', sub: 'devices', title: 'دستگاه‌ها و نشست‌ها', sub2: 'حریم خصوصی', kw: 'devices sessions دستگاه نشست' },
+    { cat: 'privacy', sub: 'readReceipts', title: 'رسید خواندن', sub2: 'حریم خصوصی', kw: 'read receipts تیک' },
+    { cat: 'privacy', sub: 'presence', title: 'وضعیت آنلاین', sub2: 'حریم خصوصی', kw: 'online presence آنلاین' },
+    { cat: 'privacy', sub: 'typing', title: 'نمایش در حال تایپ', sub2: 'حریم خصوصی', kw: 'typing تایپ' },
+    { cat: 'privacy', sub: 'password', title: 'رمز عبور', sub2: 'حریم خصوصی', kw: 'password رمز پسورد 2fa' },
+    { cat: 'data', title: 'دانلود خودکار', sub2: 'داده و حافظه', kw: 'auto download دانلود' },
+    { cat: 'data', title: 'مصرف حافظه و کش', sub2: 'داده و حافظه', kw: 'cache storage کش پاکسازی' },
+    { cat: 'data', title: 'صرفه‌جویی در باتری', sub2: 'داده و حافظه', kw: 'battery power باتری' },
+    { cat: 'folders', title: 'پوشه‌های گفتگو', sub2: 'پوشه‌ها', kw: 'folder پوشه' },
+    { cat: 'appearance', title: 'رنگ تأکید', sub2: 'ظاهر', kw: 'accent رنگ' },
+    { cat: 'appearance', title: 'گردی حباب', sub2: 'ظاهر', kw: 'bubble radius حباب گردی' },
+    { cat: 'appearance', title: 'کیفیت شیشه', sub2: 'ظاهر', kw: 'glass شیشه' },
+    { cat: 'appearance', title: 'چگالی لیست', sub2: 'ظاهر', kw: 'density چگالی' },
+    { cat: 'ai', title: 'URIDOX AI', sub2: 'هوش مصنوعی', kw: 'ai هوش مصنوعی' },
+    { cat: 'help', title: 'پرسش‌های رایج', sub2: 'کمک', kw: 'faq سوال' },
+    { cat: 'help', title: 'حریم خصوصی', sub2: 'کمک', kw: 'privacy حریم خصوصی' },
+    { cat: 'help', title: 'شرایط استفاده', sub2: 'کمک', kw: 'terms شرایط' },
+    { cat: 'help', title: 'نسخه', sub2: 'کمک', kw: 'version نسخه' },
+    { cat: 'logout', title: 'خروج از حساب', sub2: 'نشست', kw: 'logout خروج', action: 'logout' },
+  ];
+}
+let SET_SEARCH_INDEX = buildSetSearchIndex();
 function setSearch(query) {
   const q = setNorm(query);
   if (!q) return [];
-  return SET_SEARCH_INDEX.filter((e) => setNorm(e.title + ' ' + (e.sub || '') + ' ' + (e.kw || '')).indexOf(q) >= 0);
+  return buildSetSearchIndex().filter((e) => setNorm((e.title||'') + ' ' + (e.sub2||'') + ' ' + (e.kw||'')).indexOf(q) >= 0);
 }
 
-function setCatRow(k) {
+/* ── UI helpers ── */
+function setSectionTitle(t) { return '<div class="set-grp"><span>' + esc(t) + '</span></div>'; }
+function setHint(text) { return '<div class="set-hint">' + text + '</div>'; }
+function setNavRow(opts) {
+  const icon = opts.icon ? '<span class="set-cat-ic" aria-hidden="true">' + ic(opts.icon) + '</span>' : '';
+  const val = (opts.value != null && opts.value !== '') ? '<small class="set-row-val">' + esc(String(opts.value)) + '</small>' : '<small class="set-row-val"></small>';
+  const chevron = opts.noChevron ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i>';
+  const cls = 'set-cat set-nav-row' + (opts.danger ? ' danger' : '') + (opts.active ? ' active' : '');
+  const attrs = (opts.id ? ' id="' + escAttr(opts.id) + '"' : '') + (opts.cat ? ' data-cat="' + escAttr(opts.cat) + '"' : '') + (opts.sub ? ' data-sub="' + escAttr(opts.sub) + '"' : '') + (opts.action ? ' data-action="' + escAttr(opts.action) + '"' : '');
+  return '<button type="button" class="' + cls + '"' + attrs + '>' + icon + '<span class="set-cat-txt"><b>' + esc(opts.title) + '</b>' + val + '</span>' + chevron + '</button>';
+}
+
+function setCatRow(k, activeCat) {
   const v = SETCATS[k]; if (!v) return '';
-  const danger = v.action === 'logout';
-  return '<button type="button" class="set-cat' + (danger ? ' danger' : '') + '" data-cat="' + k + '"'
+  const danger = !!(v.action === 'logout' || v.danger);
+  const active = !danger && activeCat && activeCat === k;
+  const sub = getCatSubtitle(k);
+  return '<button type="button" class="set-cat' + (danger ? ' danger' : '') + (active ? ' active' : '') + '" data-cat="' + k + '"'
     + (v.action ? ' data-action="' + v.action + '"' : '')
-    + ' aria-label="' + escAttr(v.title) + (v.desc ? '، ' + escAttr(v.desc) : '') + '">'
+    + (active ? ' aria-current="true"' : '')
+    + ' aria-label="' + escAttr(v.title) + '">'
     + '<span class="set-cat-ic" aria-hidden="true">' + ic(v.icon) + '</span>'
-    + '<span class="set-cat-txt"><b>' + v.title + '</b><small>' + v.desc + '</small></span>'
+    + '<span class="set-cat-txt"><b>' + esc(v.title) + '</b><small class="set-row-val">' + esc(sub) + '</small></span>'
     + (danger ? '' : '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i>')
     + '</button>';
 }
-function renderSettingsMain(wrap) {
+
+function renderSettingsMain(wrap, activeCat) {
   const me = state.me || {};
   const body = document.createElement('div');
   body.className = 'settings-main';
   let h = '<div class="set-search"><i data-lucide="search" class="icon" aria-hidden="true"></i>'
-    + '<input id="set-search" type="search" placeholder="جست‌وجو در تنظیمات…" aria-label="جست‌وجو در تنظیمات" autocomplete="off"></div>'
+    + '<input id="set-search" type="search" placeholder="جستجو در تنظیمات…" aria-label="جستجو در تنظیمات" autocomplete="off"></div>'
     + '<div id="set-search-results" class="set-search-results" hidden></div>'
-    + '<div class="set-search-empty" id="set-search-empty" hidden>نتیجهٔ مطابق پیدا نشد</div>'
-    + '<div id="set-default">'
-    + '<button type="button" class="set-account" data-act="my-profile" aria-label="حساب کاربری من">'
-    + '<span class="set-account-av" aria-hidden="true">' + avatarEl(me, 'md').outerHTML + '</span>'
-    + '<span class="set-cat-txt"><b>' + esc(me.displayName || me.username || '') + '</b>'
-    + '<small dir="ltr">@' + esc(me.username || '') + '</small>'
-    + (me.phone ? '<small dir="ltr">' + esc(me.phone) + '</small>' : '')
-    + '</span>'
-    + '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>';
+    + '<div class="set-search-empty" id="set-search-empty" hidden>نتیجه‌ای پیدا نشد</div>'
+    + '<div id="set-default">';
+
+  // Profile card
+  h += '<section class="set-profile-card set-profile-hero" aria-label="پروفایل">'
+    + '<span class="set-hero-av" aria-hidden="true">' + avatarEl(me, 'lg').outerHTML + '</span>'
+    + '<div class="set-hero-meta">'
+    + '<div class="set-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
+    + (me.phone ? '<div class="set-hero-sub" dir="ltr">' + esc(me.phone) + '</div>' : '')
+    + '<div class="set-hero-sub" dir="ltr">@' + esc(me.username || '') + '</div>'
+    + '</div>'
+    + '<button type="button" class="btn sm set-hero-edit" data-cat="profile-edit">' + ic('pencil') + '<span>ویرایش</span></button>'
+    + '</section>';
+
   SETGRP_ORDER.forEach((g) => {
     const keys = Object.keys(SETCATS).filter((k) => SETCATS[k].grp === g);
     if (!keys.length) return;
-    h += '<div class="set-grp"><span>' + g + '</span></div><div class="set-rows">' + keys.map(setCatRow).join('') + '</div>';
+    h += '<div class="set-grp"><span>' + esc(g) + '</span></div><div class="set-rows">' + keys.map(function(k){ return setCatRow(k, activeCat); }).join('') + '</div>';
   });
   h += '</div>';
   body.innerHTML = h;
   wrap.appendChild(body);
-  const mine = body.querySelector('[data-act="my-profile"]');
-  if (mine) mine.onclick = () => { state.settingsCat = 'account'; state.settingsFocus = null; renderView('settings'); };
-  body.querySelectorAll('.set-cat').forEach((c) => {
-    c.onclick = () => {
+
+  // Bind clicks
+  body.querySelectorAll('[data-cat]').forEach((c) => {
+    c.onclick = (e) => {
       if (c.dataset.action === 'logout') { logout(); return; }
-      state.settingsCat = c.dataset.cat;
-      updateBottomNav();
-      renderView('settings');
+      try { c.blur(); } catch(err) {}
+      settingsNavigate(c.dataset.cat, null);
     };
   });
-  /* Phase 5F — live filter. Hides the grouped list while a query is active and
-     shows matched controls; each hit deep-links into its section. */
+  body.querySelectorAll('[data-sub]').forEach((c) => {
+    c.onclick = () => { try { c.blur(); } catch(err) {} settingsNavigate(state.settingsCat || 'privacy', c.dataset.sub); };
+  });
+  const hero = body.querySelector('.set-profile-hero');
+  if (hero) hero.addEventListener('click', (e) => {
+    if (e.target.closest('[data-cat],[data-action]')) return;
+    settingsNavigate('profile-edit', null);
+  });
+
+  // Search
   const sInput = body.querySelector('#set-search');
   const sResults = body.querySelector('#set-search-results');
   const sEmpty = body.querySelector('#set-search-empty');
@@ -8169,1060 +8733,1529 @@ function renderSettingsMain(wrap) {
     const hits = setSearch(sInput.value);
     sDefault.hidden = true; sResults.hidden = false; sEmpty.hidden = hits.length > 0;
     sResults.innerHTML = hits.map((e, i) => {
-      const meta = SETCATS[e.cat] || {};
-      return '<button type="button" class="set-hit" data-hit="' + i + '" aria-label="' + escAttr(e.title + '، ' + (e.sub || '')) + '">'
-        + '<span class="set-cat-ic" aria-hidden="true">' + ic(meta.icon || 'compass') + '</span>'
-        + '<span class="set-cat-txt"><b>' + esc(e.title) + '</b><small>' + esc(e.sub || '') + '</small></span>'
+      const meta = SETCATS[e.cat] || { icon: 'settings' };
+      return '<button type="button" class="set-hit" data-hit="' + i + '">'
+        + '<span class="set-cat-ic" aria-hidden="true">' + ic(meta.icon || 'settings') + '</span>'
+        + '<span class="set-cat-txt"><b>' + esc(e.title) + '</b><small>' + esc(e.sub2 || '') + '</small></span>'
         + '<i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>';
     }).join('');
     sResults.querySelectorAll('.set-hit').forEach((b) => {
       b.onclick = () => {
         const e = hits[Number(b.dataset.hit)]; if (!e) return;
         if (e.action === 'logout') { logout(); return; }
-        state.settingsCat = e.cat; state.settingsFocus = e.focus || null;
-        renderView('settings');
+        settingsNavigate(e.cat, e.sub || null, { focus: e.focus || null });
       };
     });
-    applyIcons(sResults);
+    luc(sResults);
   };
   if (sInput) {
     sInput.addEventListener('input', runSearch);
     sInput.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { sInput.value = ''; runSearch(); } });
   }
-  applyIcons(body);
+  luc(body);
 }
-function renderSettingsSub(cat, wrap) {
+
+
+/* ── Page router ── */
+function renderSettingsPage(cat, sub, wrap) {
   Array.from(wrap.querySelectorAll('.settings-sub')).forEach((b) => b.remove());
   const body = document.createElement('div'); body.className = 'settings-sub';
-  if (cat === 'appearance') renderAppSub(body);
-  else if (cat === 'background') renderBgSub(body);
-  else if (cat === 'account') renderAccSub(body);
-  else if (cat === 'notifications') renderNotifSub(body);
-  else if (cat === 'privacy') renderPrivSub(body);
-  else if (cat === 'chat') renderChatSub(body);
-  else if (cat === 'language') renderLangSub(body);
-  else if (cat === 'storage') renderStorageSub(body);
-  else if (cat === 'folders') renderFoldersSub(body);
-  else if (cat === 'help') renderHelpSub(body);
-  else if (cat === 'skins') renderSkinsSub(body);
-  else if (cat === 'effects') renderEffectsSub(body);
-  else if (cat === 'power') renderPowerSub(body);
-  else if (cat === 'devices') renderDevicesSub(body);
-  else if (cat === 'ai') renderAiSub(body);
-  else if (cat === 'logout') logout();
+  const c = resolveCat(cat);
+  try {
+    if (sub) {
+      renderSettingsSubPage(c, sub, body);
+    } else {
+      if (c === 'profile-edit') renderProfileEditPage(body);
+      else if (c === 'general') renderGeneralPage(body);
+      else if (c === 'notifications') renderNotificationsPage(body);
+      else if (c === 'privacy') renderPrivacyMainPage(body);
+      else if (c === 'data') renderDataPage(body);
+      else if (c === 'folders') renderFoldersPage(body);
+      else if (c === 'skins') renderSkinsSub(body); // LOCKED
+      else if (c === 'appearance') renderAppearancePage(body);
+      else if (c === 'ai') renderAiPage(body);
+      else if (c === 'help') renderHelpPage(body);
+      else if (c === 'logout') { logout(); return; }
+      else body.innerHTML = '<div class="placeholder">این بخش در دسترس نیست.</div>';
+    }
+  } catch (e) {
+    console.error('settings render error', c, sub, e);
+    body.innerHTML = '<div class="placeholder">خطا در نمایش این صفحه.</div>';
+  }
   wrap.appendChild(body);
-  applyIcons(body);
-  /* Phase 5F — if we arrived from a search hit, reveal + highlight the target control. */
+  luc(body);
   const focusSel = state.settingsFocus; state.settingsFocus = null;
   if (focusSel) {
     requestAnimationFrame(() => {
       const el = body.querySelector(focusSel);
       if (!el) return;
-      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
-      const row = el.closest('.settings-row, .settings-sec, .chip-row') || el;
-      row.classList.add('set-hit-flash');
-      setTimeout(() => row.classList.remove('set-hit-flash'), 1600);
-      if (typeof el.focus === 'function' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e) { el.scrollIntoView(); }
+      const row = el.closest('.settings-row, .settings-sec, .chip-row, .set-radio-row, .set-nav-row') || el;
+      if (row) { row.classList.add('set-hit-flash'); setTimeout(() => row.classList.remove('set-hit-flash'), 1600); }
+      if (typeof el.focus === 'function' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) { try { el.focus({ preventScroll: true }); } catch(e) {} }
     });
   }
 }
-/* Phase 5F — folders: manage the user's own chat folders from Settings. Reuses
-   openFolderManager() so behaviour matches the folder bar (no duplicated logic). */
-function renderFoldersSub(body) {
-  const list = userFolders();
-  let t = '<div class="settings-sec"><h3>' + ic('layers') + ' پوشه‌های گفتگو</h3>'
-    + '<button type="button" class="set-action primary" id="fold-new">' + ic('plus') + ' ساخت پوشه جدید</button>';
-  if (!list.length) {
-    t += '<div class="placeholder" style="margin-top:10px;">هنوز پوشه‌ای نساخته‌ای. پوشه‌ها به تو کمک می‌کنند چت‌های کاری، خانوادگی و … را جدا نگه داری.</div>';
-  } else {
-    t += list.map((f) => '<div class="settings-row"><span>' + esc(f.name) + '</span><span class="set-row-btns">'
-      + '<button type="button" class="btn sm ghost" data-fold-edit="' + escAttr(f.id) + '" aria-label="ویرایش پوشه">' + ic('square-pen') + '</button>'
-      + '<button type="button" class="btn sm ghost danger" data-fold-del="' + escAttr(f.id) + '" aria-label="حذف پوشه">' + ic('trash-2') + '</button>'
-      + '</span></div>').join('');
+
+function renderSettingsSubPage(cat, sub, body) {
+  if (cat === 'privacy') {
+    if (sub === 'blocked') return renderBlockedUsersPage(body);
+    if (sub === 'devices') return renderDevicesPage(body);
+    if (sub === 'password') return renderPasswordPage(body);
+    if (sub && sub.indexOf('ex:') === 0) {
+      const parts = sub.split(':'); // ex:alwaysShare:parentSub
+      return renderExceptionPickerPage(body, parts[1] || 'alwaysShare', parts[2] || '');
+    }
+    if (['readReceipts','presence','typing'].includes(sub)) return renderPrivacyTogglePage(sub, body);
+    if (['lastSeen','profilePhoto','phone','bio','birthday','forwards','calls','voiceMessages','addToGroups','groups','messages'].includes(sub)) return renderPrivacyRadioPage(sub, body);
   }
-  t += '<p class="settings-hint">پوشه‌ها را از نوار بالای فهرست چت‌ها هم می‌توانی بسازی؛ نگه‌داشتن روی هر پوشه منوی ویرایش را باز می‌کند.</p></div>';
-  body.innerHTML = t;
-  const nb = body.querySelector('#fold-new'); if (nb) nb.onclick = () => openFolderManager(null);
-  body.querySelectorAll('[data-fold-edit]').forEach((b) => b.onclick = () => openFolderManager('f:' + b.dataset.foldEdit));
-  body.querySelectorAll('[data-fold-del]').forEach((b) => b.onclick = async () => {
-    if (!(await uConfirm('این پوشه حذف شود؟ چت‌ها پاک نمی‌شوند.'))) return;
-    saveUserFolders(userFolders().filter((f) => f.id !== b.dataset.foldDel));
-    renderFolderBar(); renderFoldersSub(body); toast('پوشه حذف شد');
-  });
+  if (cat === 'notifications') {
+    if (['private','group','channel'].includes(sub)) return renderNotifTypePage(sub, body);
+    if (sub === 'exceptions') return renderNotifExceptionsPage(body);
+  }
+  if (cat === 'general') {
+    if (sub === 'wallpaper') return renderWallpaperPage(body);
+  }
+  body.innerHTML = '<div class="placeholder">این زیربخش یافت نشد.</div>';
 }
-/* Phase 5F — help/about: real version from /api/health, service status, FAQ, and
-   links to the on-disk policy pages. Nothing here is faked. */
-function renderHelpSub(body) {
-  const faq = [
-    ['پیام‌های من رمزنگاری شده‌اند؟', 'پیام‌ها روی سرور فقط برای اعضای همان گفتگو در دسترس‌اند و در انتقال با TLS محافظت می‌شوند. رمزنگاری سرتاسری (E2EE) در نقشهٔ راه است.'],
-    ['چطور حسابم را امن نگه دارم؟', 'یک رمز عبور قوی بگذار، رمز نشست را از «حریم خصوصی» فعال کن و در «حساب کاربری → دستگاه‌های متصل» نشست‌های ناشناس را ببند.'],
-    ['چطور چت‌ها را دسته‌بندی کنم؟', 'از «پوشه‌های گفتگو» در همین تنظیمات یک پوشه بساز؛ بعداً هر چت را به آن اضافه کن.'],
-    ['چطور از یک دستگاه دیگر خارج شوم؟', 'در «حساب کاربری → دستگاه‌های متصل» کنار هر نشست دکمهٔ خروج را بزن، یا همهٔ دستگاه‌های دیگر را یک‌جا خارج کن.'],
-    ['چطور یک تخلف را گزارش کنم؟', 'روی پیام یا کاربر نگه دار و گزینهٔ «گزارش» را بزن؛ گزارش برای بررسی به تیم ادمین می‌رسد.'],
-  ];
-  let t = '<div class="settings-sec"><h3>' + ic('compass') + ' راهنما و درباره</h3>'
-    + '<div class="settings-row"><span>نسخهٔ برنامه</span><b id="help-version" dir="ltr">…</b></div>'
-    + '<div class="settings-row"><span>وضعیت سرویس</span><b id="help-status">…</b></div>'
-    + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('shield') + ' قوانین و اسناد</h3>'
-    + '<a class="settings-row set-link" href="/privacy.html" target="_blank" rel="noopener">سیاست حریم خصوصی' + ic('external-link') + '</a>'
-    + '<a class="settings-row set-link" href="/terms.html" target="_blank" rel="noopener">شرایط استفاده' + ic('external-link') + '</a>'
-    + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('sparkles') + ' پرسش‌های متداول</h3>'
-    + faq.map((q) => '<details class="set-faq"><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('')
-    + '<button type="button" class="set-action" id="help-ai">' + ic('sparkles') + ' پرسیدن از دستیار هوشمند</button>'
-    + '</div>';
-  body.innerHTML = t;
-  const ai = body.querySelector('#help-ai'); if (ai) ai.onclick = () => switchNav('ai');
-  fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-    const v = body.querySelector('#help-version');
-    if (v) v.textContent = 'v' + (d.version || '—') + (d.build ? ' (' + d.build + ')' : '');
-    const s = body.querySelector('#help-status');
-    if (s) s.textContent = d.status === 'ok' ? 'آنلاین' : 'نامشخص';
-  }).catch(() => {
-    const v = body.querySelector('#help-version'); if (v) v.textContent = '—';
-    const s = body.querySelector('#help-status'); if (s) s.textContent = 'آفلاین';
-  });
+
+function renderSettingsSub(cat, wrap) {
+  // compat: old callers may pass cat only
+  const c = resolveCat(cat);
+  if (state.settingsCat !== c) state.settingsCat = c;
+  renderSettingsPage(c, state.settingsSub || null, wrap);
 }
-/* Phase 5A — a compact chip-row renderer for the appearance page. Every chip is
-   a real <button> with aria-pressed, wired in JS (inline handlers never fire
-   under our CSP). */
-function setChipRow(attr, list, active, labelFn) {
-  return '<div class="chip-row">' + list.map((x) => {
-    const on = x === active;
-    return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-' + attr + '="' + escAttr(String(x)) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(labelFn ? labelFn(x) : String(x)) + '</button>';
-  }).join('') + '</div>';
-}
-/* Phase 5E — server-backed row helpers (switch + enum select). */
+
+/* ═══════════════════════════════════════════════════════════════
+   Shared UI building blocks
+   ═══════════════════════════════════════════════════════════════ */
+
 function setSwitchRow(id, label, checked, hint, icon) {
-  return '<div class="settings-row"><span' + (icon ? ' class="set-row-label"' : '') + '>' + (icon ? ic(icon) : '') + esc(label) + '</span><label class="switch"><input type="checkbox" id="' + escAttr(id) + '"' + (checked ? ' checked' : '') + '><span class="slider"></span></label></div>'
-    + (hint ? '<p class="settings-hint">' + esc(hint) + '</p>' : '');
+  const ic2 = icon ? ic(icon) : '';
+  const hintHtml = hint ? '<small class="set-row-hint">' + esc(hint) + '</small>' : '';
+  return '<label class="settings-row set-toggle-row" ' + (id ? 'id="row-'+escAttr(id)+'"' : '') + '>'
+    + (ic2 ? '<span class="set-row-ic" aria-hidden="true">' + ic2 + '</span>' : '')
+    + '<span class="set-row-label"><span>' + esc(label) + '</span>' + hintHtml + '</span>'
+    + '<label class="switch" aria-label="' + escAttr(label) + '"><input type="checkbox" id="' + escAttr(id) + '"' + (checked ? ' checked' : '') + '><span class="slider"></span></label>'
+    + '</label>';
+}
+function setChipRow(attr, list, active, labelFn) {
+  const chips = list.map((x) => '<button type="button" class="chip' + (x === active ? ' on' : '') + '" data-' + attr + '="' + escAttr(x) + '" aria-pressed="' + (x === active ? 'true' : 'false') + '">' + esc(labelFn ? labelFn(x) : x) + '</button>').join('');
+  return '<div class="chip-row" role="group">' + chips + '</div>';
 }
 function setSelectRow(id, label, opts, value, icon) {
-  return '<div class="settings-row"><span' + (icon ? ' class="set-row-label"' : '') + '>' + (icon ? ic(icon) : '') + esc(label) + '</span><select class="inp set-select" id="' + escAttr(id) + '">'
-    + opts.map((o) => '<option value="' + escAttr(o[0]) + '"' + (o[0] === value ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('')
-    + '</select></div>';
+  const ic2 = icon ? ic(icon) : '';
+  const options = opts.map((o) => {
+    const v = typeof o === 'string' ? o : o.value;
+    const l = typeof o === 'string' ? o : o.label;
+    return '<option value="' + escAttr(v) + '"' + (v === value ? ' selected' : '') + '>' + esc(l) + '</option>';
+  }).join('');
+  return '<div class="settings-row"' + (id ? ' id="row-'+escAttr(id)+'"' : '') + '>'
+    + (ic2 ? '<span class="set-row-ic" aria-hidden="true">' + ic2 + '</span>' : '')
+    + '<span class="set-row-label"><span>' + esc(label) + '</span></span>'
+    + '<select id="' + escAttr(id) + '" class="inp" aria-label="' + escAttr(label) + '">' + options + '</select></div>';
 }
-function renderAppSub(body) {
-  const D = window.VXDesign;
-  const themes = D ? D.themes : ['day', 'night', 'dark'];
-  const accents = D ? D.accents : ['blue', 'cyan', 'green', 'pink', 'orange', 'red', 'ios'];
-  const THEME_LABEL = { day: 'روشن', night: 'شب', dark: 'مشکی AMOLED' };
-  const ACCENT_LABEL = { blue: 'آبی', cyan: 'فیروزه‌ای', green: 'سبز', pink: 'صورتی', orange: 'نارنجی', red: 'قرمز', ios: 'آبی iOS', indigo: 'نیلی', teal: 'سبزآبی', amber: 'کهربایی', rose: 'گل‌بهی', violet: 'بنفش', sky: 'آسمانی', lime: 'لیمویی' };
-  const RADIUS_LABEL = { sharp: 'تیز', compact: 'کم', round: 'گرد', pill: 'قرصی' };
-  const AUTO_LABEL = { off: 'خاموش', system: 'هماهنگ با سیستم', schedule: 'زمان‌بندی' };
-  const DENSITY_LABEL = { compact: 'فشرده', comfortable: 'راحت', spacious: 'باز' };
-  const TEXT_LABEL = { small: 'کوچک', normal: 'معمولی', large: 'بزرگ', xlarge: 'خیلی بزرگ' };
-  const BUBBLE_STYLE_LABEL = { classic: 'کلاسیک', accent: 'هم‌رنگ اکسنت', glass: 'شیشه‌ای' };
-  const FONT_LABEL = { default: 'پیش‌فرض', mono: 'مونو', round: 'گرد', vazir: 'وزیرمتن' };
-  const WALLPAPER_LABEL = { none: 'بدون', 'grad-ocean': 'اقیانوس', 'grad-sunset': 'غروب', 'grad-aurora': 'شفق', 'grad-forest': 'جنگل', 'pattern-dots': 'نقطه‌ای', 'pattern-grid': 'شبکه‌ای', 'pattern-bubbles': 'حبابی' };
-  const curTheme = localStorage.getItem('vx_theme') || 'night';
-  const curAccent = localStorage.getItem('vx_accent') || 'blue';
-  const curRadius = D ? D.bubbleRadius : 'round';
-  const curAurora = D ? D.aurora : true;
-  const curReduce = D ? D.reduceGlass : false;
-  const curAuto = D ? D.themeAuto : 'off';
 
-  let t = '<div class="settings-sec"><h3>' + ic('palette') + ' تم</h3>' + setChipRow('theme-btn', themes, curTheme, (x) => THEME_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('droplet') + ' رنگ اکسنت</h3>' + setChipRow('accent-btn', accents, curAccent, (x) => ACCENT_LABEL[x] || x);
-  t += '<div class="set-custom-accent"><label for="set-accent-custom">رنگ سفارشی</label><input type="color" id="set-accent-custom" value="' + escAttr(localStorage.getItem('vx_accent_custom') || '#6AB2F2') + '" aria-label="انتخاب رنگ اکسنت سفارشی"></div></div>';
-  t += '<div class="settings-sec"><h3>' + ic('moon') + ' حالت شب خودکار</h3>' + setChipRow('themeauto', ['off', 'system', 'schedule'], curAuto, (x) => AUTO_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('sparkles') + ' پس‌زمینه متحرک</h3>' + setChipRow('aurora', ['on', 'off'], curAurora ? 'on' : 'off', (x) => (x === 'on' ? 'روشن' : 'خاموش')) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('maximize-2') + ' گردی حباب پیام</h3>' + setChipRow('radius', ['sharp', 'compact', 'round', 'pill'], curRadius, (x) => RADIUS_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('layers') + ' کیفیت شیشه</h3>' + setChipRow('glassmode', ['full', 'reduce'], curReduce ? 'reduce' : 'full', (x) => (x === 'full' ? 'کامل (بلور)' : 'سبک (بدون بلور)')) + '<p class="settings-hint">حالت سبک برای دستگاه‌های ضعیف: بدون بلور، با رنگ‌های نیمه‌شفاف.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('align-justify') + ' چگالی لیست</h3>' + setChipRow('density', ['compact', 'comfortable', 'spacious'], D ? D.density : 'comfortable', (x) => DENSITY_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('type') + ' مقیاس متن</h3>' + setChipRow('textscale', ['small', 'normal', 'large', 'xlarge'], D ? D.textScale : 'normal', (x) => TEXT_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('message-circle') + ' سبک حباب خروجی</h3>' + setChipRow('bubblestyle', ['classic', 'accent', 'glass'], D ? D.bubbleStyle : 'classic', (x) => BUBBLE_STYLE_LABEL[x] || x) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('image') + ' پس‌زمینه چت</h3>' + setChipRow('wallpaper', ['none', 'grad-ocean', 'grad-sunset', 'grad-aurora', 'grad-forest', 'pattern-dots', 'pattern-grid', 'pattern-bubbles'], D ? D.wallpaper : 'none', (x) => WALLPAPER_LABEL[x] || x)
-    + '<div class="settings-row"><span>بلور پس‌زمینه</span><input type="range" id="set-wall-blur" min="0" max="40" step="1" value="' + (D ? D.wallBlur : 0) + '" aria-label="بلور پس‌زمینه"></div>'
-    + '<div class="settings-row"><span>روشنایی پس‌زمینه</span><input type="range" id="set-wall-bright" min="0.2" max="1.5" step="0.05" value="' + (D ? D.wallBright : 1) + '" aria-label="روشنایی پس‌زمینه"></div>'
-    + setSwitchRow('set-wall-motion', 'حرکت آرام پس‌زمینه', D ? D.wallMotion : true) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('sparkles') + ' انیمیشن‌ها</h3>' + setChipRow('animations', ['on', 'off'], (D ? D.animations : true) ? 'on' : 'off', (x) => (x === 'on' ? 'روشن' : 'خاموش')) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('type') + ' اندازه فونت</h3><div class="stepper"><button type="button" id="set-font-dec" aria-label="کوچک‌تر">−</button><span id="fs-val" aria-live="polite">' + (state.fontScale) + '</span><button type="button" id="set-font-inc" aria-label="بزرگ‌تر">+</button></div></div>';
-  const curFont = localStorage.getItem('vx_font') || 'default';
-  t += '<div class="settings-sec"><h3>' + ic('type') + ' فونت</h3>' + setChipRow('font', ['default', 'mono', 'round', 'vazir'], curFont, (k) => FONT_LABEL[k] || k) + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('maximize-2') + ' گردی گوشه‌ها</h3><input type="range" id="set-radius" min="6" max="28" value="' + (parseInt(localStorage.getItem('vx_radius') || '18', 10)) + '" aria-label="گردی گوشه‌ها"></div>';
-  /* ── Stage 4: profiles / share code / backup / reset ── */
-  const _profiles = readDesignProfiles();
-  const _profRows = Object.keys(_profiles).map((n) => '<div class="settings-row"><span>' + esc(n) + '</span><span class="set-row-btns">'
-    + '<button type="button" class="btn sm" data-prof-apply="' + escAttr(n) + '">اعمال</button>'
-    + '<button type="button" class="btn sm ghost danger" data-prof-del="' + escAttr(n) + '" aria-label="حذف ' + escAttr(n) + '">' + ic('trash-2') + '</button></span></div>').join('');
-  t += '<div class="settings-sec"><h3>' + ic('layers') + ' پروفایل‌های نمایش</h3>'
-    + '<div class="settings-row"><span>نام</span><input class="inp" id="prof-name" maxlength="24" placeholder="مثلاً کاری" aria-label="نام پروفایل" style="max-width:200px"><button type="button" class="btn sm" id="prof-save">ذخیره</button></div>'
-    + (_profRows || '<div class="placeholder" style="margin-top:8px;">هنوز پروفایلی ذخیره نشده.</div>')
-    + '<p class="settings-hint">هر پروفایل کل ظاهر (تم، رنگ، فونت، پس‌زمینه و اندازهٔ متن) را در خود نگه می‌دارد و با یک ضربه اعمال می‌شود. پاک‌سازی داده‌های مرورگر پروفایل‌ها را پاک می‌کند.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('share') + ' اشتراک‌گذاری تم</h3>'
-    + '<div class="settings-row"><span>کد</span><input class="inp" id="theme-code" dir="ltr" placeholder="VX1.…" aria-label="کد اشتراک تم" style="max-width:240px"></div>'
-    + '<div class="set-row-btns"><button type="button" class="btn sm ghost" id="theme-code-copy">' + ic('copy') + ' کپی کد تم فعال</button><button type="button" class="btn sm ghost" id="theme-code-apply">' + ic('check') + ' اعمال کد</button></div>'
-    + '<p class="settings-hint">کد را کپی کن و برای دوستانت بفرست؛ آن‌ها همین‌جا «اعمال کد» را می‌زنند.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('database') + ' پشتیبان تنظیمات</h3>'
-    + '<div class="set-row-btns"><button type="button" class="btn sm ghost" id="set-export">' + ic('download') + ' خروجی JSON</button><button type="button" class="btn sm ghost" id="set-import">' + ic('upload') + ' ورودی JSON</button></div>'
-    + '<input type="file" id="set-import-file" accept="application/json,.json" hidden>'
-    + '<p class="settings-hint">کل تنظیمات (ظاهر + سمت سرور) در یک فایل؛ فقط فایل‌های ساخته‌شده توسط همین برنامه پذیرفته می‌شوند.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('rotate-ccw') + ' بازنشانی</h3><button type="button" class="btn sm danger" id="set-app-reset">بازنشانی همهٔ تنظیمات ظاهر</button><p class="settings-hint">پروفایل‌ها باقی می‌مانند؛ فقط تم، رنگ، فونت و پس‌زمینه به پیش‌فرض برمی‌گردند.</p></div>';
-  body.innerHTML = t;
-
-  body.querySelectorAll('[data-theme-btn]').forEach((b) => b.onclick = () => { localStorage.setItem('vx_theme', b.dataset.themeBtn); VXSettings.set('appearance.theme', b.dataset.themeBtn); applyAppearance(); persistActiveSkin(); renderAppSub(body); });
-  body.querySelectorAll('[data-accent-btn]').forEach((b) => b.onclick = () => { localStorage.setItem('vx_accent', b.dataset.accentBtn); VXSettings.set('appearance.accent', b.dataset.accentBtn); applyAppearance(); persistActiveSkin(); renderAppSub(body); });
-  const cus = body.querySelector('#set-accent-custom');
-  if (cus) cus.oninput = (e) => { const D2 = window.VXDesign; if (D2) D2.setAccent('custom', e.target.value); persistActiveSkin(); body.querySelectorAll('[data-accent-btn]').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); };
-  body.querySelectorAll('[data-themeauto]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2) D2.setThemeAuto(b.dataset.themeauto); renderAppSub(body); });
-  body.querySelectorAll('[data-aurora]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2) D2.setAurora(b.dataset.aurora === 'on'); VXSettings.set('appearance.aurora', b.dataset.aurora === 'on'); renderAppSub(body); });
-  body.querySelectorAll('[data-radius]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2) D2.setBubbleRadius(b.dataset.radius); VXSettings.set('appearance.bubbleRadius', b.dataset.radius); renderAppSub(body); });
-  body.querySelectorAll('[data-glassmode]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2) D2.setReduceGlass(b.dataset.glassmode === 'reduce'); VXSettings.set('appearance.reduceGlass', b.dataset.glassmode === 'reduce'); renderAppSub(body); });
-  body.querySelectorAll('[data-density]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2 && D2.setDensity) D2.setDensity(b.dataset.density); renderAppSub(body); });
-  body.querySelectorAll('[data-textscale]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2 && D2.setTextScale) D2.setTextScale(b.dataset.textscale); renderAppSub(body); });
-  body.querySelectorAll('[data-bubblestyle]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2 && D2.setBubbleStyle) D2.setBubbleStyle(b.dataset.bubblestyle); renderAppSub(body); });
-  body.querySelectorAll('[data-wallpaper]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2 && D2.setWallpaper) D2.setWallpaper(b.dataset.wallpaper); applyBackground(); renderAppSub(body); });
-  body.querySelectorAll('[data-animations]').forEach((b) => b.onclick = () => { const D2 = window.VXDesign; if (D2 && D2.setAnimations) D2.setAnimations(b.dataset.animations === 'on'); renderAppSub(body); });
-  const wbEl = body.querySelector('#set-wall-blur'); if (wbEl) wbEl.oninput = (e) => { const D2 = window.VXDesign; if (D2 && D2.setWallBlur) D2.setWallBlur(e.target.value); };
-  const wbrEl = body.querySelector('#set-wall-bright'); if (wbrEl) wbrEl.oninput = (e) => { const D2 = window.VXDesign; if (D2 && D2.setWallBright) D2.setWallBright(e.target.value); };
-  const wmEl = body.querySelector('#set-wall-motion'); if (wmEl) wmEl.onchange = (e) => { const D2 = window.VXDesign; if (D2 && D2.setWallMotion) D2.setWallMotion(e.target.checked); };
-  body.querySelector('#set-font-dec').onclick = () => setFont(-1);
-  body.querySelector('#set-font-inc').onclick = () => setFont(1);
-  body.querySelector('#set-radius').oninput = (e) => { localStorage.setItem('vx_radius', e.target.value + 'px'); applyVX(); };
-  /* ── Stage 4 wiring ── */
-  const profName = body.querySelector('#prof-name');
-  const profSave = body.querySelector('#prof-save');
-  if (profSave) profSave.onclick = () => {
-    const raw = profName.value.trim().slice(0, 24);
-    if (!raw) return toast('نام پروفایل را بنویس');
-    const ps = readDesignProfiles(); ps[raw] = designSnapshotFull(); saveDesignProfiles(ps);
-    toast('پروفایل ذخیره شد'); renderAppSub(body);
-  };
-  body.querySelectorAll('[data-prof-apply]').forEach((b) => b.onclick = () => {
-    const snap = readDesignProfiles()[b.dataset.profApply]; if (!snap) return;
-    applyDesignSnapshotFull(snap);
-    toast('پروفایل اعمال شد'); renderAppSub(body);
-  });
-  body.querySelectorAll('[data-prof-del]').forEach((b) => b.onclick = async () => {
-    const n = b.dataset.profDel;
-    if (!(await uConfirm('پروفایل «' + n + '» حذف شود؟'))) return;
-    const ps = readDesignProfiles(); delete ps[n]; saveDesignProfiles(ps);
-    renderAppSub(body); toast('پروفایل حذف شد');
-  });
-  const tcCopy = body.querySelector('#theme-code-copy');
-  if (tcCopy) tcCopy.onclick = () => {
-    const code = designShareCode(designSnapshotFull());
-    const inp = body.querySelector('#theme-code'); if (inp) inp.value = code;
-    if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('کد تم کپی شد')).catch(() => toast('کد در فیلد بالا قرار گرفت'));
-    else toast('کد در فیلد بالا قرار گرفت');
-  };
-  const tcApply = body.querySelector('#theme-code-apply');
-  if (tcApply) tcApply.onclick = () => {
-    const inp = body.querySelector('#theme-code');
-    const snap = parseDesignCode(inp ? inp.value.trim() : '');
-    if (!snap) return toast('کد نامعتبر است');
-    applyDesignSnapshotFull(snap);
-    toast('تم اعمال شد'); renderAppSub(body);
-  };
-  const exBtn = body.querySelector('#set-export');
-  if (exBtn) exBtn.onclick = () => {
-    try {
-      const blob = new Blob([settingsBackup()], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'vortexgram-settings-' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      toast('فایل پشتیبان ساخته شد');
-    } catch (e) { toast('ساخت فایل ناموفق بود'); }
-  };
-  const imBtn = body.querySelector('#set-import'); const imFile = body.querySelector('#set-import-file');
-  if (imBtn && imFile) {
-    imBtn.onclick = () => imFile.click();
-    imFile.onchange = async () => {
-      const f = imFile.files && imFile.files[0]; if (!f) return;
-      try {
-        const out = JSON.parse(await f.text());
-        const res = settingsRestore(out);
-        if (res === 'ok') { toast('تنظیمات بازیابی شد'); renderAppSub(body); }
-        else toast(res === 'bad-file' ? 'این فایل پشتیبان Vortexgram نیست' : 'بازیابی ناموفق بود');
-      } catch (e) { toast('فایل معتبر نیست'); }
-      imFile.value = '';
-    };
-  }
-  const rsBtn = body.querySelector('#set-app-reset');
-  if (rsBtn) rsBtn.onclick = async () => {
-    if (!(await uConfirm('همهٔ تنظیمات ظاهر به پیش‌فرض برگردد؟'))) return;
-    const D2 = window.VXDesign;
-    if (D2) D2.reset();
-    localStorage.removeItem('vx_accent_custom'); localStorage.removeItem('vx_bgimg'); localStorage.removeItem('vx_bg');
-    localStorage.setItem('vx_radius', '18px'); localStorage.setItem('vx_font', 'default');
-    applyVX(); applyAppearance(); applyBackground();
-    if (typeof persistActiveSkin === 'function') persistActiveSkin();
-    for (const k of Object.keys(VX_SETTINGS_DEFAULTS.appearance)) VXSettings.set('appearance.' + k, VX_SETTINGS_DEFAULTS.appearance[k]);
-    toast('ظاهر به حالت پیش‌فرض برگشت'); renderAppSub(body);
-  };
-  body.querySelectorAll('[data-font]').forEach((b) => b.onclick = () => { localStorage.setItem('vx_font', b.dataset.font); const D2 = window.VXDesign; if (D2 && D2.setFont) D2.setFont(b.dataset.font); applyAppearance(); renderAppSub(body); });
-  applyIcons(body);
+function privacyTierLabel(v) {
+  return ({ everybody: 'همه', contacts: 'مخاطبین من', nobody: 'هیچ‌کس' })[v] || v || 'همه';
 }
-/* ── Stage 4 ─ appearance profiles, share-code and settings backup ── */
-/* Profiles live in localStorage under LS_PROFILES; each value is a
-   VXDesign.snapshot() plus the numeric font scale. Applying a profile
-   mirrors the whitelisted server appearance keys through VXSettings so
-   every device of the account gets the same look. */
-const LS_PROFILES = 'vx_design_profiles';
-function readDesignProfiles() {
-  try { const v = JSON.parse(localStorage.getItem(LS_PROFILES) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
-}
-function saveDesignProfiles(p) { try { localStorage.setItem(LS_PROFILES, JSON.stringify(p)); } catch (e) {} }
-/* appearanceSyncServer: mirror preset-style appearance keys to the server */
-function appearanceSyncServer(snap) {
-  if (!snap || typeof snap !== 'object') return;
-  const map = { theme: 'appearance.theme', accent: 'appearance.accent', bubbleRadius: 'appearance.bubbleRadius', reduceGlass: 'appearance.reduceGlass', aurora: 'appearance.aurora' };
-  for (const k of Object.keys(map)) if (snap[k] !== undefined) VXSettings.set(map[k], snap[k]);
-}
-function designShareCode(snap) {
-  const s = Object.assign({}, snap || {}); if (typeof state.fontScale === 'number') s.fontScale = state.fontScale;
-  return 'VX1.' + btoa(unescape(encodeURIComponent(JSON.stringify(s))));
-}
-function parseDesignCode(code) {
+function privacyTierSubtitle(key) {
   try {
-    if (typeof code !== 'string' || code.indexOf('VX1.') !== 0) return null;
-    const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
-    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null;
-  } catch (e) { return null; }
+    const v = VXSettings.get('privacy.' + key) || 'everybody';
+    const al = (Array.isArray(VXSettings.get('privacy.alwaysShare')) ? VXSettings.get('privacy.alwaysShare') : []).length;
+    const nv = (Array.isArray(VXSettings.get('privacy.neverShare')) ? VXSettings.get('privacy.neverShare') : []).length;
+    // Note: exceptions are global in current schema; show count
+    return privacyTierLabel(v);
+  } catch(e) { return ''; }
 }
-/* snapshot-with-fontScale helper shared by profile save + share code */
-function designSnapshotFull() {
-  const D = window.VXDesign;
-  const s = D ? D.snapshot() : {};
-  if (typeof state.fontScale === 'number') s.fontScale = state.fontScale;
-  return s;
-}
-function applyDesignSnapshotFull(s) {
-  if (!s || typeof s !== 'object') return;
-  const D = window.VXDesign;
-  if (D) D.applySnapshot(s);
-  if (typeof s.fontScale === 'number') {
-    state.fontScale = Math.max(12, Math.min(20, Math.round(s.fontScale)));
-    try { localStorage.setItem('vx_fontsize', String(state.fontScale)); } catch (e) {}
-  }
-  applyAppearance(); applyVX();
-  if (typeof persistActiveSkin === 'function') persistActiveSkin();
-  appearanceSyncServer(s);
-}
-/* Full settings backup: appearance snapshot + the authoritative server
-   settings document (whitelisted on the server on restore). Custom
-   wallpaper image data-URLs are intentionally skipped (big, device-bound). */
-function settingsBackup() {
-  const D = window.VXDesign;
-  return JSON.stringify({
-    app: 'vortexgram', type: 'settings', version: 1,
-    exportedAt: new Date().toISOString(),
-    appearance: designSnapshotFull(),
-    settings: VXSettings.cache(),
-    extra: {
-      vx_radius: localStorage.getItem('vx_radius') || '',
-      vx_bg: localStorage.getItem('vx_bg') || '',
-    },
-  }, null, 2);
-}
-function pushAllSettings(doc) {
-  const walk = (base, obj) => {
-    for (const k of Object.keys(obj || {})) {
-      const v = obj[k];
-      if (v && typeof v === 'object' && !Array.isArray(v)) walk(base + '.' + k, v);
-      else VXSettings.set(base + '.' + k, v);
+
+async function getMyChatsAndContacts() {
+  // Build a searchable list of known users/chats for exception pickers
+  const list = [];
+  const seen = new Set();
+  const me = (state.me && state.me.username) || '';
+  const addUser = (u) => {
+    if (!u) return;
+    const username = u.username || u;
+    if (!username || username === me || seen.has('u:' + username)) return;
+    seen.add('u:' + username);
+    list.push({ kind: 'user', id: username, title: u.displayName || username, subtitle: '@' + username, avatar: u.avatar || null, username });
+  };
+  try {
+    if (Array.isArray(state.users)) state.users.forEach(addUser);
+  } catch(e) {}
+  try {
+    const groups = state.groups || [];
+    groups.forEach(g => {
+      const gid = 'group:' + (g.id || g);
+      if (seen.has(gid)) return;
+      seen.add(gid);
+      list.push({ kind: 'group', id: gid, title: g.name || g.title || 'گروه', subtitle: (g.members ? g.members.length + ' عضو' : 'گروه'), avatar: g.avatar || null, username: null });
+    });
+  } catch(e) {}
+  // Also try to fetch contacts-like users from search/common rooms
+  try {
+    if (state.rooms && typeof state.rooms === 'object') {
+      Object.keys(state.rooms).forEach(rid => {
+        if (rid.startsWith('dm:')) {
+          const other = rid.slice(3).split('|').find(p => p !== me);
+          if (other && !seen.has('u:' + other)) addUser({ username: other, displayName: other });
+        }
+      });
     }
+  } catch(e) {}
+  // Try server search for broader list (best effort)
+  try {
+    const res = await fetch('/api/users/search?q=a', { headers: { 'Authorization': 'Bearer ' + (state.token||localStorage.getItem('vx_token')||'') } });
+    if (res.ok) { const d = await res.json(); (d.users||[]).forEach(addUser); }
+  } catch(e) {}
+  return list;
+}
+
+function renderExceptionPickerPage(opts) {
+  // opts: { title, listKey ('alwaysShare'|'neverShare'), cat, sub, onBack }
+  const cat = opts.cat || 'privacy';
+  const sub = opts.sub || null;
+  settingsNavigate(cat, sub ? sub + ':ex:' + opts.listKey : 'ex:' + opts.listKey, { replace: false });
+}
+
+function renderExceptionPicker(body, title, listKey, parentSub) {
+  const S = VXSettings;
+  const getList = () => Array.isArray(S.get('privacy.' + listKey)) ? S.get('privacy.' + listKey).slice() : [];
+  let selected = new Set(getList());
+  let allItems = [];
+  let q = '';
+
+  const draw = () => {
+    const filtered = q ? allItems.filter(it => setNorm(it.title + ' ' + it.subtitle).indexOf(setNorm(q)) >= 0) : allItems;
+    const selCount = selected.size;
+    let h = '<div class="settings-sec"><div class="set-search" style="margin-bottom:8px"><i data-lucide="search" class="icon"></i>'
+      + '<input id="ex-search" type="search" placeholder="جستجو…" value="' + escAttr(q) + '" autocomplete="off"></div>'
+      + '<div class="set-hint">' + selCount + ' مورد انتخاب شده</div>';
+    if (!filtered.length) {
+      h += '<div class="placeholder">موردی پیدا نشد.</div>';
+    } else {
+      h += '<div class="set-picker-list">';
+      filtered.forEach(it => {
+        const on = selected.has(it.username || it.id);
+        const key = it.username || it.id;
+        h += '<label class="settings-row set-picker-row">'
+          + '<span class="set-picker-av">' + avatarEl({ username: it.username || it.id, displayName: it.title, avatar: it.avatar }, 'sm').outerHTML + '</span>'
+          + '<span class="set-row-label"><span>' + esc(it.title) + '</span><small class="set-row-hint">' + esc(it.subtitle) + '</small></span>'
+          + '<input type="checkbox" class="ex-pick-cb" data-key="' + escAttr(key) + '"' + (on ? ' checked' : '') + '>'
+          + '</label>';
+      });
+      h += '</div>';
+    }
+    h += '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary" id="ex-save">ذخیره</button></div></div>';
+    body.innerHTML = h;
+    const sinp = body.querySelector('#ex-search');
+    if (sinp) { sinp.oninput = () => { q = sinp.value; const pos = sinp.selectionStart; draw(); const s2 = body.querySelector('#ex-search'); if(s2){s2.focus(); try{s2.setSelectionRange(pos,pos);}catch(e){}} }; }
+    body.querySelectorAll('.ex-pick-cb').forEach(cb => {
+      cb.onchange = () => { if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key); const hint = body.querySelector('.set-hint'); if(hint) hint.textContent = selected.size + ' مورد انتخاب شده'; };
+    });
+    const saveBtn = body.querySelector('#ex-save');
+    if (saveBtn) saveBtn.onclick = async () => {
+      const arr = Array.from(selected);
+      S.set('privacy.' + listKey, arr);
+      await S.flush();
+      toast('ذخیره شد');
+      settingsBack();
+    };
+    luc(body);
   };
-  for (const g of Object.keys(VX_SETTINGS_DEFAULTS)) walk(g, (doc || {})[g] || {});
+
+  body.innerHTML = '<div class="settings-sec"><div class="placeholder">در حال بارگذاری…</div></div>';
+  getMyChatsAndContacts().then(items => { allItems = items; draw(); }).catch(() => { allItems = []; draw(); });
 }
-function settingsRestore(out) {
-  if (!out || out.app !== 'vortexgram' || out.type !== 'settings') return 'bad-file';
-  const r = out.appearance;
-  if (r && typeof r === 'object') applyDesignSnapshotFull(r);
-  if (out.settings && typeof out.settings === 'object') {
-    VXSettings.adopt(out.settings, { silent: true });
-    pushAllSettings(VXSettings.cache());
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PRIVACY PAGES (Phase 1-b)
+   ═══════════════════════════════════════════════════════════════ */
+
+const PRIVACY_TIER_ITEMS = {
+  lastSeen:      { title: 'آخرین بازدید و آنلاین', hint: 'مشخص می‌کند چه کسی زمان آخرین بازدید و وضعیت آنلاین شما را ببیند.', tiers: ['everybody','contacts','nobody'], key: 'lastSeen' },
+  profilePhoto:  { title: 'عکس پروفایل', hint: 'چه کسی می‌تواند عکس پروفایل شما را ببیند.', tiers: ['everybody','contacts','nobody'], key: 'profilePhoto' },
+  phone:         { title: 'شماره تلفن', hint: 'چه کسی می‌تواند شماره تلفن شما را ببیند.', tiers: ['everybody','contacts','nobody'], key: 'phone' },
+  bio:           { title: 'بیوگرافی', hint: 'چه کسی می‌تواند بیوگرافی شما را ببیند.', tiers: ['everybody','contacts','nobody'], key: 'bio' },
+  birthday:      { title: 'تاریخ تولد', hint: 'چه کسی می‌تواند تاریخ تولد شما را ببیند.', tiers: ['everybody','contacts','nobody'], key: 'birthday' },
+  forwards:      { title: 'پیام‌های هدایت‌شده', hint: 'چه کسی می‌تواند با هدایت پیام‌های شما، به حساب شما پیوند بزند.', tiers: ['everybody','contacts','nobody'], key: 'forwards' },
+  calls:         { title: 'تماس‌ها', hint: 'چه کسی می‌تواند با شما تماس بگیرد.', tiers: ['everybody','contacts','nobody'], key: 'calls' },
+  voiceMessages: { title: 'پیام‌های صوتی', hint: 'چه کسی می‌تواند برای شما پیام صوتی بفرستد.', tiers: ['everybody','contacts','nobody'], key: 'voiceMessages' },
+  addToGroups:   { title: 'دعوت به گروه و کانال', hint: 'چه کسی می‌تواند شما را به گروه‌ها و کانال‌ها اضافه کند.', tiers: ['everybody','contacts','nobody'], key: 'addToGroups' },
+  messages:      { title: 'چه کسی می‌تواند پیام دهد', hint: 'محدود کردن کسانی که می‌توانند به شما پیام مستقیم بدهند.', tiers: ['everybody','contacts','nobody'], key: 'messages' },
+};
+
+function renderPrivacyMainPage(body) {
+  const S = VXSettings;
+  const tier = (k) => privacyTierLabel(S.get('privacy.' + k) || (PRIVACY_TIER_ITEMS[k] && SETTINGS_DEFAULTS_FALLBACK(k)) || 'everybody');
+  const exCount = () => {
+    const al = Array.isArray(S.get('privacy.alwaysShare')) ? S.get('privacy.alwaysShare').length : 0;
+    const nv = Array.isArray(S.get('privacy.neverShare')) ? S.get('privacy.neverShare').length : 0;
+    const n = al + nv; return n ? n + ' استثنا' : '';
+  };
+  let h = '';
+  h += setSectionTitle('چه کسی می‌تواند ببیند/انجام دهد');
+  h += '<div class="set-rows">';
+  [['lastSeen','eye'],['profilePhoto','image'],['phone','phone'],['bio','text'],['birthday','cake'],['forwards','forward'],['calls','phone-call'],['voiceMessages','mic'],['addToGroups','users'],['messages','message-circle']].forEach(([k,icon]) => {
+    if (!PRIVACY_TIER_ITEMS[k]) return;
+    const val = tier(k) + (exCount() ? ' · ' + exCount() : '');
+    h += setNavRow({ icon, title: PRIVACY_TIER_ITEMS[k].title, value: tier(k), sub: 'p-' + k, id: 'priv-row-' + k });
+  });
+  h += '</div>';
+
+  h += setSectionTitle('سایر تنظیمات حریم خصوصی');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'check-check', title: 'رسید خواندن', value: S.get('privacy.readReceipts') !== false ? 'فعال' : 'غیرفعال', sub: 'readReceipts', id: 'priv-row-read' });
+  h += setNavRow({ icon: 'radio', title: 'وضعیت آنلاین', value: S.get('privacy.presence') !== false ? 'فعال' : 'غیرفعال', sub: 'presence', id: 'priv-row-presence' });
+  h += setNavRow({ icon: 'keyboard', title: 'نمایش در حال تایپ', value: S.get('privacy.typing') !== false ? 'فعال' : 'غیرفعال', sub: 'typing', id: 'priv-row-typing' });
+  h += '</div>';
+
+  h += setSectionTitle('کاربران و نشست‌ها');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'ban', title: 'کاربران مسدود', value: '', sub: 'blocked', id: 'priv-row-blocked' });
+  h += setNavRow({ icon: 'monitor-smartphone', title: 'دستگاه‌ها و نشست‌های فعال', value: '', sub: 'devices', id: 'priv-row-devices' });
+  h += '</div>';
+
+  h += setSectionTitle('امنیت');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'key-round', title: 'رمز عبور', value: '', sub: 'password', id: 'priv-row-password' });
+  h += '</div>';
+
+  body.innerHTML = h;
+
+  // Bind sub navigation - rows with data-sub like 'p-lastSeen' map to radio pages
+  body.querySelectorAll('[data-sub]').forEach(btn => {
+    btn.onclick = () => {
+      let sub = btn.dataset.sub;
+      if (sub && sub.startsWith('p-')) sub = sub.slice(2);
+      settingsNavigate('privacy', sub);
+    };
+  });
+  luc(body);
+}
+
+function SETTINGS_DEFAULTS_FALLBACK(key) {
+  const map = { lastSeen:'everybody', profilePhoto:'everybody', bio:'everybody', birthday:'contacts', phone:'nobody', addToGroups:'everybody', calls:'everybody', forwards:'everybody', groups:'everybody', voiceMessages:'everybody', messages:'everybody' };
+  return map[key] || 'everybody';
+}
+
+function renderPrivacyRadioPage(key, body) {
+  const item = PRIVACY_TIER_ITEMS[key];
+  if (!item) { body.innerHTML = '<div class="placeholder">یافت نشد.</div>'; return; }
+  const S = VXSettings;
+  const cur = S.get('privacy.' + key) || SETTINGS_DEFAULTS_FALLBACK(key);
+  const al = Array.isArray(S.get('privacy.alwaysShare')) ? S.get('privacy.alwaysShare') : [];
+  const nv = Array.isArray(S.get('privacy.neverShare')) ? S.get('privacy.neverShare') : [];
+
+  const tiers = [
+    { v: 'everybody', label: 'همه' },
+    { v: 'contacts', label: 'مخاطبین من' },
+    { v: 'nobody', label: 'هیچ‌کس' },
+  ];
+
+  let h = '';
+  h += '<div class="settings-sec"><h3>' + esc(item.title) + '</h3>';
+  h += '<div class="set-radio-group" role="radiogroup" aria-label="' + escAttr(item.title) + '">';
+  tiers.forEach(t => {
+    const checked = cur === t.v ? ' checked' : '';
+    h += '<label class="settings-row set-radio-row"><span class="set-row-label"><span>' + esc(t.label) + '</span></span>'
+      + '<input type="radio" name="priv-tier-' + escAttr(key) + '" value="' + escAttr(t.v) + '"' + checked + '></label>';
+  });
+  h += '</div>';
+  h += setHint(item.hint);
+  h += '</div>';
+
+  h += setSectionTitle('استثناها');
+  h += '<div class="set-rows">';
+  h += '<button type="button" class="set-cat set-nav-row" id="ex-always"><span class="set-cat-ic" aria-hidden="true">' + ic('user-plus') + '</span><span class="set-cat-txt"><b>همیشه مجاز</b><small class="set-row-val">' + al.length + ' کاربر</small></span><i data-lucide="chevron-left" class="icon set-cat-go"></i></button>';
+  h += '<button type="button" class="set-cat set-nav-row" id="ex-never"><span class="set-cat-ic" aria-hidden="true">' + ic('user-minus') + '</span><span class="set-cat-txt"><b>هرگز مجاز</b><small class="set-row-val">' + nv.length + ' کاربر</small></span><i data-lucide="chevron-left" class="icon set-cat-go"></i></button>';
+  h += '</div>';
+  h += setHint('کاربران «هرگز مجاز» حتی اگر در دسته مجاز باشند، دسترسی ندارند. «همیشه مجاز» اولویت دارد مگر در «هرگز مجاز» باشند.');
+
+  // Special handling for lastSeen: also sync presence conceptually
+  if (key === 'lastSeen') {
+    h += setHint('این تنظیم، دیدن آخرین بازدید و وضعیت آنلاین شما را کنترل می‌کند.');
   }
-  if (out.extra && typeof out.extra === 'object') {
-    if (typeof out.extra.vx_radius === 'string' && /^\d+(px)?$/.test(out.extra.vx_radius)) localStorage.setItem('vx_radius', out.extra.vx_radius.endsWith('px') ? out.extra.vx_radius : out.extra.vx_radius + 'px');
-    if (typeof out.extra.vx_bg === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(out.extra.vx_bg)) { localStorage.setItem('vx_bg', out.extra.vx_bg); applyBackground(); }
-  }
-  applyAppearance(); applyVX();
-  return 'ok';
+
+  body.innerHTML = h;
+
+  body.querySelectorAll('input[name="priv-tier-' + key + '"]').forEach(r => {
+    r.onchange = () => {
+      if (!r.checked) return;
+      S.set('privacy.' + key, r.value);
+      // For lastSeen, also adjust presence bool for backward compat (nobody => presence false)
+      if (key === 'lastSeen') {
+        S.set('privacy.presence', r.value !== 'nobody');
+      }
+      // calls/voiceMessages/messages/addToGroups use same keys
+      S.flush();
+      toast('ذخیره شد');
+    };
+  });
+
+  // Exception pickers open as sub-sub pages
+  const exA = body.querySelector('#ex-always');
+  const exN = body.querySelector('#ex-never');
+  if (exA) exA.onclick = () => renderExceptionPicker(body, 'همیشه مجاز', 'alwaysShare', key);
+  if (exN) exN.onclick = () => renderExceptionPicker(body, 'هرگز مجاز', 'neverShare', key);
+
+  luc(body);
 }
-/* end Stage 4 helpers */
-function renderBgSub(body) {
-  let t = '<div class="settings-sec"><h3>' + ic('palette') + ' رنگ پس‌زمینه</h3><input type="color" id="set-bg" value="' + (localStorage.getItem('vx_bg') || '#0a0a14') + '"></div>';
-  t += '<div class="settings-sec"><h3>' + ic('image') + ' تصویر پس‌زمینه</h3><input type="file" id="set-bgimg" accept="image/*">';
-  t += '<button class="btn sm ghost" id="set-bg-reset">حذف تصویر</button></div>';
-  body.innerHTML = t;
-  const bg = body.querySelector('#set-bg'); if (bg) bg.oninput = (e) => { localStorage.setItem('vx_bg', e.target.value); applyBackground(); };
-  const bgi = body.querySelector('#set-bgimg'); if (bgi) bgi.onchange = (e) => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { localStorage.setItem('vx_bgimg', rd.result); applyBackground(); toast('تصویر پس‌زمینه تنظیم شد'); }; rd.readAsDataURL(f); };
-  const bgr = body.querySelector('#set-bg-reset'); if (bgr) bgr.onclick = () => { localStorage.removeItem('vx_bgimg'); applyBackground(); toast('تصویر حذف شد'); };
+
+// Exception picker rendered inline as a sub-view in same page context via stack
+function renderExceptionPicker(bodyParent, title, listKey, parentSub) {
+  settingsNavigate('privacy', 'ex:' + listKey + ':' + (parentSub || ''), { });
 }
-function publicProfileLink() {
-  return location.origin + '/invite?ref=' + encodeURIComponent((state.me && state.me.username) || '');
+// Actual rendering happens in router for ex: pages
+function renderExceptionPickerPage(body, listKey, parentSub) {
+  const S = VXSettings;
+  const getList = () => Array.isArray(S.get('privacy.' + listKey)) ? S.get('privacy.' + listKey).slice() : [];
+  let selected = new Set(getList());
+  let allItems = [];
+  let q = '';
+
+  const draw = () => {
+    const filtered = q ? allItems.filter(it => setNorm((it.title||'') + ' ' + (it.subtitle||'') + ' ' + (it.username||'')).indexOf(setNorm(q)) >= 0) : allItems;
+    let h = '<div class="settings-sec"><h3>' + esc(listKey === 'alwaysShare' ? 'همیشه مجاز' : 'هرگز مجاز') + '</h3>';
+    h += '<div class="set-search" style="margin:8px 0"><i data-lucide="search" class="icon"></i>'
+      + '<input id="ex-search" type="search" placeholder="جستجوی کاربر یا گفتگو…" value="' + escAttr(q) + '" autocomplete="off"></div>';
+    h += '<div class="set-hint" id="ex-count">' + selected.size + ' مورد انتخاب شده</div>';
+    if (!filtered.length) {
+      h += '<div class="placeholder">موردی برای نمایش نیست.</div>';
+    } else {
+      h += '<div class="set-picker-list">';
+      filtered.forEach(it => {
+        const key = it.username || it.id;
+        const on = selected.has(key);
+        h += '<label class="settings-row set-picker-row" data-pkey="' + escAttr(key) + '">'
+          + '<span class="set-picker-av">' + avatarEl({ username: key, displayName: it.title, avatar: it.avatar }, 'sm').outerHTML + '</span>'
+          + '<span class="set-row-label"><span>' + esc(it.title) + '</span><small class="set-row-hint">' + esc(it.subtitle || '') + '</small></span>'
+          + '<input type="checkbox" class="ex-pick-cb" data-key="' + escAttr(key) + '"' + (on ? ' checked' : '') + '>'
+          + '</label>';
+      });
+      h += '</div>';
+    }
+    h += '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary" id="ex-save">ذخیره</button><button class="btn" id="ex-cancel">انصراف</button></div></div>';
+    body.innerHTML = h;
+    const sinp = body.querySelector('#ex-search');
+    if (sinp) {
+      sinp.oninput = () => { q = sinp.value; const start = sinp.selectionStart; draw(); const s2 = body.querySelector('#ex-search'); if (s2) { s2.focus(); try { s2.setSelectionRange(start,start); } catch(e){} } };
+    }
+    body.querySelectorAll('.ex-pick-cb').forEach(cb => {
+      cb.onchange = () => {
+        if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key);
+        const c = body.querySelector('#ex-count'); if (c) c.textContent = selected.size + ' مورد انتخاب شده';
+      };
+    });
+    const saveBtn = body.querySelector('#ex-save');
+    if (saveBtn) saveBtn.onclick = async () => {
+      S.set('privacy.' + listKey, Array.from(selected));
+      try { await S.flush(); } catch(e) {}
+      toast('ذخیره شد');
+      settingsBack();
+    };
+    const cancelBtn = body.querySelector('#ex-cancel');
+    if (cancelBtn) cancelBtn.onclick = () => settingsBack();
+    luc(body);
+  };
+
+  body.innerHTML = '<div class="settings-sec"><div class="placeholder">در حال بارگذاری…</div></div>';
+  getMyChatsAndContacts().then(items => { allItems = items || []; draw(); }).catch(() => { allItems = []; draw(); });
 }
-function formatBirthday(iso) {
-  /* Stored as YYYY-MM-DD; shown Gregorian (Jalali option is a Slice-F item). */
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
-  if (!m) return String(iso || '');
-  return m[1] + '/' + m[2] + '/' + m[3];
+
+function renderPrivacyTogglePage(key, body) {
+  const titles = { readReceipts: 'رسید خواندن', presence: 'وضعیت آنلاین', typing: 'نمایش در حال تایپ' };
+  const hints = {
+    readReceipts: 'اگر رسید خواندن غیرفعال باشد، نه رسید پیام‌هایتان را می‌دهید و نه رسید خواندن دیگران را می‌بینید.',
+    presence: 'اگر وضعیت آنلاین غیرفعال باشد، دیگران وضعیت آنلاین شما را نمی‌بینند.',
+    typing: 'اگر غیرفعال باشد، وضعیت «در حال نوشتن» شما برای دیگران نمایش داده نمی‌شود.'
+  };
+  const S = VXSettings;
+  const val = S.get('privacy.' + key) !== false;
+  let h = '<div class="settings-sec">';
+  h += setSwitchRow('priv-toggle-' + key, titles[key] || key, val, hints[key] || '');
+  h += '</div>';
+  body.innerHTML = h;
+  const inp = body.querySelector('#priv-toggle-' + key);
+  if (inp) inp.onchange = () => { S.set('privacy.' + key, inp.checked); S.flush(); toast('ذخیره شد'); };
+  luc(body);
 }
-function renderAccSub(body) {
+
+async function renderBlockedUsersPage(body) {
+  body.innerHTML = '<div class="settings-sec"><div class="placeholder">در حال بارگذاری…</div></div>';
+  let blocked = [];
+  let err = null;
+  try {
+    const r = await api('/api/blocked');
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) blocked = d.users || d.blocked || [];
+    else err = d.error || 'خطا در دریافت لیست';
+  } catch(e) { err = 'خطا در ارتباط'; }
+
+  const draw = () => {
+    let h = '<div class="settings-sec"><h3>کاربران مسدود</h3>';
+    h += '<div class="set-rows"><button type="button" class="set-cat set-nav-row" id="blk-add"><span class="set-cat-ic">' + ic('user-plus') + '</span><span class="set-cat-txt"><b>افزودن کاربر</b><small class="set-row-val">از گفتگوها</small></span></button></div>';
+    if (err) { h += '<div class="placeholder">' + esc(err) + '</div>'; }
+    else if (!blocked.length) { h += '<div class="placeholder">کاربر مسدودی ندارید.</div>'; }
+    else {
+      h += '<div class="set-rows" id="blk-list">';
+      blocked.forEach(u => {
+        const uname = u.username || u;
+        const dname = u.displayName || uname;
+        h += '<div class="settings-row set-blocked-row" data-u="' + escAttr(uname) + '">'
+          + '<span class="set-picker-av">' + avatarEl({ username: uname, displayName: dname, avatar: u.avatar }, 'sm').outerHTML + '</span>'
+          + '<span class="set-row-label"><span>' + esc(dname) + '</span><small class="set-row-hint">@' + esc(uname) + '</small></span>'
+          + '<button class="btn sm" data-unblock="' + escAttr(uname) + '">رفع مسدودیت</button></div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    body.innerHTML = h;
+    const addBtn = body.querySelector('#blk-add');
+    if (addBtn) addBtn.onclick = () => openBlockedAddPicker(blocked, () => renderBlockedUsersPage(body));
+    body.querySelectorAll('[data-unblock]').forEach(btn => {
+      btn.onclick = async () => {
+        if (!await uConfirm('رفع مسدودیت این کاربر؟')) return;
+        try {
+          const r = await api('/api/unblock', { method: 'POST', body: JSON.stringify({ username: btn.dataset.unblock }) });
+          if (!r.ok) { const d = await r.json().catch(()=>({})); toast(d.error || 'خطا'); return; }
+          toast('رفع شد');
+          renderBlockedUsersPage(body);
+        } catch(e) { toast('خطا در ارتباط'); }
+      };
+    });
+    luc(body);
+  };
+  draw();
+}
+
+function openBlockedAddPicker(already, onDone) {
+  getMyChatsAndContacts().then(items => {
+    const blockedSet = new Set((already||[]).map(u => (u.username||u)));
+    const candidates = items.filter(it => it.username && !blockedSet.has(it.username));
+    if (!candidates.length) { toast('کاربری برای افزودن یافت نشد'); return; }
+    // Render as sub-page
+    const wrap = document.querySelector('.settings-pane-content') || document.querySelector('.view-body');
+    // simpler: prompt-like overlay using settings navigation style
+    const modal = document.createElement('div');
+    modal.className = 'set-inline-picker';
+    modal.innerHTML = '<div class="settings-sec"><h3>انتخاب کاربر برای مسدود کردن</h3><div class="set-search" style="margin:8px 0"><i data-lucide="search" class="icon"></i><input id="blk-search" type="search" placeholder="جستجو…"></div><div id="blk-candidates"></div><div style="margin-top:8px"><button class="btn" id="blk-cancel">انصراف</button></div></div>';
+    // insert at top of current body
+    const container = document.querySelector('.settings-sub') || document.querySelector('.view-body');
+    if (!container) { toast('خطا'); return; }
+    container.innerHTML = '';
+    container.appendChild(modal);
+    let q = '';
+    const drawC = () => {
+      const filtered = q ? candidates.filter(it => setNorm(it.title+' '+it.subtitle).indexOf(setNorm(q)) >= 0) : candidates;
+      const list = modal.querySelector('#blk-candidates');
+      if (!filtered.length) { list.innerHTML = '<div class="placeholder">موردی نیست.</div>'; }
+      else {
+        list.innerHTML = '<div class="set-rows">' + filtered.map(it => '<button type="button" class="set-cat set-nav-row" data-bu="' + escAttr(it.username) + '"><span class="set-picker-av">' + avatarEl({ username: it.username, displayName: it.title, avatar: it.avatar }, 'sm').outerHTML + '</span><span class="set-cat-txt"><b>' + esc(it.title) + '</b><small class="set-row-val">@' + esc(it.username) + '</small></span></button>').join('') + '</div>';
+      }
+      list.querySelectorAll('[data-bu]').forEach(b => b.onclick = async () => {
+        if (!await uConfirm('این کاربر مسدود شود؟')) return;
+        try {
+          const r = await api('/api/block', { method: 'POST', body: JSON.stringify({ username: b.dataset.bu }) });
+          if (!r.ok) { const d = await r.json().catch(()=>({})); toast(d.error || 'خطا'); return; }
+          toast('مسدود شد');
+          if (onDone) onDone();
+        } catch(e) { toast('خطا در ارتباط'); }
+      });
+      luc(modal);
+    };
+    modal.querySelector('#blk-search').oninput = (e) => { q = e.target.value; drawC(); };
+    modal.querySelector('#blk-cancel').onclick = () => { if (onDone) onDone(); };
+    drawC();
+    luc(modal);
+  });
+}
+
+async function renderDevicesPage(body) {
+  body.innerHTML = '<div class="settings-sec"><div class="placeholder">در حال بارگذاری نشست‌ها…</div></div>';
+  let devices = [];
+  let err = null;
+  try {
+    const r = await api('/api/profile/devices');
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) devices = d.devices || d.sessions || [];
+    else err = d.error || 'خطا در دریافت نشست‌ها';
+  } catch(e) { err = 'خطا در ارتباط'; }
+
+  const draw = () => {
+    let h = '<div class="settings-sec"><h3>دستگاه‌ها و نشست‌های فعال</h3>';
+    if (err) {
+      h += '<div class="placeholder">' + esc(err) + '</div>';
+    } else if (!devices.length) {
+      h += '<div class="placeholder">نشست فعالی یافت نشد.</div>';
+    } else {
+      h += '<div class="set-rows" id="dev-list">';
+      devices.forEach((d, i) => {
+        const name = d.device || d.name || d.platform || d.userAgent || 'دستگاه';
+        const sub = [d.ip, d.lastActive ? new Date(d.lastActive).toLocaleString('fa-IR') : '', d.current ? 'این دستگاه' : ''].filter(Boolean).join(' · ');
+        h += '<div class="settings-row dev-row" data-idx="' + i + '">'
+          + '<span class="dev-ic">' + ic('smartphone') + '</span>'
+          + '<span class="set-row-label"><span>' + esc(String(name).slice(0,80)) + '</span><small class="set-row-hint">' + esc(sub) + '</small></span>'
+          + (d.current ? '<span class="chip on">فعلی</span>' : '<button class="btn sm" data-revoke="' + i + '">خروج</button>')
+          + '</div>';
+      });
+      h += '</div>';
+      if (devices.some(d => !d.current)) {
+        h += '<div style="margin-top:10px"><button class="btn" id="dev-revoke-others">خروج از سایر نشست‌ها</button></div>';
+      }
+    }
+    h += '</div>';
+    body.innerHTML = h;
+    body.querySelectorAll('[data-revoke]').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = parseInt(btn.dataset.revoke, 10);
+        const dev = devices[idx];
+        if (!dev) return;
+        if (!await uConfirm('خروج از این نشست؟')) return;
+        try {
+          const r = await api('/api/profile/devices/revoke', { method: 'POST', body: JSON.stringify({ id: dev.id || dev.token || dev.deviceId || idx }) });
+          if (!r.ok) { const d = await r.json().catch(()=>({})); toast(d.error || 'خطا'); return; }
+          toast('نشست خاتمه یافت');
+          renderDevicesPage(body);
+        } catch(e) { toast('خطا در ارتباط'); }
+      };
+    });
+    const revOthers = body.querySelector('#dev-revoke-others');
+    if (revOthers) revOthers.onclick = async () => {
+      if (!await uConfirm('خروج از همه نشست‌های دیگر؟')) return;
+      try {
+        const r = await api('/api/profile/devices/revoke-others', { method: 'POST', body: JSON.stringify({}) });
+        if (!r.ok) { const d = await r.json().catch(()=>({})); toast(d.error || 'خطا'); return; }
+        toast('سایر نشست‌ها خاتمه یافت');
+        renderDevicesPage(body);
+      } catch(e) { toast('خطا در ارتباط'); }
+    };
+    luc(body);
+  };
+  draw();
+}
+
+async function renderPasswordPage(body) {
   const me = state.me || {};
-  const reRender = () => {
-    const cur = document.querySelector('.settings-sub');
-    if (cur && cur.parentElement) renderSettingsSub('account', cur.parentElement);
-    else renderView('settings');
-  };
-  let t = '<div class="settings-sec acc-profile-sec">'
-    + '<div class="acc-avatar-wrap">'
-    + '<button type="button" class="acc-avatar-btn" data-act="change-avatar" aria-label="تغییر عکس پروفایل">'
-    + avatarEl(me, 'lg').outerHTML
-    + '<span class="acc-avatar-edit" aria-hidden="true">' + ic('pencil') + '</span></button>'
-    + '<div class="acc-avatar-meta"><b>' + esc(me.displayName || me.username || '') + '</b>'
-    + '<small dir="ltr">@' + esc(me.username || '') + '</small>'
-    + (me.phone ? '<small dir="ltr">' + esc(me.phone) + '</small>' : '')
-    + '</div></div>'
-    + '<input type="file" id="acc-avatar-file" accept="image/*" hidden>'
-    + '<button type="button" class="btn sm ghost acc-avatar-pick" data-act="change-avatar">' + ic('image') + ' تغییر عکس پروفایل</button>'
-    + '</div>';
+  const hasPass = !!me.hasPassword;
+  let h = '<div class="settings-sec"><h3>رمز عبور</h3>';
+  h += '<div class="set-hint">تغییر رمز عبور حساب.</div>';
+  h += '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">';
+  if (hasPass) h += '<input type="password" id="pw-current" class="inp" placeholder="رمز فعلی" autocomplete="current-password">';
+  h += '<input type="password" id="pw-new" class="inp" placeholder="رمز جدید" autocomplete="new-password">';
+  h += '<input type="password" id="pw-new2" class="inp" placeholder="تکرار رمز جدید" autocomplete="new-password">';
+  h += '<button class="btn primary" id="pw-save">' + (hasPass ? 'تغییر رمز' : 'تنظیم رمز') + '</button>';
+  h += '</div></div>';
 
-  t += '<div class="settings-sec"><h3>' + ic('user') + ' اطلاعات حساب</h3>';
-  t += '<div class="settings-row"><span>نام نمایشی</span><b>' + esc(me.displayName) + '</b><button class="btn sm" data-act="rename-display">تغییر</button></div>';
-  t += '<div class="settings-row"><span>نام کاربری</span><b dir="ltr">@' + esc(me.username) + '</b><button class="btn sm" data-act="edit-username">تغییر</button></div>'
-    + '<div class="acc-inline" id="acc-username-edit" hidden>'
-    + '<label class="acc-field"><span>نام کاربری جدید</span><input class="inp" id="acc-username" dir="ltr" maxlength="20" autocomplete="off" spellcheck="false" value="' + escAttr(me.username || '') + '" placeholder="username"></label>'
-    + '<p class="acc-status" id="acc-username-status" aria-live="polite">۳ تا ۲۰ کاراکتر؛ حروف کوچک انگلیسی، عدد و _</p>'
-    + '<div class="acc-actions"><button type="button" class="btn sm ghost" data-act="cancel-username">انصراف</button><button type="button" class="btn sm primary" id="acc-username-save" disabled>ذخیره</button></div>'
-    + '</div>';
-  t += '<div class="settings-row"><span>شناسه کاربری (UID)</span><b data-uid="' + esc(me.username) + '">' + (me.uid ? esc(me.uid) : '…') + '</b></div>';
-  t += '<div class="settings-row"><span>شماره</span><b dir="ltr" id="acc-phone-val">' + esc(me.phone || '—') + '</b><button class="btn sm" data-act="edit-phone">تغییر</button></div>'
-    + '<div class="acc-inline" id="acc-phone-edit" hidden>'
-    + '<label class="acc-field"><span>شمارهٔ جدید</span><input class="inp" id="acc-phone" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="09123456789"></label>'
-    + '<div class="acc-actions"><button type="button" class="btn sm ghost" data-act="cancel-phone">انصراف</button><button type="button" class="btn sm" data-act="send-phone-code">ارسال کد</button></div>'
-    + '<div class="acc-phone-code" id="acc-phone-code-box" hidden>'
-    + '<label class="acc-field"><span>کد تأیید پیامکی</span><input class="inp" id="acc-phone-code" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="۶ رقم"></label>'
-    + '<p class="acc-status" id="acc-phone-status" aria-live="polite"></p>'
-    + '<div class="acc-actions"><button type="button" class="btn sm primary" id="acc-phone-save">تأیید و تغییر شماره</button></div>'
-    + '</div></div>';
-  t += '<div class="settings-row"><span>بیو</span><input class="inp" id="acc-bio" aria-label="بیوی شما" maxlength="70" placeholder="درباره خودت…" value="' + esc(me.bio || '') + '" style="max-width:220px"></div>';
-  t += '<div class="settings-row"><span>وضعیت ایموجی</span><input class="inp" id="acc-emoji" aria-label="وضعیت ایموجی" maxlength="8" placeholder="😀" value="' + esc(me.emojiStatus || '') + '" style="max-width:90px;text-align:center"></div>';
-  t += '<div class="settings-row"><span>تاریخ تولد</span><input class="inp" type="date" id="acc-birthday" aria-label="تاریخ تولد" value="' + esc(me.birthday || '') + '" style="max-width:170px"></div>';
-  t += '<div class="settings-row"><span>لینک پروفایل</span><b class="set-mono" id="acc-link">' + esc(publicProfileLink()) + '</b><button class="btn sm" data-act="copy-link">کپی</button></div>';
-  t += '<div class="settings-row"><span>وضعیت</span><b>' + (me.isPremium ? 'پریمیوم' : 'رایگان') + (me.isAdmin ? ' • ادمین' : '') + '</b><button class="btn sm ghost" data-act="view-self" aria-label="نمایش پروفایل عمومی">نمایش پروفایل</button></div></div>';
-  t += '<div class="settings-sec"><h3>' + ic('smartphone') + ' دستگاه‌های متصل</h3><div id="acc-devices" class="acc-devices">در حال بارگذاری…</div></div>';
-  t += '<div class="settings-sec"><h3>' + ic('log-out') + ' نشست</h3>'
-    + '<div class="settings-row"><span>خروج از حساب در این دستگاه</span><button type="button" class="btn sm" data-act="acc-logout">خروج</button></div></div>';
-  t += '<div class="settings-sec danger-zone"><h3>' + ic('trash-2') + ' حذف حساب کاربری</h3>'
-    + '<p class="settings-hint">حساب، پروفایل و دسترسی‌های شما برای همیشه حذف می‌شود. پیام‌هایی که فرستاده‌اید در گفتگوهای دیگران باقی می‌ماند. این کار برگشت‌پذیر نیست.</p>'
-    + '<button type="button" class="btn sm danger acc-danger-btn" data-act="delete-account">' + ic('trash-2') + ' حذف حساب</button></div>';
-  body.innerHTML = t;
-  /* CSP is script-src 'self' — inline onclick never fires, so wire it here */
-  const rnBtn = body.querySelector('[data-act="rename-display"]');
-  if (rnBtn) rnBtn.onclick = () => promptRename();
-  const viewSelf = body.querySelector('[data-act="view-self"]');
-  if (viewSelf) viewSelf.onclick = () => openProfile(state.me.username);
-  const lgBtn = body.querySelector('[data-act="acc-logout"]');
-  if (lgBtn) lgBtn.onclick = () => logout();
-  const bioSave = () => {
-    const v = body.querySelector('#acc-bio').value.trim();
-    api('/api/profile/bio', { method: 'POST', body: JSON.stringify({ bio: v }) }).then((r) => r.json()).then((d) => { if (!d.ok) { toast(d.error || 'خطا'); return; } if (d.me) state.me = d.me; toast('بیو ذخیره شد'); }).catch(() => toast('خطا'));
-  };
-  const bio = body.querySelector('#acc-bio'); if (bio) bio.addEventListener('change', bioSave);
-  const emoji = body.querySelector('#acc-emoji'); if (emoji) emoji.addEventListener('change', () => {
-    const v = emoji.value.trim();
-    api('/api/profile/emoji-status', { method: 'POST', body: JSON.stringify({ emoji: v }) }).then((r) => r.json()).then((d) => { if (!d.ok) { toast(d.error || 'خطا'); emoji.value = state.me.emojiStatus || ''; return; } if (d.me) state.me = d.me; toast('وضعیت ذخیره شد'); if (state.nav === 'settings') reRender(); }).catch(() => toast('خطا'));
-  });
-  const bday = body.querySelector('#acc-birthday'); if (bday) bday.addEventListener('change', () => {
-    api('/api/profile/birthday', { method: 'POST', body: JSON.stringify({ birthday: bday.value }) }).then((r) => r.json()).then((d) => { if (!d.ok) { toast(d.error || 'خطا'); return; } if (d.me) state.me = d.me; toast('تاریخ تولد ذخیره شد'); }).catch(() => toast('خطا'));
-  });
-  const copy = body.querySelector('[data-act="copy-link"]'); if (copy) copy.onclick = () => { const link = publicProfileLink(); if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('لینک پروفایل کپی شد')).catch(() => toast(link)); else toast(link); };
+  h += '<div class="settings-sec"><h3>تأیید دومرحله‌ای</h3>';
+  h += '<div class="placeholder">این قابلیت در حال حاضر در سمت سرور پشتیبانی کامل ندارد و به‌زودی فعال می‌شود.</div>';
+  h += '</div>';
 
-  /* عکس پروفایل: همان برش‌دهندهٔ پروفایل، اما از داخل تنظیمات */
-  const fileInp = body.querySelector('#acc-avatar-file');
-  const avatarBtn = body.querySelectorAll('[data-act="change-avatar"]');
-  avatarBtn.forEach((b) => { b.onclick = () => { if (fileInp) fileInp.click(); }; });
-  if (fileInp) fileInp.onchange = () => {
-    const f = fileInp.files && fileInp.files[0]; if (!f) return;
-    openAvatarCrop(f, (blob, name) => uploadProfileFile(blob, name, 'avatar', () => reRender()));
-  };
+  h += '<div class="settings-sec"><h3>حذف خودکار</h3>';
+  h += setSelectRow('sec-inactive', 'حذف حساب در صورت غیرفعال بودن', [
+    { value: 'off', label: 'خاموش' }, { value: '1m', label: '۱ ماه' }, { value: '3m', label: '۳ ماه' }, { value: '6m', label: '۶ ماه' }, { value: '1y', label: '۱ سال' }
+  ], VXSettings.get('security.inactiveDelete') || 'off');
+  h += setHint('در صورت عدم فعالیت در بازه انتخابی، حساب ممکن است طبق سیاست سرور حذف شود.');
+  h += '</div>';
 
-  /* نام کاربری: بررسی زندهٔ آزاد بودن، سپس تغییر (همهٔ ارجاع‌ها سمت سرور منتقل می‌شوند) */
-  const unEdit = body.querySelector('#acc-username-edit');
-  const unInput = body.querySelector('#acc-username');
-  const unStatus = body.querySelector('#acc-username-status');
-  const unSave = body.querySelector('#acc-username-save');
-  let unOk = false, unTimer = null;
-  const unCheck = async () => {
-    const v = String(unInput.value || '').trim().toLowerCase();
-    unOk = false; if (unSave) unSave.disabled = true;
-    if (v === state.me.username) { if (unStatus) { unStatus.textContent = 'نام کاربری فعلی شماست'; unStatus.className = 'acc-status'; } return; }
-    if (!/^[a-z0-9_]{3,20}$/.test(v)) { if (unStatus) { unStatus.textContent = '۳ تا ۲۰ کاراکتر؛ حروف کوچک انگلیسی، عدد و _'; unStatus.className = 'acc-status bad'; } return; }
-    if (unStatus) { unStatus.textContent = 'در حال بررسی…'; unStatus.className = 'acc-status'; }
+  body.innerHTML = h;
+
+  const save = body.querySelector('#pw-save');
+  if (save) save.onclick = async () => {
+    const cur = body.querySelector('#pw-current') ? body.querySelector('#pw-current').value : '';
+    const nw = (body.querySelector('#pw-new') || {}).value || '';
+    const nw2 = (body.querySelector('#pw-new2') || {}).value || '';
+    if (nw.length < 6) { toast('رمز جدید حداقل ۶ کاراکتر'); return; }
+    if (nw !== nw2) { toast('تکرار رمز مطابقت ندارد'); return; }
     try {
-      const r = await api('/api/profile/username-available?username=' + encodeURIComponent(v));
+      const r = await api('/api/password-change', { method: 'POST', body: JSON.stringify({ current: cur, password: nw }) });
       const d = await r.json().catch(() => ({}));
-      if (String(unInput.value || '').trim().toLowerCase() !== v) return;
-      if (!r.ok) { if (unStatus) { unStatus.textContent = d.error || 'خطا در بررسی'; unStatus.className = 'acc-status bad'; } return; }
-      if (d.available) { unOk = true; if (unSave) unSave.disabled = false; if (unStatus) { unStatus.textContent = 'این نام کاربری آزاد است'; unStatus.className = 'acc-status ok'; } }
-      else if (unStatus) { unStatus.textContent = d.reason || 'این نام کاربری گرفته شده است'; unStatus.className = 'acc-status bad'; }
-    } catch (e) { if (unStatus) { unStatus.textContent = 'خطا در بررسی'; unStatus.className = 'acc-status bad'; } }
+      if (!r.ok) { toast(d.error || 'خطا'); return; }
+      if (d.me) state.me = d.me;
+      toast('رمز به‌روزرسانی شد');
+      renderPasswordPage(body);
+    } catch(e) { toast('خطا در ارتباط'); }
   };
-  const unEditBtn = body.querySelector('[data-act="edit-username"]');
-  if (unEditBtn) unEditBtn.onclick = () => { if (unEdit) unEdit.hidden = false; if (unInput) { unInput.focus(); unInput.select(); } unCheck(); };
-  const unCancel = body.querySelector('[data-act="cancel-username"]'); if (unCancel) unCancel.onclick = () => { if (unEdit) unEdit.hidden = true; };
-  if (unInput) unInput.addEventListener('input', () => { clearTimeout(unTimer); unTimer = setTimeout(unCheck, 350); });
+
+  const inactive = body.querySelector('#sec-inactive');
+  if (inactive) inactive.onchange = () => { VXSettings.set('security.inactiveDelete', inactive.value); VXSettings.flush(); toast('ذخیره شد'); };
+
+  luc(body);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PROFILE EDIT PAGE (Phase 1-a)
+   ═══════════════════════════════════════════════════════════════ */
+
+function renderProfileEditPage(body) {
+  const me = state.me || {};
+  const bio = String(me.bio || '');
+  const birthday = String(me.birthday || '');
+  const emojiStatus = String(me.emojiStatus || '');
+
+  let h = '';
+  // Avatar
+  h += '<div class="settings-sec acc-profile-sec"><h3>عکس پروفایل</h3>'
+    + '<div class="acc-profile-hero" style="padding:12px 0">'
+    + '<button type="button" class="acc-avatar-btn" id="pe-avatar-btn" aria-label="تغییر عکس پروفایل">'
+    + avatarEl(me, 'lg').outerHTML
+    + '<span class="acc-avatar-edit" aria-hidden="true">' + ic('camera') + '</span>'
+    + '</button>'
+    + '<div class="acc-avatar-meta" style="margin-top:10px">'
+    + '<div class="acc-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
+    + '<div class="acc-hero-line" dir="ltr">@' + esc(me.username || '') + '</div>'
+    + '</div>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
+    + '<button class="btn sm" id="pe-avatar-change">' + ic('upload') + ' تغییر عکس</button>'
+    + (me.avatar ? '<button class="btn sm" id="pe-avatar-remove">' + ic('trash-2') + ' حذف عکس</button>' : '')
+    + '</div></div>';
+
+  // Name
+  h += '<div class="settings-sec"><h3>نام</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<input type="text" id="pe-name" class="inp" value="' + escAttr(me.displayName || '') + '" placeholder="نام نمایشی" maxlength="40">'
+    + '<button class="btn primary sm" id="pe-name-save">ذخیره نام</button>'
+    + '</div></div>';
+
+  // Bio with counter
+  h += '<div class="settings-sec"><h3>بیوگرافی</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<textarea id="pe-bio" class="inp" rows="3" maxlength="70" placeholder="درباره خودتان بنویسید…">' + esc(bio) + '</textarea>'
+    + '<div style="display:flex;justify-content:space-between;align-items:center"><small id="pe-bio-count" class="set-hint">' + bio.length + ' / 70</small><button class="btn primary sm" id="pe-bio-save">ذخیره بیو</button></div>'
+    + '</div></div>';
+
+  // Username with live availability
+  h += '<div class="settings-sec"><h3>نام کاربری</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<div style="display:flex;gap:8px;align-items:center"><span dir="ltr" class="set-hint">@</span><input type="text" id="pe-username" class="inp" value="' + escAttr(me.username || '') + '" placeholder="username" dir="ltr" style="flex:1"></div>'
+    + '<div id="pe-username-status" class="set-hint">نام کاربری یکتای شما</div>'
+    + '<div class="set-hint" id="pe-username-link" dir="ltr"></div>'
+    + '<button class="btn primary sm" id="pe-username-save">ذخیره نام کاربری</button>'
+    + '</div></div>';
+
+  // Phone with verification code
+  h += '<div class="settings-sec"><h3>شماره تلفن</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<input type="tel" id="pe-phone" class="inp" value="' + escAttr(me.phone || '') + '" placeholder="09xxxxxxxxx" dir="ltr">'
+    + '<div id="pe-phone-step2" style="display:none;flex-direction:column;gap:8px">'
+    + '<input type="text" id="pe-phone-code" class="inp" placeholder="کد تأیید" dir="ltr" inputmode="numeric">'
+    + '<button class="btn primary sm" id="pe-phone-verify">تأیید کد</button>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px"><button class="btn sm" id="pe-phone-send">ارسال کد تأیید</button></div>'
+    + '<div id="pe-phone-status" class="set-hint"></div>'
+    + '</div></div>';
+
+  // Birthday with "who can see" link
+  h += '<div class="settings-sec"><h3>تاریخ تولد</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<input type="text" id="pe-birthday" class="inp" value="' + escAttr(birthday) + '" placeholder="مثال: ۱۳۸۰/۰۱/۱۵" dir="ltr">'
+    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary sm" id="pe-birthday-save">ذخیره تاریخ تولد</button>'
+    + '<button type="button" class="btn sm" id="pe-birthday-privacy">چه کسی می‌بیند؟</button></div>'
+    + '</div></div>';
+
+  // Emoji status (status)
+  h += '<div class="settings-sec"><h3>وضعیت</h3>'
+    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
+    + '<input type="text" id="pe-status" class="inp" value="' + escAttr(emojiStatus) + '" placeholder="ایموجی وضعیت (مثلاً 😊)" maxlength="8">'
+    + '<div style="display:flex;gap:8px"><button class="btn primary sm" id="pe-status-save">ذخیره وضعیت</button><button class="btn sm" id="pe-status-clear">حذف</button></div>'
+    + '<div class="set-hint">وضعیت ایموجی کوتاه کنار نام شما نمایش داده می‌شود.</div>'
+    + '</div></div>';
+
+  body.innerHTML = h;
+
+  // Avatar handlers
+  const avBtn = body.querySelector('#pe-avatar-btn');
+  const avChange = body.querySelector('#pe-avatar-change');
+  const avRemove = body.querySelector('#pe-avatar-remove');
+  const triggerAvatar = () => { const inp = document.getElementById('avatar-input'); if (inp) inp.click(); else toast('امکان تغییر عکس در دسترس نیست'); };
+  if (avBtn) avBtn.onclick = triggerAvatar;
+  if (avChange) avChange.onclick = triggerAvatar;
+  if (avRemove) avRemove.onclick = async () => {
+    if (!await uConfirm('عکس پروفایل حذف شود؟')) return;
+    try {
+      // Try to clear via profile settings/avatar endpoint patterns; fallback to setting null
+      const r = await api('/api/profile/avatar', { method: 'DELETE' }).catch(() => null);
+      if (r && r.ok) { const d = await r.json().catch(()=>({})); if (d.me) state.me = d.me; else state.me.avatar = null; }
+      else { state.me.avatar = null; }
+      toast('عکس پروفایل حذف شد');
+      renderProfileEditPage(body);
+      renderNav(); renderDock && renderDock();
+    } catch(e) { toast('خطا'); }
+  };
+
+  // Name
+  const nameSave = body.querySelector('#pe-name-save');
+  if (nameSave) nameSave.onclick = async () => {
+    const v = (body.querySelector('#pe-name') || {}).value || '';
+    const name = v.trim().slice(0, 40);
+    if (!name) { toast('نام نمی‌تواند خالی باشد'); return; }
+    nameSave.disabled = true;
+    try {
+      const r = await api('/api/profile/display-name', { method: 'POST', body: JSON.stringify({ displayName: name }) }).catch(() => null);
+      if (r && r.ok) {
+        const d = await r.json().catch(()=>({}));
+        if (d.me) Object.assign(state.me, d.me); else state.me.displayName = name;
+        toast('نام ذخیره شد');
+        try { renderNav(); if (typeof buildChatList==='function') buildChatList(); } catch(e){}
+      } else {
+        // fallback: try /api/rename
+        const r2 = await api('/api/rename', { method: 'POST', body: JSON.stringify({ displayName: name }) });
+        const d2 = await r2.json().catch(()=>({}));
+        if (r2.ok) { if (d2.me) Object.assign(state.me, d2.me); else state.me.displayName = name; toast('نام ذخیره شد'); }
+        else toast((d2 && d2.error) || 'خطا در ذخیره نام');
+      }
+    } catch(e) { toast('خطا در ارتباط'); }
+    nameSave.disabled = false;
+  };
+
+  // Bio with counter
+  const bioInp = body.querySelector('#pe-bio');
+  const bioCount = body.querySelector('#pe-bio-count');
+  if (bioInp && bioCount) bioInp.oninput = () => { bioCount.textContent = bioInp.value.length + ' / 70'; };
+  const bioSave = body.querySelector('#pe-bio-save');
+  if (bioSave) bioSave.onclick = async () => {
+    const v = (bioInp ? bioInp.value : '').trim().slice(0, 70);
+    bioSave.disabled = true;
+    try {
+      const r = await api('/api/profile/bio', { method: 'POST', body: JSON.stringify({ bio: v }) });
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'خطا'); }
+      else { if (d.me) state.me = d.me; else state.me.bio = v; toast('بیو ذخیره شد'); }
+    } catch(e) { toast('خطا در ارتباط'); }
+    bioSave.disabled = false;
+  };
+
+  // Username live availability
+  const unInp = body.querySelector('#pe-username');
+  const unStatus = body.querySelector('#pe-username-status');
+  const unLink = body.querySelector('#pe-username-link');
+  const unSave = body.querySelector('#pe-username-save');
+  let unTimer = null;
+  const updateUnLink = () => { const v = (unInp.value||'').trim().replace(/^@/, ''); if (unLink) unLink.textContent = v ? (location.origin + '/@' + v) : ''; };
+  updateUnLink();
+  if (unInp) unInp.oninput = () => {
+    updateUnLink();
+    clearTimeout(unTimer);
+    const v = unInp.value.trim().replace(/^@/, '');
+    if (!v || v === (state.me && state.me.username)) { unStatus.textContent = 'نام کاربری فعلی'; unStatus.style.color = ''; return; }
+    unStatus.textContent = 'در حال بررسی…'; unStatus.style.color = '';
+    unTimer = setTimeout(async () => {
+      try {
+        const r = await api('/api/profile/username-available?username=' + encodeURIComponent(v));
+        const d = await r.json().catch(()=>({}));
+        if (d.available) { unStatus.textContent = 'این نام کاربری آزاد است'; unStatus.style.color = 'var(--success, #2ecc71)'; }
+        else { unStatus.textContent = d.error || 'این نام کاربری در دسترس نیست'; unStatus.style.color = 'var(--danger, #e74c3c)'; }
+      } catch(e) { unStatus.textContent = 'خطا در بررسی'; unStatus.style.color = ''; }
+    }, 400);
+  };
   if (unSave) unSave.onclick = async () => {
-    if (!unOk) return;
-    const v = String(unInput.value || '').trim().toLowerCase();
+    const v = (unInp.value||'').trim().replace(/^@/, '');
+    if (!v) { toast('نام کاربری نمی‌تواند خالی باشد'); return; }
     unSave.disabled = true;
     try {
       const r = await api('/api/profile/username', { method: 'POST', body: JSON.stringify({ username: v }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { toast(d.error || 'تغییر نام کاربری ناموفق بود'); unSave.disabled = false; return; }
-      if (d.me) state.me = d.me;
-      toast('نام کاربری تغییر کرد — برنامه به‌روزرسانی می‌شود…');
-      setTimeout(() => location.reload(), 900);
-    } catch (e) { toast('خطا در تغییر نام کاربری'); unSave.disabled = false; }
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'خطا در ذخیره نام کاربری'); }
+      else { if (d.me) state.me = d.me; else state.me.username = v; toast('نام کاربری ذخیره شد'); updateUnLink(); try { renderNav(); } catch(e){} }
+    } catch(e) { toast('خطا در ارتباط'); }
+    unSave.disabled = false;
   };
 
-  /* شماره: دریافت کد و تأیید (سرور شمارهٔ یکتا را بررسی می‌کند) */
-  const phEdit = body.querySelector('#acc-phone-edit');
-  const phInput = body.querySelector('#acc-phone');
-  const phCodeBox = body.querySelector('#acc-phone-code-box');
-  const phCode = body.querySelector('#acc-phone-code');
-  const phStatus = body.querySelector('#acc-phone-status');
-  const phEditBtn = body.querySelector('[data-act="edit-phone"]');
-  if (phEditBtn) phEditBtn.onclick = () => { if (phEdit) phEdit.hidden = false; if (phInput) { phInput.focus(); if (state.me.phone) phInput.value = state.me.phone; } };
-  const phCancel = body.querySelector('[data-act="cancel-phone"]'); if (phCancel) phCancel.onclick = () => { if (phEdit) phEdit.hidden = true; };
-  const phSend = body.querySelector('[data-act="send-phone-code"]');
+  // Phone with code verification
+  const phInp = body.querySelector('#pe-phone');
+  const phSend = body.querySelector('#pe-phone-send');
+  const phStep2 = body.querySelector('#pe-phone-step2');
+  const phCode = body.querySelector('#pe-phone-code');
+  const phVerify = body.querySelector('#pe-phone-verify');
+  const phStatus = body.querySelector('#pe-phone-status');
   if (phSend) phSend.onclick = async () => {
-    const phone = String(phInput.value || '').trim();
-    if (!phone) { toast('شمارهٔ جدید را وارد کن'); return; }
+    const phone = (phInp.value||'').trim();
+    if (!phone) { toast('شماره را وارد کنید'); return; }
     phSend.disabled = true;
     try {
       const r = await api('/api/profile/phone/send-code', { method: 'POST', body: JSON.stringify({ phone }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { toast(d.error || 'ارسال کد ناموفق بود'); phSend.disabled = false; return; }
-      if (phCodeBox) phCodeBox.hidden = false;
-      if (phStatus) {
-        phStatus.textContent = d.devCode ? ('کد تأیید (حالت آزمایشی): ' + d.devCode) : 'کد تأیید به شمارهٔ جدید پیامک شد.';
-        phStatus.className = 'acc-status ok';
-      }
-      toast(d.note || 'کد تأیید ارسال شد');
-    } catch (e) { toast('خطا در ارسال کد'); }
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'خطا در ارسال کد'); phStatus.textContent = d.error || 'خطا'; }
+      else { phStep2.style.display = 'flex'; phStatus.textContent = 'کد تأیید ارسال شد'; toast('کد ارسال شد'); }
+    } catch(e) { toast('خطا در ارتباط'); }
     phSend.disabled = false;
   };
-  const phSave = body.querySelector('#acc-phone-save');
-  if (phSave) phSave.onclick = async () => {
-    const phone = String(phInput.value || '').trim();
-    const code = String(phCode.value || '').trim();
-    if (!code) { toast('کد تأیید را وارد کن'); return; }
-    phSave.disabled = true;
+  if (phVerify) phVerify.onclick = async () => {
+    const phone = (phInp.value||'').trim();
+    const code = (phCode.value||'').trim();
+    if (!code) { toast('کد را وارد کنید'); return; }
+    phVerify.disabled = true;
     try {
       const r = await api('/api/profile/phone', { method: 'POST', body: JSON.stringify({ phone, code }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { toast(d.error || 'تغییر شماره ناموفق بود'); phSave.disabled = false; return; }
-      if (d.me) state.me = d.me;
-      toast('شمارهٔ تلفن تغییر کرد');
-      reRender();
-    } catch (e) { toast('خطا در تغییر شماره'); phSave.disabled = false; }
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'کد نامعتبر'); }
+      else { if (d.me) state.me = d.me; else state.me.phone = phone; toast('شماره ذخیره شد'); phStep2.style.display = 'none'; phStatus.textContent = 'شماره تأیید شد'; }
+    } catch(e) { toast('خطا در ارتباط'); }
+    phVerify.disabled = false;
   };
 
-  /* حذف حساب: تأیید + رمز عبور، و اگر رمزی نباشد کد پیامکی */
-  const delBtn = body.querySelector('[data-act="delete-account"]');
-  if (delBtn) delBtn.onclick = async () => {
-    if (!(await uConfirm('حساب کاربری برای همیشه حذف شود؟ این کار برگشت‌پذیر نیست.'))) return;
-    const pw = await uPrompt('برای تأیید حذف، رمز عبور حساب را وارد کن', '', 'رمز عبور');
-    if (pw === null) return;
-    let r, d;
+  // Birthday
+  const bdInp = body.querySelector('#pe-birthday');
+  const bdSave = body.querySelector('#pe-birthday-save');
+  const bdPriv = body.querySelector('#pe-birthday-privacy');
+  if (bdSave) bdSave.onclick = async () => {
+    const v = (bdInp.value||'').trim();
+    bdSave.disabled = true;
     try {
-      r = await api('/api/profile/delete-account', { method: 'POST', body: JSON.stringify({ password: pw }) });
-      d = await r.json().catch(() => ({}));
-    } catch (e) { toast('خطا در حذف حساب'); return; }
-    if (r.status === 403 && d.needCode) {
-      let sd;
-      try {
-        const sr = await api('/api/profile/delete-account/send-code', { method: 'POST', body: '{}' });
-        sd = await sr.json().catch(() => ({}));
-        if (!sr.ok) { toast(sd.error || 'ارسال کد ناموفق بود'); return; }
-      } catch (e) { toast('خطا در ارسال کد'); return; }
-      const code = await uPrompt('کد پیامکی حذف حساب را وارد کن' + (sd.devCode ? ' (آزمایشی: ' + sd.devCode + ')' : ''), '', 'کد ۶ رقمی');
-      if (code === null) return;
-      try {
-        r = await api('/api/profile/delete-account', { method: 'POST', body: JSON.stringify({ code }) });
-        d = await r.json().catch(() => ({}));
-      } catch (e) { toast('خطا در حذف حساب'); return; }
+      const r = await api('/api/profile/birthday', { method: 'POST', body: JSON.stringify({ birthday: v }) });
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'خطا'); }
+      else { if (d.me) state.me = d.me; else state.me.birthday = v; toast('تاریخ تولد ذخیره شد'); }
+    } catch(e) { toast('خطا در ارتباط'); }
+    bdSave.disabled = false;
+  };
+  if (bdPriv) bdPriv.onclick = () => settingsNavigate('privacy', 'birthday');
+
+  // Emoji status
+  const stInp = body.querySelector('#pe-status');
+  const stSave = body.querySelector('#pe-status-save');
+  const stClear = body.querySelector('#pe-status-clear');
+  if (stSave) stSave.onclick = async () => {
+    const v = (stInp.value||'').trim();
+    stSave.disabled = true;
+    try {
+      const r = await api('/api/profile/emoji-status', { method: 'POST', body: JSON.stringify({ emoji: v }) });
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) { toast(d.error || 'خطا'); }
+      else { if (d.me) state.me = d.me; else state.me.emojiStatus = v; toast('وضعیت ذخیره شد'); }
+    } catch(e) { toast('خطا در ارتباط'); }
+    stSave.disabled = false;
+  };
+  if (stClear) stClear.onclick = async () => {
+    stInp.value = '';
+    stSave && stSave.click();
+  };
+
+  luc(body);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   GENERAL, DATA, FOLDERS, APPEARANCE, AI, HELP PAGES
+   ═══════════════════════════════════════════════════════════════ */
+
+function renderGeneralPage(body) {
+  const S = VXSettings;
+  const D = (window.VXDesign && VXDesign.settings) ? VXDesign.settings : { textScale: 100, animations: true, wallpaper: 'none', wallBlur: 0, wallBright: 1, wallMotion: false };
+  const lang = S.get('language.code') || 'fa';
+  const textScale = D.textScale || 100;
+
+  let h = '';
+  h += setSectionTitle('گفتگو');
+  h += '<div class="settings-sec">';
+  h += setSwitchRow('gen-enter', 'ارسال با Enter', S.get('chat.enterToSend') !== false, 'با Enter پیام ارسال شود', 'corner-down-left');
+  h += '</div>';
+
+  h += setSectionTitle('اندازه متن');
+  h += '<div class="settings-sec"><div class="settings-row" id="gen-textscale"><span class="set-row-label"><span>' + ic('type') + ' اندازه متن</span></span><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" id="gen-text-dec">−</button><b id="gen-text-val">' + textScale + '%</b><button class="btn sm" id="gen-text-inc">+</button></div></div></div>';
+
+  h += setSectionTitle('پس‌زمینه چت');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'image', title: 'پس‌زمینه چت', value: getWallpaperLabel(D.wallpaper || 'none'), sub: null, id: 'gen-wallpaper' });
+  h += '</div>';
+
+  h += setSectionTitle('زبان');
+  h += '<div class="settings-sec">';
+  h += setSelectRow('gen-lang', 'زبان برنامه', [{ value: 'fa', label: 'فارسی' }, { value: 'en', label: 'English' }], lang, 'languages');
+  h += '</div>';
+
+  h += setSectionTitle('تم و ظاهر');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'paintbrush', title: 'اسکین‌ها و تم‌ها', value: getCatSubtitle('skins'), cat: 'skins', id: 'gen-skins-link' });
+  h += '</div>';
+
+  h += setSectionTitle('انیمیشن');
+  h += '<div class="settings-sec">';
+  h += setSwitchRow('gen-anim', 'انیمیشن‌ها', D.animations !== false, 'جلوه‌های حرکتی رابط', 'sparkles');
+  h += '</div>';
+
+  body.innerHTML = h;
+
+  const enter = body.querySelector('#gen-enter');
+  if (enter) enter.onchange = () => { S.set('chat.enterToSend', enter.checked); S.flush(); toast('ذخیره شد'); };
+
+  const dec = body.querySelector('#gen-text-dec');
+  const inc = body.querySelector('#gen-text-inc');
+  const tval = body.querySelector('#gen-text-val');
+  const applyText = (v) => {
+    v = Math.max(80, Math.min(140, v));
+    if (tval) tval.textContent = v + '%';
+    if (window.VXDesign && typeof VXDesign.set === 'function') { VXDesign.set('textScale', v); }
+    try { document.documentElement.style.setProperty('--text-scale', String(v/100)); } catch(e){}
+  };
+  if (dec) dec.onclick = () => { const v = (window.VXDesign && VXDesign.settings && VXDesign.settings.textScale) || 100; applyText(v - 5); S.set('appearance.textScale', String(Math.max(80,Math.min(140,v-5)))); };
+  if (inc) inc.onclick = () => { const v = (window.VXDesign && VXDesign.settings && VXDesign.settings.textScale) || 100; applyText(v + 5); S.set('appearance.textScale', String(Math.max(80,Math.min(140,v+5)))); };
+
+  const wpBtn = body.querySelector('#gen-wallpaper');
+  if (wpBtn) wpBtn.onclick = () => settingsNavigate('general', 'wallpaper');
+
+  const langSel = body.querySelector('#gen-lang');
+  if (langSel) langSel.onchange = () => { S.set('language.code', langSel.value); S.flush(); toast('ذخیره شد'); };
+
+  const skinsLink = body.querySelector('#gen-skins-link');
+  if (skinsLink) skinsLink.onclick = () => settingsNavigate('skins', null);
+
+  const anim = body.querySelector('#gen-anim');
+  if (anim) anim.onchange = () => {
+    if (window.VXDesign && typeof VXDesign.set === 'function') VXDesign.set('animations', anim.checked);
+    S.set('appearance.animations', anim.checked); S.flush(); toast('ذخیره شد');
+  };
+
+  luc(body);
+}
+
+function getWallpaperLabel(v) {
+  const map = { none: 'پیش‌فرض', 'grad-ocean': 'اقیانوس', 'grad-sunset': 'غروب', 'grad-aurora': 'شفق', 'grad-forest': 'جنگل', 'pattern-dots': 'نقطه‌ای', 'pattern-grid': 'شبکه‌ای', 'pattern-bubbles': 'حبابی' };
+  return map[v] || v || 'پیش‌فرض';
+}
+
+function renderWallpaperPage(body) {
+  const D = (window.VXDesign && VXDesign.settings) ? VXDesign.settings : {};
+  const opts = ['none','grad-ocean','grad-sunset','grad-aurora','grad-forest','pattern-dots','pattern-grid','pattern-bubbles'];
+  let h = '<div class="settings-sec"><h3>پس‌زمینه چت</h3>';
+  h += '<div class="chip-row" id="wp-chips" role="radiogroup">';
+  opts.forEach(o => { h += '<button type="button" class="chip' + ((D.wallpaper||'none')===o?' on':'') + '" data-wp="' + escAttr(o) + '">' + esc(getWallpaperLabel(o)) + '</button>'; });
+  h += '</div></div>';
+  h += '<div class="settings-sec"><h3>تنظیمات پس‌زمینه</h3>';
+  h += '<div class="settings-row"><span>تاری پس‌زمینه</span><input type="range" id="wp-blur" min="0" max="40" step="1" value="' + (D.wallBlur||0) + '"></div>';
+  h += '<div class="settings-row"><span>روشنایی پس‌زمینه</span><input type="range" id="wp-bright" min="0.2" max="1.5" step="0.05" value="' + (D.wallBright==null?1:D.wallBright) + '"></div>';
+  h += setSwitchRow('wp-motion', 'حرکت پس‌زمینه', D.wallMotion !== false);
+  h += '</div>';
+  body.innerHTML = h;
+  body.querySelectorAll('[data-wp]').forEach(ch => ch.onclick = () => {
+    body.querySelectorAll('[data-wp]').forEach(x => x.classList.remove('on'));
+    ch.classList.add('on');
+    if (window.VXDesign && VXDesign.set) VXDesign.set('wallpaper', ch.dataset.wp);
+    VXSettings.set('appearance.wallpaper', ch.dataset.wp);
+  });
+  const blur = body.querySelector('#wp-blur');
+  if (blur) blur.oninput = () => { if (window.VXDesign && VXDesign.set) VXDesign.set('wallBlur', Number(blur.value)); VXSettings.set('appearance.wallBlur', Number(blur.value)); };
+  const bright = body.querySelector('#wp-bright');
+  if (bright) bright.oninput = () => { if (window.VXDesign && VXDesign.set) VXDesign.set('wallBright', Number(bright.value)); VXSettings.set('appearance.wallBright', Number(bright.value)); };
+  const motion = body.querySelector('#wp-motion');
+  if (motion) motion.onchange = () => { if (window.VXDesign && VXDesign.set) VXDesign.set('wallMotion', motion.checked); VXSettings.set('appearance.wallMotion', motion.checked); };
+  luc(body);
+}
+
+function renderDataPage(body) {
+  const S = VXSettings;
+  let h = '';
+  h += setSectionTitle('دانلود خودکار');
+  h += '<div class="settings-sec" id="data-autodl">';
+  h += setSwitchRow('data-photos', 'دانلود خودکار عکس‌ها', S.get('data.autoDownloadPhotos') !== false, '', 'image');
+  h += setSwitchRow('data-videos', 'دانلود خودکار ویدئوها', !!S.get('data.autoDownloadVideos'), '', 'video');
+  h += setSwitchRow('data-wifi', 'دانلود خودکار با Wi-Fi', S.get('data.autoDownloadOnWifi') !== false, '', 'wifi');
+  h += setSwitchRow('data-mobile', 'دانلود خودکار با اینترنت موبایل', !!S.get('data.autoDownloadOnMobile'), '', 'smartphone');
+  h += setSelectRow('data-maxsize', 'حداکثر حجم دانلود خودکار (MB)', [{value:5,label:'5'},{value:10,label:'10'},{value:20,label:'20'},{value:50,label:'50'},{value:100,label:'100'}].map(x=>({value:String(x.value),label:x.label})), String(S.get('data.maxSizeMB') || 20));
+  h += setHint('تنظیمات دانلود خودکار ذخیره می‌شوند و در دستگاه‌های دیگر همگام می‌شوند. اعمال کامل تفکیک شبکه/نوع بسته به پیاده‌سازی کلاینت است.');
+  h += '</div>';
+
+  h += setSectionTitle('مصرف حافظه و کش');
+  h += '<div class="settings-sec" id="data-cache">';
+  h += '<div class="settings-row"><span class="set-row-label"><span>' + ic('database') + ' رسانه‌های ذخیره‌شده محلی</span></span><b id="data-usage-val">…</b></div>';
+  h += '<div class="settings-row"><span class="set-row-label"><span>' + ic('messages-square') + ' گفتگوهای کش‌شده</span></span><b id="data-rooms-val">…</b></div>';
+  h += '<div style="margin-top:8px"><button class="btn" id="data-clear-cache">' + ic('trash-2') + ' پاک‌سازی کش رسانه</button></div>';
+  h += '</div>';
+
+  h += setSectionTitle('صرفه‌جویی در باتری و داده');
+  h += '<div class="settings-sec" id="data-power">';
+  h += setSwitchRow('data-saver', 'صرفه‌جویی در مصرف داده', !!S.get('data.saveData'), '', 'gauge');
+  h += setSelectRow('data-power-mode', 'حالت مصرف باتری', [{value:'auto',label:'خودکار'},{value:'full',label:'کامل'},{value:'saver',label:'صرفه‌جویی'}], S.get('appearance.power') || 'auto', 'battery');
+  h += setSwitchRow('data-anim', 'انیمیشن‌ها', S.get('appearance.animations') !== false, '', 'sparkles');
+  h += '</div>';
+
+  body.innerHTML = h;
+
+  [['data-photos','data.autoDownloadPhotos'],['data-videos','data.autoDownloadVideos'],['data-wifi','data.autoDownloadOnWifi'],['data-mobile','data.autoDownloadOnMobile'],['data-saver','data.saveData'],['data-anim','appearance.animations']].forEach(([id,key]) => {
+    const el = body.querySelector('#'+id);
+    if (el) el.onchange = () => { S.set(key, el.checked); S.flush(); toast('ذخیره شد'); };
+  });
+  const maxSz = body.querySelector('#data-maxsize');
+  if (maxSz) maxSz.onchange = () => { S.set('data.maxSizeMB', parseInt(maxSz.value,10)||20); S.flush(); toast('ذخیره شد'); };
+  const pm = body.querySelector('#data-power-mode');
+  if (pm) pm.onchange = () => { S.set('appearance.power', pm.value); if (window.VXDesign && VXDesign.set) VXDesign.set('power', pm.value); S.flush(); toast('ذخیره شد'); };
+
+  // Usage stats (local)
+  try {
+    if (typeof getMediaCacheUsage === 'function') {
+      getMediaCacheUsage().then(u => { const el = body.querySelector('#data-usage-val'); if (el) el.textContent = u || '۰'; }).catch(()=>{});
+    } else {
+      const el = body.querySelector('#data-usage-val'); if (el) el.textContent = 'نامشخص';
     }
-    if (!r.ok) { toast(d.error || 'حذف حساب ناموفق بود'); return; }
-    toast('حساب حذف شد');
-    setTimeout(() => logout(true), 400);
-  };
-
-  /* اگر نسخهٔ قدیمی سرور هنوز uid را برنگرداند، یک‌بار از /api/me می‌خوانیم */
-  if (typeof state.me.uid !== 'number') {
-    const cell = body.querySelector('[data-uid]');
-    api('/api/user/' + encodeURIComponent(state.me.username)).then((r) => r.json()).then((d) => {
-      if (d && d.u && typeof d.u.uid === 'number' && cell) cell.textContent = d.u.uid;
-    }).catch(() => {});
-  }
-  api('/api/profile/devices').then((r) => r.json()).then((d) => {
-    const box = body.querySelector('#acc-devices');
-    if (!box) return;
-    const devs = Array.isArray(d.devices) ? d.devices : [];
-    if (!devs.length) { box.innerHTML = '<div class="placeholder">هنوز دستگاهی ثبت نشده است.</div>'; return; }
-    const devIcon = (p) => { if (p === 'web') return 'globe'; if (p === 'tablet' || p === 'ios' || p === 'android') return 'smartphone'; return 'cpu'; };
-    const rows = devs.map((x) => {
-      const title = x.device || 'مرورگر';
-      const det = [];
-      if (x.os) det.push(x.os + (x.osVersion ? ' ' + x.osVersion : ''));
-      if (x.model) det.push(x.model);
-      const spec = det.join(' • ');
-      const seen = 'آخرین بازدید: ' + (x.lastLogin ? fmt(x.lastLogin) : '—');
-      const meta = spec + (spec && x.ip && x.ip !== '?' ? '<br>' : '') + seen + (x.ip && x.ip !== '?' ? ' • IP: ' + esc(x.ip) : '');
-      const badge = x.current ? ' <i class="dev-tag">این دستگاه</i>' : (x.id ? ' <button class="btn sm ghost dev-revoke" data-dev="' + escAttr(x.id) + '" title="بستن این دستگاه">' + ic('log-out') + '</button>' : '');
-      return '<div class="dev-row"><span class="dev-ic">' + ic(devIcon(x.platform)) + '</span><span class="dev-info"><b>' + esc(title) + (x.app ? ' <i class="dev-tag">' + esc(x.appVersion || 'اپ') + '</i>' : '') + badge + '</b><small>' + meta + '</small></span></div>';
-    }).join('');
-    const others = devs.filter((x) => !x.current && x.id).length;
-    box.innerHTML = '<div class="settings-row"><span>تعداد دستگاه</span><b>' + devs.length + '</b></div>' + rows
-      + (others ? '<button class="btn sm danger" id="dev-revoke-others" style="width:100%;justify-content:center;margin-top:8px;">' + ic('log-out') + ' بستن همهٔ دستگاه‌های دیگر</button>' : '');
-    box.querySelectorAll('.dev-row').forEach((el) => applyIcons(el));
-    box.querySelectorAll('.dev-revoke').forEach((btn) => {
-      btn.onclick = async () => {
-        if (!(await uConfirm('این دستگاه از حساب خارج شود؟'))) return;
-        try { const rr = await api('/api/profile/devices/revoke', { method: 'POST', body: JSON.stringify({ id: btn.dataset.dev }) }); const dd = await rr.json().catch(() => ({})); if (!rr.ok) return toast(dd.error || 'خطا'); toast('دستگاه بسته شد'); reRender(); } catch (e) { toast('خطا'); }
-      };
-    });
-    const roBtn = box.querySelector('#dev-revoke-others');
-    if (roBtn) roBtn.onclick = async () => {
-      if (!(await uConfirm('همهٔ دستگاه‌های دیگر از حساب خارج شوند؟'))) return;
-      try { const rr = await api('/api/profile/devices/revoke-others', { method: 'POST', body: '{}' }); const dd = await rr.json().catch(() => ({})); if (!rr.ok) return toast(dd.error || 'خطا'); toast((dd.revoked || 0) + ' نشست بسته شد'); reRender(); } catch (e) { toast('خطا'); }
-    };
-  }).catch(() => { const box = body.querySelector('#acc-devices'); if (box) box.innerHTML = '<div class="placeholder">خطا در بارگذاری.</div>'; });
-  luc();
-}
-function renderNotifSub(body) {
-  const S = VXSettings;
-  let t = '<div class="settings-sec"><h3>' + ic('bell') + ' اعلان‌ها</h3>';
-  t += setSwitchRow('notif-enabled', 'اعلان‌ها فعال', S.get('notifications.enabled'));
-  t += setSwitchRow('notif-sound', 'صدای اعلان', S.get('notifications.sound'));
-  t += setSwitchRow('notif-preview', 'نمایش پیش‌نمایش پیام', S.get('notifications.preview'));
-  t += '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('bell') + ' اعلان مرورگر</h3><div class="settings-row"><span>اجازهٔ اعلان سیستمی</span><button class="btn sm" id="set-notif">' + ((localStorage.getItem('vx_notify') === '1') ? 'روشن' : 'خاموش') + '</button></div></div>';
-  t += '<div class="settings-sec">' + renderResetRow('notif') + '</div>';
-  body.innerHTML = t;
-  const be = body.querySelector('#notif-enabled'); if (be) be.onchange = () => { S.set('notifications.enabled', be.checked); toast('اعلان‌ها ذخیره شد'); };
-  const bs = body.querySelector('#notif-sound'); if (bs) bs.onchange = () => { S.set('notifications.sound', bs.checked); toast('اعلان‌ها ذخیره شد'); };
-  const bp = body.querySelector('#notif-preview'); if (bp) bp.onchange = () => { S.set('notifications.preview', bp.checked); toast('اعلان‌ها ذخیره شد'); };
-  const nb = body.querySelector('#set-notif'); if (nb) nb.onclick = async () => { if (!('Notification' in window)) { toast('مرورگر پشتیبانی نمی‌کند'); return; } const p = await Notification.requestPermission(); localStorage.setItem('vx_notify', p === 'granted' ? '1' : '0'); nb.textContent = p === 'granted' ? 'روشن' : 'خاموش'; toast(p === 'granted' ? 'اعلان روشن شد' : 'اعلان خاموش شد'); };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('notifications.enabled', true); S.set('notifications.sound', true); S.set('notifications.preview', true); toast('بازنشانی انجام شد'); renderNotifSub(body); });
-}
-/* Phase 5E — chat behaviour + language sections (server-backed). */
-/* Section 2 — live bubble preview: renders a real chat bubble so the sliders are visible live */
-function renderLiveBubblePreview() {
-  const wrap = document.createElement('div');
-  wrap.className = 'live-preview';
-  const me = state.me || { username: 'user' };
-  const m = { id: 'lp', from: me.username, time: Date.now(), content: 'سلام', kind: 'text' };
-  const w = document.createElement('div'); w.className = 'msg mine no-av'; w.dataset.id = 'lp';
-  const b = document.createElement('div'); b.className = 'bubble'; b.dataset.id = 'lp';
-  try { b.appendChild(bodyEl(m)); } catch (e) { b.textContent = m.content || ''; }
-  const meta = document.createElement('div'); meta.className = 'msg-meta';
-  meta.innerHTML = '<span class="msg-time">' + ic('check-check') + ' ' + fmt(Date.now()) + '</span>';
-  b.appendChild(meta);
-  w.appendChild(b);
-  wrap.appendChild(w);
-  return wrap;
-}
-/* Section 2 — per-section reset with confirmation */
-function renderResetRow(cat) {
-  return '<div class="settings-row reset-row"><span>بازنشانی این بخش به پیش‌فرض</span>'
-    + '<button type="button" class="btn sm ghost danger" data-reset="' + escAttr(cat) + '">' + ic('rotate-ccw') + ' بازنشانی</button></div>';
-}
-/* Settings → Chat Settings: expanded with wallpaper, sliders, animations, view, preview */
-function renderChatSub(body) {
-  const S = VXSettings;
-  const D = window.VXDesign;
-  let t = '<div class="settings-sec"><h3>' + ic('message-circle') + ' تنظیمات گفتگو</h3>';
-  t += setSwitchRow('chat-typing', 'نمایش «در حال نوشتن…»', S.get('chat.showTyping'));
-  t += setSwitchRow('chat-enter', 'ارسال با Enter (Shift+Enter = خط جدید)', S.get('chat.enterToSend'));
-  t += setSwitchRow('chat-preview', 'پیش‌نمایش لینک', S.get('chat.linkPreview'), '', 'link');
-  t += setSwitchRow('chat-browser', 'مرورگر درون‌برنامه', S.get('chat.inAppBrowser'), '', 'globe');
-  t += setSwitchRow('chat-anim', 'انیمیشن‌های گفتگو', S.get('appearance.animations'), '', 'zap');
-  t += setSwitchRow('chat-datasaver', 'حالت کم‌مصرف (فشرده‌سازی تصویر تا ۳۰۰KB)', S.get('data.saver'), '', 'wifi-off');
-  t += '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('list') + ' نمای فهرست چت</h3>'
-    + setSelectRow('chat-listview', 'تعداد خط پیام', [['two', 'دو خط'], ['three', 'سه خط'], ['compact', 'فشرده']], S.get('chat.listView'), 'list')
-    + '</div>';
-  const curWall = (D && D.wallpaper) || 'none';
-  t += '<div class="settings-sec"><h3>' + ic('image') + ' پس‌زمینه چت</h3>'
-    + '<div class="chip-row">' + setChipRow('wall-btn', ['none', 'grad-ocean', 'grad-sunset', 'grad-aurora', 'grad-forest', 'pattern-dots', 'pattern-grid', 'pattern-bubbles'], curWall, (x) => x === 'none' ? 'بدون' : (x === 'grad-ocean' ? 'اقیانوس' : x === 'grad-sunset' ? 'غروب' : x === 'grad-aurora' ? 'شفق' : x === 'grad-forest' ? 'جنگل' : x === 'pattern-dots' ? 'نقطه‌ای' : x === 'pattern-grid' ? 'شبکه‌ای' : 'حبابی')) + '</div>'
-    + '<button type="button" class="btn sm ghost" id="chat-wall-upload" aria-label="بارگذاری تصویر پس‌زمینه">' + ic('upload') + ' بارگذاری تصویر یا رنگ سفارشی</button>'
-    + '<div class="settings-row"><span>بلور پس‌زمینه</span><input type="range" id="chat-wall-blur" min="0" max="40" step="1" value="' + (D ? (typeof D.wallBlur === 'number' ? D.wallBlur : 0) : 0) + '" aria-label="بلور"></div>'
-    + '<div class="settings-row"><span>روشنایی پس‌زمینه</span><input type="range" id="chat-wall-bright" min="0.2" max="1.5" step="0.05" value="' + (D ? (D.wallBright || 1) : 1) + '" aria-label="روشنایی"></div>'
-    + '<label class="set-row-label"><input type="checkbox" id="chat-wall-motion"' + ((D ? D.wallMotion : false) ? ' checked' : '') + ' aria-label="حرکت"> حرکت آرام پس‌زمینه</label>'
-    + '</div>';
-  const curRad = (D && D.bubbleRadius) || 'round';
-  t += '<div class="settings-sec"><h3>' + ic('maximize-2') + ' گردی حباب پیام</h3>'
-    + '<input type="range" id="chat-radius-slider" min="6" max="28" value="' + (parseInt(localStorage.getItem('vx_radius') || (curRad === 'pill' ? '28' : curRad === 'sharp' ? '6' : '18'), 10)) + '" aria-label="گردی گوشه‌ها">'
-    + '<div class="settings-hint">پیش‌نمایش زنده در بالای این بخش.</div>' + '</div>';
-  const curScale = D ? D.textScale : 'normal';
-  const scaleMap = { small: 12, normal: 15, large: 18, xlarge: 21 };
-  t += '<div class="settings-sec"><h3>' + ic('type') + ' مقیاس متن</h3>'
-    + '<input type="range" id="chat-text-slider" min="11" max="30" step="1" value="' + (scaleMap[curScale] || 15) + '" aria-label="مقیاس متن">'
-    + '<div class="settings-hint">اندازه متن پیام‌ها و فهرست چت را تغییر می‌دهد.</div>' + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('message-circle') + ' نمایش زندهٔ حباب</h3><div id="chat-live-preview"><div id="lp-inner"></div></div><p class="settings-hint">این حباب نمونه‌ای از پیام گفتگو با تنظیمات فعلی شماست.</p></div>';
-  t += '<div class="settings-sec">' + renderResetRow('chat') + '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('palette') + ' ظاهر گفتگو</h3>'
-    + '<button type="button" class="set-link" data-goto="appearance"><span class="set-row-label">' + ic('palette') + ' نمایش و تم</span><i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>'
-    + '<button type="button" class="set-link" data-goto="background"><span class="set-row-label">' + ic('image') + ' پس‌زمینه گفتگو</span><i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>'
-    + '<button type="button" class="set-link" data-goto="skins"><span class="set-row-label">' + ic('paintbrush') + ' اسکین‌ها و تم‌ها</span><i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>'
-    + '</div>';
-  body.innerHTML = t;
-
-  const bt = body.querySelector('#chat-typing'); if (bt) bt.onchange = () => { S.set('chat.showTyping', bt.checked); toast('ذخیره شد'); };
-  const bn = body.querySelector('#chat-enter'); if (bn) bn.onchange = () => { S.set('chat.enterToSend', bn.checked); toast('ذخیره شد'); };
-  const bl = body.querySelector('#chat-preview'); if (bl) bl.onchange = () => { S.set('chat.linkPreview', bl.checked); toast('ذخیره شد'); };
-  const br = body.querySelector('#chat-browser'); if (br) br.onchange = () => { S.set('chat.inAppBrowser', br.checked); toast('ذخیره شد'); };
-  const anim = body.querySelector('#chat-anim'); if (anim) anim.onchange = () => { if (D && D.setAnimations) D.setAnimations(anim.checked); S.set('appearance.animations', anim.checked); toast('ذخیره شد'); };
-  const ds = body.querySelector('#chat-datasaver'); if (ds) ds.onchange = () => { S.set('data.saver', ds.checked); toast('ذخیره شد'); };
-  const listv = body.querySelector('#chat-listview'); if (listv) listv.onchange = () => { S.set('chat.listView', listv.value); toast('ذخیره شد'); };
-
-  body.querySelectorAll('[data-wall-btn]').forEach((b) => { b.onclick = () => { if (D && D.setWallpaper) D.setWallpaper(b.dataset.wallBtn); applyBackground(); S.set('appearance.wallpaper', b.dataset.wallBtn); renderChatSub(body); toast('پس‌زمینه تغییر کرد'); }; });
-  const uploadBtn = body.querySelector('#chat-wall-upload');
-  if (uploadBtn) uploadBtn.onclick = () => { const fileInp = document.createElement('input'); fileInp.type = 'file'; fileInp.accept = 'image/*'; fileInp.onchange = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; openAvatarCrop(f, (blob, name) => uploadProfileFile(blob, name, 'avatar', () => renderChatSub(body))); }; fileInp.click(); };
-  const blurEl = body.querySelector('#chat-wall-blur'); if (blurEl) blurEl.oninput = (e) => { if (D && D.setWallBlur) D.setWallBlur(e.target.value); };
-  const brightEl = body.querySelector('#chat-wall-bright'); if (brightEl) brightEl.oninput = (e) => { if (D && D.setWallBright) D.setWallBright(e.target.value); };
-  const motionEl = body.querySelector('#chat-wall-motion'); if (motionEl) motionEl.onchange = () => { if (D && D.setWallMotion) D.setWallMotion(motionEl.checked); };
-  const radEl = body.querySelector('#chat-radius-slider'); if (radEl) radEl.oninput = (e) => { const v = Number(e.target.value); if (D && D.setBubbleRadiusPx) D.setBubbleRadiusPx(v); };
-  const textEl = body.querySelector('#chat-text-slider'); if (textEl) textEl.oninput = (e) => { const val = Number(e.target.value); if (D && D.setTextScalePx) D.setTextScalePx(val); };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('chat.showTyping', true); S.set('chat.enterToSend', true); S.set('chat.linkPreview', true); S.set('chat.inAppBrowser', false); S.set('chat.listView', 'two'); S.set('appearance.animations', true); S.set('appearance.wallpaper', 'none'); toast('بازنشانی انجام شد'); renderChatSub(body); });
-
-  /* live preview update */
-  const updateLive = () => {
-    const wrap = document.querySelector('#chat-live-preview'); if (!wrap) return;
-    const inner = wrap.querySelector('#lp-inner'); if (!inner) return;
-    inner.innerHTML = '';
-    inner.appendChild(renderLiveBubblePreview());
-  };
-  setInterval(updateLive, 300);
-  body.querySelectorAll('[data-goto]').forEach((b) => { b.onclick = () => { state.settingsCat = b.dataset.goto; state.settingsFocus = null; renderView('settings'); }; });
-  luc();
-  applyBackground();
-}
-function renderLangSub(body) {
-  const S = VXSettings;
-  const LANGS = [['fa', 'فارسی'], ['en', 'English'], ['ar', 'العربية'], ['tr', 'Türkçe'], ['ru', 'Русский']];
-  let t = '<div class="settings-sec"><h3>' + ic('languages') + ' زبان</h3>';
-  t += setSelectRow('lang-code', 'زبان برنامه', LANGS, S.get('language.code'));
-  t += setSwitchRow('lang-translate', 'نمایش دکمهٔ ترجمه روی پیام‌ها', S.get('language.translateEnabled'));
-  t += '</div>';
-  t += '<div class="settings-sec">' + renderResetRow('lang') + '</div>';
-  body.innerHTML = t;
-  const lc = body.querySelector('#lang-code'); if (lc) lc.onchange = () => { S.set('language.code', lc.value); toast('زبان ذخیره شد'); };
-  const lt = body.querySelector('#lang-translate'); if (lt) lt.onchange = () => { S.set('language.translateEnabled', lt.checked); toast('ذخیره شد'); };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('language.code', 'fa'); S.set('language.translateEnabled', false); toast('بازنشانی انجام شد'); renderLangSub(body); });
-}
-/* Section 1 — power saving: really drives the design runtime and mirrors the
-   choice to the server document so every device gets the same behaviour. */
-function renderPowerSub(body) {
-  const S = VXSettings;
-  const D = window.VXDesign;
-  const LABEL = { auto: 'خودکار', full: 'کامل', saver: 'صرفه‌جو' };
-  const cur = (D && D.power) || S.get('appearance.power') || 'auto';
-  let t = '<div class="settings-sec"><h3>' + ic('battery') + ' صرفه‌جویی در باتری</h3>';
-  t += '<div class="settings-row acc-power-row"><span class="set-row-label">' + ic('battery') + ' حالت مصرف</span>'
-    + setChipRow('power', ['auto', 'full', 'saver'], cur, (x) => LABEL[x] || x) + '</div>';
-  t += '<p class="settings-hint">«خودکار» بر اساس باتری و اتصال شبکه تصمیم می‌گیرد؛ «صرفه‌جو» انیمیشن‌ها و افکت‌های سنگین را خاموش می‌کند. این انتخاب روی همهٔ دستگاه‌های حسابت اعمال می‌شود.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('zap') + ' افکت و حرکت</h3>';
-  t += setSwitchRow('power-anim', 'انیمیشن‌های رابط', S.get('appearance.animations'), 'خاموش‌کردن انیمیشن‌ها مصرف پردازنده و باتری را کم می‌کند.', 'zap');
-  t += setSwitchRow('power-wall', 'حرکت پس‌زمینه', S.get('appearance.wallMotion'), 'پس‌زمینهٔ متحرک در باتری و داده بیشتر مصرف می‌کند.', 'image');
-  t += '</div>';
-  t += '<div class="settings-sec">' + renderResetRow('power') + '</div>';
-  body.innerHTML = t;
-  const setPower = (mode) => {
-    if (D && D.setPower) D.setPower(mode);
-    S.set('appearance.power', mode);
-    body.querySelectorAll('[data-power]').forEach((b) => {
-      const on = b.dataset.power === mode;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    toast('حالت «' + (LABEL[mode] || mode) + '» ذخیره شد');
-  };
-  body.querySelectorAll('[data-power]').forEach((b) => { b.onclick = () => setPower(b.dataset.power); });
-  const an = body.querySelector('#power-anim'); if (an) an.onchange = () => { if (D && D.setAnimations) D.setAnimations(an.checked); S.set('appearance.animations', an.checked); toast('ذخیره شد'); };
-  const wm = body.querySelector('#power-wall'); if (wm) wm.onchange = () => { if (D && D.setWallMotion) D.setWallMotion(wm.checked); S.set('appearance.wallMotion', wm.checked); toast('ذخیره شد'); };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; if (D && D.setPower) D.setPower('auto'); if (D && D.setAnimations) D.setAnimations(true); if (D && D.setWallMotion) D.setWallMotion(false); S.set('appearance.power', 'auto'); S.set('appearance.animations', true); S.set('appearance.wallMotion', false); toast('بازنشانی انجام شد'); renderPowerSub(body); });
-}
-/* Section 1 — devices as a standalone settings page (same endpoint as My Account). */
-function renderDevicesSub(body) {
-  body.innerHTML = '<div class="settings-sec"><h3>' + ic('smartphone') + ' دستگاه‌های متصل</h3>'
-    + '<div id="dev-list" class="acc-devices">در حال بارگذاری…</div>'
-    + '<p class="settings-hint">اگر دستگاهی را نمی‌شناسی، همین‌جا از حساب خارجش کن تا دسترسی‌اش قطع شود.</p>'
-    + '<div class="settings-sec">' + renderResetRow('devices') + '</div></div>';
-  const box = body.querySelector('#dev-list');
-  const rerender = () => { const cur = document.querySelector('.settings-sub'); if (cur && cur.parentElement) renderSettingsSub('devices', cur.parentElement); };
-  api('/api/profile/devices').then((r) => r.json()).then((d) => {
-    if (!box) return;
-    const devs = Array.isArray(d.devices) ? d.devices : [];
-    if (!devs.length) { box.innerHTML = '<div class="placeholder">هنوز دستگاهی ثبت نشده است.</div>'; return; }
-    const devIcon = (p) => { if (p === 'web') return 'globe'; if (p === 'tablet' || p === 'ios' || p === 'android') return 'smartphone'; return 'cpu'; };
-    const rows = devs.map((x) => {
-      const det = [];
-      if (x.os) det.push(x.os + (x.osVersion ? ' ' + x.osVersion : ''));
-      if (x.model) det.push(x.model);
-      const spec = det.join(' • ');
-      const seen = 'آخرین بازدید: ' + (x.lastLogin ? fmt(x.lastLogin) : '—');
-      const meta = spec + (spec && x.ip && x.ip !== '?' ? '<br>' : '') + seen + (x.ip && x.ip !== '?' ? ' • IP: ' + esc(x.ip) : '');
-      const badge = x.current ? ' <i class="dev-tag">این دستگاه</i>' : (x.id ? ' <button class="btn sm ghost dev-revoke" data-dev="' + escAttr(x.id) + '" title="بستن این دستگاه">' + ic('log-out') + '</button>' : '');
-      return '<div class="dev-row"><span class="dev-ic">' + ic(devIcon(x.platform)) + '</span><span class="dev-info"><b>' + esc(x.device || 'مرورگر') + (x.app ? ' <i class="dev-tag">' + esc(x.appVersion || 'اپ') + '</i>' : '') + badge + '</b><small>' + meta + '</small></span></div>';
-    }).join('');
-    const others = devs.filter((x) => !x.current && x.id).length;
-    box.innerHTML = '<div class="settings-row"><span>تعداد دستگاه</span><b>' + devs.length + '</b></div>' + rows
-      + (others ? '<button class="btn sm danger" id="dev-revoke-others" style="width:100%;justify-content:center;margin-top:8px;">' + ic('log-out') + ' بستن همهٔ دستگاه‌های دیگر</button>' : '');
-    box.querySelectorAll('.dev-row').forEach((el) => applyIcons(el));
-    box.querySelectorAll('.dev-revoke').forEach((btn) => {
-      btn.onclick = async () => {
-        if (!(await uConfirm('این دستگاه از حساب خارج شود؟'))) return;
-        try { const rr = await api('/api/profile/devices/revoke', { method: 'POST', body: JSON.stringify({ id: btn.dataset.dev }) }); const dd = await rr.json().catch(() => ({})); if (!rr.ok) return toast(dd.error || 'خطا'); toast('دستگاه بسته شد'); rerender(); } catch (e) { toast('خطا'); }
-      };
-    });
-    const roBtn = box.querySelector('#dev-revoke-others');
-    if (roBtn) roBtn.onclick = async () => {
-      if (!(await uConfirm('همهٔ دستگاه‌های دیگر از حساب خارج شوند؟'))) return;
-      try { const rr = await api('/api/profile/devices/revoke-others', { method: 'POST', body: '{}' }); const dd = await rr.json().catch(() => ({})); if (!rr.ok) return toast(dd.error || 'خطا'); toast((dd.revoked || 0) + ' نشست بسته شد'); rerender(); } catch (e) { toast('خطا'); }
-    };
-  }).catch(() => { if (box) box.innerHTML = '<div class="placeholder">خطا در بارگذاری.</div>'; });
-}
-/* Section 1 — Vortex AI switch. The server blocks /api/ai when disabled, so this
-   is a real enforcement, not just a hidden button. */
-function renderAiSub(body) {
-  const S = VXSettings;
-  let t = '<div class="settings-sec"><h3>' + ic('sparkles') + ' Vortex AI</h3>';
-  t += setSwitchRow('ai-enabled', 'دستیار هوشمند', S.get('ai.enabled'), 'با خاموش‌کردن این گزینه، خلاصه‌سازی، پیشنهاد پاسخ و ترجمهٔ هوشمند از سمت سرور مسدود می‌شود.', 'sparkles');
-  t += '<p class="settings-hint">وقتی سرویس هوش مصنوعی روی سرور تنظیم نشده باشد، دکمه‌های مربوطه پیام «سرویس تنظیم نشده» می‌دهند.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('languages') + ' ترجمه</h3>';
-  t += setSwitchRow('ai-translate', 'دکمهٔ ترجمه روی پیام‌ها', S.get('language.translateEnabled'), '', 'languages');
-  t += '<button type="button" class="set-link" data-goto="language"><span class="set-row-label">' + ic('languages') + ' زبان برنامه</span><i data-lucide="chevron-left" class="icon set-cat-go" aria-hidden="true"></i></button>';
-  t += '</div>';
-  t += '<div class="settings-sec">' + renderResetRow('ai') + '</div>';
-  body.innerHTML = t;
-  const en = body.querySelector('#ai-enabled'); if (en) en.onchange = () => { S.set('ai.enabled', en.checked); toast(en.checked ? 'دستیار هوشمند فعال شد' : 'دستیار هوشمند خاموش شد'); };
-  const tr = body.querySelector('#ai-translate'); if (tr) tr.onchange = () => { S.set('language.translateEnabled', tr.checked); toast('ذخیره شد'); };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('ai.enabled', true); toast('بازنشانی انجام شد'); renderAiSub(body); });
-  body.querySelectorAll('[data-goto]').forEach((b) => { b.onclick = () => { state.settingsCat = b.dataset.goto; state.settingsFocus = null; renderView('settings'); }; });
-}
-function fmtBytes(n) { if (!n) return '۰ بایت'; if (n < 1024) return n + ' بایت'; if (n < 1048576) return (n / 1024).toFixed(1) + ' کیلوبایت'; if (n < 1073741824) return (n / 1048576).toFixed(1) + ' مگابایت'; return (n / 1073741824).toFixed(2) + ' گیگابایت'; }
-async function vxMediaUsage() {
+  } catch(e) {}
   try {
-    const db = await vxIdb();
-    return await new Promise((res) => {
-      const tx = db.transaction(VX_STORE, 'readonly'); const st = tx.objectStore(VX_STORE); let n = 0, bytes = 0;
-      const rq = st.openCursor();
-      rq.onsuccess = () => { const c = rq.result; if (c) { n++; bytes += (c.value && c.value.size) || 0; c.continue(); } else res({ n, bytes }); };
-      rq.onerror = () => res({ n: 0, bytes: 0 });
-    });
-  } catch (e) { return { n: 0, bytes: 0 }; }
-}
-async function vxRoomsCount() {
-  try {
-    const db = await roomsIdb();
-    return await new Promise((res) => { const rq = db.transaction(ROOMS_STORE, 'readonly').objectStore(ROOMS_STORE).count(); rq.onsuccess = () => res(rq.result || 0); rq.onerror = () => res(0); });
-  } catch (e) { return 0; }
-}
-const _waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
-async function clearMediaCache() {
-  const u = await vxMediaUsage();
-  if (!u.n) { toast('حافظه پنهان رسانه خالی است'); return; }
-  const total = fmtBytes(u.bytes);
-  if (!(await uConfirm(u.n + ' فایل رسانه (' + total + ') پاک شود؟ پیام‌ها و گفتگوها دست‌نخورده می‌مانند.'))) return;
+    const rooms = state.rooms ? Object.keys(state.rooms).length : 0;
+    const el = body.querySelector('#data-rooms-val'); if (el) el.textContent = String(rooms);
+  } catch(e) {}
 
-  const rand = (a, b) => a + Math.random() * (b - a);
-  let chips = '', pts = '';
-  for (let i = 0; i < 8; i++) chips += '<span class="cm-chip" style="--a:' + Math.round(i * 45 + rand(-8, 8)) + 'deg;--d:' + (i * 0.09 + rand(0, 0.12)).toFixed(2) + 's"></span>';
-  for (let i = 0; i < 10; i++) pts += '<span class="cm-pt" style="--x:' + rand(18, 82).toFixed(1) + '%;--y:' + rand(30, 70).toFixed(1) + '%;--tx:' + Math.round(rand(-48, 48)) + 'px;--ty:' + Math.round(rand(-72, -28)) + 'px;--dt:' + rand(1.8, 3.2).toFixed(2) + 's;--dd:' + rand(0, 1.8).toFixed(2) + 's"></span>';
-  const ov = document.createElement('div'); ov.className = 'cm-overlay';
-  ov.innerHTML = '<div class="cm-stage">' + pts + '<span class="cm-beam"></span>' +
-    '<div class="cm-orbit"><div class="cm-core">' + ic('trash-2') + '</div>' + chips + '</div>' +
-    '<div class="cm-count"><b>0</b> فایل پاک شد</div>' +
-    '<div class="cm-cap">در حال پاک‌سازی حافظه پنهان…</div>' +
-    '<div class="cm-bar"><i></i></div>' +
-    '<div class="cm-note">پیام‌ها، پروفایل‌ها، گروه‌ها و کانال‌ها دست‌نخورده می‌مانند</div>' +
-    '<div class="cm-burst"><span></span><span></span><span></span></div>' +
-    '</div>';
-  document.body.appendChild(ov);
-  const bar = ov.querySelector('.cm-bar i');
-  const bEl = ov.querySelector('.cm-count b');
-  const capEl = ov.querySelector('.cm-cap');
-  let cleared = 0, shown = 0, pumpId = null;
-  const setTarget = () => {
-    shown = Math.min(cleared, shown + Math.max(1, Math.ceil((cleared - shown) / 4)));
-    bEl.textContent = shown;
-    bar.style.width = (u.n ? Math.round(shown / u.n * 100) : 0) + '%';
-  };
-  const pump = () => { if (shown < cleared) { setTarget(); pumpId = requestAnimationFrame(pump); } else pumpId = null; };
-  const t0 = performance.now();
-  try {
-    const db = await vxIdb();
-    await new Promise((res, rej) => {
-      const tx = db.transaction(VX_STORE, 'readwrite');
-      const cur = tx.objectStore(VX_STORE).openCursor();
-      cur.onsuccess = () => { const c = cur.result; if (!c) return res(); c.delete(); cleared++; if (!pumpId) pumpId = requestAnimationFrame(pump); c.continue(); };
-      cur.onerror = () => rej(cur.error);
-    });
-  } catch (e) {
-    ov.remove(); toast('خطا در پاک‌سازی حافظه پنهان'); return;
-  }
-  bEl.textContent = u.n; bar.style.width = '100%'; capEl.textContent = 'همه پاک شد ✓';
-  await _waitMs(Math.max(0, 1200 - (performance.now() - t0)));
-  const core = ov.querySelector('.cm-core'); if (core) core.innerHTML = ic('check');
-  ov.classList.add('cm-done');
-  await _waitMs(760);
-  ov.classList.add('cm-out');
-  await _waitMs(420);
-  ov.remove();
-  toast('حافظه پنهان رسانه پاک شد (' + total + ')');
-  const pv = document.querySelector('.view-body.settings-sub'); if (pv && pv.parentElement) renderSettingsSub('storage', pv.parentElement);
-}
-function renderStorageSub(body) {
-  const S = VXSettings;
-  let t = '<div class="settings-sec"><h3>' + ic('download') + ' داده و دانلود خودکار</h3>';
-  t += setSwitchRow('data-photos', 'دانلود خودکار عکس‌ها', S.get('data.autoDownloadPhotos'));
-  t += setSwitchRow('data-videos', 'دانلود خودکار ویدیوها', S.get('data.autoDownloadVideos'));
-  t += setSwitchRow('data-savedata', 'حالت صرفه‌جویی در داده (WiFi)', S.get('data.saveData'));
-  t += '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('image') + ' نمایش GIF</h3>';
-  t += '<div class="settings-row"><span>پخش پشت‌سرهم GIFها</span><label class="switch"><input type="checkbox" id="st-gif-loop"' + (gifLoopEnabled() ? ' checked' : '') + '><span class="slider"></span></label></div>';
-  t += '<p class="hint" style="margin:10px 0 12px;text-align:right;">اگر خاموش باشد، هر GIF فقط یک‌بار پخش می‌شود و روی آخرین فریم می‌ایستد.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('hard-drive') + ' حافظه پنهان دستگاه</h3>';
-  t += '<div class="settings-row"><span>عکس‌ها، فیلم‌ها و فایل‌ها</span><b id="st-media">در حال بررسی…</b></div>';
-  t += '<div class="settings-row"><span>پیام‌ها و چت‌های کش‌شده</span><b id="st-rooms">در حال بررسی…</b></div>';
-  t += '<p class="hint" style="margin:10px 0 12px;text-align:right;">این عمل فقط فایل‌های رسانه را از همین دستگاه حذف می‌کند تا فضا آزاد شود؛ پیام‌ها، پروفایل کاربران، گروه‌ها و کانال‌ها دست‌نخورده می‌مانند. فایل‌های حذف‌شده در صورت دیدن دوباره، دوباره دانلود می‌شوند.</p>';
-  t += '<button class="btn danger" id="st-clear" style="width:100%;justify-content:center;">' + ic('trash-2') + ' پاک کردن حافظه پنهان رسانه</button>';
-  t += '</div>';
-  t += '<div class="settings-sec">' + renderResetRow('storage') + '</div>';
-  body.innerHTML = t;
-  const dp = body.querySelector('#data-photos'); if (dp) dp.onchange = () => { S.set('data.autoDownloadPhotos', dp.checked); toast('ذخیره شد'); };
-  const dv = body.querySelector('#data-videos'); if (dv) dv.onchange = () => { S.set('data.autoDownloadVideos', dv.checked); toast('ذخیره شد'); };
-  const ds = body.querySelector('#data-savedata'); if (ds) ds.onchange = () => { S.set('data.saveData', ds.checked); toast('ذخیره شد'); };
-  const gl = body.querySelector('#st-gif-loop');
-  if (gl) gl.onchange = () => {
-    localStorage.setItem('vx_gif_loop', gl.checked ? '1' : '0');
-    toast(gl.checked ? 'GIFها پشت‌سرهم پخش می‌شوند' : 'هر GIF فقط یک‌بار پخش می‌شود');
-  };
-  vxMediaUsage().then((u) => { const el = $('st-media'); if (el) el.textContent = u.n ? (u.n + ' فایل — ' + fmtBytes(u.bytes)) : 'خالی است'; });
-  vxRoomsCount().then((n) => { const el = $('st-rooms'); if (el) el.textContent = n ? (n + ' گفتگو-') : 'خالی است'; });
-  const cb = body.querySelector('#st-clear'); if (cb) cb.onclick = clearMediaCache;
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('data.autoDownloadPhotos', true); S.set('data.autoDownloadVideos', false); S.set('data.saveData', false); toast('بازنشانی انجام شد'); renderStorageSub(body); });
-}
-function renderPrivSub(body) {
-  const S = VXSettings;
-  const AUD = [['everybody', 'همه'], ['contacts', 'مخاطبان'], ['nobody', 'هیچ‌کس']];
-  const hasPw = !!(state.me && state.me.hasPassword);
-  let t = '<div class="settings-sec"><h3>' + ic('lock') + ' حریم خصوصی</h3>';
-  t += setSelectRow('priv-lastseen', 'آخرین بازدید', AUD, S.get('privacy.lastSeen'));
-  t += setSelectRow('priv-photo', 'عکس پروفایل', AUD, S.get('privacy.profilePhoto'));
-  t += setSelectRow('priv-bio', 'بیوگرافی', AUD, S.get('privacy.bio'));
-  t += setSelectRow('priv-phone', 'شمارهٔ تلفن', AUD, S.get('privacy.phone'));
-  t += setSelectRow('priv-birthday', 'تاریخ تولد', AUD, S.get('privacy.birthday'));
-  t += setSwitchRow('priv-read', 'تیک خوانده‌شدن', S.get('privacy.readReceipts'));
-  t += setSwitchRow('priv-presence', 'نمایش وضعیت آنلاین', S.get('privacy.presence'));
-  t += setSelectRow('priv-groups', 'افزودن من به گروه‌ها', AUD, S.get('privacy.addToGroups'), 'users');
-  t += setSelectRow('priv-calls', 'تماس‌ها', AUD, S.get('privacy.calls'), 'phone');
-  t += setSelectRow('priv-messages', 'چه کسی می‌تواند به من پیام دهد', AUD, S.get('privacy.messages'), 'message-circle');
-  t += setSwitchRow('priv-typing', 'نمایش «در حال نوشتن…»', S.get('privacy.typing'), '', 'type');
-  t += '<p class="settings-hint">این تنظیمات روی سرور ذخیره و همان‌جا اعمال می‌شود؛ دیگران واقعاً نمی‌توانند چیزی را که پنهان کرده‌ای ببینند. «مخاطبان» یعنی کسانی که با آن‌ها گفتگوی خصوصی یا گروه مشترک داری.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('user-check') + ' استثناها (همیشه/هرگز)</h3>'
-    + '<div class="settings-row"><span>همیشه مجاز (نام کاربری)</span><input class="inp" id="priv-always" dir="ltr" placeholder="user1, user2" value="' + esc(S.get('privacy.alwaysShare').join(', ')) + '" style="max-width:200px"></div>'
-    + '<div class="settings-row"><span>هرگز مجاز (نام کاربری)</span><input class="inp" id="priv-never" dir="ltr" placeholder="user1, user2" value="' + esc(S.get('privacy.neverShare').join(', ')) + '" style="max-width:200px"></div>'
-    + '<button type="button" class="btn sm" id="priv-exceptions-save">' + ic('check') + ' ذخیرهٔ استثناها</button>'
-    + '<p class="settings-hint">نام کاربری‌ها را با کاما جدا کن. «هرگز مجاز» بر همهٔ تنظیمات بالا غلبه می‌کند.</p></div>';
-  t += '<div class="settings-sec"><h3>' + ic('user-x') + ' کاربران مسدود</h3><div id="priv-blocked"><p class="settings-hint">در حال بارگذاری…</p></div></div>';
-  t += '<div class="settings-sec"><h3>' + ic('key') + ' رمز عبور</h3>';
-  t += '<div class="settings-row"><span>وضعیت رمز</span><b>' + (hasPw ? 'فعال' : 'غیرفعال — حساب با پیامک ساخته شده') + '</b></div>';
-  t += setSelectRow('sec-autolock', 'قفل خودکار', [['off', 'خاموش'], ['1m', '۱ دقیقه'], ['5m', '۵ دقیقه'], ['30m', '۳۰ دقیقه'], ['1h', '۱ ساعت']], S.get('security.autoLock'), 'lock');
-  t += setSwitchRow('sec-passcode', 'قفل با رمز عبور', S.get('security.passcode'), '', 'key');
-  t += '<div class="settings-sec"><h3>' + ic('shield') + ' تأیید دو مرحله‌ای</h3>';
-  t += setSwitchRow('sec-2fa', 'تأیید دو مرحله‌ای فعال', S.get('security.twoFactor'), '', 'shield');
-  t += '<div class="settings-row"><span>راهنمای بازیابی</span><input class="inp" id="sec-2fa-hint" placeholder="پرسش یا راهنمای بازیابی" value="' + esc(S.get('security.twoFactorHint')) + '" style="max-width:200px"></div>';
-  t += '<div class="settings-row"><span>ایمیل بازیابی</span><input class="inp" id="sec-2fa-email" type="email" placeholder="recovery@example.com" value="' + esc(S.get('security.twoFactorRecoveryEmail')) + '" style="max-width:200px"></div>';
-  t += '<button type="button" class="btn sm" id="sec-2fa-save">' + ic('check') + ' ذخیرهٔ تأیید دو مرحله‌ای</button></div>';
-  t += '<div class="settings-sec"><h3>' + ic('trash-2') + ' حذف خودکار پیام‌ها</h3>';
-  t += setSelectRow('sec-autodelete', 'حذف خودکار پیام‌های من', [['off', 'خاموش'], ['1d', '۱ روز'], ['7d', '۱ هفته'], ['30d', '۱ ماه'], ['1y', '۱ سال']], S.get('security.deleteMessages'), 'trash-2');
-  t += '</div>';
-  t += '<div class="settings-sec"><h3>' + ic('clock') + ' حذف حساب در صورت عدم فعالیت</h3>';
-  t += setSelectRow('sec-inactive', 'حذف حساب پس از', [['off', 'هرگز'], ['1m', '۱ ماه'], ['3m', '۳ ماه'], ['6m', '۶ ماه'], ['12m', '۱۲ ماه']], S.get('security.inactiveDelete'), 'clock');
-  t += '<p class="settings-hint">اگر برای مدت انتخاب‌شده فعالیت نکنید، حساب شما به‌صورت خودکار حذف می‌شود.</p></div>';
-  t += '<div class="settings-row' + (hasPw ? '' : ' hidden') + '"><span>رمز فعلی</span><input type="password" id="pw-current" class="inp" autocomplete="current-password" placeholder="••••••" style="max-width:150px"></div>';
-  t += '<div class="settings-row"><span>رمز جدید</span><input type="password" id="pw-new" class="inp" placeholder="حداقل ۴ کاراکتر" autocomplete="new-password" style="max-width:150px"></div>';
-  t += '<div class="settings-row"><span>تکرار رمز جدید</span><input type="password" id="pw-new2" class="inp" placeholder="تکرار" style="max-width:150px"></div>';
-  t += '<button class="btn sm primary" id="pw-save">' + (hasPw ? 'تغییر رمز عبور' : 'ساخت رمز عبور') + '</button>';
-  t += '<div class="pw-note">بعد از ساخت رمز می‌توانید از صفحه ورود با «رمز عبور» وارد شوید.</div>';
-  t += '</div>';
-  t += '<div class="settings-sec">' + renderResetRow('privacy') + '</div>';
-  body.innerHTML = t;
-  const seen = body.querySelector('#priv-lastseen'); if (seen) seen.onchange = () => { S.set('privacy.lastSeen', seen.value); toast('حریم خصوصی ذخیره شد'); };
-  const photo = body.querySelector('#priv-photo'); if (photo) photo.onchange = () => { S.set('privacy.profilePhoto', photo.value); toast('حریم خصوصی ذخیره شد'); };
-  const bio = body.querySelector('#priv-bio'); if (bio) bio.onchange = () => { S.set('privacy.bio', bio.value); toast('حریم خصوصی ذخیره شد'); };
-  const phone = body.querySelector('#priv-phone'); if (phone) phone.onchange = () => { S.set('privacy.phone', phone.value); toast('حریم خصوصی ذخیره شد'); };
-  const bday = body.querySelector('#priv-birthday'); if (bday) bday.onchange = () => { S.set('privacy.birthday', bday.value); toast('حریم خصوصی ذخیره شد'); };
-  const read = body.querySelector('#priv-read'); if (read) read.onchange = () => { S.set('privacy.readReceipts', read.checked); toast('حریم خصوصی ذخیره شد'); };
-  const pres = body.querySelector('#priv-presence'); if (pres) pres.onchange = () => { S.set('privacy.presence', pres.checked); toast('حریم خصوصی ذخیره شد'); };
-  const grp = body.querySelector('#priv-groups'); if (grp) grp.onchange = () => { S.set('privacy.addToGroups', grp.value); toast('حریم خصوصی ذخیره شد'); };
-  const cal = body.querySelector('#priv-calls'); if (cal) cal.onchange = () => { S.set('privacy.calls', cal.value); toast('حریم خصوصی ذخیره شد'); };
-  const msgs = body.querySelector('#priv-messages'); if (msgs) msgs.onchange = () => { S.set('privacy.messages', msgs.value); toast('حریم خصوصی ذخیره شد'); };
-  const typing = body.querySelector('#priv-typing'); if (typing) typing.onchange = () => { S.set('privacy.typing', typing.checked); toast('حریم خصوصی ذخیره شد'); };
-  const autolock = body.querySelector('#sec-autolock'); if (autolock) autolock.onchange = () => { S.set('security.autoLock', autolock.value); toast('ذخیره شد'); };
-  const passcode = body.querySelector('#sec-passcode'); if (passcode) passcode.onchange = () => { S.set('security.passcode', passcode.checked); toast('ذخیره شد'); };
-  const twoFactor = body.querySelector('#sec-2fa'); if (twoFactor) twoFactor.onchange = () => { S.set('security.twoFactor', twoFactor.checked); toast('ذخیره شد'); };
-  const twoFactorSave = body.querySelector('#sec-2fa-save'); if (twoFactorSave) twoFactorSave.onclick = () => {
-    const hint = body.querySelector('#sec-2fa-hint').value.trim();
-    const email = body.querySelector('#sec-2fa-email').value.trim();
-    S.set('security.twoFactorHint', hint);
-    S.set('security.twoFactorRecoveryEmail', email);
-    toast('تأیید دو مرحله‌ای ذخیره شد');
-  };
-  const autodelete = body.querySelector('#sec-autodelete'); if (autodelete) autodelete.onchange = () => { S.set('security.deleteMessages', autodelete.value); toast('ذخیره شد'); };
-  const inactive = body.querySelector('#sec-inactive'); if (inactive) inactive.onchange = () => { S.set('security.inactiveDelete', inactive.value); toast('ذخیره شد'); };
-  const excSave = body.querySelector('#priv-exceptions-save');
-  if (excSave) excSave.onclick = () => {
-    const always = (body.querySelector('#priv-always').value || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-    const never = (body.querySelector('#priv-never').value || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-    S.set('privacy.alwaysShare', always);
-    S.set('privacy.neverShare', never);
-    toast('استثناها ذخیره شد');
-  };
-  const blk = body.querySelector('#priv-blocked');
-  if (blk) {
-    api('/api/blocked').then((r) => r.json()).then((d) => {
-      const list = Array.isArray(d.blocked) ? d.blocked : [];
-      if (!list.length) { blk.innerHTML = '<p class="settings-hint">هیچ کاربری مسدود نیست.</p>'; return; }
-      blk.innerHTML = list.map((u) => '<div class="settings-row"><span class="set-row-label">' + ic('user-x') + '@' + esc(u) + '</span><button type="button" class="btn sm ghost" data-unblock="' + escAttr(u) + '">' + ic('user-check') + ' آنبلاک</button></div>').join('');
-      blk.querySelectorAll('[data-unblock]').forEach((b) => b.onclick = async () => {
-        try {
-          const rr = await api('/api/unblock', { method: 'POST', body: JSON.stringify({ username: b.dataset.unblock }) });
-          const dd = await rr.json().catch(() => ({}));
-          if (!rr.ok) return toast(dd.error || 'خطا');
-          if (state.me) state.me.blocked = dd.blocked;
-          buildChatList(); renderPrivSub(body); toast('کاربر آنبلاک شد');
-        } catch (e) { toast('خطا'); }
-      });
-    }).catch(() => { blk.innerHTML = '<p class="settings-hint">بارگذاری نشد.</p>'; });
-  }
-  const save = body.querySelector('#pw-save');
-  if (save) save.onclick = async () => {
-    const cur = hasPw ? (body.querySelector('#pw-current') ? body.querySelector('#pw-current').value : '') : '';
-    const n1 = body.querySelector('#pw-new').value;
-    const n2 = body.querySelector('#pw-new2').value;
-    if (!n1 || n1.length < 4) return toast('رمز جدید حداقل ۴ کاراکتر باشد');
-    if (n1 !== n2) return toast('تکرار رمز جدید مطابقت ندارد');
+  const clearBtn = body.querySelector('#data-clear-cache');
+  if (clearBtn) clearBtn.onclick = async () => {
+    if (!await uConfirm('کش رسانه پاک شود؟')) return;
     try {
-      const r = await api('/api/password-change', { method: 'POST', body: JSON.stringify({ currentPassword: cur, newPassword: n1 }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast(d.error || 'خطا');
-      toast('رمز عبور ذخیره شد — لطفاً دوباره وارد شوید');
-      logout(true);
-    } catch (e) { toast('خطا: ' + e.message); }
+      if (typeof clearMediaCache === 'function') await clearMediaCache();
+      else if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+      toast('کش پاک شد');
+    } catch(e) { toast('خطا در پاک‌سازی کش'); }
   };
-  body.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => { if (!await uConfirm('این بخش به پیش‌فرض برگردد؟')) return; S.set('privacy.lastSeen', 'everybody'); S.set('privacy.profilePhoto', 'everybody'); S.set('privacy.bio', 'everybody'); S.set('privacy.phone', 'nobody'); S.set('privacy.readReceipts', true); S.set('privacy.presence', true); S.set('privacy.messages', 'everybody'); S.set('privacy.typing', true); S.set('security.autoLock', 'off'); S.set('security.passcode', false); S.set('security.twoFactor', false); S.set('security.deleteMessages', 'off'); S.set('security.inactiveDelete', 'off'); toast('بازنشانی انجام شد'); renderPrivSub(body); });
+
+  luc(body);
 }
+
+function renderFoldersPage(body) {
+  // Reuse existing folder manager UI/logic
+  body.innerHTML = '';
+  try {
+    if (typeof renderFoldersSub === 'function' && renderFoldersSub !== renderFoldersPage) {
+      // should not happen in new impl
+    }
+  } catch(e) {}
+  // Inline implementation
+  const render = () => {
+    const list = (typeof userFolders === 'function') ? userFolders() : [];
+    let h = '<div class="settings-sec"><h3>' + ic('folder') + ' پوشه‌های گفتگو</h3>';
+    h += '<div class="set-hint">گفتگوها را در پوشه‌ها دسته‌بندی کنید.</div>';
+    if (!list.length) h += '<div class="placeholder">هنوز پوشه‌ای ندارید.</div>';
+    else {
+      h += '<div class="set-rows">';
+      list.forEach((f, i) => {
+        h += '<div class="settings-row"><span class="set-row-label"><span>' + ic('folder') + ' ' + esc(f.name || f.title || ('پوشه ' + (i+1))) + '</span></span>'
+          + '<div style="display:flex;gap:6px"><button class="btn sm" data-edit-folder="' + i + '">ویرایش</button><button class="btn sm" data-del-folder="' + i + '">حذف</button></div></div>';
+      });
+      h += '</div>';
+    }
+    h += '<div style="margin-top:10px"><button class="btn primary" id="folder-add">' + ic('plus') + ' پوشه جدید</button></div>';
+    h += '</div>';
+    body.innerHTML = h;
+    const addBtn = body.querySelector('#folder-add');
+    if (addBtn) addBtn.onclick = () => { if (typeof openFolderManager === 'function') { openFolderManager(); setTimeout(render, 300); } else toast('مدیریت پوشه در دسترس نیست'); };
+    body.querySelectorAll('[data-edit-folder]').forEach(b => b.onclick = () => { if (typeof openFolderManager === 'function') openFolderManager(parseInt(b.dataset.editFolder,10)); });
+    body.querySelectorAll('[data-del-folder]').forEach(b => b.onclick = async () => {
+      if (!await uConfirm('این پوشه حذف شود؟')) return;
+      try {
+        const idx = parseInt(b.dataset.delFolder,10);
+        const folders = userFolders();
+        folders.splice(idx,1);
+        if (typeof saveFolders === 'function') saveFolders(folders);
+        else { try { localStorage.setItem('vx_folders', JSON.stringify(folders)); } catch(e){} }
+        render();
+      } catch(e) { toast('خطا'); }
+    });
+    luc(body);
+  };
+  render();
+}
+
+function renderAppearancePage(body) {
+  const S = VXSettings;
+  const D = (window.VXDesign && VXDesign.settings) ? VXDesign.settings : {};
+  let h = '';
+  h += setSectionTitle('اسکین‌ها و تم‌ها');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'paintbrush', title: 'اسکین‌ها و تم‌ها', value: getCatSubtitle('skins'), cat: 'skins' });
+  h += '</div>';
+
+  h += setSectionTitle('رنگ و شکل');
+  h += '<div class="settings-sec">';
+  h += '<div class="settings-row"><span>رنگ تأکید</span><div class="chip-row" id="app-accents">';
+  ['blue','purple','cyan','rose','green','amber'].forEach(a => {
+    h += '<button type="button" class="chip' + ((D.accent||S.get('appearance.accent')||'blue')===a?' on':'') + '" data-accent="' + a + '">' + esc(a) + '</button>';
+  });
+  h += '</div></div>';
+  h += '<div class="settings-row"><span>گردی حباب</span>' + setChipRow('bradius', ['sharp','round','pill'], D.bubbleRadius || S.get('appearance.bubbleRadius') || 'round', x => ({sharp:'تیز',round:'گرد',pill:'کپسولی'}[x]||x)) + '</div>';
+  h += setSwitchRow('app-reduce-glass', 'کاهش شفافیت شیشه‌ای', !!(D.reduceGlass || S.get('appearance.reduceGlass')), 'برای عملکرد بهتر', 'sparkles');
+  h += '<div class="settings-row"><span>چگالی لیست</span>' + setChipRow('density', ['comfortable','compact'], D.density || S.get('appearance.density') || 'comfortable', x => ({comfortable:'راحت',compact:'فشرده'}[x]||x)) + '</div>';
+  h += '</div>';
+
+  body.innerHTML = h;
+
+  body.querySelectorAll('[data-cat="skins"]').forEach(b => b.onclick = () => settingsNavigate('skins', null));
+  body.querySelectorAll('[data-accent]').forEach(b => b.onclick = () => {
+    body.querySelectorAll('[data-accent]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    if (window.VXDesign && VXDesign.set) VXDesign.set('accent', b.dataset.accent);
+    S.set('appearance.accent', b.dataset.accent); S.flush();
+  });
+  body.querySelectorAll('[data-bradius]').forEach(b => b.onclick = () => {
+    body.querySelectorAll('[data-bradius]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    if (window.VXDesign && VXDesign.set) VXDesign.set('bubbleRadius', b.dataset.bradius);
+    S.set('appearance.bubbleRadius', b.dataset.bradius); S.flush();
+  });
+  const rg = body.querySelector('#app-reduce-glass');
+  if (rg) rg.onchange = () => { if (window.VXDesign && VXDesign.set) VXDesign.set('reduceGlass', rg.checked); S.set('appearance.reduceGlass', rg.checked); S.flush(); };
+  body.querySelectorAll('[data-density]').forEach(b => b.onclick = () => {
+    body.querySelectorAll('[data-density]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    if (window.VXDesign && VXDesign.set) VXDesign.set('density', b.dataset.density);
+    S.set('appearance.density', b.dataset.density); S.flush();
+  });
+
+  luc(body);
+}
+
+function renderAiPage(body) {
+  const S = VXSettings;
+  let h = '<div class="settings-sec"><h3>' + ic('sparkles') + ' URIDOX AI</h3>';
+  h += setSwitchRow('ai-enabled', 'فعال‌سازی دستیار هوشمند', S.get('ai.enabled') !== false, 'امکان استفاده از ویژگی‌های هوشمند در گفتگوها');
+  h += '</div>';
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'languages', title: 'ترجمه و زبان', value: '', cat: 'general' });
+  h += '</div>';
+  body.innerHTML = h;
+  const en = body.querySelector('#ai-enabled');
+  if (en) en.onchange = () => { S.set('ai.enabled', en.checked); S.flush(); toast('ذخیره شد'); };
+  body.querySelectorAll('[data-cat="general"]').forEach(b => b.onclick = () => settingsNavigate('general', null));
+  luc(body);
+}
+
+function renderHelpPage(body) {
+  let h = '<div class="settings-sec"><h3>درباره URIDOX Messenger</h3>';
+  h += '<div class="settings-row"><span>نسخه</span><b id="help-version">…</b></div>';
+  h += '</div>';
+  h += '<div class="set-rows">';
+  h += '<a class="set-cat set-nav-row" href="/privacy.html" target="_blank" rel="noopener"><span class="set-cat-ic">' + ic('shield') + '</span><span class="set-cat-txt"><b>حریم خصوصی</b><small class="set-row-val">سیاست حریم خصوصی</small></span><i data-lucide="external-link" class="icon set-cat-go"></i></a>';
+  h += '<a class="set-cat set-nav-row" href="/terms.html" target="_blank" rel="noopener"><span class="set-cat-ic">' + ic('file-text') + '</span><span class="set-cat-txt"><b>شرایط استفاده</b><small class="set-row-val">قوانین و مقررات</small></span><i data-lucide="external-link" class="icon set-cat-go"></i></a>';
+  h += '</div>';
+  h += '<div class="settings-sec"><h3>پرسش‌های رایج</h3>';
+  h += '<div class="set-faq">';
+  h += '<details class="set-faq-item"><summary>چگونه تم را تغییر دهم؟</summary><div>از بخش «اسکین‌ها و تم‌ها» یا «تنظیمات کلی» می‌توانید ظاهر برنامه را تغییر دهید.</div></details>';
+  h += '<details class="set-faq-item"><summary>چگونه حریم خصوصی خود را تنظیم کنم؟</summary><div>در بخش «حریم خصوصی و امنیت» می‌توانید مشخص کنید چه کسانی اطلاعات شما را ببینند.</div></details>';
+  h += '<details class="set-faq-item"><summary>اعلان‌ها کار نمی‌کنند؟</summary><div>در بخش «اعلان‌ها و صداها» وضعیت اعلان و مجوز مرورگر را بررسی کنید.</div></details>';
+  h += '</div></div>';
+  body.innerHTML = h;
+  try { fetch('/api/health').then(r=>r.json()).then(d=>{ const el=body.querySelector('#help-version'); if(el) el.textContent = d.version || d.v || '1.0'; }).catch(()=>{ const el=body.querySelector('#help-version'); if(el) el.textContent='—'; }); } catch(e){}
+  luc(body);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   NOTIFICATION PAGES (Phase 1-c)
+   ═══════════════════════════════════════════════════════════════ */
+
+const NOTIF_SOUND_OPTIONS = [
+  { value: 'default', label: 'پیش‌فرض' },
+  { value: 'note', label: 'نت' },
+  { value: 'pop', label: 'پاپ' },
+  { value: 'chime', label: 'زنگ' },
+  { value: 'bubble', label: 'حباب' },
+  { value: 'ping', label: 'پینگ' },
+  { value: 'none', label: 'بی‌صدا' },
+];
+
+function playNotifPreviewSound(name) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = playNotifPreviewSound._ctx || (playNotifPreviewSound._ctx = new AC());
+    if (ctx.state === 'suspended') ctx.resume();
+    if (!name || name === 'none') return;
+    const patterns = {
+      default: [[660,0,0.08],[880,0.1,0.08]],
+      note: [[523,0,0.1],[659,0.12,0.12]],
+      pop: [[440,0,0.06],[660,0.07,0.06]],
+      chime: [[784,0,0.12],[988,0.14,0.14],[1175,0.3,0.16]],
+      bubble: [[520,0,0.05],[620,0.06,0.05],[720,0.12,0.06]],
+      ping: [[1200,0,0.09]],
+    };
+    const seq = patterns[name] || patterns.default;
+    seq.forEach(([freq, t, dur]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = name === 'chime' ? 'sine' : 'triangle';
+      o.frequency.value = freq;
+      g.gain.value = 0.05;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + dur);
+    });
+  } catch(e) {}
+}
+
+function renderNotificationsPage(body) {
+  const S = VXSettings;
+  const n = (path, def) => { const v = S.get(path); return v === undefined ? def : v; };
+  let h = '';
+
+  h += setSectionTitle('اعلان بر اساس نوع گفتگو');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'user', title: 'چت‌های خصوصی', value: (n('notifications.private.show', n('notifications.privateMessages', true)) ? 'فعال' : 'غیرفعال'), sub: 'private' });
+  h += setNavRow({ icon: 'users', title: 'گروه‌ها', value: (n('notifications.group.show', n('notifications.groupMessages', true)) ? 'فعال' : 'غیرفعال'), sub: 'group' });
+  h += setNavRow({ icon: 'megaphone', title: 'کانال‌ها', value: (n('notifications.channel.show', n('notifications.channelMessages', true)) ? 'فعال' : 'غیرفعال'), sub: 'channel' });
+  h += '</div>';
+
+  h += setSectionTitle('تنظیمات سراسری');
+  h += '<div class="settings-sec">';
+  h += setSwitchRow('n-global-enabled', 'اعلان‌ها', n('notifications.enabled', true), 'فعال/غیرفعال کردن همه اعلان‌ها');
+  h += setSwitchRow('n-inapp-sound', 'صداهای داخل برنامه', n('notifications.inAppSound', true));
+  h += setSelectRow('n-badge-mode', 'نشان تعداد خوانده‌نشده', [{value:'chats',label:'شمارش گفتگوها'},{value:'messages',label:'شمارش پیام‌ها'}], n('notifications.badgeMode', 'chats') || 'chats');
+  h += setSwitchRow('n-reactions', 'اعلان واکنش‌ها', n('notifications.reactions', true));
+  h += setSwitchRow('n-calls', 'اعلان تماس', n('notifications.calls', true));
+  h += '</div>';
+
+  h += '<div class="settings-sec"><h3>اعلان دسکتاپ</h3>';
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const permLabel = perm === 'granted' ? 'مجاز' : perm === 'denied' ? 'مسدود شده' : perm === 'default' ? 'درخواست نشده' : 'پشتیبانی نمی‌شود';
+  h += '<div class="settings-row"><span class="set-row-label"><span>' + ic('monitor') + ' وضعیت مجوز مرورگر</span></span><b id="n-perm-status">' + esc(permLabel) + '</b></div>';
+  h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="n-req-perm">درخواست مجوز</button></div>';
+  h += setSwitchRow('n-desktop', 'نمایش اعلان دسکتاپ', n('notifications.desktop', true));
+  h += '</div>';
+
+  h += setSectionTitle('مدیریت');
+  h += '<div class="set-rows">';
+  h += setNavRow({ icon: 'bell-off', title: 'گفتگوهای بی‌صدا و استثناها', value: '', sub: 'exceptions' });
+  h += '</div>';
+
+  body.innerHTML = h;
+
+  body.querySelectorAll('[data-sub]').forEach(btn => btn.onclick = () => settingsNavigate('notifications', btn.dataset.sub));
+
+  const ge = body.querySelector('#n-global-enabled');
+  if (ge) ge.onchange = () => { S.set('notifications.enabled', ge.checked); S.flush(); toast('ذخیره شد'); };
+  const ins = body.querySelector('#n-inapp-sound');
+  if (ins) ins.onchange = () => { S.set('notifications.inAppSound', ins.checked); S.flush(); toast('ذخیره شد'); };
+  const bm = body.querySelector('#n-badge-mode');
+  if (bm) bm.onchange = () => { S.set('notifications.badgeMode', bm.value); S.flush(); toast('ذخیره شد'); try{ if(typeof syncPillBadge==='function') syncPillBadge(typeof totalUnread==='function'?totalUnread():0); }catch(e){} };
+  const rc = body.querySelector('#n-reactions');
+  if (rc) rc.onchange = () => { S.set('notifications.reactions', rc.checked); S.flush(); toast('ذخیره شد'); };
+  const calls = body.querySelector('#n-calls');
+  if (calls) calls.onchange = () => { S.set('notifications.calls', calls.checked); S.flush(); toast('ذخیره شد'); };
+  const desk = body.querySelector('#n-desktop');
+  if (desk) desk.onchange = () => { S.set('notifications.desktop', desk.checked); S.flush(); toast('ذخیره شد'); };
+  const rp = body.querySelector('#n-req-perm');
+  if (rp) rp.onclick = async () => {
+    if (!('Notification' in window)) { toast('مرورگر از اعلان پشتیبانی نمی‌کند'); return; }
+    const p = await Notification.requestPermission();
+    const st = body.querySelector('#n-perm-status');
+    const label = p === 'granted' ? 'مجاز' : p === 'denied' ? 'مسدود شده' : 'درخواست نشده';
+    if (st) st.textContent = label;
+    toast(p === 'granted' ? 'مجوز اعطا شد' : 'مجوز اعطا نشد');
+  };
+
+  luc(body);
+}
+
+function renderNotifTypePage(type, body) {
+  const S = VXSettings;
+  const titles = { private: 'چت‌های خصوصی', group: 'گروه‌ها', channel: 'کانال‌ها' };
+  const icons = { private: 'user', group: 'users', channel: 'megaphone' };
+  const legacyKey = { private: 'notifications.privateMessages', group: 'notifications.groupMessages', channel: 'notifications.channelMessages' }[type];
+  const base = 'notifications.' + type;
+  const show = S.get(base + '.show'); const showVal = (show === undefined ? S.get(legacyKey) : show) !== false;
+  const preview = S.get(base + '.preview'); const previewVal = preview !== false;
+  const sound = S.get(base + '.sound') || 'default';
+
+  let h = '<div class="settings-sec"><h3>' + ic(icons[type]) + ' ' + esc(titles[type] || type) + '</h3>';
+  h += setSwitchRow('nt-show', 'نمایش اعلان', showVal);
+  h += setSwitchRow('nt-preview', 'نمایش پیش‌نمایش پیام', previewVal);
+  h += '</div>';
+
+  h += '<div class="settings-sec"><h3>صدا</h3>';
+  h += '<div class="set-radio-group" role="radiogroup" aria-label="انتخاب صدا">';
+  NOTIF_SOUND_OPTIONS.forEach(o => {
+    h += '<div class="settings-row set-sound-row"><label style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer">'
+      + '<input type="radio" name="nt-sound" value="' + escAttr(o.value) + '"' + (sound === o.value ? ' checked' : '') + '>'
+      + '<span>' + esc(o.label) + '</span></label>'
+      + '<button type="button" class="btn sm nt-play" data-sound="' + escAttr(o.value) + '" aria-label="پخش نمونه">' + ic('play') + '</button></div>';
+  });
+  h += '</div></div>';
+
+  h += setHint('تنظیمات این بخش برای همه ' + (titles[type] || '') + ' اعمال می‌شود مگر در «استثناها» تغییر داده شود.');
+
+  body.innerHTML = h;
+
+  const showEl = body.querySelector('#nt-show');
+  if (showEl) showEl.onchange = () => { S.set(base + '.show', showEl.checked); S.set(legacyKey, showEl.checked); S.flush(); toast('ذخیره شد'); };
+  const prevEl = body.querySelector('#nt-preview');
+  if (prevEl) prevEl.onchange = () => { S.set(base + '.preview', prevEl.checked); S.flush(); toast('ذخیره شد'); };
+  body.querySelectorAll('input[name="nt-sound"]').forEach(r => r.onchange = () => { if (r.checked) { S.set(base + '.sound', r.value); S.flush(); } });
+  body.querySelectorAll('.nt-play').forEach(b => b.onclick = () => playNotifPreviewSound(b.dataset.sound));
+  luc(body);
+}
+
+function renderNotifExceptionsPage(body) {
+  // Show per-chat muted/exception states and allow editing mute for known chats
+  const S = VXSettings;
+  const rooms = state.rooms || {};
+  const chatState = state.chatState || {};
+  const me = (state.me && state.me.username) || '';
+  const items = [];
+
+  Object.keys(rooms).forEach(rid => {
+    const flags = chatState[rid] || {};
+    const mutedUntil = flags.mutedUntil;
+    const isMuted = isChatMutedNow(flags);
+    const hasCustom = flags.notify && typeof flags.notify === 'object';
+    if (isMuted || hasCustom) {
+      const r = rooms[rid] || {};
+      let title = rid;
+      if (rid.startsWith('dm:')) {
+        const other = rid.slice(3).split('|').find(p => p !== me) || rid;
+        const u = (state.users||[]).find(x=>x.username===other);
+        title = (u && (u.displayName||u.username)) || other;
+      } else if (rid.startsWith('group:')) {
+        const gid = rid.slice(6);
+        const g = (state.groups||[]).find(x=>String(x.id)===gid);
+        title = (g && (g.name||g.title)) || 'گروه';
+      }
+      items.push({ rid, title, muted: isMuted, mutedUntil, hasCustom, flags });
+    }
+  });
+
+  // Also allow picking any chat to mute/configure
+  let h = '<div class="settings-sec"><h3>گفتگوهای بی‌صدا و استثناها</h3>';
+  h += '<div class="set-rows"><button type="button" class="set-cat set-nav-row" id="ex-pick-chat"><span class="set-cat-ic">' + ic('bell-off') + '</span><span class="set-cat-txt"><b>افزودن گفتگو</b><small class="set-row-val">تنظیم بی‌صدا یا استثنا</small></span></button></div>';
+  if (!items.length) {
+    h += '<div class="placeholder">گفتگوی بی‌صدا یا با تنظیم اختصاصی ندارید.</div>';
+  } else {
+    h += '<div class="set-rows" id="mute-list">';
+    items.forEach(it => {
+      let sub = '';
+      if (it.muted) sub = 'بی‌صدا' + (it.mutedUntil && it.mutedUntil !== 'forever' ? ' تا ' + formatMuteUntil(it.mutedUntil) : ' (همیشه)');
+      if (it.hasCustom) sub += (sub ? ' · ' : '') + 'تنظیم اختصاصی';
+      h += '<button type="button" class="set-cat set-nav-row" data-rid="' + escAttr(it.rid) + '">'
+        + '<span class="set-cat-ic">' + ic('message-circle') + '</span>'
+        + '<span class="set-cat-txt"><b>' + esc(it.title) + '</b><small class="set-row-val">' + esc(sub) + '</small></span>'
+        + '<i data-lucide="chevron-left" class="icon set-cat-go"></i></button>';
+    });
+    h += '</div>';
+  }
+  h += '</div>';
+  body.innerHTML = h;
+
+  const pick = body.querySelector('#ex-pick-chat');
+  if (pick) pick.onclick = () => openChatMutePicker(body);
+
+  body.querySelectorAll('[data-rid]').forEach(btn => {
+    btn.onclick = () => openChatMuteSheet(btn.dataset.rid, () => renderNotifExceptionsPage(body));
+  });
+  luc(body);
+}
+
+function isChatMutedNow(flags) {
+  if (!flags) return false;
+  const mu = flags.mutedUntil;
+  if (mu === 'forever') return true;
+  if (typeof mu === 'number' && mu > Date.now()) return true;
+  // legacy boolean
+  if (!mu && flags.muted === true) return true;
+  return false;
+}
+
+function formatMuteUntil(mu) {
+  try {
+    if (mu === 'forever') return 'همیشه';
+    if (typeof mu === 'number') return new Date(mu).toLocaleString('fa-IR');
+  } catch(e) {}
+  return '';
+}
+
+function openChatMutePicker(parentBody) {
+  const me = (state.me && state.me.username) || '';
+  const rooms = state.rooms || {};
+  const list = Object.keys(rooms).map(rid => {
+    let title = rid;
+    if (rid.startsWith('dm:')) {
+      const other = rid.slice(3).split('|').find(p => p !== me) || rid;
+      const u = (state.users||[]).find(x=>x.username===other);
+      title = (u && (u.displayName||u.username)) || other;
+    } else if (rid.startsWith('group:')) {
+      const gid = rid.slice(6);
+      const g = (state.groups||[]).find(x=>String(x.id)===gid);
+      title = (g && (g.name||g.title)) || 'گروه';
+    }
+    return { rid, title };
+  }).slice(0, 200);
+
+  const body = parentBody;
+  let q = '';
+  const draw = () => {
+    const filtered = q ? list.filter(it => setNorm(it.title).indexOf(setNorm(q)) >= 0) : list;
+    let h = '<div class="settings-sec"><h3>انتخاب گفتگو</h3>';
+    h += '<div class="set-search" style="margin:8px 0"><i data-lucide="search" class="icon"></i><input id="mp-search" type="search" placeholder="جستجو…" value="' + escAttr(q) + '"></div>';
+    if (!filtered.length) h += '<div class="placeholder">گفتگویی یافت نشد.</div>';
+    else {
+      h += '<div class="set-rows">';
+      filtered.forEach(it => {
+        h += '<button type="button" class="set-cat set-nav-row" data-rid="' + escAttr(it.rid) + '"><span class="set-cat-ic">' + ic('message-circle') + '</span><span class="set-cat-txt"><b>' + esc(it.title) + '</b></span></button>';
+      });
+      h += '</div>';
+    }
+    h += '<div style="margin-top:8px"><button class="btn" id="mp-back">بازگشت</button></div></div>';
+    body.innerHTML = h;
+    const sinp = body.querySelector('#mp-search');
+    if (sinp) sinp.oninput = () => { q = sinp.value; const p = sinp.selectionStart; draw(); const s2 = body.querySelector('#mp-search'); if(s2){s2.focus(); try{s2.setSelectionRange(p,p);}catch(e){}} };
+    body.querySelectorAll('[data-rid]').forEach(b => b.onclick = () => openChatMuteSheet(b.dataset.rid, () => renderNotifExceptionsPage(body)));
+    const back = body.querySelector('#mp-back');
+    if (back) back.onclick = () => renderNotifExceptionsPage(body);
+    luc(body);
+  };
+  draw();
+}
+
+function openChatMuteSheet(rid, onDone) {
+  const flags = (state.chatState && state.chatState[rid]) || {};
+  const muted = isChatMutedNow(flags);
+  const body = document.querySelector('.settings-sub') || document.querySelector('.view-body');
+  if (!body) return;
+  let h = '<div class="settings-sec"><h3>تنظیم اعلان گفتگو</h3>';
+  h += '<div class="set-hint">بی‌صدا کردن یا تنظیم اختصاصی اعلان برای این گفتگو.</div>';
+  h += '<div class="set-rows">';
+  h += '<button type="button" class="set-cat set-nav-row" data-mute="1h"><span class="set-cat-txt"><b>بی‌صدا برای ۱ ساعت</b></span></button>';
+  h += '<button type="button" class="set-cat set-nav-row" data-mute="8h"><span class="set-cat-txt"><b>بی‌صدا برای ۸ ساعت</b></span></button>';
+  h += '<button type="button" class="set-cat set-nav-row" data-mute="2d"><span class="set-cat-txt"><b>بی‌صدا برای ۲ روز</b></span></button>';
+  h += '<button type="button" class="set-cat set-nav-row" data-mute="forever"><span class="set-cat-txt"><b>بی‌صدا برای همیشه</b></span></button>';
+  h += '</div>';
+  h += '<div class="settings-sec"><h3>تا تاریخ دلخواه</h3><div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px"><input type="datetime-local" id="mute-until-dt" class="inp"><button class="btn sm" id="mute-until-apply">بی‌صدا تا این زمان</button></div></div>';
+  if (muted) h += '<div style="margin-top:8px"><button class="btn" id="mute-off">فعال‌سازی اعلان (لغو بی‌صدا)</button></div>';
+  h += '<div style="margin-top:8px"><button class="btn" id="mute-back">بازگشت</button></div></div>';
+  body.innerHTML = h;
+
+  const applyMute = async (until) => {
+    if (!state.chatState[rid]) state.chatState[rid] = {};
+    if (until === null) { state.chatState[rid].muted = false; state.chatState[rid].mutedUntil = null; }
+    else { state.chatState[rid].muted = true; state.chatState[rid].mutedUntil = until; }
+    try {
+      await api('/api/chats/state', { method: 'POST', body: JSON.stringify({ roomId: rid, muted: until !== null, mutedUntil: until }) });
+    } catch(e) {}
+    toast(until === null ? 'اعلان فعال شد' : 'گفتگو بی‌صدا شد');
+    if (onDone) onDone();
+  };
+
+  body.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => {
+    const v = b.dataset.mute;
+    let until = 'forever';
+    if (v === '1h') until = Date.now() + 3600000;
+    else if (v === '8h') until = Date.now() + 8*3600000;
+    else if (v === '2d') until = Date.now() + 2*86400000;
+    else until = 'forever';
+    applyMute(until);
+  });
+  const dtBtn = body.querySelector('#mute-until-apply');
+  if (dtBtn) dtBtn.onclick = () => {
+    const inp = body.querySelector('#mute-until-dt');
+    const v = inp && inp.value;
+    if (!v) { toast('زمان را انتخاب کنید'); return; }
+    const ts = new Date(v).getTime();
+    if (!Number.isFinite(ts) || ts <= Date.now()) { toast('زمان باید در آینده باشد'); return; }
+    applyMute(ts);
+  };
+  const off = body.querySelector('#mute-off');
+  if (off) off.onclick = () => applyMute(null);
+  const back = body.querySelector('#mute-back');
+  if (back) back.onclick = () => { if (onDone) onDone(); };
+  luc(body);
+}
+
+
 const SKINS = [
   { id: 'default', name: 'پیش‌فرض', price: 0, theme: 'night', accent: 'blue', mood: 'happy', desc: 'تم پیش‌فرض ورتیکس' },
   { id: 'dark-rose', name: 'میدنايت رز', price: 50000, theme: 'dark', accent: 'pink', mood: 'sad', desc: 'تم تاریک با آکسنت صورتی' },
@@ -9293,24 +10326,71 @@ function renderSkinsSub(body) {
   const allIds = SKINS.map((s) => s.id);
   localStorage.setItem('vx_owned_skins', JSON.stringify(allIds));
   const owned = allIds;
+  const ACCENT_HEX = {
+    blue: '#3390EC', cyan: '#22D3EE', green: '#10B981', pink: '#EC4899', purple: '#8B5CF6',
+    orange: '#F97316', red: '#EF4444', ios: '#0A84FF', teal: '#14B8A6', amber: '#F59E0B',
+    rose: '#F43F5E', violet: '#8B5CF6', sky: '#0EA5E9', lime: '#84CC16', indigo: '#6366F1'
+  };
+  function skinPreviewHTML(s) {
+    const accent = ACCENT_HEX[s.accent] || (s.accent === 'custom' ? '#3390EC' : '#3390EC');
+    const isDay = s.theme === 'day';
+    const isDark = s.theme === 'dark';
+    const bg = isDay ? '#F4F5F7' : (isDark ? '#0A0A0A' : '#17212B');
+    const head = isDay ? '#FFFFFF' : (isDark ? '#111111' : '#1F2C3A');
+    const inBubble = isDay ? '#FFFFFF' : (isDark ? '#1A1A1A' : '#223040');
+    const outBubble = accent;
+    const compose = isDay ? '#FFFFFF' : (isDark ? '#141414' : '#1E2A36');
+    const border = isDay ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.12)';
+    const textMuted = isDay ? 'rgba(15,23,42,0.25)' : 'rgba(255,255,255,0.22)';
+    return '<div class="skin-preview" style="background:' + bg + ';border-color:' + border + '">'
+      + '<div class="skin-mini-preview" aria-hidden="true">'
+      +   '<div class="smp-head" style="background:' + head + ';border-bottom-color:' + border + '">'
+      +     '<span class="smp-dot" style="background:' + accent + '"></span>'
+      +     '<span class="smp-line" style="background:' + textMuted + ';width:38%"></span>'
+      +   '</div>'
+      +   '<div class="smp-body">'
+      +     '<span class="smp-bubble in" style="background:' + inBubble + ';border:1px solid ' + border + '"></span>'
+      +     '<span class="smp-bubble out" style="background:linear-gradient(135deg,' + accent + ',' + outBubble + ');border:1px solid rgba(255,255,255,0.12)"></span>'
+      +   '</div>'
+      +   '<div class="smp-compose" style="background:' + compose + ';border-color:' + border + '"></div>'
+      + '</div></div>';
+  }
   let t = '<div class="settings-sec"><h3>' + ic('paintbrush') + ' فروشگاه اسکین</h3><div class="skins-grid">';
   SKINS.forEach((s) => {
     const isOwned = owned.includes(s.id);
     const isActive = localStorage.getItem('vx_theme') === s.theme && localStorage.getItem('vx_accent') === s.accent;
-    const prevBg = s.theme === 'day' ? '#F4F4F5' : s.theme === 'dark' ? '#000000' : '#17212B';
-    t += '<div class="skin-card' + (isActive ? ' active' : '') + (isOwned ? ' owned' : '') + '" data-id="'+s.id+'">';
-    t += '<div class="skin-preview" style="background:'+prevBg+';border:2px solid '+(s.accent==='ios'?'#0a84ff':'var(--'+s.accent+', #888)')+'"></div>';
-    t += '<div class="skin-info"><b>'+esc(s.name)+'</b><span>'+esc(s.desc)+'</span>';
+    const actLabel = isActive ? 'فعال' : (isOwned ? 'اعمال' : 'خرید');
+    t += '<div class="skin-card' + (isActive ? ' active' : '') + (isOwned ? ' owned' : '') + '" data-id="' + s.id + '">';
+    t += '  <div class="skin-preview-frame">' + skinPreviewHTML(s) + '</div>';
+    t += '  <div class="skin-info"><b>' + esc(s.name) + '</b><span>' + esc(s.desc) + '</span></div>';
+    t += '  <div class="skin-footer">';
     if (s.price > 0) t += '<span class="skin-price">' + s.price.toLocaleString('fa-IR') + ' تومان</span>';
     else t += '<span class="skin-price free">رایگان</span>';
-    t += '</div>';
-    t += '<button class="btn sm skin-act" data-id="'+s.id+'">' + (isActive ? 'فعال' : 'اعمال') + '</button>';
+    t += '    <button type="button" class="btn sm ' + (isActive ? 'ghost' : 'primary') + ' skin-act" data-id="' + s.id + '"' + (isActive ? ' disabled' : '') + '>' + actLabel + '</button>';
+    t += '  </div>';
     t += '</div>';
   });
   t += '</div></div>';
   body.innerHTML = t;
-  body.querySelectorAll('.skin-card').forEach((b) => {
-    b.onclick = () => { const s = SKINS.find((x) => x.id === b.dataset.id); if (s) openSkinPreview(s); };
+  body.querySelectorAll('.skin-card').forEach((card) => {
+    card.onclick = () => { const s = SKINS.find((x) => x.id === card.dataset.id); if (s) openSkinPreview(s); };
+  });
+  body.querySelectorAll('.skin-act').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const s = SKINS.find((x) => x.id === btn.dataset.id);
+      if (!s) return;
+      try {
+        localStorage.setItem('vx_theme', s.theme);
+        localStorage.setItem('vx_accent', s.accent);
+        localStorage.setItem('vx_mood', s.mood || '');
+        applyAppearance();
+        toast('اسکین اعمال شد');
+      } catch (err) {}
+      const cur = document.querySelector('.settings-sub');
+      if (cur && cur.parentElement) renderSettingsSub('skins', cur.parentElement);
+      else renderSkinsSub(body);
+    };
   });
 }
 function openSkinPreview(s) {
@@ -9457,21 +10537,26 @@ function urlRoom() {
 }
 function syncUrl(rid, opts) {
   opts = opts || {};
-  if (state._restoringNav) return;          /* در حال بازگردانی: URL از قبل درست است */
+  if (state._restoringNav) return;
   try {
     const sp = new URLSearchParams();
     if (rid) sp.set('room', rid);
-    const uid = rid ? roomUid(rid) : 0;
+    const uid = rid ? (typeof roomUid === 'function' ? roomUid(rid) : 0) : 0;
     if (uid) sp.set('uid', String(uid));
     if (opts.view) sp.set('view', opts.view);
+    if (opts.view === 'settings') {
+      const cat = opts.cat || state.settingsCat || 'main';
+      const sub = opts.sub || state.settingsSub || null;
+      if (cat && cat !== 'main') sp.set('cat', cat);
+      if (sub) sp.set('sub', sub);
+    }
     const q = sp.toString();
     const url = location.pathname + (q ? '?' + q : '');
-    const st = { vx: 1, nav: opts.view || 'chats', room: rid || null, view: opts.view || null };
+    const st = { vx: 1, nav: opts.view || 'chats', room: rid || null, view: opts.view || null, cat: opts.cat || state.settingsCat || null, sub: opts.sub || state.settingsSub || null };
     if (opts.replace) history.replaceState(st, '', url);
     else history.pushState(st, '', url);
   } catch (e) {}
 }
-/* تازه‌سازی اجباری یک چت: کش را نامعتبر می‌کنیم تا سرور تاریخچهٔ کامل بفرستد */
 function invalidateRoom(rid) {
   const r = state.rooms[rid];
   if (r) r.lastSync = 0;
@@ -10734,7 +11819,7 @@ function vxInitPalette() {
     bindCtxReposition();
     initMultiSelect();
     vxInitResize();
-    vxInitPalette();    var tokenNow = localStorage.getItem('ft_token') || state.token; if (tokenNow) state.token = tokenNow; if (state.token) {
+    vxInitPalette();    var _tNow = null; try { _tNow = localStorage.getItem('ft_token'); } catch(e){} var tokenNow = _tNow || state.token; if (tokenNow) state.token = tokenNow; if (state.token) {
       const cached = cachedMe();
       if (cached) {
         /* یک‌راست داخل پیام‌رسان — بدون انتظار شبکه/بدون فلش صفحهٔ شماره */
@@ -10750,10 +11835,10 @@ function vxInitPalette() {
     window.addEventListener('click', requestNotifOnce, true);
   } catch (e) {
     console.error('init crashed:', e);
-    try { showAuth(); } catch (e2) { alert('VORTEX: خطا هنگام راه‌اندازی — ' + e.message); }
+    try { showAuth(); } catch (e2) { alert('URIDOX: خطا هنگام راه‌اندازی — ' + e.message); }
   }
 })();
-/* Minimal ID3v2 tag parser � reads title/artist/cover from an ArrayBuffer.
+/* Minimal ID3v2 tag parser ? reads title/artist/cover from an ArrayBuffer.
    Returns { title, artist, cover (object URL or null) }. */
 function parseID3(buffer) {
   const out = { title: '', artist: '', cover: null };
@@ -10839,7 +11924,7 @@ function decodeID3Text(data, major) {
   return '';
 }
 /* ---------------------------------------------------------------------------
-   LIGHTBOX � custom image/video viewer
+   LIGHTBOX ? custom image/video viewer
    --------------------------------------------------------------------------- */
 let _lb = null; /* current lightbox instance */
 function openLightbox(items, startIndex, opts) {
@@ -10850,7 +11935,7 @@ function openLightbox(items, startIndex, opts) {
   const v = document.createElement('div'); v.className = 'lightbox';
   v.innerHTML = ''
     + '<div class="lightbox-header">'
-    + '  <button class="lb-close" aria-label="????">' + ic('x') + '</button>'
+    + '  <button class="lb-close" aria-label="بستن">' + ic('x') + '</button>'
     + '  <div><div class="lb-sender">' + esc(opts.sender || '') + '</div><div class="lb-date">' + esc(opts.date || '') + '</div></div>'
     + '  <span class="lb-counter">' + (idx + 1) + ' / ' + items.length + '</span>'
     + '</div>'
@@ -10861,14 +11946,14 @@ function openLightbox(items, startIndex, opts) {
     + '<div class="lightbox-caption"></div>'
     + '<div class="lightbox-thumbs"></div>'
     + '<div class="lightbox-actions">'
-    + '  <button data-act="download" aria-label="??????">' + ic('download') + '</button>'
-    + '  <button data-act="copy" aria-label="???">' + ic('copy') + '</button>'
-    + '  <button data-act="share" aria-label="??????">' + ic('share-2') + '</button>'
-    + '  <button data-act="reply" aria-label="????">' + ic('corner-down-left') + '</button>'
-    + '  <button data-act="forward" aria-label="???????">' + ic('forward') + '</button>'
-    + '  <button data-act="show-in-chat" aria-label="????? ?? ??">' + ic('message-square') + '</button>'
-    + '  <button data-act="edit" aria-label="??????">' + ic('edit-2') + '</button>'
-    + '  <button data-act="delete" class="danger" aria-label="???">' + ic('trash-2') + '</button>'
+    + '  <button data-act="download" aria-label="دانلود">' + ic('download') + '</button>'
+    + '  <button data-act="copy" aria-label="کپی">' + ic('copy') + '</button>'
+    + '  <button data-act="share" aria-label="اشتراک‌گذاری">' + ic('share-2') + '</button>'
+    + '  <button data-act="reply" aria-label="پاسخ">' + ic('corner-down-left') + '</button>'
+    + '  <button data-act="forward" aria-label="هدایت">' + ic('forward') + '</button>'
+    + '  <button data-act="show-in-chat" aria-label="نمایش در گفتگو">' + ic('message-square') + '</button>'
+    + '  <button data-act="edit" aria-label="ویرایش">' + ic('edit-2') + '</button>'
+    + '  <button data-act="delete" class="danger" aria-label="حذف">' + ic('trash-2') + '</button>'
     + '</div>';
   document.body.appendChild(v); luc(); applyIcons(v);
   vxOverlayOpen();
@@ -10908,7 +11993,7 @@ function openLightbox(items, startIndex, opts) {
       img.style.display = 'none';
       const broken = document.createElement('div');
       broken.className = 'lightbox-broken';
-      broken.innerHTML = '<span>????? ???????? ???</span><button>???? ??????</button>';
+      broken.innerHTML = '<span>تصویر بارگذاری نشد</span><button>تلاش دوباره</button>';
       broken.querySelector('button').onclick = () => { broken.remove(); img.style.display = ''; img.src = src + (src.includes('?') ? '&' : '?') + '_r=' + Date.now(); };
       stage.appendChild(broken);
     };
@@ -11104,13 +12189,13 @@ function openLightbox(items, startIndex, opts) {
 
   /* Actions */
   v.querySelector('[data-act="download"]').onclick = (e) => { e.stopPropagation(); const a = document.createElement('a'); a.href = img.src; a.download = items[idx].name || 'image'; a.click(); };
-  v.querySelector('[data-act="copy"]').onclick = (e) => { e.stopPropagation(); if (navigator.clipboard && navigator.clipboard.write) { fetch(img.src).then(r => r.blob()).then(b => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => toast('??? ??????')); } else toast('??? ???????? ???????'); };
-  v.querySelector('[data-act="share"]').onclick = (e) => { e.stopPropagation(); if (navigator.share) { navigator.share({ title: items[idx].name || '', url: img.src }).catch(() => {}); } else toast('???????????? ???????? ???????'); };
+  v.querySelector('[data-act="copy"]').onclick = (e) => { e.stopPropagation(); if (navigator.clipboard && navigator.clipboard.write) { fetch(img.src).then(r => r.blob()).then(b => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => toast('کپی انجام نشد')); } else toast('کپی در دسترس نیست'); };
+  v.querySelector('[data-act="share"]').onclick = (e) => { e.stopPropagation(); if (navigator.share) { navigator.share({ title: items[idx].name || '', url: img.src }).catch(() => {}); } else toast('اشتراک‌گذاری پشتیبانی نمی‌شود'); };
   v.querySelector('[data-act="reply"]').onclick = (e) => { e.stopPropagation(); close(); /* trigger reply in chat */ };
   v.querySelector('[data-act="forward"]').onclick = (e) => { e.stopPropagation(); close(); };
   v.querySelector('[data-act="show-in-chat"]').onclick = (e) => { e.stopPropagation(); close(); };
   v.querySelector('[data-act="edit"]').onclick = (e) => { e.stopPropagation(); /* edit/draw */ };
-  v.querySelector('[data-act="delete"]').onclick = (e) => { e.stopPropagation(); if (confirm('??? ????')) { close(); } };
+  v.querySelector('[data-act="delete"]').onclick = (e) => { e.stopPropagation(); if (confirm('حذف شود؟')) { close(); } };
 
   /* Cleanup */
   const cleanup = () => {
@@ -11132,7 +12217,7 @@ const _origOpenViewer = openViewer;
 function openViewer(src, kind, origUrl) {
   if (kind === 'video') return _origOpenViewer(src, kind, origUrl);
   /* Collect media items from current chat if possible */
-  const items = [{ url: src, src: origUrl || src, name: '?????' }];
+  const items = [{ url: src, src: origUrl || src, name: 'تصویر' }];
   return openLightbox(items, 0, {});
 }
 /* openVideoTools — Telegram-style "Send media" sheet for a single video. */
@@ -11866,3 +12951,233 @@ var _ringCtx=null,_ringInterval=null;
 function startCallRingtone(isIncoming){try{stopCallRingtone();var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ringCtx=new AC();if(_ringCtx.state==='suspended'){try{var p=_ringCtx.resume(); if(p&&p.catch)p.catch(function(){});}catch(e){}}function beep(){try{if(!_ringCtx||_ringCtx.state==='closed')return;var osc=_ringCtx.createOscillator();var g=_ringCtx.createGain();osc.frequency.value=isIncoming?880:440;osc.type='sine';g.gain.setValueAtTime(0,_ringCtx.currentTime);g.gain.linearRampToValueAtTime(0.04,_ringCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.0001,_ringCtx.currentTime+0.35);osc.connect(g);g.connect(_ringCtx.destination);osc.start(_ringCtx.currentTime);osc.stop(_ringCtx.currentTime+0.35);}catch(e){}}beep();_ringInterval=setInterval(beep,isIncoming?1200:2000);}catch(e){}}
 function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_ringInterval=null;}}catch(e){}try{if(_ringCtx){var c=_ringCtx;_ringCtx=null;try{if(c.state!=='closed'){var p=c.close(); if(p&&p.catch)p.catch(function(){});}}catch(e){}}}catch(e){}}
 
+
+// ——— Vortex Auth Ambient (signature effect) ———
+(function(){
+  const canvas = document.getElementById('vortex-auth-canvas');
+  const host = document.getElementById('auth-screen');
+  if (!canvas || !host) return;
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) return;
+
+  let w = 0, h = 0, dpr = 1, raf = 0, t0 = 0, running = false;
+  let particles = [], rings = [], streams = [];
+  const rand = (a,b)=>a + Math.random()*(b-a);
+
+  function prefersReduced(){
+    try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; }
+  }
+  function powerSaver(){
+    try { return document.documentElement.getAttribute('data-power') === 'saver'; } catch(e){ return false; }
+  }
+
+  function resize(){
+    const rect = host.getBoundingClientRect();
+    w = Math.max(1, Math.floor(rect.width));
+    h = Math.max(1, Math.floor(rect.height));
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    seed();
+  }
+
+  function seed(){
+    const cx = w * 0.54, cy = h * 0.46;
+    const baseR = Math.min(w,h) * 0.12;
+    const count = Math.round(Math.min(140, Math.max(60, (w*h)/14000)) * (powerSaver()?0.55:1));
+    particles = Array.from({length: count}, (_,i)=>{
+      const a = rand(0, Math.PI*2);
+      const r = rand(baseR*0.6, Math.min(w,h)*0.62);
+      return {
+        a, r,
+        s: rand(0.4, 1.8),
+        sp: rand(0.00018, 0.00055) * (i%3===0?1.7:1) * (Math.random()<0.5?-1:1),
+        drift: rand(-0.012, 0.012),
+        hue: Math.random()<0.72 ? 165 : (Math.random()<0.6 ? 210 : 18),
+        al: rand(0.08, 0.42),
+        pulse: rand(0, Math.PI*2),
+        depth: rand(0.3, 1)
+      };
+    });
+    rings = Array.from({length: 7}, (_,i)=>({
+      r: baseR * (1.1 + i*0.95),
+      a: rand(0, Math.PI*2),
+      sp: rand(0.00008, 0.00022) * (i%2?1:-1),
+      w: rand(0.6, 1.4),
+      al: rand(0.05, 0.16),
+      arc: rand(0.8, 2.2),
+      hue: i%3===0 ? 165 : (i%3===1 ? 210 : 18)
+    }));
+    streams = Array.from({length: powerSaver()?10:18}, ()=>({
+      a: rand(0, Math.PI*2),
+      r1: rand(baseR*0.8, Math.min(w,h)*0.15),
+      r2: rand(Math.min(w,h)*0.25, Math.min(w,h)*0.7),
+      sp: rand(0.00025, 0.0007) * (Math.random()<0.5?-1:1),
+      tw: rand(0.8, 2.2),
+      al: rand(0.03, 0.09),
+      hue: Math.random()<0.5?165:210
+    }));
+  }
+
+  function clear(){
+    ctx.clearRect(0,0,w,h);
+  }
+
+  function draw(now){
+    if (!running) return;
+    if (host.classList.contains('hidden') || document.hidden) { raf = requestAnimationFrame(draw); return; }
+    const reduce = prefersReduced();
+    const saver = powerSaver();
+    const t = (now - t0) || 0;
+    const cx = w * 0.54, cy = h * 0.46;
+    const coreR = Math.min(w,h) * 0.11;
+    clear();
+
+    // deep ambient wash
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w,h)*0.75);
+    bg.addColorStop(0, 'rgba(65,255,214,0.06)');
+    bg.addColorStop(0.35, 'rgba(122,162,255,0.04)');
+    bg.addColorStop(0.7, 'rgba(255,122,89,0.025)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,w,h);
+
+    // vortex streams (arcs)
+    ctx.globalCompositeOperation = 'screen';
+    for (let i=0;i<streams.length;i++){
+      const s = streams[i];
+      if (!reduce) s.a += s.sp * (saver?0.35:1) * 16;
+      const wob = Math.sin(t*0.00035 + i) * 0.18;
+      ctx.beginPath();
+      ctx.strokeStyle = `hsla(${s.hue} 90% 70% / ${s.al})`;
+      ctx.lineWidth = s.tw;
+      ctx.arc(cx, cy, (s.r1+s.r2)/2, s.a + wob, s.a + wob + 1.15);
+      ctx.stroke();
+    }
+
+    // rings
+    for (let i=0;i<rings.length;i++){
+      const r = rings[i];
+      if (!reduce) r.a += r.sp * (saver?0.3:1) * 16;
+      const rr = r.r + Math.sin(t*0.0004 + i*0.9) * (reduce?0: (2 + i*0.6));
+      ctx.beginPath();
+      ctx.lineWidth = r.w;
+      ctx.strokeStyle = `hsla(${r.hue} 95% 72% / ${r.al})`;
+      ctx.arc(cx, cy, rr, r.a, r.a + r.arc);
+      ctx.stroke();
+      // faint counter arc
+      ctx.beginPath();
+      ctx.strokeStyle = `hsla(${r.hue===18?210:165} 85% 70% / ${r.al*0.45})`;
+      ctx.arc(cx, cy, rr*0.985, r.a + Math.PI, r.a + Math.PI + r.arc*0.55);
+      ctx.stroke();
+    }
+
+    // particles orbiting inward/outward
+    for (let i=0;i<particles.length;i++){
+      const p = particles[i];
+      if (!reduce) {
+        p.a += p.sp * (0.7 + p.depth*0.8) * (saver?0.35:1) * 16;
+        p.r += p.drift * (saver?0.4:1) * 0.35;
+        if (p.r < coreR*0.7) p.r = Math.min(w,h)*rand(0.35,0.62);
+        if (p.r > Math.min(w,h)*0.7) p.r = coreR*rand(1.2,2.2);
+      }
+      const x = cx + Math.cos(p.a) * p.r;
+      const y = cy + Math.sin(p.a) * p.r * 0.92;
+      const tw = 0.55 + 0.45*Math.sin(t*0.0012 + p.pulse);
+      const alpha = p.al * tw * (0.6 + 0.4*p.depth);
+      const size = p.s * (0.7 + 0.5*p.depth);
+      ctx.beginPath();
+      ctx.fillStyle = `hsla(${p.hue} 95% 72% / ${alpha})`;
+      ctx.arc(x,y,size,0,Math.PI*2);
+      ctx.fill();
+      if (!saver && size > 1.1) {
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue} 100% 85% / ${alpha*0.35})`;
+        ctx.arc(x,y,size*2.2,0,Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    // core / singularity
+    ctx.globalCompositeOperation = 'lighter';
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR*2.4);
+    core.addColorStop(0, 'rgba(255,255,255,0.10)');
+    core.addColorStop(0.18, 'rgba(65,255,214,0.18)');
+    core.addColorStop(0.45, 'rgba(122,162,255,0.10)');
+    core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core;
+    ctx.beginPath(); ctx.arc(cx,cy,coreR*2.4,0,Math.PI*2); ctx.fill();
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(65,255,214,0.22)';
+    ctx.lineWidth = 1;
+    ctx.arc(cx,cy,coreR*0.95, t*0.00025, t*0.00025 + Math.PI*1.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,122,89,0.18)';
+    ctx.arc(cx,cy,coreR*1.18, -t*0.00018, -t*0.00018 + Math.PI*1.1);
+    ctx.stroke();
+
+    raf = requestAnimationFrame(draw);
+  }
+
+  function start(){
+    if (running) return;
+    running = true;
+    t0 = performance.now();
+    resize();
+    raf = requestAnimationFrame(draw);
+  }
+  function stop(){
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  window.__vortexAuthAmbient = { start, stop, resize };
+  window.addEventListener('resize', ()=>{ if(running) resize(); }, { passive:true });
+  document.addEventListener('visibilitychange', ()=>{ if(!running) return; /* loop self-throttles when hidden */ });
+  // auto start if auth visible
+  if (!host.classList.contains('hidden')) start();
+})();
+
+
+// Live-update "اکنون: ..." label in theme preference UI
+(function(){
+  if (window.__vxThemeNowHook) return;
+  window.__vxThemeNowHook = true;
+  window.addEventListener('vx-design', function(e){
+    try {
+      var d = e && e.detail || {};
+      if (d.key !== 'theme' && d.key !== 'pref') return;
+      var D = window.VXDesign; if (!D) return;
+      var btn = document.querySelector('[data-theme-pref="system"]');
+      if (!btn) return;
+      var sub = btn.querySelector('.chip-sub');
+      var now = (D.resolvedMode === 'light') ? 'روشن' : 'تیره';
+      if (D.pref === 'system') {
+        if (!sub) { sub = document.createElement('small'); sub.className = 'chip-sub'; btn.appendChild(sub); }
+        sub.textContent = 'اکنون: ' + now;
+      } else if (sub) {
+        sub.remove();
+      }
+      // also update aria-pressed states if pref changed externally
+      if (d.key === 'pref' || d.key === 'theme') {
+        var curPref = D.pref;
+        var curConcrete = D.theme;
+        var isAmoled = (curPref === 'dark' && (curConcrete === 'amoled' || curConcrete === 'dark'));
+        var isDark = (curPref === 'dark' && !isAmoled);
+        document.querySelectorAll('[data-theme-pref]').forEach(function(b){
+          var v = b.dataset.themePref;
+          var on = (v === 'system' && curPref === 'system') || (v === 'light' && curPref === 'light') || (v === 'dark' && isDark) || (v === 'amoled' && isAmoled) || (v === 'schedule' && curPref === 'schedule');
+          b.classList.toggle('on', !!on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+    } catch(err) {}
+  });
+})();

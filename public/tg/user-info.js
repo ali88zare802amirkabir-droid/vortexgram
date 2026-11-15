@@ -1,35 +1,78 @@
-﻿/* public/tg/user-info.js — Beautiful Telegram-style user info panel
-   Complete: hero, quick actions (msg/call/video/edit/share/more), info sections,
-   tabs (contacts/media/files/…), block/report/add-to-contacts, scrim close.
-   Reuses VXGroupSettings data layer + VXShared UI primitives. */
+/* public/tg/user-info.js - Unified info panel (User) - URIDOX identity, Telegram-inspired structure */
 (function () {
   'use strict';
 
+  function getState() { try { if (typeof state !== 'undefined' && state) return state; } catch(e){} return window.state || null; }
+  function getToken() { var st = getState(); return (st && st.token) || (function(){ try { return localStorage.getItem('ft_token') || ''; } catch(e){ return ''; } })(); }
+  function getMe() { var st = getState(); return (st && st.me) || null; }
+
+
   function V() { return window.VXGroupSettings; }
   function S() { return V() && V()._S ? V()._S : {}; }
-  function escT(s) { return V() && V()._escT ? V()._escT(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function escT(s) { return V() && V()._escT ? V()._escT(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); }
   function escA(s) { return V() && V()._escA ? V()._escA(s) : escT(s); }
-  function I(n) { return V() && V()._I ? V()._I(n) : '<i data-lucide="' + (n || '') + '" class="icon"></i>'; }
-  function topbarHTML(o) { return V() && V()._topbarHTML ? V()._topbarHTML(o) : ''; }
+  var VX_ICON_MAP = {
+    'bell': 'vxi-bell', 'bell-off': 'vxi-bell-off', 'more-vertical': 'vxi-more-h', 'more-horizontal': 'vxi-more-h', 'ellipsis': 'vxi-more-h',
+    'ban': 'vxi-ban', 'flag': 'vxi-report', 'alert-triangle': 'vxi-report',
+    'at-sign': 'vxi-at', 'phone': 'vxi-phone', 'info': 'vxi-bio',
+    'message-circle': 'vxi-msg', 'video': 'vxi-video', 'pencil': 'vxi-edit', 'edit-3': 'vxi-edit',
+    'user-plus': 'vxi-user-plus', 'user-minus': 'vxi-user-minus', 'search': 'vxi-search', 'share': 'vxi-share',
+    'link': 'vxi-link', 'x': 'vxi-close', 'arrow-right': 'vxi-back', 'copy': 'vxi-copy'
+  };
+  function I(n) {
+    var id = VX_ICON_MAP[n || ''];
+    if (id) return '<svg class="icon vx-ic" aria-hidden="true" focusable="false"><use href="#' + id + '"></use></svg>';
+    return V() && V()._I ? V()._I(n) : '<i data-lucide="' + (n || '') + '" class="icon"></i>';
+  }
   function rowHTML(o) { return V() && V()._rowHTML ? V()._rowHTML(o) : ''; }
   function sectionHTML(o) { return V() && V()._sectionHTML ? V()._sectionHTML(o) : ''; }
-  function emptyHTML(i, t) { return V() && V()._emptyHTML ? V()._emptyHTML(i, t) : '<div class="tg-empty"><span>' + (t || '') + '</span></div>'; }
+  function emptyHTML(i, t) { return V() && V()._emptyHTML ? V()._emptyHTML(i, t) : '<div class="tg-empty"><span>' + escT(t || '') + '</span></div>'; }
   function skeletonRows(n) { return V() && V()._skeletonRows ? V()._skeletonRows(n) : ''; }
 
-  const VXS = window.VXShared || {};
-  const confirmDialog = VXS.confirmDialog;
-  const actionSheet = VXS.actionSheet;
-  const copyText = VXS.copyText;
-  const reloadIcons = VXS.reloadIcons;
-  const toastMsg = VXS.toastMsg || ((m) => { if (typeof toast === 'function') toast(m); else console.log(m); });
+  var VXS = window.VXShared || {};
+  var confirmDialog = VXS.confirmDialog;
+  var actionSheet = VXS.actionSheet;
+  var copyText = VXS.copyText;
+  var reloadIcons = VXS.reloadIcons || function(scope){ try { if (window.lucide) lucide.createIcons(scope || document); } catch(e){} };
+  var toastMsg = VXS.toastMsg || function(m){ if (typeof toast === 'function') toast(m); };
 
-  const mobile = () => window.innerWidth < 768;
+  function mobile() { return window.innerWidth < 768; }
+  function initial(name) {
+    var s = String(name || '').trim();
+    return (s.charAt(0) || 'U').toUpperCase();
+  }
+  function nameHash(name) {
+    var s = String(name || '').trim() || '?';
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  function gradOf(name) { return 'var(--av-grad-' + (nameHash(name) % 6) + ')'; }
+  function gradColors(name) {
+    // extract primary color hints for cover based on hash bucket
+    var hues = [
+      ['79,124,255','47,84,235'],   // blue
+      ['99,102,241','67,56,202'],   // indigo
+      ['20,184,166','15,118,110'],  // turquoise
+      ['16,185,129','4,120,87'],    // emerald
+      ['139,122,168','91,75,138'],  // muted purple
+      ['59,91,219','30,58,138']     // navy
+    ];
+    return hues[nameHash(name) % 6];
+  }
 
-  /* ── current panel state ── */
-  let curPanel = null, curScrim = null, isClosing = false;
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null;
+  function cleanupScroll() {
+    if (scrollHandler && curPanel) {
+      var sc = curPanel.querySelector('.tg-scroll');
+      if (sc) sc.removeEventListener('scroll', scrollHandler);
+    }
+    scrollHandler = null;
+  }
   function doClose() {
     if (isClosing) return;
     isClosing = true;
+    cleanupScroll();
     if (curPanel) {
       curPanel.classList.remove('is-open');
       curPanel.style.transform = document.documentElement.getAttribute('dir') === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)';
@@ -37,263 +80,522 @@
     if (curScrim) curScrim.classList.remove('is-open');
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
-    setTimeout(() => { isClosing = false; curPanel = null; curScrim = null; }, 300);
+    setTimeout(function(){ isClosing = false; curPanel = null; curScrim = null; }, 320);
   }
   function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); doClose(); } }
 
-  async function openUserInfo(username) {
-    if (!username) return;
-    const me = (window.state && window.state.me) ? window.state.me : {};
-    const isSelf = me.username === username;
-
-    let panel = document.querySelector('.tg-panel-new');
+  function ensurePanel() {
+    var panel = document.querySelector('.tg-panel-new');
     if (!panel) {
       panel = document.createElement('aside');
-      panel.className = 'tg-panel-new';
+      panel.className = 'tg-panel-new vx-info-panel';
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
-      panel.setAttribute('aria-label', 'اطلاعات کاربر');
       document.body.appendChild(panel);
+    } else {
+      panel.classList.add('vx-info-panel');
     }
-    const oldScrim = document.querySelector('.tg-scrim-new');
+    var oldScrim = document.querySelector('.tg-scrim-new');
     if (oldScrim) oldScrim.remove();
-    const scrim = document.createElement('div');
+    var scrim = document.createElement('div');
     scrim.className = 'tg-scrim-new';
     document.body.appendChild(scrim);
+    return { panel: panel, scrim: scrim };
+  }
 
+  function copyWithToast(text, label) {
+    var val = String(text || '').trim();
+    if (!val) return;
+    var done = function(){ toastMsg(label ? ('کپی شد: ' + label) : 'کپی شد'); };
+    if (copyText) { try { Promise.resolve(copyText(val)).then(done).catch(function(){ fallbackCopy(val, done); }); return; } catch(e){} }
+    fallbackCopy(val, done);
+  }
+  function fallbackCopy(text, cb) {
+    try { navigator.clipboard.writeText(text).then(cb).catch(function(){ legacyCopy(text, cb); }); }
+    catch(e){ legacyCopy(text, cb); }
+  }
+  function legacyCopy(text, cb) {
+    try { var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); cb(); } catch(e){}
+  }
+
+  function makeEmptySVG(kind) {
+    // simple custom SVG (not plain gray icon)
+    var paths = {
+      media: '<circle cx="48" cy="40" r="18" fill="rgba(79,124,255,0.14)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><rect x="22" y="62" width="52" height="34" rx="8" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.7)" stroke-width="2"/><path d="M22 86l14-12 10 8 10-14 18 18" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      file: '<rect x="30" y="18" width="36" height="52" rx="6" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><path d="M54 18v14h12" fill="none" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><path d="M38 46h20M38 56h14" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      link: '<path d="M38 50a10 10 0 0 1 0-14l8-8a10 10 0 1 1 14 14l-4 4" fill="none" stroke="rgba(79,124,255,0.75)" stroke-width="2.8" stroke-linecap="round"/><path d="M58 46a10 10 0 0 1 0 14l-8 8a10 10 0 0 1-14-14l4-4" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      music: '<circle cx="36" cy="64" r="10" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><circle cx="62" cy="58" r="10" fill="rgba(201,169,97,0.18)" stroke="rgba(201,169,97,0.85)" stroke-width="2"/><path d="M46 64V30l26-6v34" fill="none" stroke="rgba(79,124,255,0.75)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      voice: '<rect x="42" y="22" width="12" height="28" rx="6" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><path d="M30 44a18 18 0 0 0 36 0M48 62v12M38 74h20" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      gif: '<rect x="22" y="28" width="52" height="40" rx="8" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><text x="48" y="54" text-anchor="middle" font-size="16" font-weight="700" fill="rgba(201,169,97,0.9)">GIF</text>',
+      contacts: '<circle cx="38" cy="38" r="12" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><circle cx="60" cy="42" r="9" fill="rgba(201,169,97,0.18)" stroke="rgba(201,169,97,0.82)" stroke-width="2"/><path d="M18 74c2-12 12-18 20-18s18 6 20 18M50 74c1-8 6-13 12-13 5 0 9 3 11 9" fill="none" stroke="rgba(79,124,255,0.72)" stroke-width="2.8" stroke-linecap="round"/>',
+      groups: '<rect x="20" y="30" width="28" height="28" rx="8" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><rect x="48" y="38" width="28" height="28" rx="8" fill="rgba(201,169,97,0.18)" stroke="rgba(201,169,97,0.8)" stroke-width="2"/><circle cx="34" cy="44" r="5" fill="rgba(79,124,255,0.75)"/><circle cx="62" cy="52" r="5" fill="rgba(201,169,97,0.85)"/>'
+    };
+    var p = paths[kind] || paths.media;
+    return '<svg class="vx-empty-ill" viewBox="0 0 96 96" width="120" height="120" fill="none" aria-hidden="true">' + p + '</svg>';
+  }
+
+  function tabEmptyText(kind) {
+    var map = { media:'هنوز رسانه‌ای به اشتراک گذاشته نشده', files:'هنوز فایلی ارسال نشده', links:'هنوز پیوندی به اشتراک گذاشته نشده', music:'هنوز موسیقی‌ای ارسال نشده', voice:'هنوز پیام صوتی‌ای وجود ندارد', gif:'هنوز گیفی ارسال نشده', contacts:'هنوز مخاطبی اضافه نشده', groups:'گروه مشترکی پیدا نشد', members:'هنوز عضوی وجود ندارد' };
+    return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
+  }
+
+  async function openUserInfo(username) {
+    if (!username) return;
+    var me = getMe() || {};
+    var isSelf = me.username === username;
+    var refs = ensurePanel();
+    var panel = refs.panel, scrim = refs.scrim;
     curPanel = panel; curScrim = scrim;
     document.addEventListener('keydown', onEsc);
 
+    panel.classList.remove('is-scrolled');
+    panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty" style="padding:48px 16px">' + skeletonRows(6) + '</div></div>';
     panel.classList.add('is-open');
     panel.style.transform = 'none';
     scrim.classList.add('is-open');
     document.body.classList.add('tg-open');
 
-    panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>در حال بارگذاری…</span></div></div>';
-
     try {
-      let u = null;
+      var u = null;
       try {
-        const r = await fetch('/api/user/' + encodeURIComponent(username), { headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-        const d = await r.json();
-        u = d.u || d;
-      } catch (e) {}
-      if (!u && window.state && window.state.users) {
-        u = window.state.users.find(function (x) { return x.username === username; });
+        var r = await fetch('/api/user/' + encodeURIComponent(username), { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+        var d = await r.json().catch(function(){ return {}; });
+        u = d && (d.u || d.user || (d.username ? d : null));
+        if (u && u.user) u = u.user;
+        if (d && d.username && !u) u = d;
+      } catch(e){}
+      if (!u && getState() && getState().users) {
+        u = (getState() && getState().users).find(function(x){ return x.username === username; });
       }
       if (!u) {
-        panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty">' + I('user-x') + '<span>کاربر یافت نشد</span></div></div>';
+        panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('user-x') + '<span>کاربر پیدا نشد</span></div></div>';
         reloadIcons(panel);
         return;
       }
 
-      let h = topbarHTML({
-        close: true,
-        title: isSelf ? 'پروفایل من' : 'اطلاعات کاربر',
-        actions: [{ act: 'more', icon: 'more-vertical', label: 'بیشتر' }],
-      });
-      h += '<div class="tg-scroll">';
-
-      /* hero */
-      h += '<div class="tg-hero">';
-      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0" aria-label="تصویر پروفایل">';
-      h += u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT((u.displayName || u.username || '?').slice(0, 1));
-      if (isSelf) h += '<span class="tg-av-edit">' + I('edit-3') + '</span>';
-      h += '</div>';
-      h += '<h1 class="tg-hero-name">' + escT(u.displayName || u.username) + '</h1>';
-      h += '<div class="tg-hero-sub">' + (u.online ? 'آنلاین' : 'آفلاین') + '</div>';
-      h += '</div>';
-
-      /* quick actions */
-      h += '<div class="tg-quick">';
-      h += '<button type="button" class="tg-quick-btn" data-act="msg" aria-label="پیام">' + I('message-circle') + '<span>پیام</span></button>';
-      if (!isSelf) {
-        h += '<button type="button" class="tg-quick-btn" data-act="call" aria-label="تماس">' + I('phone') + '<span>تماس</span></button>';
-        h += '<button type="button" class="tg-quick-btn" data-act="video" aria-label="ویدئو">' + I('video') + '<span>ویدئو</span></button>';
+      var display = String(u.displayName || u.username || username || 'کاربر').trim() || 'کاربر';
+      var uname = (u.username && String(u.username) !== 'undefined') ? String(u.username) : '';
+      var gcols = gradColors(display);
+      var init = initial(display);
+      var avGrad = gradOf(display);
+      var statusCls = u.online ? 'is-online' : '';
+      var statusHtml = '';
+      if (u.online) {
+        statusHtml = '<span class="vx-status-dot" aria-hidden="true"></span><span>آنلاین</span>';
       } else {
-        h += '<button type="button" class="tg-quick-btn" data-act="edit" aria-label="ویرایش">' + I('edit-3') + '<span>ویرایش</span></button>';
+        var ls = String(u.lastSeen || '').trim();
+        statusHtml = '<span>' + escT(ls ? ('آخرین بازدید: ' + ls) : 'آخرین بازدید: اخیراً') + '</span>';
       }
-      h += '<button type="button" class="tg-quick-btn" data-act="share" aria-label="اشتراک‌گذاری">' + I('share') + '<span>اشتراک‌گذاری</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '<span>بیشتر</span></button>';
+
+      // badges
+      var badges = '';
+      if (u.verified || u.isVerified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';
+      if (u.isBot || u.bot) badges += '<span class="vx-badge">' + I('bot') + '<span>بات</span></span>';
+      if (u.isPremium || u.premium) badges += '<span class="vx-badge vx-badge-premium">' + I('gem') + '<span>پریمیوم</span></span>';
+
+      var h = '';
+      var ridDM = 'dm:' + [meName(), username].sort().join('|');
+      var dmFlags = (typeof chatFlags === 'function' ? chatFlags(ridDM) : {}) || {};
+      var isMuted = !!dmFlags.muted;
+
+      // topbar (collapsing)
+      h += '<div class="vx-info-topbar">';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بستن">' + I(mobile() ? 'arrow-right' : 'x') + '</button>';
+      h += '  <div class="vx-topbar-center">';
+      h += '    <div class="vx-topbar-mini-av" style="background:' + (u.avatar ? 'transparent' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</div>';
+      h += '    <span class="vx-topbar-title">' + escT(display) + '</span>';
+      h += '  </div>';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
-      /* info section */
-      let infoBody = '';
-      infoBody += rowHTML({ icon: 'at-sign', title: 'نام کاربری', value: '@' + u.username, ltr: true });
-      if (isSelf && u.phone) infoBody += rowHTML({ icon: 'phone', title: 'شماره تلفن', value: u.phone, ltr: true });
-      if (u.bio) infoBody += rowHTML({ icon: 'info', title: 'درباره', sub: u.bio });
-      if (infoBody) h += sectionHTML({ body: infoBody });
+      h += '<div class="vx-info-scroll tg-scroll">';
+      // hero
+      h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+      h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
+      h += '  <div class="vx-hero-inner">';
+      h += '    <div class="vx-hero-av-wrap">';
+      h += '      <button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر پروفایل">';
+      h += '        <span class="vx-hero-av-ring' + (isSelf ? ' is-me' : '') + '"><span class="vx-hero-av-core" style="background:' + (u.avatar ? 'var(--surface)' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</span></span>';
+      if (u.online) h += '        <span class="vx-online-dot" aria-label="آنلاین"></span>';
+      h += '      </button>';
+      h += '    </div>';
+      h += '    <h1 class="vx-hero-name">' + escT(display) + '</h1>';
+      if (badges) h += '    <div class="vx-hero-badges">' + badges + '</div>';
+      h += '    <div class="vx-hero-status ' + statusCls + '">' + statusHtml + '</div>';
+      h += '  </div>';
+      h += '</section>';
 
-      /* tabs */
-      const tabs = isSelf ? ['contacts', 'media', 'files', 'links', 'music', 'voice', 'gif'] : ['media', 'files', 'links', 'music', 'voice', 'gif'];
-      const tabLabels = { contacts: 'مخاطبین', media: 'رسانه', files: 'فایل‌ها', links: 'لینک‌ها', music: 'موسیقی', voice: 'صدا', gif: 'GIF' };
-      h += '<div class="tg-tabs" role="tablist">';
-      tabs.forEach((t, i) => {
-        h += '<button type="button" class="tg-tab' + (i === 0 ? ' active' : '') + '" data-tab="' + t + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + tabLabels[t] + '</button>';
+      // quick actions (4-5)
+      h += '<section class="vx-quick" data-stagger="1">';
+      var actions = [];
+      if (isSelf) {
+        actions.push({ act:'edit', icon:'pencil', label:'ویرایش' });
+        actions.push({ act:'msg', icon:'message-circle', label:'پیام‌ها' });
+        actions.push({ act:'call', icon:'phone', label:'تماس' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
+        actions.push({ act:'more', icon:'more-horizontal', label:'بیشتر' });
+      } else {
+        actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
+        actions.push({ act:'call', icon:'phone', label:'تماس' });
+        actions.push({ act:'video', icon:'video', label:'ویدیو' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
+        actions.push({ act:'more', icon:'more-horizontal', label:'بیشتر' });
+      }
+      actions.forEach(function(a){
+        h += '<button type="button" class="vx-action-card" data-act="' + escA(a.act) + '"><span class="vx-action-ic">' + I(a.icon) + '</span><span class="vx-action-label">' + escT(a.label) + '</span></button>';
       });
-      h += '</div>';
-      h += '<div id="tg-tab-body">' + skeletonRows(5) + '</div>';
+      h += '</section>';
 
-      /* more section (block/report/add contact) */
-      let moreBody = '';
-      if (!isSelf) {
-        const hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
-        moreBody += rowHTML({ icon: 'user-plus', title: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', act: hasContact ? 'remove-contact' : 'add-contact' });
+      // info card (copyable rows)
+      var infoRows = '';
+      if (u.phone && isSelf) {
+        infoRows += infoRowHTML('phone', 'شماره موبایل', String(u.phone), 'ltr', true);
       }
-      moreBody += rowHTML({ icon: 'user-x', title: 'مسدود کردن', act: 'block', danger: true });
-      moreBody += rowHTML({ icon: 'alert-triangle', title: 'گزارش', act: 'report', danger: true });
-      h += sectionHTML({ body: moreBody });
+      if (uname) {
+        infoRows += infoRowHTML('at-sign', 'نام کاربری', '@' + uname, 'ltr', true);
+      }
+      if (u.bio) {
+        infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
+      }
+      // notifications toggle row
+      infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
+        + '<div class="vx-info-ic">' + I('bell') + '</div>'
+        + '<div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMuted ? 'بی‌صدا' : 'فعال') + '</div></div>'
+        + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
+        + '</div>';
 
+      if (infoRows) {
+        h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+      }
+
+      // tabs (sticky)
+      var tabs = [];
+      if (isSelf) tabs.push({id:'contacts', label:'مخاطبین'});
+      tabs.push({id:'media', label:'رسانه'});
+      tabs.push({id:'files', label:'فایل‌ها'});
+      tabs.push({id:'links', label:'پیوندها'});
+      tabs.push({id:'music', label:'موسیقی'});
+      tabs.push({id:'voice', label:'صدا'});
+      tabs.push({id:'gif', label:'GIF'});
+      if (!isSelf) tabs.push({id:'groups', label:'گروه‌های مشترک'});
+
+      h += '<div class="vx-tabs-sticky" data-stagger="1">';
+      h += '  <div class="vx-tabs" role="tablist">';
+      tabs.forEach(function(t, i){
+        h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t.id) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(t.label) + '</button>';
+      });
+      h += '    <span class="vx-tab-underline" aria-hidden="true"></span>';
+      h += '  </div>';
       h += '</div>';
+      h += '<div id="vx-tab-body" class="vx-tab-body" data-stagger="1">' + skeletonRows(5) + '</div>';
+
+      // danger zone
+      var danger = '';
+      if (!isSelf) {
+        var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
+        danger += dangerRowHTML(hasContact ? 'user-minus' : 'user-plus', hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', hasContact ? 'remove-contact' : 'add-contact', false);
+        danger += dangerRowHTML('ban', 'مسدود کردن', 'block', true);
+        danger += dangerRowHTML('alert-triangle', 'گزارش', 'report', true);
+      }
+      if (danger) h += '<section class="vx-card vx-danger-card" data-stagger="1">' + danger + '</section>';
+
+      h += '<div class="vx-info-bottom-space"></div>';
+      h += '</div>'; // scroll
+
       panel.innerHTML = h;
       reloadIcons(panel);
 
-      /* ── wiring ── */
-      if (!panel.dataset.wired) {
-        panel.addEventListener('click', async (e) => {
-          const btn = e.target.closest('[data-act]');
-          if (!btn) return;
-          const act = btn.getAttribute('data-act');
-          e.preventDefault(); e.stopPropagation();
+      // Wiring
+      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs });
 
-          if (act === 'close') { doClose(); return; }
-          if (act === 'msg') { if (window.openDM) window.openDM(username); doClose(); return; }
-          if (act === 'call') { toastMsg('تماس'); return; }
-          if (act === 'video') { toastMsg('ویدئو'); return; }
-          if (act === 'edit') { toastMsg('ویرایش پروفایل'); return; }
-          if (act === 'share') { if (window.shareProfile) window.shareProfile(username); else { try { navigator.clipboard.writeText(location.origin + '/user/' + username); toastMsg('لینک کپی شد'); } catch (e) {} } return; }
-          if (act === 'more') { await handleMore(u, isSelf); return; }
-          if (act === 'add-contact') { await handleAddContact(username); return; }
-          if (act === 'remove-contact') { await handleRemoveContact(username); return; }
-          if (act === 'block') { await handleBlock(username); return; }
-          if (act === 'report') { await handleReport(username); return; }
-          if (act === 'hero-av') { if (u.avatar && window.openViewer) window.openViewer(u.avatar, 'image'); return; }
-        });
-        panel.dataset.wired = '1';
-      }
-      scrim.addEventListener('click', doClose);
-      panel.querySelectorAll('[data-act="close"]').forEach((btn) => { btn.onclick = doClose; });
-
-      /* ── tabs ── */
-      const tabBody = panel.querySelector('#tg-tab-body');
-      async function loadTab(kind) {
-        tabBody.innerHTML = skeletonRows(5);
-        try {
-          if (kind === 'contacts') {
-            const d = await fetch('/api/user/' + encodeURIComponent(username) + '/contacts', { headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-            const list = await d.json();
-            if (!list || !list.length) { tabBody.innerHTML = emptyHTML('user-x', 'مخاطبینی وجود ندارد'); return; }
-            let html = '';
-            list.forEach((c) => {
-              html += '<div class="tg-cell">';
-              html += '<div class="tg-cell-avatar">' + (c.avatar ? '<img src="' + escA(c.avatar) + '" alt="">' : escT((c.displayName || c.username || '?').slice(0, 2))) + '</div>';
-              html += '<div class="tg-cell-info"><div class="tg-cell-name">' + escT(c.displayName || c.username) + '</div><div class="tg-cell-status">' + (c.online ? 'آنلاین' : '') + '</div></div>';
-              html += '</div>';
-            });
-            tabBody.innerHTML = html;
-          } else {
-            const d = await fetch('/api/user/' + encodeURIComponent(username) + '/media?kind=' + kind, { headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-            const items = await d.json();
-            if (!items || !items.length) { tabBody.innerHTML = emptyHTML('inbox', 'موردی یافت نشد'); return; }
-            let gridHtml = '<div class="tg-media-grid">';
-            items.forEach((item) => {
-              gridHtml += '<button type="button" class="tg-media-cell" data-act="media" data-src="' + escA(item.src || item.url || '') + '"><img src="' + escA(item.src || item.url) + '" loading="lazy" alt=""><span class="tg-media-kind">' + I(item.kind === 'video' ? 'film' : 'file') + '</span></button>';
-            });
-            gridHtml += '</div>';
-            tabBody.innerHTML = gridHtml;
-          }
-        } catch (e) {
-          tabBody.innerHTML = emptyHTML('alert-triangle', (e && e.message) || 'خطا در بارگذاری');
-        }
-      }
-
-      panel.querySelectorAll('.tg-tab').forEach((t) => {
-        t.onclick = () => {
-          panel.querySelectorAll('.tg-tab').forEach((x) => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
-          t.classList.add('active');
-          t.setAttribute('aria-selected', 'true');
-          loadTab(t.dataset.tab);
-        };
-      });
-
-      await loadTab(tabs[0]);
-      reloadIcons(panel);
-
-    } catch (e) {
-      panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا</span></div></div>';
+    } catch(e) {
+      panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
       reloadIcons(panel);
     }
   }
 
-  /* ── more actions ── */
-  async function handleMore(u, isSelf) {
-    const items = [];
+  function infoRowHTML(icon, label, value, dir, copyable) {
+    var val = String(value == null ? '' : value);
+    return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '" data-stagger="1">'
+      + '<div class="vx-info-ic">' + I(icon) + '</div>'
+      + '<div class="vx-info-main">'
+      +   '<div class="vx-info-label">' + escT(label) + '</div>'
+      +   '<div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</div>'
+      + '</div>'
+      + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
+      + '</button>';
+  }
+  function dangerRowHTML(icon, label, act, danger) {
+    return '<button type="button" class="vx-danger-row' + (danger ? ' is-danger' : '') + '" data-act="' + escA(act) + '">'
+      + '<span class="vx-danger-ic">' + I(icon) + '</span><span>' + escT(label) + '</span></button>';
+  }
+
+  function wirePanel(panel, scrim, ctx) {
+    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs;
+
+    // Close
+    scrim.onclick = doClose;
+    panel.querySelectorAll('[data-act="close"]').forEach(function(btn){ btn.onclick = doClose; });
+
+    // Scroll effects: collapsing header, avatar scale, parallax
+    var scrollEl = panel.querySelector('.tg-scroll');
+    var heroAv = panel.querySelector('.vx-hero-av');
+    var heroCover = panel.querySelector('.vx-hero-cover');
+    cleanupScroll();
+    scrollHandler = function(){
+      var st = scrollEl.scrollTop || 0;
+      panel.classList.toggle('is-scrolled', st > 24);
+      // avatar scale 112 -> 40
+      var t = Math.max(0, Math.min(1, st / 140));
+      var scale = 1 - (t * 0.643); // 1 -> ~0.357 gives 112 -> ~40
+      var ty = t * -10;
+      if (heroAv) heroAv.style.transform = 'translateY(' + ty + 'px) scale(' + scale + ')';
+      // parallax cover 0.3
+      if (heroCover) heroCover.style.transform = 'translateY(' + (st * 0.3) + 'px)';
+    };
+    if (scrollEl) scrollEl.addEventListener('scroll', scrollHandler, { passive: true });
+
+    // Stagger reveal
+    var staggerEls = panel.querySelectorAll('[data-stagger]');
+    staggerEls.forEach(function(el, i){ el.style.animationDelay = (40 * i) + 'ms'; el.classList.add('vx-stagger-in'); });
+
+    // Copy rows
+    panel.querySelectorAll('[data-copy]').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        copyWithToast(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label'));
+      });
+    });
+
+    // General actions
+    panel.addEventListener('click', async function(e){
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      // ignore if inside copy row (it has data-copy)
+      if (btn.hasAttribute('data-copy')) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'close') { doClose(); return; }
+      if (act === 'msg') {
+        if (window.openDM) window.openDM(username);
+        else if (window.openRoom) window.openRoom('dm:' + [meName(), username].sort().join('|'));
+        doClose(); return;
+      }
+      if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
+      if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
+      if (act === 'edit') { if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
+      if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
+      if (act === 'share') { await shareUser(username, u); return; }
+      if (act === 'more') { await handleMore(u, isSelf, username); return; }
+      if (act === 'add-contact') { await handleAddContact(username); return; }
+      if (act === 'remove-contact') { await handleRemoveContact(username); return; }
+      if (act === 'block') { await handleBlock(username); return; }
+      if (act === 'report') { await handleReport(username); return; }
+      if (act === 'hero-av') { if (u.avatar && window.openViewer) window.openViewer(u.avatar, 'image'); return; }
+    });
+
+    // Tabs
+    var tabBody = panel.querySelector('#vx-tab-body');
+    var tabBar = panel.querySelector('.vx-tabs');
+    var underline = panel.querySelector('.vx-tab-underline');
+    function moveUnderline(activeTab, animate) {
+      if (!activeTab || !underline || !tabBar) return;
+      var barRect = tabBar.getBoundingClientRect();
+      var r = activeTab.getBoundingClientRect();
+      var left = r.left - barRect.left + tabBar.scrollLeft;
+      if (!animate) underline.style.transition = 'none';
+      underline.style.width = r.width + 'px';
+      underline.style.transform = 'translateX(' + left + 'px)';
+      if (!animate) { underline.offsetHeight; underline.style.transition = ''; }
+    }
+    function updateTabFades() {
+      if (!tabBar) return;
+      var sw = tabBar.scrollWidth, cw = tabBar.clientWidth, sl = tabBar.scrollLeft;
+      var max = sw - cw;
+      if (max <= 1) {
+        tabBar.style.webkitMaskImage = 'none';
+        tabBar.style.maskImage = 'none';
+        setTabEdgeFades(tabBar, false, false);
+        return;
+      }
+      var dir = (getComputedStyle(tabBar).direction || document.documentElement.getAttribute('dir') || 'rtl');
+      var fromStart, fromEnd;
+      if (dir === 'rtl') {
+        if (sl < 0) fromStart = Math.abs(sl);
+        else fromStart = sl; // 0 or Firefox-like positive from start
+        fromEnd = Math.max(0, max - fromStart);
+        var fadeRight = fromStart > 1 ? '24px' : '0px'; // physical right = logical start
+        var fadeLeft = fromEnd > 1 ? '24px' : '0px';    // physical left = logical end
+      } else {
+        fromStart = Math.max(0, sl);
+        fromEnd = Math.max(0, max - fromStart);
+        var fadeLeft = fromStart > 1 ? '24px' : '0px';
+        var fadeRight = fromEnd > 1 ? '24px' : '0px';
+      }
+      var mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
+      tabBar.style.webkitMaskImage = mask;
+      tabBar.style.maskImage = mask;
+      setTabEdgeFades(tabBar, fadeLeft !== '0px', fadeRight !== '0px');
+    }
+
+    function setTabEdgeFades(tabBar, showLeft, showRight) {
+      var sticky = tabBar ? tabBar.parentElement : null;
+      if (!sticky || !sticky.classList || !sticky.classList.contains('vx-tabs-sticky')) return;
+      var left = sticky.querySelector('.vx-tab-fade-left');
+      var right = sticky.querySelector('.vx-tab-fade-right');
+      if (!left) {
+        left = document.createElement('div'); left.className = 'vx-tab-fade vx-tab-fade-left';
+        right = document.createElement('div'); right.className = 'vx-tab-fade vx-tab-fade-right';
+        sticky.appendChild(left); sticky.appendChild(right);
+      }
+      left.classList.toggle('is-visible', !!showLeft);
+      right.classList.toggle('is-visible', !!showRight);
+    }
+    async function loadTab(kind) {
+      if (!tabBody) return;
+      tabBody.innerHTML = '<div class="vx-media-grid vx-skeleton-grid">' + Array(9).fill('<div class="vx-skel-tile"></div>').join('') + '</div>';
+      try {
+        if (kind === 'contacts') {
+          var cr = await fetch('/api/user/' + encodeURIComponent(username) + '/contacts', { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var list = await cr.json().catch(function(){ return []; });
+          if (!Array.isArray(list) || !list.length) { tabBody.innerHTML = emptyState('contacts'); return; }
+          var html = '<div class="vx-list">';
+          list.forEach(function(c){
+            var cd = String(c.displayName || c.username || c.name || 'U').trim() || 'U';
+            var cg = 'var(--av-grad-' + (nameHash(cd) % 6) + ')';
+            html += '<div class="vx-list-row"><div class="vx-list-av" style="background:' + (c.avatar?'transparent':cg) + '">' + (c.avatar?'<img src="'+escA(c.avatar)+'" alt="">':escT(initial(cd))) + '</div><div class="vx-list-main"><div class="vx-list-title">'+escT(c.displayName||c.username||'')+'</div><div class="vx-list-sub">'+(c.online?'آنلاین':'')+'</div></div></div>';
+          });
+          html += '</div>';
+          tabBody.innerHTML = html;
+        } else if (kind === 'groups') {
+          tabBody.innerHTML = emptyState('groups');
+        } else {
+          var mr = await fetch('/api/user/' + encodeURIComponent(username) + '/media?kind=' + encodeURIComponent(kind), { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var items = await mr.json().catch(function(){ return []; });
+          if (!Array.isArray(items) || !items.length) { tabBody.innerHTML = emptyState(kind); return; }
+          if (kind === 'media' || kind === 'gif') {
+            var grid = '<div class="vx-media-grid">';
+            items.forEach(function(item){
+              var src = item.src || item.url || '';
+              grid += '<button type="button" class="vx-media-tile" data-src="' + escA(src) + '"><img src="' + escA(src) + '" loading="lazy" alt=""></button>';
+            });
+            grid += '</div>';
+            tabBody.innerHTML = grid;
+          } else {
+            var listHtml = '<div class="vx-list">';
+            items.forEach(function(item){
+              var title = item.name || item.title || item.text || item.url || 'مورد';
+              listHtml += '<div class="vx-list-row"><div class="vx-list-ic">' + I(kind==='files'?'file':kind==='links'?'link':kind==='music'?'music':'mic') + '</div><div class="vx-list-main"><div class="vx-list-title">'+escT(title)+'</div><div class="vx-list-sub">'+escT(item.subtitle||item.date||'')+'</div></div></div>';
+            });
+            listHtml += '</div>';
+            tabBody.innerHTML = listHtml;
+          }
+        }
+      } catch(e) {
+        tabBody.innerHTML = emptyState(kind);
+      }
+      reloadIcons(tabBody);
+    }
+    function emptyState(kind) {
+      return '<div class="vx-empty-state">' + makeEmptySVG(kind) + '<p>' + escT(tabEmptyText(kind)) + '</p></div>';
+    }
+
+    var tabBtns = panel.querySelectorAll('.vx-tab');
+    tabBtns.forEach(function(t){
+      t.addEventListener('click', function(){
+        tabBtns.forEach(function(x){ x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+        t.classList.add('active');
+        t.setAttribute('aria-selected','true');
+        try { t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch(e){}
+        requestAnimationFrame(function(){ moveUnderline(t, true); updateTabFades(); });
+        loadTab(t.getAttribute('data-tab'));
+      });
+    });
+    if (tabBar) {
+      tabBar.addEventListener('scroll', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); }, { passive: true });
+      window.addEventListener('resize', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); });
+    }
+    // init underline and load first tab (after layout: double RAF)
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        var a = panel.querySelector('.vx-tab.active');
+        if (a) {
+          try { a.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch(e){}
+        }
+        moveUnderline(a, false);
+        updateTabFades();
+        if (a) loadTab(a.getAttribute('data-tab'));
+      });
+    });
+  }
+
+  function meName(){ return (getMe() && getMe().username) || ''; }
+
+  async function shareUser(username, u){
+    var url = location.origin + '/user/' + encodeURIComponent(username);
+    if (window.shareProfile) { window.shareProfile(username); return; }
+    if (navigator.share) { try { await navigator.share({ title: (u && (u.displayName||username)) || username, url: url }); return; } catch(e){} }
+    copyWithToast(url, 'لینک');
+  }
+
+  async function handleMore(u, isSelf, username) {
+    if (!actionSheet) return;
+    var items = [];
     if (!isSelf) {
-      const hasContact = Array.isArray((window.state && window.state.me) && window.state.me.contacts) && window.state.me.contacts.includes(u.username);
-      items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
+      var me = getMe() || {};
+      var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
+      items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: hasContact ? 'user-minus' : 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
     }
     items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
-    items.push({ label: 'مسدود کردن', icon: 'user-x', value: 'block', danger: true });
-    items.push({ label: 'گزارش', icon: 'alert-triangle', value: 'report', danger: true });
-    const v = await actionSheet({ title: 'بیشتر', items });
+    if (!isSelf) {
+      items.push({ label: 'مسدود کردن', icon: 'ban', value: 'block', danger: true });
+      items.push({ label: 'گزارش', icon: 'alert-triangle', value: 'report', danger: true });
+    }
+    var v = await actionSheet({ title: 'بیشتر', items: items });
     if (!v) return;
-    if (v === 'add-contact') { await handleAddContact(u.username); }
-    else if (v === 'remove-contact') { await handleRemoveContact(u.username); }
-    else if (v === 'share') { if (window.shareProfile) window.shareProfile(u.username); else { try { navigator.clipboard.writeText(location.origin + '/user/' + u.username); toastMsg('لینک کپی شد'); } catch (e) {} } }
-    else if (v === 'block') { await handleBlock(u.username); }
-    else if (v === 'report') { await handleReport(u.username); }
+    if (v === 'share') await shareUser(username, u);
+    if (v === 'add-contact') await handleAddContact(username);
+    if (v === 'remove-contact') await handleRemoveContact(username);
+    if (v === 'block') await handleBlock(username);
+    if (v === 'report') await handleReport(username);
   }
 
   async function handleAddContact(username) {
-    try {
-      await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-      toastMsg('به مخاطبین اضافه شد');
-      doClose();
-      openUserInfo(username);
-    } catch (e) { toastMsg('خطا در اضافه کردن'); }
+    try { await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('به مخاطبین افزوده شد'); }
+    catch(e){ toastMsg('خطا در افزودن'); }
   }
-
   async function handleRemoveContact(username) {
-    try {
-      await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-      toastMsg('از مخاطبین حذف شد');
-      doClose();
-      openUserInfo(username);
-    } catch (e) { toastMsg('خطا در حذف'); }
+    try { await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('از مخاطبین حذف شد'); }
+    catch(e){ toastMsg('خطا در حذف'); }
   }
-
   async function handleBlock(username) {
-    const ok = await confirmDialog({ title: 'مسدود کردن', text: 'این کاربر مسدود شود؟', ok: 'مسدود', cancel: 'انصراف', danger: true });
+    var ok = confirmDialog ? await confirmDialog({ title: 'مسدود کردن', text: 'این کاربر مسدود شود؟', ok: 'مسدود کردن', cancel: 'انصراف', danger: true }) : window.confirm('این کاربر مسدود شود؟');
     if (!ok) return;
-    try {
-      await fetch('/api/user/' + encodeURIComponent(username) + '/block', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-      toastMsg('مسدود شد');
-      doClose();
-    } catch (e) { toastMsg('خطا در مسدود کردن'); }
+    try { await fetch('/api/user/' + encodeURIComponent(username) + '/block', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('مسدود شد'); doClose(); }
+    catch(e){ toastMsg('خطا در مسدود کردن'); }
   }
-
   async function handleReport(username) {
-    const ok = await confirmDialog({ title: 'گزارش', text: 'این کاربر گزارش شود؟', ok: 'گزارش', cancel: 'انصراف', danger: true });
+    var ok = confirmDialog ? await confirmDialog({ title: 'گزارش', text: 'این کاربر گزارش شود؟', ok: 'گزارش', cancel: 'انصراف', danger: true }) : window.confirm('این کاربر گزارش شود؟');
     if (!ok) return;
-    try {
-      await fetch('/api/user/' + encodeURIComponent(username) + '/report', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-      toastMsg('گزارش ارسال شد');
-    } catch (e) { toastMsg('خطا در گزارش'); }
+    try { await fetch('/api/user/' + encodeURIComponent(username) + '/report', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('گزارش ثبت شد'); }
+    catch(e){ toastMsg('خطا در گزارش'); }
   }
 
-  /* ── export ── */
+  // Export
   window.VXUserInfo = { open: openUserInfo };
 
+  // Hook openers
   if (typeof window.openProfile === 'function') {
     var origOpenProfile = window.openProfile;
-    window.openProfile = function (username) { openUserInfo(username); return; };
+    window.openProfile = function(username){ openUserInfo(username); return; };
+  } else {
+    window.openProfile = function(username){ openUserInfo(username); };
   }
   if (window.VXGroupSettings && window.VXGroupSettings.openInfo) {
     var origOpenInfo = window.VXGroupSettings.openInfo;
-    window.VXGroupSettings.openInfo = function (rid) {
+    window.VXGroupSettings.openInfo = function(rid){
       if (typeof rid === 'string' && rid.indexOf('dm:') === 0) {
         var parts = rid.slice(3).split('|');
-        var other = parts.find(function (p) { return p !== (window.state && window.state.me && window.state.me.username); });
+        var other = parts.find(function(p){ return p !== meName(); });
         if (other) { openUserInfo(other); return; }
       }
       return origOpenInfo.apply(this, arguments);
@@ -301,10 +603,10 @@
   }
   if (window.openRoomInfo) {
     var origOpenRoomInfo = window.openRoomInfo;
-    window.openRoomInfo = function (rid) {
+    window.openRoomInfo = function(rid){
       if (typeof rid === 'string' && rid.indexOf('dm:') === 0 && window.VXUserInfo && window.VXUserInfo.open) {
         var parts = rid.slice(3).split('|');
-        var other = parts.find(function (p) { return p !== (window.state && window.state.me && window.state.me.username); });
+        var other = parts.find(function(p){ return p !== meName(); });
         if (other) { window.VXUserInfo.open(other); return; }
       }
       return origOpenRoomInfo.apply(this, arguments);

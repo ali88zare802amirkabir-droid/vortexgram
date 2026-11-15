@@ -56,8 +56,8 @@ if ('serviceWorker' in navigator) {
     var el = document.createElement('div');
     el.id = 'pwa-banner';
     el.setAttribute('role', 'region');
-    el.setAttribute('aria-label', 'نصب اپ VORTEX');
-    el.innerHTML = '<span class="pwa-banner-text">VORTEX را نصب کنید</span>' +
+    el.setAttribute('aria-label', 'نصب اپ URIDOX Messenger');
+    el.innerHTML = '<span class="pwa-banner-text">URIDOX Messenger را نصب کنید</span>' +
       '<button type="button" class="pwa-banner-install">نصب</button>' +
       '<button type="button" class="pwa-banner-close" aria-label="بستن پیشنهاد نصب">\u00d7</button>';
     document.body.appendChild(el);
