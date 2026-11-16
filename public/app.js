@@ -569,8 +569,43 @@ function api(path, opts = {}) {
   if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
   return fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? opts.body : undefined });
 }
+let _connBarTimer = null;
+function _isConnStatusToast(msg, opts, t) {
+  const s = String(msg == null ? '' : msg);
+  if (opts && opts.id === 'ws-disconnect') return true;
+  if (t === 'disconnect' && (/اتصال|قطع|آفلاین|اینترنت/.test(s))) return true;
+  if (/^متصل شد$/.test(s)) return true;
+  if (/در حال (اتصال|تلاش)/.test(s) && /اتصال|سرور/.test(s)) return true;
+  if (/اتصال (قطع شد|برقرار نشد)/.test(s)) return true;
+  return false;
+}
+function showConnBar(msg, state, opts) {
+  const bar = $('conn-bar');
+  if (!bar) return null;
+  if (_connBarTimer) { clearTimeout(_connBarTimer); _connBarTimer = null; }
+  const s = String(msg == null ? '' : msg);
+  const icons = {
+    connected: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+    disconnected: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+    connecting: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>'
+  };
+  bar.className = 'conn-bar conn-' + (state || 'connecting');
+  bar.innerHTML = '<span class="conn-ic">' + (icons[state] || icons.connecting) + '</span><span class="conn-msg"></span>';
+  const msgEl = bar.querySelector('.conn-msg');
+  if (msgEl) msgEl.textContent = s; else bar.append(document.createTextNode(s));
+  bar.classList.remove('hidden', 'conn-out');
+  applyIcons(bar);
+  if (opts && opts.persistent) return bar;
+  const dur = (opts && Number.isFinite(opts.duration) && opts.duration > 0) ? opts.duration : 2000;
+  _connBarTimer = setTimeout(() => {
+    bar.classList.add('conn-out');
+    setTimeout(() => { bar.classList.add('hidden'); bar.classList.remove('conn-out'); }, 320);
+    _connBarTimer = null;
+  }, dur);
+  return bar;
+}
 function toast(m, type, opts) {
-  const root = $('toast'); if (!root) return null;
+  const root = $('toast');
   if (type && typeof type === 'object' && !opts) { opts = type; type = opts.type || ''; }
   opts = opts || {};
   const msg = String(m == null ? '' : m);
@@ -581,6 +616,18 @@ function toast(m, type, opts) {
     else if (/\u0634\u062f|\u0645\u0648\u0641\u0642|\u0630\u062e\u06cc\u0631\u0647|\u06a9\u067e\u06cc|\u0627\u0646\u062c\u0627\u0645|\u0627\u0631\u0633\u0627\u0644|\u067e\u06cc\u0648\u0633\u062a|\u062a\u0627\u06cc\u06cc\u062f|\u062b\u0628\u062a|\u0627\u0641\u0632\u0648\u062f\u0647|\u062d\u0630\u0641 \u0634\u062f|\u062a\u0631\u06a9|\u0639\u0636\u0648/i.test(msg)) t = 'success';
   }
   if (t !== 'success' && t !== 'error' && t !== 'disconnect') t = '';
+  if (_isConnStatusToast(msg, opts, t)) {
+    let st = 'connecting';
+    if (/^متصل شد$/.test(msg) || (t === 'success' && /متصل/.test(msg))) st = 'connected';
+    else if (t === 'disconnect' || /قطع/.test(msg) || /برقرار نشد/.test(msg) || /آفلاین/.test(msg)) st = 'disconnected';
+    else st = 'connecting';
+    const cOpts = Object.assign({}, opts);
+    if (st === 'connected') { cOpts.persistent = false; if (!Number.isFinite(cOpts.duration)) cOpts.duration = 2000; }
+    else if (st === 'connecting') { cOpts.persistent = !!opts.persistent; }
+    else { cOpts.persistent = !!opts.persistent; if (/صف ماند|صف ارسال/.test(msg)) cOpts.persistent = false; }
+    return showConnBar(msg, st, cOpts);
+  }
+  if (!root) return null;
   if (opts.id) {
     try { root.querySelectorAll('[data-toast-id="' + opts.id + '"]').forEach((n) => n.remove()); } catch (e) {}
   }
@@ -2192,11 +2239,13 @@ function previewText(m) {
   if (m.kind === 'album') { const n = Array.isArray(m.album) ? m.album.length : 0; return '🖼 کلاژ' + (n ? ' (' + n + ')' : ''); }
   if (m.kind === 'video') return '🎬 ویدیو';
   if (m.kind === 'file') return '📎 فایل' + (m.name ? ': ' + m.name : '');
-  if (m.kind === 'audio' || m.kind === 'voice') return '🎙 پیام صوتی';
+  if (m.kind === 'audio') return '🎵 ' + (m.name ? m.name : 'موسیقی');
+  if (m.kind === 'voice') return '🎙 پیام صوتی';
   if (m.kind === 'sticker') return 'استیکر';
   if (m.kind === 'poll') return '📊 نظرسنجی';
   if (m.kind === 'checklist') return '✅ چک‌لیست';
   if (m.kind === 'location') return '📍 ' + ((m.geo && m.geo.label) || (m.content || 'موقعیت')).slice(0, 50);
+  if (m.kind === 'contact') return '👤 ' + (((m.contact && (m.contact.name || m.contact.username)) || m.content || 'مخاطب'));
   return (m.content || '').slice(0, 60);
 }
 function msgSenderName(m) {
@@ -3249,16 +3298,79 @@ function replyRef(rt) {
   applyIcons(r);
   return r;
 }
+function contactEl(m) {
+  const c = m.contact || {};
+  const name = String(c.name || c.displayName || c.username || m.content || 'مخاطب');
+  const phone = String(c.phone || '');
+  const username = String(c.username || '');
+  const d = document.createElement('div');
+  d.className = 'contact-card';
+  const av = '<div class="contact-card-av">' + ic('user') + '</div>';
+  const phoneHtml = phone ? '<div class="contact-card-phone">' + esc(phone) + '</div>' : (username ? '<div class="contact-card-phone muted">@' + esc(username) + '</div>' : '');
+  d.innerHTML = av + '<div class="contact-card-body"><div class="contact-card-name">' + esc(name) + '</div>' + phoneHtml + '</div>';
+  if (username) {
+    d.setAttribute('role', 'button');
+    d.tabIndex = 0;
+    d.title = 'مشاهده پروفایل';
+    const open = () => { try { if (typeof renderProfile === 'function') renderProfile(username); else if (typeof openUserProfile === 'function') openUserProfile(username); } catch (e) {} };
+    d.onclick = open;
+    d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  }
+  applyIcons(d);
+  return d;
+}
+function audioEl(m) {
+  const u = m.src || m.url || '';
+  const d = document.createElement('div');
+  d.className = 'audio-card';
+  const title = esc(m.name || 'فایل صوتی');
+  const dur = (typeof m.duration === 'number' && isFinite(m.duration) && m.duration > 0) ? fmtDur(Math.round(m.duration)) : (m.size ? fmtBytes(m.size) : '');
+  d.innerHTML = '<button class="audio-play" type="button" aria-label="پخش">' + ic('play') + '</button>'
+    + '<div class="audio-meta"><div class="audio-title">' + title + '</div><div class="audio-sub">' + esc(dur) + '</div></div>'
+    + '<audio preload="none"></audio>';
+  const btn = d.querySelector('.audio-play');
+  const aud = d.querySelector('audio');
+  const sub = d.querySelector('.audio-sub');
+  let loaded = false;
+  const setBtn = (name, label) => { if (btn) { btn.innerHTML = ic(name); btn.setAttribute('aria-label', label); } };
+  const fmtTime = (s) => fmtDur(Math.max(0, Math.floor(s || 0)));
+  const baseSub = dur;
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    if (!loaded) { aud.src = u; loaded = true; }
+    if (aud.paused) {
+      if (window._cva && window._cva !== aud) { try { window._cva.pause(); } catch (e2) {} }
+      aud.play().then(() => { window._cva = aud; setBtn('pause', 'مکث'); }).catch(() => {});
+    } else {
+      aud.pause();
+      setBtn('play', 'پخش');
+    }
+  };
+  aud.addEventListener('timeupdate', () => {
+    if (!isFinite(aud.duration)) return;
+    sub.textContent = fmtTime(aud.currentTime) + ' / ' + fmtTime(aud.duration);
+  });
+  aud.addEventListener('loadedmetadata', () => {
+    if (isFinite(aud.duration)) sub.textContent = fmtTime(0) + ' / ' + fmtTime(aud.duration);
+  });
+  aud.addEventListener('ended', () => { setBtn('play', 'پخش'); aud.currentTime = 0; sub.textContent = baseSub || (isFinite(aud.duration) ? fmtTime(aud.duration) : ''); if (window._cva === aud) window._cva = null; });
+  aud.addEventListener('pause', () => { if (aud.currentTime < (aud.duration || 0)) setBtn('play', 'پخش'); });
+  aud.addEventListener('error', () => { sub.textContent = 'خطا در پخش'; });
+  applyIcons(d);
+  return d;
+}
 function bodyEl(m) {
   const b = document.createElement('div'); b.className = 'msg-body';
   if (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') { b.appendChild(mediaEl(m)); }
   else if (m.kind === 'album') { b.appendChild(albumEl(m)); }
   else if (m.kind === 'voice') { b.appendChild(voiceEl(m)); }
-  else if (m.kind === 'file' || m.kind === 'audio') { b.appendChild(fileEl(m)); }
+  else if (m.kind === 'audio') { b.appendChild(audioEl(m)); }
+  else if (m.kind === 'file') { b.appendChild(fileEl(m)); }
   else if (m.kind === 'sticker') { const s = document.createElement('img'); s.className = 'sticker'; s.src = m.sticker || m.content; b.appendChild(s); }
   else if (m.kind === 'poll') { b.appendChild(pollEl(m)); }
   else if (m.kind === 'checklist') { b.appendChild(checklistEl(m)); }
   else if (m.kind === 'location') { b.appendChild(window.VXMapLocationCard ? window.VXMapLocationCard(m) : document.createTextNode(m.content || '📍')); }
+  else if (m.kind === 'contact') { b.appendChild(contactEl(m)); }
   else { b.innerHTML = formatText(m.content || ''); }
   if (m.edited || m.editedAt) { const t = document.createElement('span'); t.className = 'msg-edited'; t.textContent = ' (ویرایش شد)'; b.appendChild(t); }
   return b;
@@ -4796,33 +4908,43 @@ function dropUploadBubble(wrap, keepBlobUrl) {
   if (wrap._prev && !keepBlobUrl) { try { URL.revokeObjectURL(wrap._prev); } catch (e) {} }
   wrap.remove();
 }
-function sendFileMessage(blob, name) {
+function sendFileMessage(blob, name, opts) {
+  opts = opts || {};
   if (!blob || !blob.size) { toast('فایل خالی است'); return; }
   name = name || 'file';
-  prepImage(blob, (up) => {
-    const t = String(up.type || '');
+  const forceFile = !!opts.asFile;
+  const process = (input, cb) => { if (forceFile) return cb(input); return prepImage(input, cb); };
+  process(blob, (up) => {
+    const t = String(up.type || blob.type || '');
     const isImg = t.startsWith('image/');
     const isVid = t.startsWith('video/');
     const isAud = t.startsWith('audio/');
-    const kind = isImg ? (t === 'image/gif' ? 'gif' : 'image') : isVid ? 'video' : isAud ? 'voice' : 'file';
-    const upName = up === blob ? name : name.replace(/\.[^.]+$/, '') + '.jpg';
-    const wrap = addUploadBubble(kind === 'image' ? 'image' : kind === 'video' ? 'video' : 'file', up, upName);
+    let kind = isImg ? (t === 'image/gif' ? 'gif' : 'image') : isVid ? 'video' : isAud ? 'audio' : 'file';
+    if (forceFile) kind = 'file';
+    const upName = (!forceFile && up !== blob && isImg && t !== 'image/gif') ? name.replace(/\.[^.]+$/, '') + '.jpg' : (up === blob ? name : (name || up.name || 'file'));
+    const bubbleKind = (!forceFile && kind === 'image') ? 'image' : (!forceFile && kind === 'video') ? 'video' : 'file';
+    const wrap = addUploadBubble(bubbleKind, up, upName);
     const fd = new FormData(); fd.append('file', up, upName);
     const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/upload');
     if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
     xhr.upload.onprogress = (p) => { if (p.lengthComputable) uploadPct(wrap, p.loaded / p.total * 100); };
     xhr.onload = () => {
       try {
-        const d = JSON.parse(xhr.responseText);
-        if (!d.url) { uploadFail(wrap); toast(d.error || 'خطا در آپلود'); return; }
-        memCacheSet(d.url, wrap._prev);     // بابل بعدی که از سرور برمی‌گردد همین بلاب را می‌گیرد
+        const d = JSON.parse(xhr.responseText || '{}');
+        if (!d.url) { uploadFail(wrap); toast(d.error || 'خطا در آپلود', 'error'); return; }
+        memCacheSet(d.url, wrap._prev);
         dropUploadBubble(wrap, true);
-        doSend({ kind, src: d.url, name, size: up.size, content: '' });
-      } catch (e) { uploadFail(wrap); toast('خطا در آپلود'); }
+        const msg = { kind, src: d.url, name: upName || name, size: up.size, content: '', mime: t || blob.type };
+        if (kind === 'audio' && typeof getAudioDuration === 'function') {
+          getAudioDuration(up).then((dur) => { if (dur) msg.duration = dur; doSend(msg); }).catch(() => doSend(msg));
+        } else {
+          doSend(msg);
+        }
+      } catch (e) { uploadFail(wrap); toast('خطا در آپلود', 'error'); }
     };
-    xhr.onerror = () => { uploadFail(wrap); toast('خطای شبکه در آپلود'); };
+    xhr.onerror = () => { uploadFail(wrap); toast('خطای شبکه در آپلود', 'error'); };
     xhr.onabort = () => { toast('ارسال لغو شد'); };
-    wrap._ring._x.onclick = (e) => { e.stopPropagation(); try { xhr.abort(); } catch (e2) {} dropUploadBubble(wrap, false); };
+    if (wrap && wrap._ring && wrap._ring._x) wrap._ring._x.onclick = (e) => { e.stopPropagation(); try { xhr.abort(); } catch (e2) {} dropUploadBubble(wrap, false); };
     xhr.send(fd);
   });
 }
@@ -5122,192 +5244,491 @@ function attachEmojiGridInput(grid) {
     activate(it);
   });
 }
-/* ATTACHMENT PICKER — پنل یکپارچه ارسال فایل */
+/* ATTACHMENT PICKER — Telegram-like menu + real flows */
 const ATTACH_MAX_FILES = 10;
-const ATTACH_MAX_SIZE = 50 * 1024 * 1024;
 const ATTACH_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-const ATTACH_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
-const ATTACH_AUDIO_TYPES = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/webm'];
-const ATTACH_DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'application/zip'];
-const ATTACH_DOC_EXTS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.zip'];
+const ATTACH_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+const ATTACH_AUDIO_TYPES = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/webm', 'audio/x-m4a', 'audio/flac', 'audio/aacp', 'audio/mp3'];
+const ATTACH_DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'application/zip', 'application/x-zip-compressed', 'application/json', 'text/csv', 'application/rtf'];
+const ATTACH_DOC_EXTS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.zip', '.rar', '.7z', '.csv', '.json', '.md', '.rtf'];
 let attachSelection = [];
+let _attachLastFocus = null;
+let _attachKeyHandler = null;
+let _attachResizeHandler = null;
+
 function attachPopEl() { return $('attach-pop'); }
-function attachPopOpen() { const pop = attachPopEl(); return pop && !pop.classList.contains('hidden'); }
-function closeAttachPop() {
-  const pop = attachPopEl(); if (!pop) return;
-  pop.classList.add('hidden');
-  attachSelection = [];
-  if (isMobile()) { var ta = $('composer-input'); if (ta) ta.removeAttribute('readonly'); }
+function attachBackdropEl() { return $('attach-backdrop'); }
+function attachPopOpen() { const pop = attachPopEl(); return !!(pop && !pop.classList.contains('hidden') && pop.classList.contains('open')); }
+function isAttachMobile() { return window.innerWidth < 720; }
+function attachUploadLimitBytes() { return ((state.me && state.me.isPremium) ? 100 : 30) * 1024 * 1024; }
+
+function closeAttachPop(opts) {
+  opts = opts || {};
+  const pop = attachPopEl();
+  const bd = attachBackdropEl();
+  if (!pop) return;
+  if (_attachKeyHandler) { document.removeEventListener('keydown', _attachKeyHandler, true); _attachKeyHandler = null; }
+  if (_attachResizeHandler) { window.removeEventListener('resize', _attachResizeHandler); _attachResizeHandler = null; }
+  pop.classList.remove('open');
+  if (bd) { bd.classList.remove('open'); setTimeout(() => { if (!attachPopOpen()) bd.classList.add('hidden'); }, 200); }
+  setTimeout(() => {
+    if (!pop.classList.contains('open')) {
+      pop.classList.add('hidden');
+      pop.classList.remove('mobile-sheet');
+      pop.style.left = pop.style.right = pop.style.bottom = pop.style.top = pop.style.transformOrigin = pop.style.visibility = '';
+      pop.innerHTML = '';
+      pop.dataset.filled = '';
+    }
+  }, opts.immediate ? 0 : 200);
+  if (!opts.keepSelection) attachSelection = [];
+  if (isMobile()) { const ta = $('composer-input'); if (ta) ta.removeAttribute('readonly'); }
+  const focusBack = (!opts.noFocusReturn) && _attachLastFocus && typeof _attachLastFocus.focus === 'function' ? _attachLastFocus : $('composer-attach');
+  _attachLastFocus = null;
+  if (!opts.noFocusReturn && focusBack) { try { focusBack.focus({ preventScroll: true }); } catch (e) { try { focusBack.focus(); } catch (e2) {} } }
 }
+
+function positionAttachPopover() {
+  const pop = attachPopEl();
+  const btn = $('composer-attach');
+  if (!pop || !btn || pop.classList.contains('mobile-sheet')) return;
+  const r = btn.getBoundingClientRect();
+  const gap = 8;
+  const w = Math.min(240, Math.max(200, pop.offsetWidth || 220));
+  const h = pop.offsetHeight || 260;
+  const rtl = document.documentElement.dir === 'rtl' || getComputedStyle(document.documentElement).direction === 'rtl';
+  let left = rtl ? (r.right - w) : r.left;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = r.top - h - gap;
+  let originY = 'bottom';
+  if (top < 8) { top = Math.min(window.innerHeight - h - 8, r.bottom + gap); originY = 'top'; }
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+  pop.style.right = 'auto';
+  pop.style.bottom = 'auto';
+  pop.style.transformOrigin = (rtl ? 'right ' : 'left ') + originY;
+}
+
 function openAttachPop() {
   const pop = attachPopEl(); if (!pop) return;
-  buildAttachPopContent(pop);
+  _attachLastFocus = document.activeElement;
+  const mobileSheet = isAttachMobile();
+  pop.className = 'attach-pop hidden';
+  pop.setAttribute('role', 'menu');
+  pop.setAttribute('aria-label', 'پیوست فایل');
+  buildAttachPopContent(pop, mobileSheet);
+  const bd = attachBackdropEl();
+  if (mobileSheet) {
+    pop.classList.add('mobile-sheet');
+    if (bd) { bd.classList.remove('hidden'); bd.classList.add('open'); }
+  } else {
+    if (bd) { bd.classList.remove('open'); bd.classList.add('hidden'); }
+  }
   pop.classList.remove('hidden');
-  pop.classList.toggle('mobile', isMobile());
-  if (isMobile()) { var ta = $('composer-input'); if (ta) ta.setAttribute('readonly', 'readonly'); }
+  if (!mobileSheet) {
+    pop.style.visibility = 'hidden';
+    pop.classList.add('open');
+    positionAttachPopover();
+    pop.classList.remove('open');
+    pop.style.visibility = '';
+  }
+  requestAnimationFrame(() => {
+    pop.classList.add('open');
+    if (!mobileSheet) positionAttachPopover();
+    const first = pop.querySelector('[role="menuitem"]');
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
+  });
+  if (isMobile()) { const ta = $('composer-input'); if (ta) ta.setAttribute('readonly', 'readonly'); }
+  _attachKeyHandler = (e) => {
+    if (!attachPopOpen()) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAttachPop(); return; }
+    const items = Array.from(pop.querySelectorAll('[role="menuitem"]'));
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { if (idx >= 0) { e.preventDefault(); items[idx].click(); } }
+    else if (e.key === 'Tab') { e.preventDefault(); items[(e.shiftKey ? (idx - 1 + items.length) : (idx + 1)) % items.length].focus(); }
+  };
+  document.addEventListener('keydown', _attachKeyHandler, true);
+  _attachResizeHandler = () => {
+    if (!attachPopOpen()) return;
+    if (isAttachMobile()) {
+      if (!pop.classList.contains('mobile-sheet')) { closeAttachPop({ immediate: true, noFocusReturn: true, keepSelection: true }); openAttachPop(); }
+    } else {
+      if (pop.classList.contains('mobile-sheet')) { closeAttachPop({ immediate: true, noFocusReturn: true, keepSelection: true }); openAttachPop(); }
+      else positionAttachPopover();
+    }
+  };
+  window.addEventListener('resize', _attachResizeHandler);
 }
+
 function toggleAttachPop() {
-  const pop = attachPopEl(); if (!pop) return;
   if (attachPopOpen()) { closeAttachPop(); return; }
   openAttachPop();
 }
-function buildAttachPopContent(pop) {
-  if (pop.dataset.filled) return;
-  pop.innerHTML = '<div class="emoji-dock-head">'
-    + '<button type="button" class="icon-btn emoji-close" title="بستن" aria-label="بستن پنل پیوست">' + ic('x') + '</button>'
-    + '</div>'
-    + '<div class="emoji-dock-body">'
-    + '<div class="attach-options">'
-    + '<button class="attach-option" data-type="gallery"><i data-lucide="image" class="icon"></i><span>گالری</span></button>'
-    + '<button class="attach-option" data-type="file"><i data-lucide="file" class="icon"></i><span>فایل</span></button>'
-    + '<button class="attach-option" data-type="location"><i data-lucide="map-pin" class="icon"></i><span>موقعیت</span></button>'
-    + '<button class="attach-option" data-type="contact"><i data-lucide="contact" class="icon"></i><span>مخاطب</span></button>'
-    + '<button class="attach-option" data-type="music"><i data-lucide="music" class="icon"></i><span>موسیقی</span></button>'
-    + '</div>'
-    + '<div class="attach-preview hidden" id="attach-preview"></div>'
-    + '</div>';
-  pop.querySelector('.emoji-close').onclick = (e) => { e.stopPropagation(); closeAttachPop(); };
+
+function buildAttachPopContent(pop, mobileSheet) {
+  const items = [
+    { type: 'gallery', icon: 'image', label: 'گالری' },
+    { type: 'file', icon: 'file', label: 'فایل' },
+    { type: 'location', icon: 'map-pin', label: 'موقعیت' },
+    { type: 'contact', icon: 'user', label: 'مخاطب' },
+    { type: 'music', icon: 'music', label: 'موسیقی' },
+  ];
+  if (mobileSheet) {
+    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
+      + '<div class="attach-options" role="none">'
+      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
+      + '</div>';
+  } else {
+    pop.innerHTML = '<div class="attach-options" role="none">'
+      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
+      + '</div>';
+  }
   pop.querySelectorAll('.attach-option').forEach((btn) => {
     btn.onclick = () => handleAttachOption(btn.dataset.type);
   });
   applyIcons(pop);
   pop.dataset.filled = '1';
+  setupAttachSheetDrag(pop);
 }
+
+function setupAttachSheetDrag(pop) {
+  if (!pop || !pop.classList.contains('mobile-sheet')) return;
+  let startY = 0, dy = 0, dragging = false;
+  const handle = pop.querySelector('.attach-sheet-handle') || pop;
+  const onStart = (e) => {
+    if (!attachPopOpen() || !pop.classList.contains('mobile-sheet')) return;
+    if (e.touches && e.touches.length !== 1) return;
+    startY = (e.touches ? e.touches[0].clientY : e.clientY);
+    dy = 0; dragging = true;
+    pop.style.transition = 'none';
+  };
+  const onMove = (e) => {
+    if (!dragging) return;
+    const y = (e.touches ? e.touches[0].clientY : e.clientY);
+    dy = Math.max(0, y - startY);
+    if (dy > 0) pop.style.transform = 'translateY(' + dy + 'px)';
+  };
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    pop.style.transition = '';
+    if (dy > 80) closeAttachPop();
+    else pop.style.transform = '';
+    dy = 0;
+  };
+  handle.addEventListener('touchstart', onStart, { passive: true });
+  handle.addEventListener('touchmove', onMove, { passive: true });
+  handle.addEventListener('touchend', onEnd, { passive: true });
+  handle.addEventListener('touchcancel', onEnd, { passive: true });
+}
+
 function handleAttachOption(type) {
-  if (type === 'location') { handleLocationShare(); return; }
-  if (type === 'contact') { handleContactShare(); return; }
-  const inp = $(type + '-input');
-  if (inp) { inp.value = ''; inp.click(); }
+  if (type === 'location') { closeAttachPop({ keepSelection: false, noFocusReturn: false }); handleLocationShare(); return; }
+  if (type === 'contact') { closeAttachPop({ keepSelection: false, noFocusReturn: false }); handleContactShare(); return; }
+  if (type === 'gallery') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('gallery-input'); if (inp) { inp.value = ''; inp.click(); } return; }
+  if (type === 'music') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('music-input'); if (inp) { inp.value = ''; inp.click(); } return; }
+  if (type === 'file') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('file-input'); if (inp) { inp.value = ''; inp.click(); } return; }
 }
+
 function validateAttachFile(f, type) {
-  if (f.size > ATTACH_MAX_SIZE) return 'فایل «' + (f.name || '') + '» بیش از حد بزرگ است (حداکثر ۵۰ مگابایت)';
   const mime = (f.type || '').toLowerCase();
   const ext = ((f.name || '').toLowerCase().match(/\.[^.]+$/) || [''])[0];
+  const limit = attachUploadLimitBytes();
+  if (f.size > limit) return 'فایل «' + (f.name || 'بدون نام') + '» بیش از حد مجاز است (حداکثر ' + Math.round(limit / (1024 * 1024)) + ' مگابایت).';
   if (type === 'gallery') {
-    if (!ATTACH_IMAGE_TYPES.includes(mime) && !ATTACH_VIDEO_TYPES.includes(mime)) return 'نوع فایل مجاز نیست: ' + (f.name || '');
-  } else if (type === 'file') {
-    if (!ATTACH_DOC_TYPES.includes(mime) && !ATTACH_DOC_EXTS.includes(ext)) return 'نوع فایل مجاز نیست: ' + (f.name || '');
+    if (!ATTACH_IMAGE_TYPES.includes(mime) && !ATTACH_VIDEO_TYPES.includes(mime)) return 'نوع فایل برای گالری مجاز نیست: ' + (f.name || '');
   } else if (type === 'music') {
-    if (!ATTACH_AUDIO_TYPES.includes(mime)) return 'نوع فایل مجاز نیست: ' + (f.name || '');
+    if (!ATTACH_AUDIO_TYPES.includes(mime) && !mime.startsWith('audio/')) return 'نوع فایل صوتی مجاز نیست: ' + (f.name || '');
+  } else if (type === 'file') {
+    // allow broad set; server will enforce final validation
   }
   return null;
 }
+
 function handleAttachFiles(files, type) {
   if (!files || !files.length) return;
   const valid = [];
   for (const f of files) {
     const err = validateAttachFile(f, type);
-    if (err) { toast(err); continue; }
+    if (err) { toast(err, 'error'); continue; }
     valid.push(f);
   }
   if (!valid.length) return;
-  if (attachSelection.length + valid.length > ATTACH_MAX_FILES) { toast('حداکثر ' + ATTACH_MAX_FILES + ' فایل می‌توانید انتخاب کنید'); return; }
-  valid.forEach((f) => {
-    attachSelection.push({ id: 'f' + Date.now() + Math.random().toString(36).slice(2, 7), file: f, type: type, status: 'selected', progress: 0, error: null });
-  });
-  renderAttachPreview();
-  /* انتخاب یک عکس یا ویدیو ⇒ بلافاصله منوی ادیت مخصوص خودش باز شود.
-     بستهٔ پیوست باز می‌ماند و فایل خودکار هم ارسال نمی‌شود تا کاربر
-     اول فرصت ویرایش داشته باشد. */
-  if (valid.length === 1 && attachSelection.length === 1) {
-    const f = valid[0];
-    const mime = String(f.type || '').toLowerCase();
-    if (ATTACH_VIDEO_TYPES.includes(mime)) openVideoTools(f, { onSendRaw: (orig) => { closeAttachPop(); sendFileMessage(orig, orig.name || 'video'); } });
-    else if (ATTACH_IMAGE_TYPES.includes(mime) && mime !== 'image/gif') {
-      openPhotoActionMenu(f, {
-        onRaw: (orig) => { closeAttachPop(); sendFileMessage(orig, orig.name || 'image'); },
-      });
-    }
+  if (type === 'gallery') {
+    openAttachPreviewModal(valid, 'gallery');
+    return;
   }
+  if (type === 'music') {
+    valid.forEach((f) => sendMusicFile(f));
+    return;
+  }
+  // generic file(s)
+  if (valid.length === 1) sendFileMessage(valid[0], valid[0].name || 'file', { asFile: true });
+  else valid.forEach((f) => sendFileMessage(f, f.name || 'file', { asFile: true }));
 }
 
-/* ---------- منوی اقدامات عکس ---------- */
-function openPhotoActionMenu(file, opts = {}) {
-  const pop = veOpenModal('ابزارهای عکس');
-  pop.classList.add('ve-wide');
-  const body = pop.querySelector('.ve-body');
-  const foot = pop.querySelector('.ve-foot');
-  const url = URL.createObjectURL(file);
-  const prev = document.createElement('img');
-  prev.className = 've-preview';
-  prev.style.objectFit = 'contain';
-  prev.src = url;
-  prev.alt = '';
-  const grid = document.createElement('div');
-  grid.className = 'vt-grid';
-  grid.innerHTML = [
-    { id: 'draw', icon: 'paintbrush', label: 'نقاشی و سانسور', hint: 'قلم‌ها، رنگ‌ها، سانسور شفاف' },
-    { id: 'crop', icon: 'crop', label: 'برش عکس', hint: 'برش از کناره‌ها' },
-  ].map((t) => '<button type="button" class="vt-card" data-t="' + t.id + '">'
-    + '<i data-lucide="' + t.icon + '" class="icon"></i><b>' + t.label + '</b><small>' + t.hint + '</small></button>').join('');
-  body.appendChild(prev);
-  body.appendChild(grid);
-  const raw = document.createElement('button');
-  raw.type = 'button'; raw.className = 'btn primary';
-  raw.innerHTML = ic('send') + ' ارسال بدون تغییر';
-  const cancel = document.createElement('button');
-  cancel.type = 'button'; cancel.className = 'btn ghost'; cancel.textContent = 'انصراف';
-  foot.appendChild(raw); foot.appendChild(cancel);
-  applyIcons(pop);
+/* -------- gallery preview modal (caption, remove, compress, progress, cancel) -------- */
+function openAttachPreviewModal(files, mode) {
+  const items = files.map((f, i) => ({ id: 'sel-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2,6), file: f, url: URL.createObjectURL(f) }));
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov open';
+  ov.style.zIndex = '1400';
+  ov.innerHTML = '<div class="modal attach-preview-modal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پیوست">'
+    + '<div class="modal-head"><b>پیش‌نمایش و ارسال</b><button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button></div>'
+    + '<div class="modal-body"><div class="attach-send-grid" id="attach-send-grid"></div>'
+    + '<textarea id="attach-caption" class="input" rows="2" placeholder="توضیح (اختیاری)" style="margin-top:10px;width:100%;resize:vertical"></textarea>'
+    + '<div class="attach-send-progress hidden" id="attach-send-progress"><div class="attach-send-bar"><div class="attach-send-fill" id="attach-send-fill"></div></div><div class="attach-send-status" id="attach-send-status"></div></div>'
+    + '</div>'
+    + '<div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="cancel">انصراف</button><button type="button" class="btn primary" data-act="send">ارسال</button></div>'
+    + '</div>';
+  document.body.appendChild(ov);
+  applyIcons(ov);
+  const grid = ov.querySelector('#attach-send-grid');
+  const captionEl = ov.querySelector('#attach-caption');
+  const progWrap = ov.querySelector('#attach-send-progress');
+  const progFill = ov.querySelector('#attach-send-fill');
+  const progStatus = ov.querySelector('#attach-send-status');
+  const sendBtn = ov.querySelector('[data-act="send"]');
+  const cancelBtn = ov.querySelector('[data-act="cancel"]');
+  const closeBtn = ov.querySelector('[data-act="close"]');
+  let uploading = false;
+  let currentXhr = null;
   let closed = false;
-  /* انصراف فقط پنجره را می‌بندد؛ بستهٔ پیوست باید باز بماند تا کاربر مجبور
-     نشود دوباره فایل را انتخاب کند. */
-  function close() { if (closed) return; closed = true; URL.revokeObjectURL(url); pop.remove(); }
-  cancel.onclick = close;
-  raw.onclick = () => { close(); if (opts.onRaw) opts.onRaw(file); };
-  pop.addEventListener('mousedown', (e) => { if (e.target === pop) close(); });
-  grid.addEventListener('click', (e) => {
-    const b = e.target.closest('.vt-card');
-    if (!b) return;
-    const tool = b.dataset.t;
-    close();
-    openPhotoEditor(file, (blob, name) => {
-      if (blob === file) { if (opts.onRaw) opts.onRaw(file); return; }
-      if (opts.onEdited) opts.onEdited(blob, name);
-      else sendFileMessage(blob, name);
-    }, { startInCrop: tool === 'crop' });
-  });
-}
 
-function renderAttachPreview() {
-  const pop = attachPopEl(); if (!pop) return;
-  const preview = pop.querySelector('#attach-preview');
-  if (!preview) return;
-  if (!attachSelection.length) { preview.classList.add('hidden'); preview.innerHTML = ''; return; }
-  preview.classList.remove('hidden');
-  let h = '<div class="attach-preview-grid">';
-  attachSelection.forEach((item) => {
-    const mime = String(item.file.type || '').toLowerCase();
-    h += '<div class="attach-preview-item" data-id="' + item.id + '">';
-    if (mime.startsWith('image/')) {
-      h += '<img src="' + URL.createObjectURL(item.file) + '" alt="">';
-    } else if (mime.startsWith('video/')) {
-      h += '<video src="' + URL.createObjectURL(item.file) + ' muted playsinline preload="metadata"></video>';
-    } else {
-      h += '<div class="file-info"><i data-lucide="file" class="icon"></i><div>' + (item.file.name || '').replace(/</g, '&lt;') + '</div><div>' + fmtBytes(item.file.size) + '</div></div>';
-    }
-    h += '<button class="remove" data-id="' + item.id + '" aria-label="حذف">' + ic('x') + '</button>';
-    h += '</div>';
-  });
-  h += '</div>';
-  const n = attachSelection.length;
-  const allMedia = attachSelection.every((it) => /^image\//.test(it.file.type) || /^video\//.test(it.file.type));
-  if (n > 1 && allMedia) {
-    h += '<div class="attach-preview-actions"><button class="btn sm" id="attach-collage">ارسال به‌صورت کلاژ (' + n + ')</button></div>';
+  function renderGrid() {
+    grid.innerHTML = '';
+    items.forEach((it) => {
+      const cell = document.createElement('div');
+      cell.className = 'attach-send-item';
+      const mime = String(it.file.type || '').toLowerCase();
+      if (mime.startsWith('image/')) {
+        const im = document.createElement('img'); im.src = it.url; im.alt = it.file.name || '';
+        cell.appendChild(im);
+      } else if (mime.startsWith('video/')) {
+        const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+        cell.appendChild(v);
+      } else {
+        const info = document.createElement('div'); info.className = 'attach-send-file';
+        info.innerHTML = '<i data-lucide="file" class="icon"></i><div class="nm">' + esc(it.file.name || 'فایل') + '</div><div class="sz">' + fmtBytes(it.file.size) + '</div>';
+        cell.appendChild(info);
+      }
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'attach-send-rm'; rm.setAttribute('aria-label', 'حذف از انتخاب'); rm.innerHTML = ic('x');
+      rm.onclick = () => { if (uploading) return; const idx = items.findIndex(x => x.id === it.id); if (idx >= 0) { URL.revokeObjectURL(items[idx].url); items.splice(idx, 1); } renderGrid(); if (!items.length) cleanup(); };
+      cell.appendChild(rm);
+      grid.appendChild(cell);
+    });
+    applyIcons(grid);
   }
-  h += '<div class="attach-preview-actions"><button class="btn sm primary" id="attach-send">ارسال (' + n + ')</button></div>';
-  preview.innerHTML = h;
-  applyIcons(preview);
-  preview.querySelectorAll('.remove').forEach((b) => {
-    b.onclick = () => { attachSelection = attachSelection.filter((x) => x.id !== b.dataset.id); renderAttachPreview(); };
-  });
-  const sendBtn = preview.querySelector('#attach-send');
-  if (sendBtn) sendBtn.onclick = sendAttachSelection;
-  const colBtn = preview.querySelector('#attach-collage');
-  if (colBtn) colBtn.onclick = sendAttachCollage;
+  function cleanup() {
+    if (closed) return; closed = true;
+    items.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) {} });
+    ov.remove();
+  }
+  closeBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} } cleanup(); };
+  cancelBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} toast('ارسال لغو شد'); } cleanup(); };
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov && !uploading) cleanup(); });
+
+  async function compressImage(file) {
+    if (typeof prepImage !== 'function') return file;
+    return await new Promise((resolve) => {
+      try { prepImage(file, (out) => resolve(out || file)); } catch (e) { resolve(file); }
+    });
+  }
+
+  async function uploadOneWithProgress(file, name, onProgress) {
+    return await new Promise((resolve, reject) => {
+      const fd = new FormData();
+      fd.append('file', file, name || file.name || 'file');
+      const xhr = new XMLHttpRequest();
+      currentXhr = xhr;
+      xhr.open('POST', '/api/upload');
+      if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
+      xhr.upload.onprogress = (p) => { if (p.lengthComputable && onProgress) onProgress(p.loaded / p.total); };
+      xhr.onload = () => {
+        currentXhr = null;
+        try {
+          const d = JSON.parse(xhr.responseText || '{}');
+          if (!xhr.status || xhr.status >= 400 || !d.url) return reject(new Error(d.error || 'خطا در آپلود'));
+          let u = String(d.url);
+          const selfAbs = location.origin + '/uploads/';
+          if (u.startsWith(selfAbs)) u = u.slice(location.origin.length);
+          resolve({ url: u, size: d.size || file.size, mime: d.mime, kind: d.kind, name: d.name || name });
+        } catch (e) { reject(new Error('پاسخ نامعتبر از سرور')); }
+      };
+      xhr.onerror = () => { currentXhr = null; reject(new Error('خطای شبکه در آپلود')); };
+      xhr.onabort = () => { currentXhr = null; reject(new Error('لغو شد')); };
+      xhr.send(fd);
+    });
+  }
+
+  sendBtn.onclick = async () => {
+    if (uploading || !items.length) return;
+    if (!state.room) { toast('ابتدا یک گفتگو را باز کنید', 'error'); return; }
+    uploading = true;
+    sendBtn.disabled = true;
+    progWrap.classList.remove('hidden');
+    const caption = String(captionEl.value || '').trim();
+    const total = items.length;
+    try {
+      if (total > 1 && items.every(it => /^(image|video)\//.test(String(it.file.type || '').toLowerCase()))) {
+        // send as album/collage of media (server supports album of /uploads urls)
+        const urls = [];
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          progStatus.textContent = 'در حال آپلود ' + (i + 1) + ' از ' + total + '...';
+          let file = it.file;
+          if (/^image\//.test(String(file.type || '')) && file.type !== 'image/gif') file = await compressImage(file);
+          const r = await uploadOneWithProgress(file, file.name || it.file.name, (p) => {
+            const overall = ((i + p) / total) * 100;
+            progFill.style.width = Math.min(100, overall) + '%';
+          });
+          urls.push(r.url);
+          progFill.style.width = (((i + 1) / total) * 100) + '%';
+        }
+        progStatus.textContent = 'در حال ارسال...';
+        doSend({ kind: 'album', album: urls.slice(0, 10), content: caption });
+      } else {
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          progStatus.textContent = 'در حال آپلود ' + (i + 1) + ' از ' + total + '...';
+          let file = it.file;
+          const mime = String(file.type || '').toLowerCase();
+          let sendKind = mime.startsWith('image/') ? (mime === 'image/gif' ? 'gif' : 'image') : mime.startsWith('video/') ? 'video' : 'file';
+          if (sendKind === 'image') file = await compressImage(file);
+          const r = await uploadOneWithProgress(file, file.name || it.file.name, (p) => {
+            const overall = ((i + p) / total) * 100;
+            progFill.style.width = Math.min(100, overall) + '%';
+          });
+          const isFirst = i === 0;
+          doSend({ kind: sendKind, src: r.url, name: it.file.name || file.name || 'file', size: file.size, mime: mime, content: isFirst ? caption : '' });
+          progFill.style.width = (((i + 1) / total) * 100) + '%';
+        }
+      }
+      progStatus.textContent = 'ارسال شد';
+      cleanup();
+    } catch (e) {
+      uploading = false;
+      sendBtn.disabled = false;
+      progStatus.textContent = (e && e.message) || 'خطا در ارسال';
+      toast((e && e.message) || 'خطا در ارسال', 'error');
+    }
+  };
+
+  renderGrid();
+  setTimeout(() => { try { captionEl.focus(); } catch (e) {} }, 30);
 }
 
-/* آپلود یک فایل و برگرداندن URL سرور (بدون ساخت پیام) */
+/* -------- music / audio as player message -------- */
+async function getAudioDuration(file) {
+  return await new Promise((resolve) => {
+    try {
+      const url = URL.createObjectURL(file);
+      const a = new Audio();
+      a.preload = 'metadata';
+      a.src = url;
+      const done = (v) => { try { URL.revokeObjectURL(url); } catch (e) {} resolve(v); };
+      a.onloadedmetadata = () => { done(isFinite(a.duration) ? a.duration : 0); };
+      a.onerror = () => done(0);
+      setTimeout(() => done(isFinite(a.duration) ? a.duration : 0), 3000);
+    } catch (e) { resolve(0); }
+  });
+}
+async function sendMusicFile(file) {
+  if (!file) return;
+  const dur = await getAudioDuration(file);
+  const name = file.name || 'music';
+  const wrap = addUploadBubble('file', file, name);
+  const fd = new FormData(); fd.append('file', file, name);
+  const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/upload');
+  if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
+  xhr.upload.onprogress = (p) => { if (p.lengthComputable) uploadPct(wrap, p.loaded / p.total * 100); };
+  xhr.onload = () => {
+    try {
+      const d = JSON.parse(xhr.responseText || '{}');
+      if (!d.url) { uploadFail(wrap); toast(d.error || 'خطا در آپلود', 'error'); return; }
+      dropUploadBubble(wrap, false);
+      const url = String(d.url);
+      doSend({ kind: 'audio', src: url, name, size: file.size, duration: dur || undefined, mime: file.type || 'audio/mpeg', content: '' });
+    } catch (e) { uploadFail(wrap); toast('خطا در آپلود', 'error'); }
+  };
+  xhr.onerror = () => { uploadFail(wrap); toast('خطای شبکه در آپلود', 'error'); };
+  xhr.onabort = () => { dropUploadBubble(wrap, false); toast('ارسال لغو شد'); };
+  if (wrap && wrap._ring) wrap._ring._x && (wrap._ring._x.onclick = (e) => { e.stopPropagation(); try { xhr.abort(); } catch (e2) {} });
+  xhr.send(fd);
+}
+
+/* -------- location -------- */
+function handleLocationShare() {
+  if (window.VXMapOpenPicker) {
+    window.VXMapOpenPicker({
+      onPick: function (p) {
+        doSend({ kind: 'location', lat: p.lat, lng: p.lon, label: p.label || '' });
+      },
+    });
+    return;
+  }
+  if (!navigator.geolocation) { toast('موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.', 'error'); return; }
+  toast('در حال دریافت موقعیت...');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      doSend({ kind: 'location', lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), label: 'موقعیت من' });
+    },
+    (err) => {
+      if (err && err.code === 1) toast('دسترسی به موقعیت رد شد. برای ارسال موقعیت، اجازهٔ دسترسی به موقعیت مکانی را در تنظیمات مرورگر فعال کنید.', 'error');
+      else if (err && err.code === 2) toast('موقعیت در دسترس نیست. لطفاً GPS یا خدمات مکانی را بررسی کنید.', 'error');
+      else if (err && err.code === 3) toast('دریافت موقعیت زمان‌بر شد. دوباره تلاش کنید.', 'error');
+      else toast('خطا در دریافت موقعیت.', 'error');
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+  );
+}
+
+/* -------- contact -------- */
+function handleContactShare() {
+  const contacts = getContacts();
+  const keys = Object.keys(contacts || {});
+  if (!keys.length) { toast('مخاطبی برای ارسال یافت نشد.', 'error'); return; }
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov open';
+  ov.style.zIndex = '1400';
+  const rows = keys.slice(0, 100).map((k) => {
+    const c = contacts[k];
+    const name = (typeof c === 'string') ? c : (c && (c.displayName || c.name)) || k;
+    const sub = (typeof c === 'object' && c && c.username) ? ('@' + c.username) : ('@' + k);
+    return '<button type="button" class="contact-pick-item" data-u="' + esc(k) + '"><span class="av xs">' + esc(initial(name)) + '</span><span class="contact-pick-body"><span class="contact-pick-name">' + esc(name) + '</span><span class="contact-pick-sub">' + esc(sub) + '</span></span></button>';
+  }).join('');
+  ov.innerHTML = '<div class="modal contact-pick-modal" role="dialog" aria-modal="true" aria-label="ارسال مخاطب">'
+    + '<div class="modal-head"><b>انتخاب مخاطب</b><button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button></div>'
+    + '<div class="modal-body"><div class="contact-pick-list">' + rows + '</div></div>'
+    + '</div>';
+  document.body.appendChild(ov);
+  applyIcons(ov);
+  const close = () => ov.remove();
+  ov.querySelector('[data-act="close"]').onclick = close;
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+  ov.querySelectorAll('.contact-pick-item').forEach((btn) => {
+    btn.onclick = () => {
+      const u = btn.dataset.u;
+      const c = contacts[u];
+      const name = (typeof c === 'string') ? c : (c && (c.displayName || c.name)) || u;
+      const contact = { username: u, name: String(name) };
+      doSend({ kind: 'contact', contact, content: String(name) });
+      close();
+    };
+  });
+  const first = ov.querySelector('.contact-pick-item');
+  if (first) { try { first.focus(); } catch (e) {} }
+}
+
+/* -------- legacy helpers kept for compatibility -------- */
+function renderAttachPreview() { /* replaced by preview modal flow */ }
+function sendAttachSelection() { /* replaced by preview modal flow */ }
 function uploadOne(file, name) {
   return new Promise((resolve, reject) => {
     const fd = new FormData();
@@ -5317,10 +5738,8 @@ function uploadOne(file, name) {
     if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
     xhr.onload = () => {
       try {
-        const d = JSON.parse(xhr.responseText);
+        const d = JSON.parse(xhr.responseText || '{}');
         if (!d.url) return reject(new Error(d.error || 'خطا در آپلود'));
-        /* سرور فقط /uploads/... را می‌پذیرد؛ اگر R2 آدرس کامل داد،
-           به شکل نسبیِ همان مسیر تبدیل می‌شود (خودِ /uploads پروکسی می‌کند). */
         let u = String(d.url);
         const selfAbs = location.origin + '/uploads/';
         if (u.startsWith(selfAbs)) u = u.slice(location.origin.length);
@@ -5332,95 +5751,8 @@ function uploadOne(file, name) {
     xhr.send(fd);
   });
 }
+async function sendAttachCollage() { /* replaced */ }
 
-/* چند عکس/ویدیو ⇒ یک پیام کلاژ (album) به‌جای چند پیام جدا */
-async function sendAttachCollage() {
-  const items = attachSelection.slice();
-  if (!items.length) return;
-  const wrap = addUploadBubble('file', new Blob([new Uint8Array([0x47, 0x49, 0x46, 0x38])], { type: 'image/gif' }), 'کلاژ');
-  if (wrap._ring) dlSet(wrap._ring, 8);
-  let doneN = 0;
-  try {
-    const urls = [];
-    /* ترتیبی تا محدودیت نرخ سرور (۳۰ آپلود در دقیقه) دور نخوریم */
-    for (const it of items) {
-      const r = await uploadOne(it.file, it.file.name);
-      urls.push(r.url);
-      doneN++;
-      if (wrap._ring) dlSet(wrap._ring, Math.round(doneN / items.length * 92));
-    }
-    if (!urls.length) throw new Error('آپلود نشد');
-    dropUploadBubble(wrap);
-    doSend({ kind: 'album', album: urls.slice(0, 10), content: '' });
-    closeAttachPop();
-  } catch (e) {
-    dropUploadBubble(wrap);
-    toast('ارسال کلاژ ناموفق بود — ' + ((e && e.message) || 'خطا'));
-  }
-}
-
-function sendAttachSelection() {
-  if (!attachSelection.length) return;
-  const items = attachSelection.slice();
-  closeAttachPop();
-  items.forEach((item) => { sendFileMessage(item.file, item.file.name || 'file'); });
-}
-function handleLocationShare() {
-  /* انتخاب موقعیت روی نقشه (پنجرهٔ نقشه) به‌جای فرستادن مختصات خام */
-  if (window.VXMapOpenPicker) {
-    window.VXMapOpenPicker({
-      onPick: function (p) {
-        doSend({ kind: 'location', lat: p.lat, lng: p.lon, label: p.label || '' });
-        closeAttachPop();
-      },
-    });
-    closeAttachPop();
-    return;
-  }
-  /* اگر به هر دلیلی نقشه در دسترس نبود ⇒ موقعیت فعلی خودم */
-  if (!navigator.geolocation) { toast('موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود'); return; }
-  toast('در حال دریافت موقعیت...');
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const lat = pos.coords.latitude.toFixed(6);
-      const lng = pos.coords.longitude.toFixed(6);
-      doSend({ kind: 'location', lat: Number(lat), lng: Number(lng), label: 'موقعیت من' });
-      closeAttachPop();
-    },
-    (err) => {
-      if (err.code === 1) toast('دسترسی به موقعیت رد شد');
-      else if (err.code === 2) toast('موقعیت در دسترس نیست');
-      else toast('خطا در دریافت موقعیت');
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-  );
-}
-function handleContactShare() {
-  const contacts = getContacts();
-  const keys = Object.keys(contacts);
-  if (!keys.length) { toast('مخاطبی یافت نشد'); return; }
-  const pop = attachPopEl(); if (!pop) return;
-  const preview = pop.querySelector('#attach-preview');
-  if (!preview) return;
-  preview.classList.remove('hidden');
-  let h = '<div class="attach-preview-grid">';
-  keys.slice(0, 20).forEach((k) => {
-    const c = contacts[k];
-    h += '<div class="attach-preview-item" data-contact="' + k.replace(/"/g, '&quot;') + '">';
-    h += '<div class="file-info"><i data-lucide="contact" class="icon"></i><div>' + (c.name || k).replace(/</g, '&lt;') + '</div><div>' + (c.phone || '').replace(/</g, '&lt;') + '</div></div>';
-    h += '</div>';
-  });
-  h += '</div>';
-  preview.innerHTML = h;
-  applyIcons(preview);
-  preview.querySelectorAll('.attach-preview-item').forEach((el) => {
-    el.onclick = () => {
-      const c = contacts[el.dataset.contact];
-      doSend({ kind: 'text', content: '👤 ' + (c.name || el.dataset.contact) + (c.phone ? '\n📞 ' + c.phone : '') });
-      closeAttachPop();
-    };
-  });
-}
 function openEmojiPop() {
   const pop = emojiPopEl(); if (!pop) return;
   buildEmojiPopContent(pop);
@@ -5443,26 +5775,35 @@ document.addEventListener('click', (e) => {
   if (!pop || pop.classList.contains('hidden') || emojiPinned()) return;
   if (!pop.contains(e.target) && !($('composer-emoji') && $('composer-emoji').contains(e.target))) closeEmojiPop();
 });
-document.addEventListener('click', (e) => {
-  const pop = attachPopEl();
-  if (!pop || pop.classList.contains('hidden')) return;
-  /* اگر منوی ادیت (ویدیو/عکس) یا هر پنجرهٔ شناور دیگری باز است، بستهٔ پیوست
-     نباید خودکار بسته شود؛ کاربر باید اول ادیت را تمام کند. */
-  if (document.querySelector('.ve-pop, .modal-ov')) return;
-  if (!pop.contains(e.target) && !($('composer-attach') && $('composer-attach').contains(e.target))) closeAttachPop();
-});
-(function () {
-  const gi = document.createElement('input');
-  gi.type = 'file'; gi.id = 'gallery-input'; gi.className = 'hidden';
-  gi.accept = 'image/*,video/*'; gi.multiple = true;
-  gi.onchange = (e) => { handleAttachFiles(e.target.files, 'gallery'); };
-  document.body.appendChild(gi);
-  const mi = document.createElement('input');
-  mi.type = 'file'; mi.id = 'music-input'; mi.className = 'hidden';
-  mi.accept = 'audio/*'; mi.multiple = true;
-  mi.onchange = (e) => { handleAttachFiles(e.target.files, 'music'); };
-  document.body.appendChild(mi);
+// attach menu: outside click, backdrop, inputs, triggers
+(function initAttachWiring(){
+  const bd = $('attach-backdrop');
+  const closeOnBackdrop = (e) => { if (e) e.stopPropagation(); if (attachPopOpen()) closeAttachPop(); };
+  if (bd) {
+    bd.addEventListener('click', closeOnBackdrop);
+    bd.addEventListener('pointerdown', closeOnBackdrop);
+  }
+  document.addEventListener('click', (e) => {
+    const pop = attachPopEl();
+    if (!pop || pop.classList.contains('hidden') || !pop.classList.contains('open')) return;
+    if (document.querySelector('.ve-pop, .modal-ov.open')) return;
+    if (pop.contains(e.target) || (bd && bd.contains(e.target))) return;
+    const btn = $('composer-attach');
+    if (btn && btn.contains(e.target)) return;
+    closeAttachPop();
+  });
+  if (!$('gallery-input')) {
+    const gi = document.createElement('input'); gi.type='file'; gi.id='gallery-input'; gi.className='hidden'; gi.accept='image/*,video/*'; gi.multiple=true;
+    gi.onchange = (e) => { handleAttachFiles(e.target.files, 'gallery'); };
+    document.body.appendChild(gi);
+  }
+  if (!$('music-input')) {
+    const mi = document.createElement('input'); mi.type='file'; mi.id='music-input'; mi.className='hidden'; mi.accept='audio/*';
+    mi.onchange = (e) => { handleAttachFiles(e.target.files, 'music'); };
+    document.body.appendChild(mi);
+  }
 })();
+
 function renderEmojiGrid(grid, emojis) {
   grid.innerHTML = '';
   emojis.forEach((e) => {
