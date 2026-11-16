@@ -70,3 +70,4 @@ public/_effects-backup.css
 # Temp / local artifacts (do not commit)
 .tmp-*
 screenshots/
+docs/*.json
