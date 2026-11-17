@@ -658,7 +658,8 @@ function toast(m, type, opts) {
   }
   return el;
 }
-function avatarEl(u, size) {
+function avatarEl(u, size, opts) {
+  opts = opts || {};
   const a = document.createElement('div'); a.className = 'av ' + (size || 'sm');
   const display = String((u && (u.displayName || u.username || u.name)) || '').trim() || '?';
   if (u && u.avatar) { const i = document.createElement('img'); i.src = u.avatar; a.appendChild(i); }
@@ -666,12 +667,20 @@ function avatarEl(u, size) {
   // hash on full name for stable per-user color (6 harmonious gradients)
   let g = 0; for (let i = 0; i < display.length; i++) { g = ((g * 31) + display.charCodeAt(i)) >>> 0; }
   a.classList.add('hg-' + (g % 6));
+  let isSelf = false;
   try {
     const meU = (typeof state !== 'undefined' && state && state.me) ? String(state.me.username || state.me.id || '') : '';
     const uU = u ? String(u.username || u.id || '') : '';
-    if (meU && uU && meU === uU) a.classList.add('me');
+    if (meU && uU && meU === uU) { a.classList.add('me'); isSelf = true; }
   } catch (e) {}
-  if (u && (u.danger || u.restricted)) { const mf = document.createElement('span'); mf.className = 'av-flag' + (u.restricted && !u.danger ? ' av-rest' : ''); mf.textContent = u.danger ? '!' : '⛔'; a.appendChild(mf); }
+  // Internal moderation flags (danger/restricted) are not meaningful on your own avatar:
+  // the red "!" and gold "⛔" looked like errors on the profile editor. Keep them for
+  // other users (admin/moderator context) but never on self, and allow explicit opt-out.
+  if (!opts.noFlags && !isSelf && u && (u.danger || u.restricted)) {
+    const mf = document.createElement('span'); mf.className = 'av-flag' + (u.restricted && !u.danger ? ' av-rest' : ''); mf.textContent = u.danger ? '!' : '⛔';
+    mf.title = u.danger ? 'گزارش محتوای مشکوک' : 'حساب محدود';
+    a.appendChild(mf);
+  }
   return a;
 }
 const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -8354,19 +8363,18 @@ function uploadProfileFile(blob, name, target, onDone) {
 // ویرایش عکس پروفایل: کاربر قسمت موردنظر را جابه‌جا/زوم می‌کند و فقط همان قسمت آپلود می‌شود
 function openAvatarCrop(file, onDone) {
   const url = URL.createObjectURL(file);
-  const img = new Image();
+  let img = new Image();
   img.onload = function () {
     const SIZE = 512, VIEW = 260;
     let zoom = 1, ox = 0, oy = 0;
-    const minZoom = (img.naturalWidth > 0 && img.naturalHeight > 0)
+    let minZoom = (img.naturalWidth > 0 && img.naturalHeight > 0)
       ? Math.max(VIEW / img.naturalWidth, VIEW / img.naturalHeight) : 1;
     const m = document.createElement('div'); m.className = 'modal-ov';
     m.innerHTML = '<div class="modal crop-modal"><div class="modal-head"><b>برش تصویر</b><button class="icon-btn" data-close aria-label="بستن برش تصویر">✕</button></div>'
-      + '<h3 class="modal-title">' + ic('crop') + ' تنظیم عکس پروفایل</h3>'
-      + '<div class="crop-stage" id="crop-stage"><div class="crop-img" id="crop-img"></div><div class="crop-grid"></div></div>'
-      + '<div class="crop-controls"><span class="crop-ico">' + ic('zoom-out') + '</span><input type="range" id="crop-zoom" min="0" max="100" value="0" aria-label="بزرگ‌نمایی"><span class="crop-ico">' + ic('zoom-in') + '</span></div>'
-      + '<div class="crop-tip">تصویر را بکشید و با اسلایدر بزرگ‌نمایی کنید — دقیقاً همین قسمت برای بقیه قابل مشاهده است</div>'
-      + '<div class="modal-actions"><button class="btn ghost" id="crop-cancel">' + ic('x') + ' انصراف</button><button class="btn primary" id="crop-ok">' + ic('check') + ' تایید و آپلود</button></div></div>';
+      + '<div class="pe-crop-circular" id="pe-crop-circular"><div class="crop-stage" id="crop-stage"><div class="crop-img" id="crop-img"></div><div class="crop-grid"></div></div></div>'
+      + '<div class="crop-controls"><span class="crop-ico">' + ic('zoom-out') + '</span><input type="range" id="crop-zoom" min="0" max="100" value="0" aria-label="بزرگنمایی"><span class="crop-ico">' + ic('zoom-in') + '</span><button type="button" class="crop-rotate" id="crop-rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">' + ic('rotate-cw') + '</button></div>'
+      + '<div class="crop-tip">تصویر را بکشید، زوم و بچرخانید — دقیقاً همین قسمت به صورت دایره برای بقیه نمایش داده می‌شود</div>'
+      + '<div class="modal-actions"><button class="btn ghost" id="crop-cancel">لغو</button><button class="btn primary" id="crop-ok">' + ic('check') + ' ذخیره</button></div></div>';
     document.body.appendChild(m);
     applyIcons(m);
     const stage = m.querySelector('#crop-stage');
@@ -8403,6 +8411,25 @@ function openAvatarCrop(file, onDone) {
     const zoomInput = m.querySelector('#crop-zoom');
     zoomInput.addEventListener('input', () => { zoom = minZoom + (zoomInput.value / 100) * 4; apply(); });
     zoom = minZoom; apply();
+    const rotateBtn = m.querySelector('#crop-rotate');
+    if (rotateBtn) rotateBtn.onclick = () => {
+      const c = document.createElement('canvas');
+      const w = img.naturalWidth, h = img.naturalHeight;
+      c.width = h; c.height = w;
+      const cx = c.getContext('2d');
+      cx.translate(h, 0); cx.rotate(Math.PI / 2);
+      cx.drawImage(img, 0, 0);
+      const data = c.toDataURL('image/png');
+      const ni = new Image();
+      ni.onload = () => {
+        img = ni;
+        minZoom = Math.max(VIEW / img.naturalWidth, VIEW / img.naturalHeight);
+        zoom = minZoom; ox = 0; oy = 0; zoomInput.value = '0';
+        imgEl.style.backgroundImage = 'url(' + data + ')';
+        apply();
+      };
+      ni.src = data;
+    };
     m.querySelector('#crop-cancel').onclick = cleanup;
     m.querySelector('#crop-ok').onclick = () => {
       const cv = document.createElement('canvas'); cv.width = SIZE; cv.height = SIZE;
@@ -9028,7 +9055,7 @@ function renderSettingsMain(wrap, activeCat) {
 
   // Profile card
   h += '<section class="set-profile-card set-profile-hero" aria-label="پروفایل">'
-    + '<span class="set-hero-av" aria-hidden="true">' + avatarEl(me, 'lg').outerHTML + '</span>'
+    + '<button type="button" class="set-hero-av set-hero-av-btn" id="set-hero-avatar" aria-label="تغییر عکس پروفایل" aria-haspopup="menu">' + avatarEl(me, 'lg', { noFlags: true }).outerHTML + '</button>'
     + '<div class="set-hero-meta">'
     + '<div class="set-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
     + (me.phone ? '<div class="set-hero-sub" dir="ltr">' + esc(me.phone) + '</div>' : '')
@@ -9060,8 +9087,15 @@ function renderSettingsMain(wrap, activeCat) {
   const hero = body.querySelector('.set-profile-hero');
   if (hero) hero.addEventListener('click', (e) => {
     if (e.target.closest('[data-cat],[data-action]')) return;
+    if (e.target.closest('#set-hero-avatar')) return; // avatar button handles its own menu
     settingsNavigate('profile-edit', null);
   });
+  const heroAv = body.querySelector('#set-hero-avatar');
+  if (heroAv) heroAv.onclick = (e) => {
+    e.stopPropagation();
+    if (!state.me || !state.me.avatar) { settingsNavigate('profile-edit', null); return; }
+    openAvatarMenu(heroAv, () => { try { renderSettingsMain(wrap, activeCat); } catch (er) {} });
+  };
 
   // Search
   const sInput = body.querySelector('#set-search');
@@ -9728,6 +9762,265 @@ async function renderPasswordPage(body) {
 
 
 /* ═══════════════════════════════════════════════════════════════
+   PROFILE PHOTO — unified avatar interaction (menu / sheet / crop / viewer)
+   Inspired by modern messengers' structure; all markup, icons and behavior
+   are our own. No Telegram code or assets are used.
+   ═══════════════════════════════════════════════════════════════ */
+
+let _avLastFocus = null;
+let _avKeyHandler = null;
+let _avAfterChange = null; // optional callback to refresh the calling view
+function _avPop() { return $('av-pop'); }
+function _avBackdrop() { return $('av-backdrop'); }
+function _avOpen() { const p = _avPop(); return !!(p && !p.classList.contains('hidden') && p.classList.contains('open')); }
+function closeAvatarMenu(opts) {
+  opts = opts || {};
+  const pop = _avPop(), bd = _avBackdrop();
+  if (_avKeyHandler) { document.removeEventListener('keydown', _avKeyHandler, true); _avKeyHandler = null; }
+  if (pop) {
+    pop.classList.remove('open');
+    setTimeout(() => { if (!_avOpen()) { pop.classList.add('hidden'); pop.innerHTML = ''; pop.style.left = pop.style.right = pop.style.top = pop.style.bottom = pop.style.transformOrigin = ''; pop.classList.remove('mobile-sheet'); pop.dataset.filled = ''; } }, opts.immediate ? 0 : 160);
+  }
+  if (bd) { bd.classList.remove('open'); setTimeout(() => { if (!_avOpen()) bd.classList.add('hidden'); }, 160); }
+  const focusBack = !opts.noFocusReturn && _avLastFocus && typeof _avLastFocus.focus === 'function' ? _avLastFocus : null;
+  _avLastFocus = null;
+  if (focusBack) { try { focusBack.focus({ preventScroll: true }); } catch (e) { try { focusBack.focus(); } catch (e2) {} } }
+}
+function positionAvatarPop(anchor) {
+  const pop = _avPop(); if (!pop || !anchor || pop.classList.contains('mobile-sheet')) return;
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth || 210, h = pop.offsetHeight || 150, gap = 10;
+  const rtl = document.documentElement.dir === 'rtl' || getComputedStyle(document.documentElement).direction === 'rtl';
+  let left = rtl ? (r.right - w) : r.left;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = r.bottom + gap, originY = 'top';
+  if (top + h > window.innerHeight - 8) { top = Math.max(8, r.top - h - gap); originY = 'bottom'; }
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+  pop.style.right = pop.style.bottom = 'auto';
+  pop.style.transformOrigin = (rtl ? 'right ' : 'left ') + originY;
+}
+function openAvatarMenu(anchor, afterChange) {
+  const pop = _avPop(); if (!pop) return;
+  if (_avOpen()) { closeAvatarMenu({ immediate: true, noFocusReturn: true }); }
+  _avLastFocus = anchor || document.activeElement;
+  _avAfterChange = typeof afterChange === 'function' ? afterChange : null;
+  const me = state.me || {};
+  const hasPhoto = !!me.avatar;
+  const sheet = (window.innerWidth < 720);
+  const items = [{ act: 'new', icon: 'upload', label: 'انتخاب عکس جدید' }];
+  if (hasPhoto) { items.push({ act: 'view', icon: 'eye', label: 'مشاهده عکس' }); items.push({ act: 'remove', icon: 'trash-2', label: 'حذف عکس', danger: true }); }
+  pop.className = 'attach-pop av-pop hidden' + (sheet ? ' mobile-sheet' : '');
+  pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'عکس پروفایل');
+  pop.innerHTML = (sheet ? '<div class="attach-sheet-handle" aria-hidden="true"></div>' : '')
+    + '<div class="attach-options" role="none">'
+    + items.map((it) => '<button type="button" class="attach-option' + (it.danger ? ' danger' : '') + '" role="menuitem" data-act="' + it.act + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
+    + '</div>';
+  const bd = _avBackdrop();
+  if (sheet) { if (bd) { bd.classList.remove('hidden'); bd.classList.add('open'); } }
+  else if (bd) { bd.classList.remove('open'); bd.classList.add('hidden'); }
+  applyIcons(pop);
+  pop.querySelectorAll('[data-act]').forEach((btn) => {
+    btn.onclick = () => {
+      const act = btn.dataset.act;
+      closeAvatarMenu({ noFocusReturn: true });
+      if (act === 'new') avPickFile();
+      else if (act === 'view') avViewPhoto();
+      else if (act === 'remove') avConfirmRemove();
+    };
+  });
+  pop.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    pop.classList.add('open');
+    if (!sheet) positionAvatarPop(anchor);
+    const first = pop.querySelector('[role="menuitem"]'); if (first) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
+  });
+  setupAvSheetDrag(pop);
+  _avKeyHandler = (e) => {
+    if (!_avOpen()) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAvatarMenu(); return; }
+    const its = Array.from(pop.querySelectorAll('[role="menuitem"]')); if (!its.length) return;
+    const idx = its.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') {
+      e.preventDefault();
+      const dir = (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1;
+      its[(idx + dir + its.length) % its.length].focus();
+    } else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { if (idx >= 0) { e.preventDefault(); its[idx].click(); } }
+  };
+  document.addEventListener('keydown', _avKeyHandler, true);
+}
+function setupAvSheetDrag(pop) {
+  if (!pop || !pop.classList.contains('mobile-sheet')) return;
+  let sy = 0, dy = 0, dragging = false;
+  const handle = pop.querySelector('.attach-sheet-handle') || pop;
+  const start = (e) => { if (!_avOpen()) return; if (e.touches && e.touches.length !== 1) return; sy = e.touches ? e.touches[0].clientY : e.clientY; dy = 0; dragging = true; pop.style.transition = 'none'; };
+  const move = (e) => { if (!dragging) return; const y = e.touches ? e.touches[0].clientY : e.clientY; dy = Math.max(0, y - sy); if (dy > 0) pop.style.transform = 'translateY(' + dy + 'px)'; };
+  const end = () => { if (!dragging) return; dragging = false; pop.style.transition = ''; if (dy > 80) closeAvatarMenu(); else pop.style.transform = ''; dy = 0; };
+  handle.addEventListener('touchstart', start, { passive: true });
+  handle.addEventListener('touchmove', move, { passive: true });
+  handle.addEventListener('touchend', end, { passive: true });
+  handle.addEventListener('touchcancel', end, { passive: true });
+}
+function avPickFile() {
+  const inp = $('avatar-input');
+  if (!inp) { toast('امکان انتخاب عکس در دسترس نیست'); return; }
+  inp.value = '';
+  // We own this input globally; ensure a single handler that routes to crop+upload.
+  inp.onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    e.target.value = '';
+    if (!/^image\/(jpeg|png|webp)$/.test((f.type || '').toLowerCase())) { toast('فقط عکس jpg/png/webp مجاز است', 'error'); return; }
+    if (f.size > 5 * 1024 * 1024) { toast('حجم عکس باید کمتر از ۵ مگابایت باشد', 'error'); return; }
+    openAvatarCrop(f, (blob, name) => avUploadAvatar(blob, name));
+  };
+  inp.click();
+}
+function avRefreshAll() {
+  try { renderNav(); renderDock && renderDock(); } catch (e) {}
+  try { scheduleChatListRefresh(0); buildChatList && buildChatList(); } catch (e) {}
+  try { if (state.room) renderRoomHeader(); } catch (e) {}
+  try {
+    const pv = document.querySelector('#view-host .profile-view');
+    if (pv && pv.dataset && pv.dataset.uid === (state.me && state.me.username)) renderProfile(state.me.username);
+  } catch (e) {}
+  // Re-render whichever profile surface is on screen so the new photo appears at once.
+  try {
+    const peBtn = $('pe-avatar-btn');
+    if (peBtn && peBtn.isConnected) {
+      const sub = peBtn.closest('.settings-sub');
+      if (sub) renderProfileEditPage(sub);
+    }
+  } catch (e) {}
+  if (_avAfterChange) { const cb = _avAfterChange; _avAfterChange = null; try { cb(); } catch (e) {} }
+}
+function avSetProgress(pct) {
+  const ring = $('av-ring'); if (!ring) return;
+  const circ = ring.querySelector('circle.av-ring-fill'); if (!circ) return;
+  if (pct == null) { ring.classList.add('hidden'); return; }
+  const btn = $('pe-avatar-btn');
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    ring.style.left = (r.left + r.width / 2) + 'px';
+    ring.style.top = (r.top + r.height / 2) + 'px';
+    btn.classList.add('uploading');
+  }
+  ring.classList.remove('hidden');
+  const C = 2 * Math.PI * 44;
+  circ.style.strokeDasharray = String(C);
+  circ.style.strokeDashoffset = String(C * (1 - Math.max(0, Math.min(1, pct / 100))));
+}
+async function avUploadAvatar(blob, name) {
+  const me = state.me || {};
+  const previous = me.avatar || null;
+  avSetProgress(0);
+  try {
+    const fd = new FormData(); fd.append('file', blob, name || 'avatar.png');
+    const data = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/profile/avatar');
+      if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
+      xhr.upload.onprogress = (p) => { if (p.lengthComputable) avSetProgress(p.loaded / p.total * 100); };
+      xhr.onload = () => { let d = {}; try { d = JSON.parse(xhr.responseText || '{}'); } catch (e) {} if (xhr.status >= 200 && xhr.status < 300 && d.me) resolve(d); else reject(new Error(d.error || 'آپلود ناموفق بود')); };
+      xhr.onerror = () => reject(new Error('خطای شبکه در آپلود'));
+      xhr.send(fd);
+    });
+    avSetProgress(null);
+    state.me = Object.assign({}, state.me, data.me);
+    toast('عکس پروفایل بهروز شد');
+    avRefreshAll();
+    const btn = $('pe-avatar-btn'); if (btn) btn.classList.remove('uploading');
+  } catch (e) {
+    avSetProgress(null);
+    const btn = $('pe-avatar-btn'); if (btn) btn.classList.remove('uploading');
+    // Restore previously shown photo on failure (we never mutated state.me on failure).
+    if (previous) state.me = Object.assign({}, state.me, { avatar: previous });
+    toast((e && e.message) ? e.message : 'آپلود عکس ناموفق بود. لطفاً دوباره تلاش کنید.', 'error');
+    avRefreshAll();
+  }
+}
+function avViewPhoto() {
+  const me = state.me || {}; if (!me.avatar) return;
+  const ov = document.createElement('div'); ov.className = 'av-viewer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'نمایش عکس پروفایل');
+  ov.innerHTML = '<button type="button" class="av-viewer-close" aria-label="بستن">' + ic('x') + '</button><img src="' + escAttr(me.avatar) + '" alt="عکس پروفایل">';
+  document.body.appendChild(ov); applyIcons(ov);
+  const close = () => { document.removeEventListener('keydown', esc); ov.remove(); };
+  const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', esc);
+  ov.querySelector('.av-viewer-close').onclick = close;
+  ov.onclick = (e) => { if (e.target === ov) close(); };
+  try { ov.querySelector('.av-viewer-close').focus(); } catch (e) {}
+}
+function avConfirmRemove() {
+  const ov = document.createElement('div'); ov.className = 'av-dialog-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'حذف عکس پروفایل');
+  ov.innerHTML = '<div class="av-dialog"><div class="av-dialog-ic">' + ic('trash-2') + '</div>'
+    + '<h3>حذف عکس پروفایل؟</h3>'
+    + '<p>عکس فعلی از حساب شما حذف می‌شود. می‌توانید دوباره عکس دیگری انتخاب کنید.</p>'
+    + '<div class="av-dialog-actions"><button type="button" class="btn" data-act="cancel">لغو</button><button type="button" class="btn danger" data-act="remove">حذف عکس</button></div></div>';
+  document.body.appendChild(ov); applyIcons(ov);
+  const close = () => { document.removeEventListener('keydown', esc); ov.remove(); };
+  const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', esc);
+  ov.querySelector('[data-act="cancel"]').onclick = close;
+  ov.onclick = (e) => { if (e.target === ov) close(); };
+  const rb = ov.querySelector('[data-act="remove"]');
+  rb.onclick = async () => {
+    rb.disabled = true;
+    try {
+      const r = await api('/api/profile/avatar', { method: 'DELETE' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'حذف عکس ناموفق بود');
+      state.me = Object.assign({}, state.me, d.me || { avatar: null });
+      close(); toast('عکس پروفایل حذف شد'); avRefreshAll();
+    } catch (e) { rb.disabled = false; toast((e && e.message) || 'خطا در حذف عکس', 'error'); }
+  };
+  try { ov.querySelector('[data-act="cancel"]').focus(); } catch (e) {}
+}
+function avHandleIncomingFile(f) {
+  if (!f) return;
+  if (!/^image\/(jpeg|png|webp)$/.test((f.type || '').toLowerCase())) { toast('فقط عکس jpg/png/webp مجاز است', 'error'); return; }
+  if (f.size > 5 * 1024 * 1024) { toast('حجم عکس باید کمتر از ۵ مگابایت باشد', 'error'); return; }
+  openAvatarCrop(f, (blob, name) => avUploadAvatar(blob, name));
+}
+function bindAvatarDropPaste(el) {
+  if (!el) return;
+  el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('drag-over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) avHandleIncomingFile(f); });
+}
+
+// avatar menu wiring: backdrop, outside click, resize, paste-on-avatar
+(function initAvatarMenuWiring(){
+  const bd = $('av-backdrop');
+  const closeOnBackdrop = (e) => { if (e) e.stopPropagation(); if (_avOpen()) closeAvatarMenu(); };
+  if (bd) { bd.addEventListener('click', closeOnBackdrop); bd.addEventListener('pointerdown', closeOnBackdrop); }
+  document.addEventListener('click', (e) => {
+    if (!_avOpen()) return;
+    const pop = _avPop();
+    if (pop && pop.contains(e.target)) return;
+    if (bd && bd.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('#pe-avatar-btn, #set-hero-avatar')) return;
+    closeAvatarMenu();
+  });
+  window.addEventListener('resize', () => { if (_avOpen()) closeAvatarMenu({ immediate: true, noFocusReturn: true }); });
+  // Paste an image directly onto the profile editor avatar (when it is visible).
+  document.addEventListener('paste', (e) => {
+    const btn = $('pe-avatar-btn');
+    if (!btn || !btn.isConnected) return;
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.indexOf('image/') === 0) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); avHandleIncomingFile(f); return; }
+      }
+    }
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════════════
    PROFILE EDIT PAGE (Phase 1-a)
    ═══════════════════════════════════════════════════════════════ */
 
@@ -9738,29 +10031,24 @@ function renderProfileEditPage(body) {
   const emojiStatus = String(me.emojiStatus || '');
 
   let h = '';
-  // Avatar
-  h += '<div class="settings-sec acc-profile-sec"><h3>عکس پروفایل</h3>'
-    + '<div class="acc-profile-hero" style="padding:12px 0">'
-    + '<button type="button" class="acc-avatar-btn" id="pe-avatar-btn" aria-label="تغییر عکس پروفایل">'
-    + avatarEl(me, 'lg').outerHTML
-    + '<span class="acc-avatar-edit" aria-hidden="true">' + ic('camera') + '</span>'
+  // Avatar hero — single centered control, no card / title / extra buttons.
+  h += '<div class="pe-hero">'
+    + '<button type="button" class="pe-avatar-btn" id="pe-avatar-btn" aria-label="تغییر عکس پروفایل" aria-haspopup="menu" aria-expanded="false">'
+    + '<span class="pe-avatar-media">' + avatarEl(me, 'xxl', { noFlags: true }).outerHTML + '</span>'
+    + '<span class="pe-avatar-hover" aria-hidden="true">' + ic('camera') + '<span>تغییر عکس</span></span>'
+    + '<span class="pe-avatar-cam" aria-hidden="true">' + ic('camera') + '</span>'
     + '</button>'
-    + '<div class="acc-avatar-meta" style="margin-top:10px">'
-    + '<div class="acc-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
-    + '<div class="acc-hero-line" dir="ltr">@' + esc(me.username || '') + '</div>'
-    + '</div>'
-    + '</div>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
-    + '<button class="btn sm" id="pe-avatar-change">' + ic('upload') + ' تغییر عکس</button>'
-    + (me.avatar ? '<button class="btn sm" id="pe-avatar-remove">' + ic('trash-2') + ' حذف عکس</button>' : '')
-    + '</div></div>';
+    + '<div class="pe-hero-meta"><div class="pe-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
+    + '<div class="pe-hero-line" dir="ltr">@' + esc(me.username || '') + '</div></div>'
+    + '</div>';
 
-  // Name
-  h += '<div class="settings-sec"><h3>نام</h3>'
-    + '<div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">'
-    + '<input type="text" id="pe-name" class="inp" value="' + escAttr(me.displayName || '') + '" placeholder="نام نمایشی" maxlength="40">'
-    + '<button class="btn primary sm" id="pe-name-save">ذخیره نام</button>'
-    + '</div></div>';
+  // Name — clean single field, save button appears only on change.
+  h += '<div class="pe-field-card">'
+    + '<label class="pe-label" for="pe-name">نام</label>'
+    + '<div class="pe-name-row"><input type="text" id="pe-name" class="inp pe-name-input" value="' + escAttr(me.displayName || '') + '" placeholder="نام نمایشی" maxlength="40" autocomplete="off">'
+    + '<button type="button" id="pe-name-save" class="pe-save" aria-label="ذخیره نام" title="ذخیره نام" hidden>' + ic('check') + '</button></div>'
+    + '<div class="pe-name-hint">برای ذخیره Enter و برای لغو Esc را فشار دهید.</div>'
+    + '</div>';
 
   // Bio with counter
   h += '<div class="settings-sec"><h3>بیوگرافی</h3>'
@@ -9808,50 +10096,66 @@ function renderProfileEditPage(body) {
 
   body.innerHTML = h;
 
-  // Avatar handlers
+  // Avatar — one button; no photo opens the file picker directly, otherwise the menu.
   const avBtn = body.querySelector('#pe-avatar-btn');
-  const avChange = body.querySelector('#pe-avatar-change');
-  const avRemove = body.querySelector('#pe-avatar-remove');
-  const triggerAvatar = () => { const inp = document.getElementById('avatar-input'); if (inp) inp.click(); else toast('امکان تغییر عکس در دسترس نیست'); };
-  if (avBtn) avBtn.onclick = triggerAvatar;
-  if (avChange) avChange.onclick = triggerAvatar;
-  if (avRemove) avRemove.onclick = async () => {
-    if (!await uConfirm('عکس پروفایل حذف شود؟')) return;
-    try {
-      // Try to clear via profile settings/avatar endpoint patterns; fallback to setting null
-      const r = await api('/api/profile/avatar', { method: 'DELETE' }).catch(() => null);
-      if (r && r.ok) { const d = await r.json().catch(()=>({})); if (d.me) state.me = d.me; else state.me.avatar = null; }
-      else { state.me.avatar = null; }
-      toast('عکس پروفایل حذف شد');
-      renderProfileEditPage(body);
-      renderNav(); renderDock && renderDock();
-    } catch(e) { toast('خطا'); }
-  };
+  if (avBtn) {
+    avBtn.setAttribute('aria-expanded', 'false');
+    avBtn.onclick = () => {
+      if (!state.me || !state.me.avatar) { avPickFile(); return; }
+      const wasOpen = _avOpen();
+      openAvatarMenu(avBtn, () => renderProfileEditPage(body));
+      avBtn.setAttribute('aria-expanded', wasOpen ? 'false' : 'true');
+    };
+    bindAvatarDropPaste(avBtn);
+  }
 
-  // Name
+  // Name — save control only appears when the value actually changed; Enter/Esc.
+  const nameInp = body.querySelector('#pe-name');
   const nameSave = body.querySelector('#pe-name-save');
-  if (nameSave) nameSave.onclick = async () => {
-    const v = (body.querySelector('#pe-name') || {}).value || '';
-    const name = v.trim().slice(0, 40);
-    if (!name) { toast('نام نمی‌تواند خالی باشد'); return; }
-    nameSave.disabled = true;
+  const originalName = String(me.displayName || '');
+  const toggleNameSave = () => { if (nameSave) nameSave.hidden = !nameInp || nameInp.value.trim() === originalName || !nameInp.value.trim(); };
+  if (nameInp) {
+    nameInp.addEventListener('input', toggleNameSave);
+    nameInp.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); if (nameSave && !nameSave.hidden) nameSave.click(); }
+      else if (e.key === 'Escape') { e.preventDefault(); nameInp.value = originalName; toggleNameSave(); nameInp.blur(); }
+    });
+  }
+  const saveName = async () => {
+    const v = (nameInp ? nameInp.value : '').trim().slice(0, 40);
+    if (!v) { toast('نام نمی‌تواند خالی باشد'); return; }
+    if (v === originalName) { if (nameSave) nameSave.hidden = true; return; }
+    if (nameSave) nameSave.disabled = true;
     try {
-      const r = await api('/api/profile/display-name', { method: 'POST', body: JSON.stringify({ displayName: name }) }).catch(() => null);
+      const r = await api('/api/profile/display-name', { method: 'POST', body: JSON.stringify({ displayName: v }) }).catch(() => null);
       if (r && r.ok) {
         const d = await r.json().catch(()=>({}));
-        if (d.me) Object.assign(state.me, d.me); else state.me.displayName = name;
+        if (d.me) Object.assign(state.me, d.me); else state.me.displayName = v;
         toast('نام ذخیره شد');
-        try { renderNav(); if (typeof buildChatList==='function') buildChatList(); } catch(e){}
+        avRefreshAll();
+        if (nameSave) nameSave.hidden = true;
       } else {
-        // fallback: try /api/rename
-        const r2 = await api('/api/rename', { method: 'POST', body: JSON.stringify({ displayName: name }) });
+        const r2 = await api('/api/rename', { method: 'POST', body: JSON.stringify({ displayName: v }) });
         const d2 = await r2.json().catch(()=>({}));
-        if (r2.ok) { if (d2.me) Object.assign(state.me, d2.me); else state.me.displayName = name; toast('نام ذخیره شد'); }
-        else toast((d2 && d2.error) || 'خطا در ذخیره نام');
+        if (r2.ok && d2.applied) {
+          if (d2.me) Object.assign(state.me, d2.me); else state.me.displayName = v;
+          toast('نام ذخیره شد'); avRefreshAll();
+          if (nameSave) { nameSave.hidden = true; if (nameInp) nameInp.value = v; }
+        } else if (r2.ok && d2.applied === false) {
+          // Non-admin display-name changes need approval: be honest, keep the old name.
+          toast('درخواست تغییر نام ارسال شد و پس از تأیید اعمال می‌شود');
+          if (nameInp) nameInp.value = originalName;
+          if (nameSave) nameSave.hidden = true;
+        } else {
+          toast((d2 && d2.error) || 'خطا در ذخیره نام');
+          if (nameInp) nameInp.value = originalName;
+          if (nameSave) nameSave.hidden = true;
+        }
       }
     } catch(e) { toast('خطا در ارتباط'); }
-    nameSave.disabled = false;
+    if (nameSave) nameSave.disabled = false;
   };
+  if (nameSave) nameSave.onclick = saveName;
 
   // Bio with counter
   const bioInp = body.querySelector('#pe-bio');

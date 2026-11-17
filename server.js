@@ -1955,22 +1955,66 @@ const avatarUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(cleanMime(file.mimetype))),
 });
+// آیا نام فایل آپلودشده هنوز در جای دیگری از دیتابیس استفاده می‌شود؟
+// قبل از حذف فایلِ قدیمی آواتار چک می‌شود تا مبادا عکسی که در پیام/گالری/کاربر دیگری
+// هم استفاده شده پاک شود (مثلاً اگر کاربر عکس قدیمی خود را در چتی هم ارسال کرده بود).
+function uploadStillReferenced(filename, exceptUsername) {
+  if (!filename || !/^[\w.-]+$/.test(filename)) return true;
+  const needle = '/' + filename;
+  const scan = (value) => {
+    if (!value) return false;
+    if (typeof value === 'string') return value.includes(needle);
+    if (Array.isArray(value)) return value.some(scan);
+    if (typeof value === 'object') {
+      return Object.keys(value).some((k) => {
+        if (exceptUsername && k === exceptUsername && value[k] && value[k].avatar && String(value[k].avatar).includes(needle)) return false;
+        return scan(value[k]);
+      });
+    }
+    return false;
+  };
+  // فقط دیتابیس را میگردیم؛ استثنا کاربرِ جاری است که avatarش قرار است خالی شود.
+  const copy = { ...db };
+  if (exceptUsername && Array.isArray(copy.users)) {
+    copy.users = copy.users.map((u) => u && u.username === exceptUsername ? { ...u, avatar: null, profileBg: u.profileBg } : u);
+  }
+  return scan(copy);
+}
+function removeAvatarFile(url, exceptUsername) {
+  if (typeof url !== 'string' || !url.startsWith('/uploads/')) return;
+  const filename = path.basename(url);
+  if (uploadStillReferenced(filename, exceptUsername)) return; // هنوز جای دیگری استفاده می‌شود
+  const full = path.join(UPLOAD_DIR, filename);
+  try { if (fs.existsSync(full)) fs.unlinkSync(full); } catch (e) {}
+}
 app.post('/api/profile/avatar', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'عکس مجاز نیست (فقط jpg/png/webp تا ۵MB)' });
+  const m = cleanMime(req.file.mimetype);
+  // Validate REAL content, not just the declared MIME (prevents disguised payloads).
+  if (!verifyMagicBytes(req.file.path, m)) { fs.unlink(req.file.path, () => {}); return res.status(400).json({ error: 'محتوای عکس با نوع اعلامی مطابقت ندارد' }); }
   const __rf = restrictedFlagsFor(req.user.username);
   if (__rf && __rf.restricted && __rf.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' }); }
-  flagSuspiciousUpload(req.user, req.file.path, req.file.filename, cleanMime(req.file.mimetype), 'profile-avatar');
+  flagSuspiciousUpload(req.user, req.file.path, req.file.filename, m, 'profile-avatar');
   incUploadDaily(req.user.username);
-  if (req.user.avatar && req.user.avatar.startsWith('/uploads/')) {
-    const old = path.join(UPLOAD_DIR, path.basename(req.user.avatar));
-    fs.unlink(old, () => {});
-  }
-  req.user.avatar = await durableUpload(req.file.path, req.file.filename, cleanMime(req.file.mimetype));
+  const oldAvatar = req.user.avatar;
+  req.user.avatar = await durableUpload(req.file.path, req.file.filename, m);
   if (R2_ENABLED) { try { fs.unlink(req.file.path, () => {}); } catch (e) {} }
   saveDB();
+  if (oldAvatar && oldAvatar !== req.user.avatar) removeAvatarFile(oldAvatar, req.user.username);
   pushUsers();
   broadcastProfile(req.user.username);
   res.json({ ok: true, avatar: req.user.avatar, me: publicUser(req.user) });
+});
+// حذف عکس پروفایل: فیلد کاربر خالی می‌شود و فایل قدیمی فقط در صورتی که جای دیگری
+// استفاده نشده باشد از دیسک پاک می‌شود.
+app.delete('/api/profile/avatar', auth, (req, res) => {
+  const oldAvatar = req.user.avatar;
+  req.user.avatar = '';
+  saveDB();
+  if (oldAvatar) removeAvatarFile(oldAvatar, req.user.username);
+  pushUsers();
+  broadcastProfile(req.user.username);
+  res.json({ ok: true, avatar: null, me: publicUser(req.user) });
 });
 app.post('/api/profile/background', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'تصویر مجاز نیست (فقط jpg/png/webp تا ۵MB)' });

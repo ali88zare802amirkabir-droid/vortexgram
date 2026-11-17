@@ -59,7 +59,7 @@
   })();
   </script>
   <link rel="stylesheet" href="font-face.css?v=1" />
-<link rel="stylesheet" href="style.css?v=203" />
+<link rel="stylesheet" href="style.css?v=204" />
 <link rel="stylesheet" href="telegram-tokens.css?v=8" />
 <link rel="stylesheet" href="design-system.css?v=17" />
   <link rel="stylesheet" href="tokens.css?v=8" />
@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="group-settings.css?v=17" />
   <link rel="stylesheet" href="user-profile.css?v=2" />
 <link rel="stylesheet" href="vortex.css?v=12" />
-  <script src="icons.js?v=93"></script>
+  <script src="icons.js?v=94"></script>
   <script src="design.js?v=6"></script>
 </head>
 <body>
@@ -393,7 +393,7 @@
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
 <script src="auth-neural.js?v=4"></script>
-<script src="app.js?v=240"></script>
+<script src="app.js?v=241"></script>
 <script src="group-settings.js?v=9"></script>
 <script src="tg/group-info.js?v=22"></script>
 <script src="tg/user-info.js?v=18"></script>
@@ -479,6 +479,12 @@
       <button class="call-minibar-hangup" id="call-minibar-hangup" aria-label="ختم تماس"><i data-lucide="phone-off" class="icon"></i></button>
     </div>
   </div>
+
+  <!-- Profile photo editor overlays: at body level so they are visible from any settings view -->
+  <div id="av-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
+  <div id="av-pop" class="attach-pop av-pop hidden" role="menu" aria-label="عکس پروفایل"></div>
+  <div id="av-ring" class="av-ring hidden" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="av-ring-track" cx="50" cy="50" r="44"></circle><circle class="av-ring-fill" cx="50" cy="50" r="44"></circle></svg></div>
+  <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="انتخاب عکس پروفایل" />
 
 </body>
 </html>
