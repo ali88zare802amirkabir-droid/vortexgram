@@ -548,6 +548,7 @@ async function openSavedEdit(id, rowEl) {
 }
 const escAttr = (s) => VXSanitize.escAttr(s);
 const initial = (n) => (n || '?').trim().charAt(0).toUpperCase();
+const faDigits = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 function ic(n) { return '<i data-lucide="' + VXSanitize.sanitizeIconName(n) + '" class="icon"></i>'; }
 function luc() { if (window.lucide) { try { lucide.createIcons(); } catch (e) {} } }
 function applyIcons(scope) { if (window.lucide && scope) { try { lucide.createIcons(scope); } catch (e) {} } }
@@ -3440,10 +3441,35 @@ function mediaEl(m) {
   }
   if (m.kind === 'video') {
     const v = document.createElement('video');
-    v.controls = true; v.preload = 'none'; v.playsInline = true;
+    v.controls = false; v.preload = 'metadata'; v.playsInline = true; v.muted = true; v.loop = false;
+    v.className = 'bubble-video';
+    // Poster from first frame (canvas) — avoids black thumbnail before play.
+    const genPoster = () => {
+      try {
+        if (v.videoWidth && v.videoHeight && !v.poster) {
+          const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+          cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+          v.poster = cv.toDataURL('image/jpeg', 0.72);
+        }
+      } catch (e) {}
+    };
+    v.addEventListener('loadeddata', genPoster, { once: true });
+    v.addEventListener('loadedmetadata', () => { try { v.currentTime = 0.05; } catch (e) {} }, { once: true });
+    v.addEventListener('loadedmetadata', () => {
+      // Short silent videos loop like GIFs.
+      try { if ((v.duration || 0) > 0 && v.duration < 15 && v.muted) v.loop = true; } catch (e) {}
+    }, { once: true });
+    setTimeout(genPoster, 1500);
     attachVideoTransfer(d, v, u);
+    // Central play button overlay (no native controls).
+    const playBtn = document.createElement('button'); playBtn.type = 'button'; playBtn.className = 'bubble-video-play'; playBtn.setAttribute('aria-label', 'پخش ویدیو'); playBtn.innerHTML = ic('play');
+    playBtn.onclick = (e) => { e.stopPropagation(); openViewer(u, 'video'); };
+    d.appendChild(v); d.appendChild(playBtn);
+    // Duration badge.
+    const badge = document.createElement('span'); badge.className = 'bubble-video-dur'; badge.textContent = '';
+    v.addEventListener('loadedmetadata', () => { try { badge.textContent = vxpFmt(v.duration); } catch (e) {} }, { once: true });
+    d.appendChild(badge);
     v.onclick = () => { if (v.src) openViewer(u, 'video'); };
-    d.appendChild(v);
   } else if (m.kind === 'gif') {
     /* GIF باید بی‌درنگ خودش را نشان بدهد؛ attachImageTransfer دانلودِ دستی
        می‌خواهد و تا وقتی کاربر روی دکمه نزند src اصلاً ست نمی‌شود، یعنی پیامِ
@@ -5518,8 +5544,25 @@ function openAttachPreviewModal(files, mode) {
         const im = document.createElement('img'); im.src = it.url; im.alt = it.file.name || '';
         cell.appendChild(im);
       } else if (mime.startsWith('video/')) {
-        const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+        const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
+        // Generate a poster from the first frame so the thumbnail is not black.
+        const genPoster = () => {
+          try {
+            if (v.videoWidth && v.videoHeight && !v.poster) {
+              const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+              const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
+              v.poster = cv.toDataURL('image/jpeg', 0.72);
+            }
+          } catch (e) {}
+        };
+        v.addEventListener('loadeddata', genPoster, { once: true });
+        v.addEventListener('seeked', genPoster, { once: true });
+        // Force a seek to 0 so the first frame decodes even when preload=metadata.
+        v.addEventListener('loadedmetadata', () => { try { v.currentTime = 0.01; } catch (e) {} }, { once: true });
+        setTimeout(genPoster, 1200);
         cell.appendChild(v);
+        const badge = document.createElement('span'); badge.className = 'attach-send-play'; badge.setAttribute('aria-hidden', 'true'); badge.innerHTML = ic('play');
+        cell.appendChild(badge);
       } else {
         const info = document.createElement('div'); info.className = 'attach-send-file';
         info.innerHTML = '<i data-lucide="file" class="icon"></i><div class="nm">' + esc(it.file.name || 'فایل') + '</div><div class="sz">' + fmtBytes(it.file.size) + '</div>';
@@ -7434,6 +7477,14 @@ function openVideoPlayer(src, origUrl) {
   v.querySelector('.vxp-name').textContent = name;
   const vd = v.querySelector('video');
   vd.src = src;
+  // Restore persisted volume/mute/speed (best-effort, no crash on storage errors).
+  try {
+    const vv = parseFloat(localStorage.getItem('vx_vid_volume') || '1');
+    if (isFinite(vv)) vd.volume = Math.max(0, Math.min(1, vv));
+    if (localStorage.getItem('vx_vid_muted') === '1') vd.muted = true;
+    const vr = parseFloat(localStorage.getItem('vx_vid_rate') || '1');
+    if (isFinite(vr)) { try { vd.playbackRate = vr; } catch (e) {} }
+  } catch (e) {}
   applyIcons(v);
   vxOverlayOpen();
 
@@ -7463,6 +7514,7 @@ function openVideoPlayer(src, origUrl) {
   function setRate(r) {
     vd.playbackRate = r;
     rateBtn.textContent = (r % 1 === 0 ? r : r.toFixed(2).replace(/0$/, '')) + 'x';
+    try { localStorage.setItem('vx_vid_rate', String(r)); } catch (e) {}
   }
   function toggle() { if (vd.paused) { vd.play().catch(() => {}); } else { vd.pause(); } }
   function seekTo(t) { try { vd.currentTime = Math.max(0, Math.min(dur() || 0, t)); } catch (e) {} setFill(); }
@@ -7477,7 +7529,7 @@ function openVideoPlayer(src, origUrl) {
   vd.addEventListener('timeupdate', () => { try { localStorage.setItem(posKey, String(vd.currentTime)); } catch (e) {} });
   vd.addEventListener('play', paintPP);
   vd.addEventListener('pause', paintPP);
-  vd.addEventListener('volumechange', () => { btnMute.innerHTML = ic(vd.muted || vd.volume === 0 ? 'volume-x' : 'volume-2'); applyIcons(btnMute); });
+  vd.addEventListener('volumechange', () => { btnMute.innerHTML = ic(vd.muted || vd.volume === 0 ? 'volume-x' : 'volume-2'); applyIcons(btnMute); try { localStorage.setItem('vx_vid_volume', String(vd.volume)); localStorage.setItem('vx_vid_muted', vd.muted ? '1' : '0'); } catch (e) {} });
   vd.addEventListener('error', () => { toast('پخش این ویدیو ممکن نیست'); });
 
   btnPP.onclick = toggle; btnPP2.onclick = toggle;
@@ -7801,6 +7853,28 @@ function openVideoPlayer(src, origUrl) {
     errBtn.onclick = () => { errBtn.remove(); vd.load(); vd.play().catch(() => {}); };
     stage.appendChild(errBtn);
   });
+  /* ---------- Auto-hide controls after inactivity ---------- */
+  let idleTimer = 0;
+  function showControls() { v.classList.remove('vxp-idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!vd.paused) v.classList.add('vxp-idle'); }, 3000); }
+  ['mousemove','pointerdown','touchstart','keydown'].forEach((ev) => v.addEventListener(ev, showControls, { passive: true }));
+  vd.addEventListener('play', showControls); vd.addEventListener('pause', () => { v.classList.remove('vxp-idle'); clearTimeout(idleTimer); });
+  showControls();
+  /* ---------- Mobile double-tap on edges: +/- 10s ---------- */
+  let lastTapEdge = 0, lastTapSide = 0;
+  stage.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length !== 1) return;
+    if (e.target.closest && e.target.closest('button, .vxp-prog, .vxp-pop')) return;
+    const rect = stage.getBoundingClientRect();
+    const x = e.changedTouches[0].clientX - rect.left;
+    const side = x < rect.width / 3 ? -1 : (x > rect.width * 2 / 3 ? 1 : 0);
+    if (side === 0) return;
+    const now = Date.now();
+    if (now - lastTapEdge < 320 && lastTapSide === side) {
+      seekTo(vd.currentTime + side * 10);
+      const hud = v.querySelector('.vxp-hud'); if (hud) { hud.hidden = false; setTimeout(() => { hud.hidden = true; }, 600); }
+      lastTapEdge = 0; lastTapSide = 0;
+    } else { lastTapEdge = now; lastTapSide = side; }
+  }, { passive: true });
   return v;
 }
 
@@ -9943,15 +10017,10 @@ async function avUploadAvatar(blob, name) {
 }
 function avViewPhoto() {
   const me = state.me || {}; if (!me.avatar) return;
-  const ov = document.createElement('div'); ov.className = 'av-viewer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'نمایش عکس پروفایل');
-  ov.innerHTML = '<button type="button" class="av-viewer-close" aria-label="بستن">' + ic('x') + '</button><img src="' + escAttr(me.avatar) + '" alt="عکس پروفایل">';
-  document.body.appendChild(ov); applyIcons(ov);
-  const close = () => { document.removeEventListener('keydown', esc); ov.remove(); };
-  const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-  document.addEventListener('keydown', esc);
-  ov.querySelector('.av-viewer-close').onclick = close;
-  ov.onclick = (e) => { if (e.target === ov) close(); };
-  try { ov.querySelector('.av-viewer-close').focus(); } catch (e) {}
+  // Reuse the unified media viewer in "profile" mode: gold ring, ambient glow, name/username.
+  const items = [{ url: me.avatar, src: me.avatar, name: me.displayName || me.username, kind: 'image', date: '', isProfile: true }];
+  const v = openLightbox(items, 0, { sender: me.displayName || me.username, date: me.username ? '@' + me.username : '', profileMode: true });
+  if (v) v.classList.add('lightbox-profile');
 }
 function avConfirmRemove() {
   const ov = document.createElement('div'); ov.className = 'av-dialog-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'حذف عکس پروفایل');
@@ -12602,6 +12671,7 @@ function openLightbox(items, startIndex, opts) {
     + '</div>';
   document.body.appendChild(v); luc(); applyIcons(v);
   vxOverlayOpen();
+  try { v.querySelector('.lb-close').focus({ preventScroll: true }); } catch (e) {}
 
   const img = v.querySelector('.lightbox-img');
   const placeholder = v.querySelector('.lightbox-placeholder');
@@ -12649,7 +12719,7 @@ function openLightbox(items, startIndex, opts) {
       if (broken) broken.remove();
     };
     img.src = src;
-    counter.textContent = (idx + 1) + ' / ' + items.length;
+    counter.textContent = faDigits(idx + 1) + ' / ' + faDigits(items.length);
     caption.textContent = item.caption || item.name || '';
     /* update thumbs */
     thumbs.querySelectorAll('.lightbox-thumb').forEach((t, ti) => t.classList.toggle('active', ti === idx));
@@ -12690,9 +12760,12 @@ function openLightbox(items, startIndex, opts) {
 
   /* Close */
   let closed = false;
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
   const close = () => {
     if (closed) return; closed = true;
     if (inertia.raf) cancelAnimationFrame(inertia.raf);
+    document.body.style.overflow = prevOverflow;
     v.remove(); vxOverlayClose(); _lb = null;
   };
   v._vxClose = close;
@@ -12705,6 +12778,16 @@ function openLightbox(items, startIndex, opts) {
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { go(e.key === 'ArrowRight' ? 1 : -1); }
     else if (e.key === '+' || e.key === '=') { scale = Math.min(4, scale * 1.25); applyTransform(); }
     else if (e.key === '-') { scale = Math.max(1, scale / 1.25); if (scale <= 1) resetZoom(); applyTransform(); }
+    else if (e.key === '0') { resetZoom(); }
+    else if (e.key === 'f' || e.key === 'F') { if (v.requestFullscreen) v.requestFullscreen().catch(() => {}); else if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen(); }
+    else if (e.key === ' ') { e.preventDefault(); /* space: reserved for video play/pause */ }
+    else if (e.key === 'Tab') {
+      const focusables = Array.from(v.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   };
   document.addEventListener('keydown', onKey);
 

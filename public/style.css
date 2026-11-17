@@ -2546,3 +2546,39 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .set-hero-av-btn:hover{filter:brightness(1.08);}
 .set-hero-av-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 
+
+/* preview modal: solid (not glassy) surface in dark theme + play badge on video thumbs */
+.modal.attach-preview-modal, .modal.contact-pick-modal {
+  background: var(--surface-solid) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.attach-send-item { position: relative; }
+.attach-send-play {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(0,0,0,.35); color: #fff; pointer-events: none;
+}
+.attach-send-play .icon { width: 26px; height: 26px; }
+
+
+/* in-bubble video: poster + central play + duration badge (no native controls) */
+.bubble-video{width:100%;max-width:320px;border-radius:var(--radius,12px);background:var(--surface-container-highest);display:block;cursor:pointer;}
+.bubble-video-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;border:none;cursor:pointer;border-radius:var(--radius,12px);}
+.bubble-video-play .icon{width:34px;height:34px;}
+.bubble-video-dur{position:absolute;inset-inline-end:8px;bottom:8px;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;}
+.msg .bubble{position:relative;}
+
+
+/* auto-hide controls in video player after inactivity */
+.vxp-bar,.vxp-top{transition:opacity .25s var(--ease),transform .25s var(--ease);}
+.vxp.vxp-idle .vxp-bar,.vxp.vxp-idle .vxp-top{opacity:0;transform:translateY(8px);pointer-events:none;}
+.vxp.vxp-idle .vxp-big{opacity:.4;}
+.vxp.vxp-idle .vxp-big:hover{opacity:1;}
+
+
+/* profile photo viewer: gold ring + ambient glow */
+.lightbox-profile .lightbox-img { border-radius: 50%; box-shadow: 0 0 0 3px var(--accent-gold-soft, rgba(201,169,97,.45)), 0 12px 40px rgba(0,0,0,.5); }
+.lightbox-profile .lightbox-stage::before { content: ''; position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(circle, var(--accent-gold-soft, rgba(201,169,97,.25)), transparent 70%); filter: blur(20px); z-index: -1; pointer-events: none; }
+.lightbox-profile .lb-sender { font-size: 18px; font-weight: 700; }
+.lightbox-profile .lb-date { font-size: 13px; color: var(--accent-gold, #C9A961); }
+
