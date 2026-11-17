@@ -1,0 +1,668 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   URIDOX Messenger — Login Page Redesign
+   Formal, premium, calm, intelligent. No fluorescent/neon.
+   Palette tokens defined in :root (as specified). Spacing scale: 8px.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root:not([data-theme="day"]):not([data-theme="light"]):not([data-theme="ios"]) {
+  /* Specified palette */
+  --bg-0: #060A14;        /* پایه‌ی صفحه */
+  --bg-1: #0B1226;        /* لایه‌ی دوم */
+  --surface: rgba(18, 26, 52, 0.55);   /* کارت شیشه‌ای */
+  --primary-500: #4F7CFF;
+  --primary-600: #2F54EB;
+  --primary-grad: linear-gradient(135deg, #5B86FF 0%, #2F54EB 100%);
+  --accent-gold: #C9A961;            /* طلایی شامپاینی، فقط برای تأکید */
+  --accent-gold-soft: rgba(201, 169, 97, 0.35);
+  --text-1: #E8ECF5;
+  --text-2: #8A94AD;
+  --border-soft: rgba(255, 255, 255, 0.08);
+
+  /* Derived (kept subtle, aligned to spec) */
+  --primary-400: #5B86FF;
+  --primary-glow: rgba(79, 124, 255, 0.35);
+  --primary-glow-soft: rgba(79, 124, 255, 0.18);
+  --surface-strong: rgba(18, 26, 52, 0.72);
+  --border-blue: rgba(79, 124, 255, 0.28);
+  --text-3: rgba(138, 148, 173, 0.72);
+  --danger: #E06C75;
+  --success: #4F7CFF;
+
+  /* Motion */
+  --ux-ease: cubic-bezier(.22,1,.36,1);
+  --ux-dur: 420ms;
+}
+
+/* ——— Screen base ——— */
+#auth-screen.ux-auth {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 64px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(1200px 800px at 20% 10%, rgba(79,124,255,0.10), transparent 55%),
+    radial-gradient(900px 700px at 85% 90%, rgba(47,84,235,0.08), transparent 55%),
+    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+  color: var(--text-1);
+  font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* ——— Background layers ——— */
+.ux-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ux-neural { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; }
+.ux-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  opacity: 0.18;
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.35) 35%, transparent 70%);
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.35) 35%, transparent 70%);
+}
+.ux-aurora {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: min(900px, 120vw); height: min(900px, 120vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(79,124,255,0.22), transparent 45%),
+    radial-gradient(circle at 65% 60%, rgba(47,84,235,0.18), transparent 48%),
+    radial-gradient(circle at 50% 70%, rgba(201,169,97,0.10), transparent 42%);
+  filter: blur(50px);
+  opacity: 0.75;
+  animation: ux-aurora-spin 75s linear infinite;
+  will-change: transform;
+}
+@keyframes ux-aurora-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* ——— Stage & card wrap ——— */
+.ux-stage {
+  position: relative; z-index: 3;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  gap: 16px;
+}
+.ux-card-wrap {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+/* ——— Boot splash ——— */
+.ux-boot {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  animation: ux-enter var(--ux-dur) var(--ux-ease) both;
+}
+.ux-boot-mark { display: grid; justify-items: center; gap: 12px; }
+.ux-boot-icon svg { width: 56px; height: 56px; display: block; }
+.ux-boot-word {
+  font-size: 28px; font-weight: 600; letter-spacing: 0.18em; text-indent: 0.18em;
+  color: var(--text-1);
+}
+#auth-screen .ux-boot .boot-hint { margin: 0; color: var(--text-2); font-size: 14px; }
+#auth-screen .ux-boot .boot-spinner {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid rgba(79,124,255,0.18);
+  border-top-color: var(--primary-500);
+  border-right-color: rgba(201,169,97,0.45);
+  animation: ux-spin 0.9s linear infinite;
+}
+@keyframes ux-spin { to { transform: rotate(360deg); } }
+
+/* ——— Auth card ——— */
+.ux-card.auth-box {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 32px;
+  display: grid;
+  gap: 24px;
+  text-align: start;
+  color: var(--text-1);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 24px; /* uniform */
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  box-shadow:
+    0 24px 80px rgba(3, 6, 18, 0.55),
+    0 8px 24px rgba(3, 6, 18, 0.35),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  animation: ux-enter var(--ux-dur) var(--ux-ease) both;
+}
+/* Gradient border (blue -> gold, very subtle) */
+.ux-card.auth-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(79,124,255,0.45), rgba(201,169,97,0.28));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+}
+.ux-card.auth-box::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 25px;
+  background: radial-gradient(600px 220px at 50% 0%, rgba(79,124,255,0.10), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+.ux-card > * { position: relative; z-index: 1; }
+
+@keyframes ux-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Logo */
+.ux-card-head { display: block; }
+.ux-logo { display: flex; align-items: center; gap: 16px; }
+.ux-logo-icon svg { width: 40px; height: 40px; display: block; flex: none; }
+.ux-logo-text .brand {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-1);
+  line-height: 1.2;
+}
+.ux-logo-text .brand b {
+  font-weight: 600;
+  background: linear-gradient(135deg, #7FA2FF 0%, #C9A961 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ux-logo-text .tag {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+/* Body / steps */
+.ux-card-body.vortex-auth-panel { padding: 0; display: grid; gap: 16px; }
+.ux-card-foot { min-height: 0; }
+.ux-card-foot:empty { display: none; }
+.ux-step { display: grid; gap: 16px; animation: ux-enter 320ms var(--ux-ease) both; }
+.ux-step.hidden { display: none; }
+
+.ux-field { display: grid; gap: 8px; }
+.ux-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.ux-field input,
+#auth-screen .ux-field input {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--text-1);
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+  transition: border-color 180ms ease, box-shadow 220ms ease, background-color 220ms ease;
+  text-align: start;
+}
+.ux-field input::placeholder { color: rgba(138,148,173,0.55); }
+.ux-field input:hover { border-color: rgba(255,255,255,0.14); background: rgba(255,255,255,0.045); }
+.ux-field input:focus {
+  outline: none;
+  border-color: rgba(79,124,255,0.55);
+  box-shadow: 0 0 0 3px rgba(79,124,255,0.18), inset 0 -2px 0 var(--accent-gold-soft);
+  background: rgba(79,124,255,0.04);
+}
+
+/* Phone with +98 prefix */
+.ux-phone-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: stretch;
+  height: 48px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+.ux-phone-wrap:hover { border-color: rgba(255,255,255,0.14); background: rgba(255,255,255,0.045); }
+.ux-phone-wrap:focus-within {
+  border-color: rgba(79,124,255,0.55);
+  box-shadow: 0 0 0 3px rgba(79,124,255,0.18), inset 0 -2px 0 var(--accent-gold-soft);
+  background: rgba(79,124,255,0.04);
+}
+.ux-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-inline-end: 1px solid rgba(255,255,255,0.08);
+  color: var(--text-2);
+  font-size: 13px;
+  background: rgba(255,255,255,0.02);
+}
+.ux-flag {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 16px; border-radius: 3px;
+  font-size: 9px; font-weight: 600; letter-spacing: 0.04em;
+  color: #dfe7ff;
+  background: linear-gradient(180deg, #3aa76d 0 33%, #e8ecf5 33% 66%, #d65b5b 66% 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+}
+.ux-cc { font-weight: 500; color: var(--text-1); }
+.ux-phone-wrap input#auth-phone,
+#auth-screen .ux-phone-wrap input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  height: 100%;
+  padding: 0 16px;
+  text-align: left;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+.ux-phone-wrap input:focus { box-shadow: none !important; }
+
+/* Primary button */
+.ux-btn {
+  position: relative;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary-grad);
+  box-shadow: 0 10px 24px rgba(79,124,255,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+  transition: transform 180ms var(--ux-ease), box-shadow 220ms ease, filter 220ms ease;
+  overflow: hidden;
+}
+.ux-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(79,124,255,0.40), 0 0 0 1px rgba(91,134,255,0.25) inset;
+  filter: brightness(1.03);
+}
+.ux-btn:active { transform: translateY(0); }
+.ux-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79,124,255,0.28), 0 8px 20px rgba(47,84,235,0.22); }
+.ux-btn:disabled { opacity: 0.72; cursor: default; transform: none; filter: saturate(0.85); }
+.ux-btn-spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  display: none;
+  animation: ux-spin 0.8s linear infinite;
+}
+.ux-btn.is-loading .ux-btn-spinner { display: inline-block; }
+.ux-btn.is-loading .ux-btn-label { opacity: 0.95; }
+
+/* Links */
+.ux-link, #auth-screen .ux-link.auth-switch {
+  margin: 0 auto;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.ux-link:hover { color: var(--accent-gold); }
+.ux-inline-link { color: var(--text-2); text-decoration: none; transition: color 160ms ease; }
+.ux-inline-link:hover { color: var(--accent-gold); }
+
+/* Code, notes, errors */
+.ux-code.auth-shown-code, #auth-screen .ux-code {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  font-weight: 600;
+  color: var(--text-1);
+  background: rgba(79,124,255,0.06);
+  border: 1px dashed rgba(79,124,255,0.35);
+  border-radius: 12px;
+}
+.ux-context { margin: 0; text-align: center; color: var(--text-2); font-size: 13px; line-height: 1.7; }
+.ux-note {
+  margin: 0; padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(201,169,97,0.22);
+  background: rgba(201,169,97,0.06);
+  color: #e8dcc0;
+  font-size: 13px; line-height: 1.7; text-align: center;
+}
+.ux-error.auth-error, #auth-screen .ux-error {
+  min-height: 20px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--danger);
+}
+
+/* Card footer (logout) */
+.ux-card-foot { display: flex; justify-content: center; min-height: 0; }
+.ux-card-foot:empty,
+.ux-card-foot:has(#auth-logout.hidden),
+.ux-card-foot:has(#auth-logout[style*="display: none"]) { display: none; }
+.ux-logout, #auth-screen .ux-logout {
+  margin: 0; padding: 4px 0;
+  background: transparent; border: 0;
+  color: var(--text-3); font-size: 12px; cursor: pointer;
+  transition: color 160ms ease;
+}
+.ux-logout:hover { color: var(--text-2); }
+
+/* Below card */
+.ux-below-card { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 0 8px; }
+.ux-terms, .ux-e2e { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.7; }
+.ux-e2e { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+.ux-lock { width: 14px; height: 14px; color: var(--accent-gold); opacity: 0.9; }
+
+/* ——— Side feature columns (desktop) ——— */
+.ux-sides { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: none; }
+.ux-side {
+  position: absolute; top: 50%;
+  width: 290px;
+  display: grid; gap: 16px;
+  transform: translateY(-50%);
+}
+.ux-side-r { inset-inline-end: clamp(80px, 7vw, 120px); }
+.ux-side-l { inset-inline-start: clamp(80px, 7vw, 120px); }
+
+.ux-float-card {
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(18, 26, 52, 0.38);
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  box-shadow: 0 12px 32px rgba(3,6,18,0.25), inset 0 1px 0 rgba(255,255,255,0.05);
+  opacity: 0.82;
+  transform: translateY(0);
+  animation: ux-enter var(--ux-dur) var(--ux-ease) both, ux-float 7s ease-in-out infinite;
+  animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.6s);
+}
+.ux-fc-icon {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center;
+  color: var(--primary-400);
+  background: rgba(79,124,255,0.10);
+  border: 1px solid rgba(79,124,255,0.18);
+}
+.ux-fc-icon svg { width: 18px; height: 18px; }
+.ux-fc-body h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.5; }
+.ux-fc-body p { margin: 0; font-size: 12px; color: var(--text-2); line-height: 1.6; }
+
+@keyframes ux-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* ——— Sample chat bubbles ——— */
+.ux-bubbles { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; display: none; }
+@media (min-width: 1200px) {
+  .ux-bubbles {
+    /* exclude center (login card) horizontally and middle band vertically (side + center cards),
+       and keep clear of top/bottom chrome so bubbles never overlap cards or status bar */
+    -webkit-mask-image:
+      linear-gradient(90deg, #000 0, #000 calc(50% - 260px), transparent calc(50% - 220px), transparent calc(50% + 220px), #000 calc(50% + 260px), #000 100%),
+      linear-gradient(to bottom, transparent 0, transparent 4%, #000 8%, #000 22%, transparent 26%, transparent 74%, #000 78%, #000 92%, transparent 96%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, #000 0, #000 calc(50% - 260px), transparent calc(50% - 220px), transparent calc(50% + 220px), #000 calc(50% + 260px), #000 100%),
+      linear-gradient(to bottom, transparent 0, transparent 4%, #000 8%, #000 22%, transparent 26%, transparent 74%, #000 78%, #000 92%, transparent 96%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+.ux-bubble {
+  position: absolute;
+  max-width: 220px;
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(232,236,245,0.85);
+  background: rgba(18,26,52,0.42);
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(3,6,18,0.2);
+  opacity: 0;
+  animation: ux-bubble-rise 18s linear infinite;
+}
+.ux-bubble.mine {
+  border-radius: 14px 14px 4px 14px;
+  background: rgba(79,124,255,0.14);
+  border-color: rgba(79,124,255,0.18);
+}
+.ux-bubble.ai { border-color: rgba(201,169,97,0.16); }
+/* keep in outer gutters and in top/bottom safe bands only */
+.ub-1 { inset-inline-end: clamp(12px, 2vw, 32px); bottom: 10%; animation-delay: 0s; }
+.ub-2 { inset-inline-start: clamp(12px, 2vw, 32px); bottom: 12%; animation-delay: 4s; }
+.ub-3 { inset-inline-end: clamp(16px, 2.5vw, 40px); top: 10%; bottom: auto; animation-name: ux-bubble-fall; animation-delay: 8s; }
+.ub-4 { inset-inline-start: clamp(16px, 2.5vw, 40px); top: 8%; bottom: auto; animation-name: ux-bubble-fall; animation-delay: 12s; }
+.ub-5 { inset-inline-end: clamp(12px, 2vw, 32px); top: 14%; bottom: auto; max-width: 160px; animation-name: ux-bubble-fall; animation-delay: 15s; }
+@keyframes ux-bubble-rise {
+  0% { opacity: 0; transform: translateY(12px); }
+  12% { opacity: 0.6; }
+  50% { opacity: 0.65; }
+  88% { opacity: 0.35; }
+  100% { opacity: 0; transform: translateY(-80px); }
+}
+@keyframes ux-bubble-fall {
+  0% { opacity: 0; transform: translateY(-12px); }
+  12% { opacity: 0.55; }
+  50% { opacity: 0.6; }
+  88% { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(80px); }
+}
+
+.ux-ai-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-gold); margin-inline-end: 8px; vertical-align: middle;
+  box-shadow: 0 0 10px rgba(201,169,97,0.35);
+}
+.ux-bubble.typing { display: inline-flex; align-items: center; gap: 10px; }
+.ux-ai-badge {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+  color: var(--accent-gold); padding: 2px 6px; border-radius: 6px;
+  border: 1px solid rgba(201,169,97,0.25); background: rgba(201,169,97,0.08);
+}
+.ux-typing { display: inline-flex; gap: 4px; align-items: center; }
+.ux-typing i {
+  width: 5px; height: 5px; border-radius: 50%; background: rgba(232,236,245,0.7);
+  animation: ux-dot 1.2s ease-in-out infinite;
+}
+.ux-typing i:nth-child(2) { animation-delay: .15s; }
+.ux-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes ux-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .9; transform: translateY(-2px); } }
+
+/* ——— Status bar ——— */
+.ux-statusbar {
+  position: absolute;
+  left: 32px; right: 32px; bottom: 16px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.ux-status-left { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
+.ux-status-center { justify-self: center; }
+.ux-status-right { justify-self: end; display: inline-flex; align-items: center; gap: 8px; }
+.ux-status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #3CCB7F; box-shadow: 0 0 0 4px rgba(60,203,127,0.12);
+}
+.ux-sep { opacity: 0.5; }
+
+/* ——— Responsive ——— */
+@media (min-width: 1200px) {
+  .ux-sides { display: block; }
+  .ux-bubbles { display: block; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ux-sides { display: none; }
+  .ux-bubbles { display: none; }
+  .ux-aurora { opacity: 0.65; }
+}
+@media (max-width: 767px) {
+  #auth-screen.ux-auth { padding: 16px 16px 72px; }
+  .ux-card.auth-box { padding: 24px; border-radius: 24px; }
+  .ux-card-wrap { max-width: none; }
+  .ux-sides, .ux-bubbles { display: none; }
+  .ux-grid { opacity: 0.1; }
+  .ux-aurora { width: 120vw; height: 120vw; opacity: 0.5; filter: blur(40px); }
+  .ux-statusbar { grid-template-columns: 1fr; justify-items: center; gap: 8px; bottom: 12px; left: 32px; right: 32px; text-align: center; }
+  .ux-status-left, .ux-status-center, .ux-status-right { justify-self: center; }
+}
+
+/* ——— Reduced motion ——— */
+@media (prefers-reduced-motion: reduce) {
+  .ux-aurora, .ux-float-card, .ux-bubble, .ux-typing i, .boot-spinner, .ux-btn-spinner, .ux-step, .ux-card, .ux-boot {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ux-neural { display: none; }
+}
+
+/* ——— Focus visibility / a11y ——— */
+#auth-screen .ux-link:focus-visible,
+#auth-screen .ux-inline-link:focus-visible,
+#auth-screen .ux-logout:focus-visible {
+  outline: 2px solid rgba(79,124,255,0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Keep old selectors from breaking if referenced elsewhere */
+#auth-screen .vortex-auth-panel > div.hidden { display: none; }
+
+/* ===== Light theme: auth/login screen ===== */
+html[data-theme="day"] #auth-screen.ux-auth,
+html[data-theme="light"] #auth-screen.ux-auth,
+html[data-theme="ios"] #auth-screen.ux-auth {
+  background:
+    radial-gradient(1200px 800px at 20% 10%, rgba(79,124,255,0.10), transparent 55%),
+    radial-gradient(900px 700px at 85% 90%, rgba(201,169,97,0.08), transparent 55%),
+    linear-gradient(180deg, #F4F6FC 0%, #E9EEF9 100%);
+  color: #1E2433;
+}
+html[data-theme="day"] #auth-screen .ux-grid,
+html[data-theme="light"] #auth-screen .ux-grid,
+html[data-theme="ios"] #auth-screen .ux-grid {
+  background-image:
+    linear-gradient(rgba(30,36,51,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,36,51,0.06) 1px, transparent 1px);
+  opacity: 0.35;
+}
+html[data-theme="day"] #auth-screen .ux-aurora,
+html[data-theme="light"] #auth-screen .ux-aurora,
+html[data-theme="ios"] #auth-screen .ux-aurora {
+  background:
+    radial-gradient(circle at 35% 35%, rgba(79,124,255,0.18), transparent 45%),
+    radial-gradient(circle at 65% 60%, rgba(47,84,235,0.12), transparent 48%),
+    radial-gradient(circle at 50% 70%, rgba(168,131,47,0.10), transparent 42%);
+  opacity: 0.45;
+  filter: blur(60px);
+}
+html[data-theme="day"] #auth-screen .ux-neural,
+html[data-theme="light"] #auth-screen .ux-neural,
+html[data-theme="ios"] #auth-screen .ux-neural { opacity: 0.35; }
+html[data-theme="day"] #auth-screen .ux-card.auth-box,
+html[data-theme="light"] #auth-screen .ux-card.auth-box,
+html[data-theme="ios"] #auth-screen .ux-card.auth-box {
+  background: rgba(255,255,255,0.92);
+  border-color: rgba(30,36,51,0.08);
+  box-shadow: 0 24px 80px rgba(15,23,42,0.10), 0 8px 24px rgba(15,23,42,0.06), inset 0 1px 0 rgba(255,255,255,0.8);
+  color: #1E2433;
+}
+html[data-theme="day"] #auth-screen .ux-card.auth-box::before,
+html[data-theme="light"] #auth-screen .ux-card.auth-box::before,
+html[data-theme="ios"] #auth-screen .ux-card.auth-box::before {
+  background: linear-gradient(135deg, rgba(79,124,255,0.35), rgba(168,131,47,0.30));
+  opacity: 0.5;
+}
+html[data-theme="day"] #auth-screen .ux-card.auth-box::after,
+html[data-theme="light"] #auth-screen .ux-card.auth-box::after,
+html[data-theme="ios"] #auth-screen .ux-card.auth-box::after {
+  background: radial-gradient(600px 220px at 50% 0%, rgba(79,124,255,0.08), transparent 60%);
+}
+html[data-theme="day"] #auth-screen .ux-logo-text .tag,
+html[data-theme="light"] #auth-screen .ux-logo-text .tag,
+html[data-theme="ios"] #auth-screen .ux-logo-text .tag,
+html[data-theme="day"] #auth-screen .ux-boot .boot-hint,
+html[data-theme="light"] #auth-screen .ux-boot .boot-hint,
+html[data-theme="ios"] #auth-screen .ux-boot .boot-hint { color: #5A6478; }
+html[data-theme="day"] #auth-screen .ux-logo-text .brand b,
+html[data-theme="light"] #auth-screen .ux-logo-text .brand b,
+html[data-theme="ios"] #auth-screen .ux-logo-text .brand b {
+  background: linear-gradient(135deg, #3D6FE8 0%, #A8832F 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html[data-theme="day"] #auth-screen .ux-float-card,
+html[data-theme="light"] #auth-screen .ux-float-card,
+html[data-theme="ios"] #auth-screen .ux-float-card {
+  background: rgba(255,255,255,0.78);
+  border-color: rgba(30,36,51,0.10);
+  color: #1E2433;
+  box-shadow: 0 12px 30px rgba(15,23,42,0.08);
+}
+html[data-theme="day"] #auth-screen .ux-bubble,
+html[data-theme="light"] #auth-screen .ux-bubble,
+html[data-theme="ios"] #auth-screen .ux-bubble {
+  background: rgba(255,255,255,0.85);
+  border-color: rgba(30,36,51,0.10);
+  color: #1E2433;
+  box-shadow: 0 8px 20px rgba(15,23,42,0.06);
+}
+html[data-theme="day"] #auth-screen .ux-bubble.mine,
+html[data-theme="light"] #auth-screen .ux-bubble.mine,
+html[data-theme="ios"] #auth-screen .ux-bubble.mine {
+  background: rgba(79,124,255,0.12);
+  border-color: rgba(79,124,255,0.20);
+}
+html[data-theme="day"] #auth-screen .ux-boot-icon svg,
+html[data-theme="light"] #auth-screen .ux-boot-icon svg,
+html[data-theme="ios"] #auth-screen .ux-boot-icon svg { filter: none; }
