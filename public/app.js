@@ -4753,6 +4753,7 @@ function dlLazy(el, fn) {
   const io = dlIO();
   if (io) io.observe(el); else fn();
 }
+function fmtDur(s) { const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return m + ':' + String(sec).padStart(2, '0'); }
 function fmtBytes(n) {
   if (!n) return '';
   const x = n / 1024;
@@ -7765,6 +7766,7 @@ function openVideoPlayer(src, origUrl) {
     closePop();
     try { vd.pause(); } catch (e) {}
     document.removeEventListener('keydown', onKeyVxp);
+    document.removeEventListener('keydown', onKey);
     document.removeEventListener('fullscreenchange', fsIcon);
     if (document.fullscreenElement === v) { try { document.exitFullscreen(); } catch (e) {} }
     v.remove();
@@ -7879,7 +7881,7 @@ function openVideoPlayer(src, origUrl) {
 }
 
 /* VIEWER — custom, swipe up/down to dismiss, uses cached blob if available */
-function openViewer(src, kind, origUrl) {
+function openViewerBase(src, kind, origUrl) {
   if (kind === 'video') return openVideoPlayer(src, origUrl);
   const v = document.createElement('div'); v.className = 'viewer';
   const useSrc = src;
@@ -8973,6 +8975,7 @@ function setSettingsUrl(cat, sub, replace) {
 }
 function settingsNavigate(cat, sub, opts) {
   opts = opts || {};
+  try { if (typeof exitSelectMode === 'function') exitSelectMode(); } catch (e) {}
   const prev = { cat: state.settingsCat || 'main', sub: state.settingsSub || null };
   const next = { cat: resolveCat(cat || 'main'), sub: sub || null };
   if (prev.cat === next.cat && prev.sub === next.sub && !opts.force) return;
@@ -12643,6 +12646,7 @@ function decodeID3Text(data, major) {
 let _lb = null; /* current lightbox instance */
 function openLightbox(items, startIndex, opts) {
   opts = opts || {};
+  try { if (typeof exitSelectMode === 'function') exitSelectMode(); } catch (e) {}
   if (!items || !items.length) return;
   if (_lb) _lb.close();
   let idx = Math.max(0, Math.min(startIndex || 0, items.length - 1));
@@ -12941,9 +12945,8 @@ function openLightbox(items, startIndex, opts) {
 }
 
 /* Override openViewer for images to use lightbox */
-const _origOpenViewer = openViewer;
 function openViewer(src, kind, origUrl) {
-  if (kind === 'video') return _origOpenViewer(src, kind, origUrl);
+  if (kind === 'video') return openViewerBase(src, kind, origUrl);
   /* Collect media items from current chat if possible */
   const items = [{ url: src, src: origUrl || src, name: 'تصویر' }];
   return openLightbox(items, 0, {});

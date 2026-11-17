@@ -1961,29 +1961,32 @@ const avatarUpload = multer({
 function uploadStillReferenced(filename, exceptUsername) {
   if (!filename || !/^[\w.-]+$/.test(filename)) return true;
   const needle = '/' + filename;
-  const scan = (value) => {
+  const scan = (value, key) => {
     if (!value) return false;
     if (typeof value === 'string') return value.includes(needle);
-    if (Array.isArray(value)) return value.some(scan);
+    if (Array.isArray(value)) return value.some((v, i) => scan(v, i));
     if (typeof value === 'object') {
       return Object.keys(value).some((k) => {
-        if (exceptUsername && k === exceptUsername && value[k] && value[k].avatar && String(value[k].avatar).includes(needle)) return false;
-        return scan(value[k]);
+        // The current user's avatar field is being cleared, so ignore it.
+        if (exceptUsername && value && typeof value.username === 'string' && value.username === exceptUsername && k === 'avatar') return false;
+        return scan(value[k], k);
       });
     }
     return false;
   };
-  // فقط دیتابیس را میگردیم؛ استثنا کاربرِ جاری است که avatarش قرار است خالی شود.
   const copy = { ...db };
   if (exceptUsername && Array.isArray(copy.users)) {
-    copy.users = copy.users.map((u) => u && u.username === exceptUsername ? { ...u, avatar: null, profileBg: u.profileBg } : u);
+    copy.users = copy.users.map((u) => u && u.username === exceptUsername ? { ...u, avatar: null } : u);
   }
   return scan(copy);
 }
 function removeAvatarFile(url, exceptUsername) {
   if (typeof url !== 'string' || !url.startsWith('/uploads/')) return;
   const filename = path.basename(url);
-  if (uploadStillReferenced(filename, exceptUsername)) return; // هنوز جای دیگری استفاده می‌شود
+  // Safety: only delete files that look like avatar uploads (av-*). Never delete
+  // regular message attachments, even if reference scanning says unreferenced.
+  if (!/^av-/.test(filename)) return;
+  if (uploadStillReferenced(filename, exceptUsername)) return;
   const full = path.join(UPLOAD_DIR, filename);
   try { if (fs.existsSync(full)) fs.unlinkSync(full); } catch (e) {}
 }

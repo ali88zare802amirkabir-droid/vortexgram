@@ -186,6 +186,7 @@
   --bg-2: #0B1226;
   --surface: rgba(10, 16, 32, 0.58);
   --surface-solid: #0A1020;
+  --modal-bg: #0A1020;
   --surface-container-lowest: #02040A;
   --surface-container-low: #060A14;
   --surface-container: #0A1020;
@@ -205,6 +206,7 @@ html[data-theme="ios"] {
 
   --surface: rgba(255, 255, 255, 0.72);
   --surface-solid: #FFFFFF;
+  --modal-bg: #FFFFFF;
   --surface-hover: rgba(47, 84, 235, 0.06);
   --surface-active: rgba(47, 84, 235, 0.12);
 
@@ -420,11 +422,21 @@ body {
 /* Welcome / empty */
 #conv-empty, .conv-empty { background: transparent !important; }
 
-/* Glass cards/panels/modals (unified) */
-.tg-panel-new, .vx-panel, .modal, .modal-box, .u-pop-box, .ai-sheet-box, .settings-modal, .dialog, .sheet {
+/* Glass cards/panels (unified) */
+.tg-panel-new, .vx-panel, .modal-box, .u-pop-box, .ai-sheet-box, .settings-modal, .dialog, .sheet {
   background: var(--surface) !important;
   backdrop-filter: blur(16px) saturate(130%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(130%) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-card) !important;
+  box-shadow: var(--shadow-card) !important;
+  color: var(--text-1);
+}
+/* Modals: solid surface in both themes (no glass) so content stays readable */
+.modal {
+  background: var(--modal-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid var(--border-soft) !important;
   border-radius: var(--r-card) !important;
   box-shadow: var(--shadow-card) !important;

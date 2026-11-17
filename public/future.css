@@ -1186,7 +1186,7 @@ a { color: var(--chrono-ion); }
 #edit-scroll .tg-edit-section > .tg-edit-row:first-of-type { border-top: none; }
 
 
-/* ?? v21+: Group edit premium pass ? "??????? ???????" ?? */
+/* ?? v21+: Group edit premium pass ? "? ?" ?? */
 #edit-scroll.tg-scroll,
 .tg-panel-new #edit-scroll {
   padding: 8px 12px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
@@ -1307,7 +1307,7 @@ a { color: var(--chrono-ion); }
 /* Save/topbar accent in edit context */
 .tg-panel-new .tg-topbar .tg-iconbtn.is-accent,
 .tg-panel-new .tg-topbar [data-act="save"],
-.tg-panel-new .tg-topbar [aria-label*="?????"] {
+.tg-panel-new .tg-topbar [aria-label*="?"] {
   background: linear-gradient(135deg, rgba(78,161,255,0.22), rgba(124,140,255,0.16)) !important;
   color: #bfe0ff !important;
   box-shadow: 0 0 0 1px rgba(78,161,255,0.18) inset !important;
@@ -1539,7 +1539,7 @@ a { color: var(--chrono-ion); }
 }
 
 
-/* ?? voice call premium v26 ? ???? ????? ??????? ?? */
+/* ?? voice call premium v26 ? ? ? ? ?? */
 .call-overlay {
   background:
     radial-gradient(900px 520px at 50% -10%, rgba(78,161,255,0.16), transparent 55%),
