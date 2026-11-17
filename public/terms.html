@@ -2,84 +2,113 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>قوانین استفاده | VortexGram</title>
-  <meta name="description" content="قوانین و شرایط استفاده از سرویس پیام‌رسان VortexGram." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>شرایط استفاده | URIDOX Messenger</title>
+  <meta name="description" content="شرایط و ضوابط استفاده از URIDOX Messenger." />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#07090f" />
-  <script src="landing-theme.js?v=1"></script>
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#060A14" />
   <link rel="canonical" href="https://vortexgram.onrender.com/terms.html" />
   <link rel="icon" type="image/png" sizes="192x192" href="img/icons/icon-192.png" />
+  <script>
+  (function(){
+    try {
+      var ls = window.localStorage;
+      var pref = ls ? ls.getItem('vx_theme_pref') : null;
+      var oldTheme = ls ? ls.getItem('vx_theme') : null;
+      var oldAuto = ls ? ls.getItem('vx_theme_auto') : null;
+      var darks = {night:1,dark:1,amoled:1,cyber:1,midnight:1,'midnight-rose':1,matrix:1,synthwave:1,sunset:1,forest:1};
+      var lights = {day:1,light:1,ios:1};
+      if (pref !== 'system' && pref !== 'light' && pref !== 'dark' && pref !== 'schedule') {
+        if (oldAuto === 'system') pref = 'system';
+        else if (oldAuto === 'schedule') pref = 'schedule';
+        else if (oldTheme && lights[oldTheme]) pref = 'light';
+        else if (oldTheme && darks[oldTheme]) pref = 'dark';
+        else if (oldTheme) pref = 'dark';
+        else pref = 'system';
+        try { if (ls) ls.setItem('vx_theme_pref', pref); } catch(e){}
+      }
+      var resolved = 'dark';
+      if (pref === 'light') resolved = 'light';
+      else if (pref === 'dark') resolved = 'dark';
+      else if (pref === 'schedule') { var h=(new Date()).getHours(); resolved = (h>=20||h<7)?'dark':'light'; }
+      else { resolved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'; }
+      var dataTheme = resolved === 'light' ? 'day' : 'night';
+      if (resolved === 'dark' && oldTheme && darks[oldTheme] && oldTheme !== 'night') dataTheme = oldTheme;
+      if (resolved === 'light' && oldTheme && lights[oldTheme]) dataTheme = oldTheme;
+      var root = document.documentElement;
+      root.setAttribute('data-theme', dataTheme);
+      root.setAttribute('data-theme-pref', pref);
+      root.style.colorScheme = resolved;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F6FC' : '#060A14');
+    } catch(e) { try { document.documentElement.setAttribute('data-theme','night'); document.documentElement.style.colorScheme='dark'; } catch(e2){} }
+  })();
+  </script>
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="font-face.css?v=1" />
-  <link rel="stylesheet" href="landing.css?v=2" />
-  <link rel="stylesheet" href="legal.css?v=1" />
+  <link rel="stylesheet" href="design-system.css?v=8" />
+  <link rel="stylesheet" href="landing.css?v=10" />
+  <link rel="stylesheet" href="legal.css?v=2" />
 </head>
 <body>
-
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/" aria-label="VortexGram — خانه">
-        <span class="brand-mark" aria-hidden="true"><i></i></span>
-        <span class="brand-name">Vortex<small>Gram</small></span>
-      </a>
-      <div class="header-actions">
-        <a class="btn btn-ghost" href="/app">ورود</a>
-        <a class="btn btn-primary" href="/app">ساخت حساب</a>
+  <div class="lp-bg" aria-hidden="true"><canvas id="lp-neural" class="lp-neural"></canvas><div class="lp-grid"></div></div>
+  <header class="lp-header">
+    <div class="lp-container lp-header-inner">
+      <a class="lp-brand" href="/" aria-label="URIDOX Messenger — صفحه اصلی"><span class="lp-mark" aria-hidden="true"><span>U</span></span><span class="lp-wordmark">URIDOX <small class="lp-grad">Messenger</small></span></a>
+      <div class="lp-actions">
+        <a class="lp-btn lp-btn-glass lp-btn-sm" href="/app">ورود</a>
+        <a class="lp-btn lp-btn-primary lp-btn-sm" href="/">صفحه اصلی</a>
       </div>
     </div>
   </header>
 
   <main class="legal">
-    <div class="container legal-inner">
-      <p class="section-kicker">شرایط</p>
-      <h1>قوانین استفاده</h1>
-      <p class="legal-updated">آخرین به‌روزرسانی: شهریور ۱۴۰۵</p>
+    <div class="lp-container legal-inner">
+      <p class="section-kicker">حقوقی</p>
+      <h1>شرایط استفاده</h1>
+      <p class="legal-updated">آخرین به‌روزرسانی: ۱۴۰۵</p>
 
       <section>
-        <h2>استفاده از سرویس</h2>
-        <p>با ثبت‌نام در VortexGram می‌پذیرید که از این سرویس برای ارتباطات شخصی و قانونی استفاده کنید و از هرگونه رفتار مجرمانه، آزاردهنده یا ناقض قانون خودداری کنید. ثبت‌نام رایگان است و در نسخه‌ی فعلی محدودیت تعداد گروه/کانال وجود دارد.</p>
+        <h2>پذیرش شرایط</h2>
+        <p>با استفاده از URIDOX Messenger، شما این شرایط را می‌پذیرید. در صورت عدم پذیرش، لطفاً از سرویس استفاده نکنید.</p>
       </section>
 
       <section>
-        <h2>ممنوعیت‌ها</h2>
+        <h2>استفاده مجاز</h2>
         <ul>
-          <li>ارسال محتوای غیرقانونی، توهین‌آمیز یا نقض حقوق دیگران.</li>
-          <li>ارسال اسپم، تبلیغات مزاحم یا سوءاستفاده از محدودیت نرخ ارسال.</li>
-          <li>استفاده از حساب‌های متعدد برای دور زدن محدودیت‌ها یا مسدودیت‌ها.</li>
-          <li>تلاش برای دسترسی به حساب دیگران یا سوءاستفاده از سرویس.</li>
+          <li>از سرویس تنها برای اهداف قانونی و مطابق با این شرایط استفاده کنید.</li>
+          <li>از ارسال محتوای ناقض حقوق دیگران، مخرب یا غیرقانونی خودداری کنید.</li>
+          <li>مسئولیت حفظ امنیت حساب و اطلاعات ورود بر عهده شماست.</li>
         </ul>
       </section>
 
       <section>
-        <h2>مدیریت و مسدودسازی</h2>
-        <p>VortexGram برای حفظ امنیت سرویس از ابزارهای نظارتی داخلی استفاده می‌کند. در صورت مشاهده‌ی تخلف، مدیران می‌توانند حساب متخلف را مسدود کنند. گزارش پیام و درخواست تغییر نام نمایشی توسط مدیران بررسی می‌شود.</p>
+        <h2>محتوا و مسئولیت</h2>
+        <p>مسئولیت محتوای ارسالی با کاربر است. URIDOX Messenger حق دارد در صورت نقض شرایط، دسترسی را محدود یا حساب را تعلیق کند.</p>
       </section>
 
       <section>
-        <h2>دسترس‌پذیری سرویس</h2>
-        <p>سرویس «تلاش بیدریغ» برای دسترس‌پذیری دارد اما هیچ تضمینی برای در دسترس‌بودن بدون وقفه وجود ندارد. پیام‌های شما ذخیره می‌شوند و در صورت حذف گفتگو یا پاک‌شدن فایل‌ها، بازیابی آن‌ها تضمین نمی‌شود.</p>
+        <h2>تغییرات سرویس و شرایط</h2>
+        <p>ممکن است سرویس یا این شرایط به‌روزرسانی شود. ادامه استفاده پس از تغییرات به منزله پذیرش نسخه جدید شرایط است.</p>
       </section>
 
       <section>
-        <h2>تغییر قوانین</h2>
-        <p>این قوانین ممکن است در آینده به‌روزرسانی شوند. ادامه‌ی استفاده از سرویس پس از تغییرات به‌معنای پذیرش قوانین جدید است.</p>
+        <h2>تماس</h2>
+        <p>برای پرسش‌های حقوقی یا پشتیبانی، از کانال‌های رسمی URIDOX Messenger استفاده کنید.</p>
       </section>
-
-      <a class="btn btn-primary" href="/app" style="margin-top:30px">بازگشت به VortexGram</a>
     </div>
   </main>
 
-  <footer class="site-footer" style="margin-top:60px">
-    <div class="container footer-bottom">
-      <span>© ۲۰۲۶ VortexGram</span>
-      <nav style="display:flex;gap:20px" aria-label="لینک‌های فوتر">
-        <a href="/privacy.html">حریم خصوصی</a>
-        <a href="/terms.html">قوانین استفاده</a>
-        <a href="/">صفحه اصلی</a>
-      </nav>
+  <footer class="lp-footer" style="margin-top:40px">
+    <div class="lp-container footer-bottom" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <span>© URIDOX Messenger</span>
+      <nav style="display:flex;gap:16px;flex-wrap:wrap" aria-label="پیوندهای حقوقی"><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a><a href="/">صفحه اصلی</a></nav>
     </div>
   </footer>
 
+  <script src="design.js?v=6"></script>
+  <script src="auth-neural.js?v=4"></script>
+  <script src="landing.js?v=9"></script>
 </body>
 </html>

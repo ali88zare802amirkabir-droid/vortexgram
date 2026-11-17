@@ -516,7 +516,7 @@ setInterval(() => {
     if (filtered.length) authAttempts.set(k, filtered); else authAttempts.delete(k);
   }
   for (const [k, arr] of wsConnTimes) {
-    const filtered = arr.filter((t) => now - t < 10000);
+    const filtered = arr.filter((t) => now - t < WS_HANDSHAKE_WINDOW_MS);
     if (filtered.length) wsConnTimes.set(k, filtered); else wsConnTimes.delete(k);
   }
   for (const [k, per] of wsRateLimits) {
@@ -807,6 +807,105 @@ function publicSafe(u) {
   delete pub.hasPassword;
   return pub;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Unified visibility / projection (Phase 1 gap fix)
+   Single path for building any user payload to others.
+   Fields: phone,lastSeen,online,avatar(profilePhoto),bio,birthday,
+           emojiStatus,isTyping,readReceipt,calls,invite(addToGroups)
+   ═══════════════════════════════════════════════════════════════ */
+function resolveUser(x) {
+  if (!x) return null;
+  if (typeof x === 'string') return db.users.find((u) => u.username === x) || null;
+  if (typeof x === 'object' && x.username) return x;
+  return null;
+}
+function canSeeField(viewerName, targetInput, field) {
+  const target = resolveUser(targetInput);
+  if (!target) return false;
+  const v = viewerName || '';
+  if (v && v === target.username) return true;
+  const priv = (target.settings && target.settings.privacy) || {};
+  const alwaysShare = Array.isArray(priv.alwaysShare) ? priv.alwaysShare : [];
+  const neverShare = Array.isArray(priv.neverShare) ? priv.neverShare : [];
+  const tiered = new Set(['lastSeen','online','presence','profilePhoto','avatar','bio','birthday','phone','emojiStatus','forwards','forwardLink','calls','voiceMessages','messages','addToGroups','groups','invite']);
+  if (tiered.has(field)) {
+    if (neverShare.includes(v)) return false;
+    if (alwaysShare.includes(v)) return true;
+  }
+  const tierOf = (k, def) => { let t = priv[k]; if (t === undefined) t = (SETTINGS_DEFAULTS && SETTINGS_DEFAULTS.privacy ? SETTINGS_DEFAULTS.privacy[k] : def); return t; };
+  const allowTier = (t) => { if (t === 'nobody') return false; if (t === 'contacts') return relatesTo(v, target.username); return true; };
+  switch (field) {
+    case 'profilePhoto': case 'avatar': return allowTier(tierOf('profilePhoto','everybody'));
+    case 'bio': return allowTier(tierOf('bio','everybody'));
+    case 'birthday': return allowTier(tierOf('birthday','contacts'));
+    case 'phone': return allowTier(tierOf('phone','nobody'));
+    case 'emojiStatus': return allowTier(tierOf('bio','everybody'));
+    case 'lastSeen': return allowTier(tierOf('lastSeen','everybody'));
+    case 'online': case 'presence':
+      if (priv.presence === false) return false;
+      return allowTier(tierOf('lastSeen','everybody'));
+    case 'forwards': case 'forwardLink': return allowTier(tierOf('forwards','everybody'));
+    case 'calls': return allowTier(tierOf('calls','everybody'));
+    case 'voiceMessages': return allowTier(tierOf('voiceMessages','everybody'));
+    case 'messages': return allowTier(tierOf('messages','everybody'));
+    case 'addToGroups': case 'groups': case 'invite': {
+      let t = priv.addToGroups; if (t === undefined) t = priv.groups; if (t === undefined) t = (SETTINGS_DEFAULTS && SETTINGS_DEFAULTS.privacy ? SETTINGS_DEFAULTS.privacy.addToGroups : 'everybody');
+      return allowTier(t);
+    }
+    case 'typing': case 'isTyping': return priv.typing !== false;
+    case 'readReceipt': case 'readReceipts':
+      return readReceiptsEnabled(target.username) && (!v || readReceiptsEnabled(v));
+    default:
+      return false;
+  }
+}
+function projectUserFor(viewerName, targetInput, opts) {
+  opts = opts || {};
+  const target = resolveUser(targetInput);
+  if (!target) return null;
+  const v = viewerName || '';
+  const isSelf = !!(v && v === target.username);
+  if (opts.context === 'self' || isSelf) return publicUser(target);
+  if (opts.context === 'adminFull' && opts.viewerIsAdmin) {
+    const base = publicUser(target);
+    base.online = !!online.has(target.username);
+    base.lastSeen = target.lastSeen || null;
+    return base;
+  }
+  const showPhoto = canSeeField(v, target, 'profilePhoto');
+  const showBio = canSeeField(v, target, 'bio');
+  const showBirthday = canSeeField(v, target, 'birthday');
+  const showPhone = canSeeField(v, target, 'phone');
+  const showEmoji = canSeeField(v, target, 'emojiStatus');
+  const showLastSeen = canSeeField(v, target, 'lastSeen');
+  const showOnline = canSeeField(v, target, 'online');
+  const out = {
+    username: target.username,
+    uid: (typeof target.uid === 'number' ? target.uid : null),
+    displayName: target.displayName,
+    isAdmin: !!target.isAdmin,
+    banned: !!target.banned,
+    avatar: showPhoto ? (target.avatar || null) : null,
+    bio: showBio ? (target.bio || '') : '',
+    birthday: showBirthday ? (target.birthday || '') : '',
+    emojiStatus: showEmoji ? (target.emojiStatus || '') : '',
+    isPremium: !!target.isPremium,
+    activeSkin: target.activeSkin || 'default',
+    profileEffect: target.profileEffect || 'off',
+    profileEffectColor: target.profileEffectColor || null,
+    profileBg: target.profileBg || null,
+    danger: !!target.danger,
+    restricted: !!target.restricted,
+    isBot: !!target.isBot,
+  };
+  if (showPhone) out.phone = target.phone || null;
+  if (showOnline) out.online = !!online.has(target.username);
+  if (showLastSeen) out.lastSeen = target.lastSeen || null;
+  return out;
+}
+
 const LIMITS = {
   normalUploadMB: 30,
   premiumUploadMB: 100,
@@ -898,6 +997,9 @@ function isDmAllowed(roomId, username) {
   return roomId.slice(3).split('|').includes(username);
 }
 function canAccess(roomId, username) {
+  if (process.env.VX_TEST_CANACCESS_THROW && process.env.VX_TEST_CANACCESS_THROW === roomId && global.__VX_TEST_IN_PROJECT_CONTACT_FOR) {
+    throw new Error('vx-test-canaccess-throw');
+  }
   if (typeof roomId !== 'string') return false;
   if (roomId.startsWith('dm:')) {
     const parts = roomId.slice(3).split('|');
@@ -950,21 +1052,11 @@ function relatesTo(a, b) {
 /* key ∈ {'lastSeen','profilePhoto','bio','phone','birthday','forwardLink', ...}.
    viewerName is the requester ('' / null = anonymous → treated as a stranger). */
 function canSee(viewerName, owner, key) {
-  if (!owner) return false;
-  if (viewerName && viewerName === owner.username) return true;
-  const priv = (owner.settings && owner.settings.privacy) || {};
-  const alwaysShare = Array.isArray(priv.alwaysShare) ? priv.alwaysShare : [];
-  const neverShare = Array.isArray(priv.neverShare) ? priv.neverShare : [];
-  if (viewerName && neverShare.includes(viewerName)) return false;
-  if (viewerName && alwaysShare.includes(viewerName)) return true;
-  let tier = priv[key];
-  if (tier === undefined) tier = SETTINGS_DEFAULTS.privacy[key]; /* unset → documented default (e.g. phone=nobody) */
-  if (tier === 'nobody') return false;
-  if (tier === 'contacts') return relatesTo(viewerName, owner.username);
-  return true; /* 'everybody' or unset default */
+  // Unified: route through canSeeField (Phase 1 gap fix)
+  try { return canSeeField(viewerName, owner, key); } catch(e) { return false; }
 }
-/* Read receipts are per-reader: a viewer may not see a reader's receipt when the
-   reader turned read receipts off. Returns a filtered copy of a read-state map. */
+/* Read receipts: if a user has read receipts off, they neither give receipts nor
+   see others' receipts (standard behavior). Returns a filtered copy of a read-state map. */
 function readReceiptsEnabled(username) {
   const u = db.users.find((x) => x.username === username);
   const p = (u && u.settings && u.settings.privacy) || {};
@@ -972,10 +1064,12 @@ function readReceiptsEnabled(username) {
 }
 function filterReadStateFor(viewerName, rs) {
   const out = {};
+  const viewerCanSeeOthers = !viewerName || readReceiptsEnabled(viewerName);
   for (const [rid, readers] of Object.entries(rs || {})) {
     const kept = {};
     for (const [reader, time] of Object.entries(readers || {})) {
-      if (reader === viewerName || readReceiptsEnabled(reader)) kept[reader] = time;
+      if (reader === viewerName) { kept[reader] = time; continue; }
+      if (viewerCanSeeOthers && readReceiptsEnabled(reader)) kept[reader] = time;
     }
     if (Object.keys(kept).length) out[rid] = kept;
   }
@@ -1047,7 +1141,7 @@ if (LIVEKIT_WS_URL) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'sha256-lcnobenJs5a2OIeMX42KZDSzEFLMj8Tb/BAA+jBv72k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
   if (IS_PROD || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -1452,6 +1546,10 @@ const SETTINGS_DEFAULTS = {
   notifications: {
     enabled: true, sound: true, preview: true, privateMessages: true, groupMessages: true,
     channelMessages: true, reactions: true, badgeCount: true, desktop: true, calls: true, inAppSound: true,
+    badgeMode: 'chats',
+    private: { show: true, preview: true, sound: 'default' },
+    group: { show: true, preview: true, sound: 'default' },
+    channel: { show: true, preview: true, sound: 'default' },
   },
   data: {
     autoDownloadPhotos: true, autoDownloadVideos: false, saveData: false,
@@ -1514,6 +1612,10 @@ const SETTINGS_ENUMS = {
   'calls.camera': ['front', 'back'],
   'calls.ringtone': ['default', 'silent', 'custom'],
   'calls.quality': ['sd', 'hd', 'fullhd'],
+  'notifications.badgeMode': ['chats', 'messages'],
+  'notifications.private.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
+  'notifications.group.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
+  'notifications.channel.sound': ['default', 'note', 'pop', 'chime', 'bubble', 'ping', 'none'],
 };
 /* Legacy theme names are accepted from older clients but stored canonically. */
 const THEME_MIGRATE = {
@@ -1526,6 +1628,9 @@ const SETTINGS_BOOLS = [
   'notifications.privateMessages', 'notifications.groupMessages', 'notifications.channelMessages',
   'notifications.reactions', 'notifications.badgeCount', 'notifications.desktop',
   'notifications.calls', 'notifications.inAppSound',
+  'notifications.private.show', 'notifications.private.preview',
+  'notifications.group.show', 'notifications.group.preview',
+  'notifications.channel.show', 'notifications.channel.preview',
   'data.autoDownloadPhotos', 'data.autoDownloadVideos', 'data.saveData',
   'data.autoDownloadOnMobile', 'data.autoDownloadOnWifi', 'data.saveToGallery',
   'appearance.reduceGlass', 'appearance.aurora', 'appearance.animations',
@@ -1850,22 +1955,66 @@ const avatarUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(cleanMime(file.mimetype))),
 });
+// آیا نام فایل آپلودشده هنوز در جای دیگری از دیتابیس استفاده می‌شود؟
+// قبل از حذف فایلِ قدیمی آواتار چک می‌شود تا مبادا عکسی که در پیام/گالری/کاربر دیگری
+// هم استفاده شده پاک شود (مثلاً اگر کاربر عکس قدیمی خود را در چتی هم ارسال کرده بود).
+function uploadStillReferenced(filename, exceptUsername) {
+  if (!filename || !/^[\w.-]+$/.test(filename)) return true;
+  const needle = '/' + filename;
+  const scan = (value) => {
+    if (!value) return false;
+    if (typeof value === 'string') return value.includes(needle);
+    if (Array.isArray(value)) return value.some(scan);
+    if (typeof value === 'object') {
+      return Object.keys(value).some((k) => {
+        if (exceptUsername && k === exceptUsername && value[k] && value[k].avatar && String(value[k].avatar).includes(needle)) return false;
+        return scan(value[k]);
+      });
+    }
+    return false;
+  };
+  // فقط دیتابیس را میگردیم؛ استثنا کاربرِ جاری است که avatarش قرار است خالی شود.
+  const copy = { ...db };
+  if (exceptUsername && Array.isArray(copy.users)) {
+    copy.users = copy.users.map((u) => u && u.username === exceptUsername ? { ...u, avatar: null, profileBg: u.profileBg } : u);
+  }
+  return scan(copy);
+}
+function removeAvatarFile(url, exceptUsername) {
+  if (typeof url !== 'string' || !url.startsWith('/uploads/')) return;
+  const filename = path.basename(url);
+  if (uploadStillReferenced(filename, exceptUsername)) return; // هنوز جای دیگری استفاده می‌شود
+  const full = path.join(UPLOAD_DIR, filename);
+  try { if (fs.existsSync(full)) fs.unlinkSync(full); } catch (e) {}
+}
 app.post('/api/profile/avatar', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'عکس مجاز نیست (فقط jpg/png/webp تا ۵MB)' });
+  const m = cleanMime(req.file.mimetype);
+  // Validate REAL content, not just the declared MIME (prevents disguised payloads).
+  if (!verifyMagicBytes(req.file.path, m)) { fs.unlink(req.file.path, () => {}); return res.status(400).json({ error: 'محتوای عکس با نوع اعلامی مطابقت ندارد' }); }
   const __rf = restrictedFlagsFor(req.user.username);
   if (__rf && __rf.restricted && __rf.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' }); }
-  flagSuspiciousUpload(req.user, req.file.path, req.file.filename, cleanMime(req.file.mimetype), 'profile-avatar');
+  flagSuspiciousUpload(req.user, req.file.path, req.file.filename, m, 'profile-avatar');
   incUploadDaily(req.user.username);
-  if (req.user.avatar && req.user.avatar.startsWith('/uploads/')) {
-    const old = path.join(UPLOAD_DIR, path.basename(req.user.avatar));
-    fs.unlink(old, () => {});
-  }
-  req.user.avatar = await durableUpload(req.file.path, req.file.filename, cleanMime(req.file.mimetype));
+  const oldAvatar = req.user.avatar;
+  req.user.avatar = await durableUpload(req.file.path, req.file.filename, m);
   if (R2_ENABLED) { try { fs.unlink(req.file.path, () => {}); } catch (e) {} }
   saveDB();
+  if (oldAvatar && oldAvatar !== req.user.avatar) removeAvatarFile(oldAvatar, req.user.username);
   pushUsers();
   broadcastProfile(req.user.username);
   res.json({ ok: true, avatar: req.user.avatar, me: publicUser(req.user) });
+});
+// حذف عکس پروفایل: فیلد کاربر خالی می‌شود و فایل قدیمی فقط در صورتی که جای دیگری
+// استفاده نشده باشد از دیسک پاک می‌شود.
+app.delete('/api/profile/avatar', auth, (req, res) => {
+  const oldAvatar = req.user.avatar;
+  req.user.avatar = '';
+  saveDB();
+  if (oldAvatar) removeAvatarFile(oldAvatar, req.user.username);
+  pushUsers();
+  broadcastProfile(req.user.username);
+  res.json({ ok: true, avatar: null, me: publicUser(req.user) });
 });
 app.post('/api/profile/background', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'تصویر مجاز نیست (فقط jpg/png/webp تا ۵MB)' });
@@ -2371,9 +2520,17 @@ app.post('/api/contacts/match', auth, (req, res) => {
     .filter((u) => u.username !== req.user.username && u.phone && wanted.has(normalizePhone(u.phone)) && !u.banned)
     .slice(0, 200)
     .map((u) => {
-      const pres = (u.settings && u.settings.privacy) || {};
-      return { username: u.username, displayName: u.displayName || u.username, avatar: canSee(req.user.username, u, 'profilePhoto') ? (u.avatar || null) : null, isPremium: !!u.isPremium, isAdmin: !!u.isAdmin, online: pres.presence === false ? false : !!u.online };
-    });
+      const p = projectUserFor(req.user.username, u);
+      if (!p) return null;
+      return {
+        username: p.username,
+        displayName: p.displayName || p.username,
+        avatar: Object.prototype.hasOwnProperty.call(p, 'avatar') ? p.avatar : null,
+        isPremium: !!p.isPremium,
+        isAdmin: !!p.isAdmin,
+        online: Object.prototype.hasOwnProperty.call(p, 'online') ? !!p.online : false,
+      };
+    }).filter(Boolean);
   res.json({ users: out });
 });
 
@@ -2387,10 +2544,18 @@ app.get('/api/users/search', auth, (req, res) => {
     .filter((u) => (isAdmin || !u.banned) && (u.username.toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)))
     .slice(0, 25)
     .map((u) => {
-      const canPhoto = canSee(req.user.username, u, 'profilePhoto');
-      const pres = (u.settings && u.settings.privacy) || {};
-      return { username: u.username, displayName: u.displayName || u.username, avatar: canPhoto ? (u.avatar || null) : null, isPremium: !!u.isPremium, isAdmin: !!u.isAdmin, online: pres.presence === false ? false : !!u.online, ...(isAdmin ? { banned: !!u.banned } : {}) };
-    });
+      const p = projectUserFor(req.user.username, u, { context: isAdmin ? 'adminFull' : 'public', viewerIsAdmin: isAdmin });
+      if (!p) return null;
+      return {
+        username: p.username,
+        displayName: p.displayName || p.username,
+        avatar: Object.prototype.hasOwnProperty.call(p, 'avatar') ? p.avatar : null,
+        isPremium: !!p.isPremium,
+        isAdmin: !!p.isAdmin,
+        online: Object.prototype.hasOwnProperty.call(p, 'online') ? !!p.online : false,
+        ...(isAdmin ? { banned: !!u.banned } : {}),
+      };
+    }).filter(Boolean);
   res.json({ users: out });
 });
 
@@ -2411,18 +2576,10 @@ app.get('/api/user/:username', auth, (req, res) => {
   if (uname === BOT_USERNAME) return res.json({ u: botPublicUser() });
   const target = db.users.find((u) => u.username === uname);
   if (!target) return res.status(404).json({ error: 'کاربر یافت نشد' });
-  const isSelfOrAdmin = req.user.username === target.username || req.user.isAdmin;
-  const pu = publicUser(target);
-  if (!isSelfOrAdmin) {
-    delete pu.blocked;
-    delete pu.hasPassword;
-    /* privacy tiers enforced here, not just hidden in the client */
-    if (!canSee(req.user.username, target, 'phone')) delete pu.phone;
-    if (!canSee(req.user.username, target, 'profilePhoto')) pu.avatar = null;
-    if (!canSee(req.user.username, target, 'bio')) pu.bio = '';
-    if (!canSee(req.user.username, target, 'birthday')) pu.birthday = '';
-  }
-  res.json({ u: pu });
+  const ctx = req.user.username === target.username ? 'self' : (req.user.isAdmin ? 'adminFull' : 'public');
+  const u = projectUserFor(req.user.username, target, { context: ctx, viewerIsAdmin: !!req.user.isAdmin });
+  if (!u) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  res.json({ u });
 });
 
 /* ---------- User profile settings (Phase 2) ---------- */
@@ -2972,7 +3129,8 @@ app.get('/api/reactions/:msgId', auth, (req, res) => {
     if (!list.length) continue;
     out[emojiKey] = list.map((uname) => {
       const u = db.users.find((x) => x.username === uname);
-      return { username: uname, displayName: (u && u.displayName) || uname, avatar: (u && canSee(req.user.username, u, 'profilePhoto')) ? (u.avatar || null) : null };
+      const pu = u ? projectUserFor(req.user.username, u) : null;
+      return { username: uname, displayName: (pu && pu.displayName) || (u && u.displayName) || uname, avatar: pu && Object.prototype.hasOwnProperty.call(pu,'avatar') ? pu.avatar : null };
     });
   }
   res.json({ reactions: out });
@@ -3036,7 +3194,15 @@ function buildForwardCopy(src, destRoomId, fromUser) {
   if (Array.isArray(src.album)) copy.album = src.album.slice(0, 10);
   if (src.poll && typeof src.poll === 'object') copy.poll = JSON.parse(JSON.stringify(src.poll));
   if (src.checklist && typeof src.checklist === 'object') copy.checklist = JSON.parse(JSON.stringify(src.checklist));
-  copy.fwdFrom = String(src.fwdFrom || src.from || fromUser.username).slice(0, 40);
+  // Forward privacy: hide link to original account if restricted
+  const origAuthor = String(src.fwdFrom || src.from || fromUser.username).slice(0, 40);
+  const origUser = db.users.find((u) => u.username === origAuthor);
+  if (origUser && !canSee(fromUser.username, origUser, 'forwards')) {
+    copy.fwdFrom = '';
+    copy.fwdHidden = true;
+  } else {
+    copy.fwdFrom = origAuthor;
+  }
   // ارجاع ریپلای: به پیامِ اتاقِ مبدأ اشاره می‌کند، در مقصد معتبر نیست؛
   // فقط نام و متن بریده‌شده نگه داشته می‌شود (بدون id تا jump به مکانِ غلط نرود).
   if (src.replyTo && typeof src.replyTo === 'object') {
@@ -3467,14 +3633,16 @@ app.get('/api/users/exists/:username', auth, (req, res) => {
   const uname = String(req.params.username || '').trim().replace(/^@/, '');
   const u = db.users.find((x) => x.username.toLowerCase() === uname.toLowerCase());
   if (!u) return res.status(404).json({ error: 'کاربری با این آیدی ثبت نشده' });
-  // حریم خصوصی سمت سرور از طریق canSee() اعمال می‌شود (نه پنهان‌سازی در کلاینت):
-  // lastSeen/profilePhoto با گراف مخاطبان سروری (پیام مستقیم مشترک یا لیست مخاطبان).
-  const priv = (u.settings && u.settings.privacy) || {};
-  const isSelf = req.user.username === u.username;
-  const hideSeen = !canSee(req.user.username, u, 'lastSeen');
-  const hidePresence = !isSelf && priv.presence === false;
-  const showPhoto = canSee(req.user.username, u, 'profilePhoto');
-  res.json({ username: u.username, displayName: u.displayName, avatar: showPhoto ? (u.avatar || null) : null, isPremium: !!u.isPremium, online: !hidePresence && online.has(u.username), lastSeen: hideSeen ? null : (u.lastSeen || null) });
+  const p = projectUserFor(req.user.username, u, { context: req.user.username === u.username ? 'self' : 'public' });
+  if (!p) return res.status(404).json({ error: 'کاربری با این آیدی ثبت نشده' });
+  res.json({
+    username: p.username,
+    displayName: p.displayName,
+    avatar: Object.prototype.hasOwnProperty.call(p, 'avatar') ? p.avatar : null,
+    isPremium: !!p.isPremium,
+    online: Object.prototype.hasOwnProperty.call(p, 'online') ? !!p.online : false,
+    lastSeen: Object.prototype.hasOwnProperty.call(p, 'lastSeen') ? (p.lastSeen || null) : null,
+  });
 });
 
 // تکمیل مشخصات فرستنده در پیام‌های قدیمی که آواتار/پرمیوم ندارند
@@ -3515,16 +3683,51 @@ function recordViews(messages, username) {
   return changed;
 }
 
+function projectContactFor(forWhom, contact) {
+  if (!contact || typeof contact !== 'object') return contact;
+  const c = { ...contact };
+  if (c.username) {
+    const target = db.users.find((u) => u.username === c.username);
+    if (target) {
+      c.name = c.name || target.displayName || target.username;
+      c.avatar = canSeeField(forWhom, target, 'profilePhoto') ? (target.avatar || null) : null;
+      c.phone = canSeeField(forWhom, target, 'phone') ? (target.phone || '') : '';
+      let canOpen = false;
+      try {
+        global.__VX_TEST_IN_PROJECT_CONTACT_FOR = true;
+        canOpen = !!canAccess('dm:' + [String(forWhom || ''), target.username].sort().join('|'), String(forWhom || ''));
+      } catch {
+        canOpen = false; // fail-closed on access-check error
+      } finally {
+        global.__VX_TEST_IN_PROJECT_CONTACT_FOR = false;
+      }
+      c.canOpen = canOpen;
+    } else {
+      c.avatar = c.avatar || null;
+      c.phone = c.phone || '';
+    }
+  } else {
+    c.avatar = c.avatar || null;
+    c.phone = c.phone || '';
+  }
+  return c;
+}
 function enrichMsg(m, forWhom) {
   const u = db.users.find((x) => x.username === m.from);
   const { hiddenFor: _hf, ...pub } = m;
-  return {
+  const out = {
     ...pub,
     reactions: (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) ? m.reactions : {},
-    fromAvatar: (u && !canSee(forWhom, u, 'profilePhoto')) ? null : (m.fromAvatar || (u && u.avatar) || null),
+    fromAvatar: (u && !canSeeField(forWhom, u, 'profilePhoto')) ? null : (m.fromAvatar || (u && u.avatar) || null),
     fromPremium: m.fromPremium || !!(u && u.isPremium),
     fromBot: !!(m.fromBot || (u && u.isBot)),
   };
+  if (out.fwdFrom) {
+    const orig = db.users.find((x) => x.username === out.fwdFrom);
+    if (orig && !canSeeField(forWhom, orig, 'forwards')) { out.fwdFrom = ''; out.fwdHidden = true; }
+  }
+  if (out.kind === 'contact' && out.contact) out.contact = projectContactFor(forWhom, out.contact);
+  return out;
 }
 // بهینه: map کاربران برای enrichMsg سریع
 function enrichMsgBatch(messages, forWhom) {
@@ -3535,14 +3738,21 @@ function enrichMsgBatch(messages, forWhom) {
   }
   return messages.map((m) => {
     const u = userMap.get(m.from);
+    if (m.fwdFrom && !userMap.has(m.fwdFrom)) userMap.set(m.fwdFrom, db.users.find((x) => x.username === m.fwdFrom));
+    const orig = m.fwdFrom ? userMap.get(m.fwdFrom) : null;
     const { hiddenFor: _hf, ...pub } = m;
-    return {
+    const out = {
       ...pub,
       reactions: (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) ? m.reactions : {},
-      fromAvatar: (u && !canSee(forWhom, u, 'profilePhoto')) ? null : (m.fromAvatar || (u && u.avatar) || null),
+      fromAvatar: (u && !canSeeField(forWhom, u, 'profilePhoto')) ? null : (m.fromAvatar || (u && u.avatar) || null),
       fromPremium: m.fromPremium || !!(u && u.isPremium),
       fromBot: !!(m.fromBot || (u && u.isBot)),
     };
+    if (out.fwdFrom) {
+      if (orig && !canSeeField(forWhom, orig, 'forwards')) { out.fwdFrom = ''; out.fwdHidden = true; }
+    }
+    if (out.kind === 'contact' && out.contact) out.contact = projectContactFor(forWhom, out.contact);
+    return out;
   });
 }
 
@@ -3957,7 +4167,8 @@ app.get('/api/groups/:id/members', auth, (req, res) => {
     group: { id: g.id, name: g.name, type: g.type, owner: g.owner },
     members: g.members.map((m) => {
       const mu = db.users.find((u) => u.username === m.username);
-      return { ...m, displayName: (mu && mu.displayName) || m.username, avatar: (mu && canSee(req.user.username, mu, 'profilePhoto')) ? (mu.avatar || null) : null };
+      const pu = mu ? projectUserFor(req.user.username, mu) : null;
+      return { ...m, displayName: (pu && pu.displayName) || (mu && mu.displayName) || m.username, avatar: pu && Object.prototype.hasOwnProperty.call(pu,'avatar') ? pu.avatar : ((mu && canSeeField(req.user.username, mu, 'profilePhoto')) ? (mu.avatar || null) : null), online: pu && Object.prototype.hasOwnProperty.call(pu,'online') ? !!pu.online : false };
     }),
     allUsers: req.user.isAdmin || g.owner === req.user.username ? db.users.map((u) => ({ username: u.username, displayName: u.displayName })) : undefined,
   });
@@ -4171,8 +4382,8 @@ function gsMemberPayload(g, viewer) {
     out.push({
       username: m.username,
       displayName: (u && u.displayName) || m.username,
-      avatar: (u && canSee(viewer, u, 'profilePhoto')) ? (u.avatar || null) : null,
-      online: online.has(m.username),
+      avatar: (u && canSeeField(viewer, u, 'profilePhoto')) ? (u.avatar || null) : null,
+      online: !!(u && canSeeField(viewer, u, 'online') && online.has(m.username)),
       role: m.role === 'owner' ? 'owner' : (m.role === 'admin' ? 'admin' : 'member'),
       title: (s.admins[m.username] && s.admins[m.username].title) || null,
       rights,
@@ -4198,7 +4409,7 @@ app.get('/api/groups/:id/settings', auth, (req, res) => {
       description: g.description || '', avatar: g.avatar || null,
       owner: g.owner, createdAt: g.createdAt || null,
       memberCount: (g.members || []).length,
-      onlineCount: (g.members || []).filter((m) => online.has(m.username)).length,
+      onlineCount: (g.members || []).filter((m) => { const mu = db.users.find((x)=>x.username===m.username); return mu ? (canSeeField(req.user.username, mu, 'online') && online.has(m.username)) : online.has(m.username); }).length,
       myRole: g.owner === req.user.username ? 'owner' : ((memberOf(g, req.user.username) || {}).role || null),
       inviteLink: gsInviteLink(req, g),
       staffCount: (g.members || []).filter((m) => m.role === 'admin' || m.role === 'owner').length,
@@ -4272,7 +4483,7 @@ app.get('/api/groups/:id/admins', auth, (req, res) => {
     return {
       username: m.username,
       displayName: (u && u.displayName) || m.username,
-      avatar: (u && canSee(req.user.username, u, 'profilePhoto')) ? (u.avatar || null) : null,
+      avatar: (u && canSeeField(req.user.username, u, 'profilePhoto')) ? (u.avatar || null) : null,
       role: m.role === 'owner' ? 'owner' : 'admin',
       title: meta.title || null,
       rights: meta.rights || {},
@@ -4426,7 +4637,8 @@ app.get('/api/groups/:id/join-requests', auth, (req, res) => {
     ok: true,
     requests: s.joinRequests.map((r) => {
       const u = db.users.find((x) => x.username === r.username);
-      return { username: r.username, displayName: (u && u.displayName) || r.username, avatar: (u && u.avatar) || null, at: r.at, link: r.token ? base + '/join/' + r.token : null };
+      const pu = u ? projectUserFor(req.user.username, u) : null;
+      return { username: r.username, displayName: (pu && pu.displayName) || (u && u.displayName) || r.username, avatar: pu && Object.prototype.hasOwnProperty.call(pu,'avatar') ? pu.avatar : null, at: r.at, link: r.token ? base + '/join/' + r.token : null };
     }),
   });
 });
@@ -4453,7 +4665,7 @@ app.get('/api/groups/:id/banned', auth, (req, res) => {
   if (!g) return res.status(404).json({ error: 'یافت نشد' });
   if (!groupOwnerOrSiteAdmin(g, req.user)) return res.status(403).json({ error: 'فقط مالک' });
   const s = groupSettings(g);
-  res.json({ ok: true, banned: s.banned.map((b) => { const u = db.users.find((x) => x.username === b.username); return { ...b, displayName: (u && u.displayName) || b.username, avatar: (u && u.avatar) || null }; }) });
+  res.json({ ok: true, banned: s.banned.map((b) => { const u = db.users.find((x) => x.username === b.username); const pu = u ? projectUserFor(req.user.username, u) : null; return { ...b, displayName: (pu && pu.displayName) || (u && u.displayName) || b.username, avatar: pu && Object.prototype.hasOwnProperty.call(pu,'avatar') ? pu.avatar : null }; }) });
 });
 
 app.post('/api/groups/:id/banned/:username', auth, (req, res) => {
@@ -4834,14 +5046,42 @@ app.post('/api/chats/state', auth, (req, res) => {
   const body = req.body || {};
   if (body.key && 'value' in body) {
     const key = String(body.key).slice(0, 60);
-    if (key && /^[a-zA-Z0-9._-]+$/.test(key)) cur[key] = !!body.value;
+    if (key === 'muted') {
+      cur.muted = !!body.value;
+      cur.mutedUntil = body.value ? 'forever' : null;
+    } else if (key && /^[a-zA-Z0-9._-]+$/.test(key)) {
+      cur[key] = !!body.value;
+    }
   } else {
     if ('archived' in body) cur.archived = !!body.archived;
     if ('pinned' in body) cur.pinned = !!body.pinned;
+    if ('muted' in body) {
+      if (body.muted === false || body.muted === null) { cur.muted = false; cur.mutedUntil = null; }
+      else { cur.muted = true; cur.mutedUntil = 'forever'; }
+    }
+    if ('mutedUntil' in body) {
+      const mu = body.mutedUntil;
+      if (mu === null || mu === false || mu === 0) { cur.muted = false; cur.mutedUntil = null; }
+      else if (mu === 'forever') { cur.muted = true; cur.mutedUntil = 'forever'; }
+      else {
+        const ts = Number(mu);
+        if (Number.isFinite(ts) && ts > Date.now() - 1000) { cur.muted = true; cur.mutedUntil = ts; }
+        else { cur.muted = false; cur.mutedUntil = null; }
+      }
+    }
+    if (body.notify && typeof body.notify === 'object' && !Array.isArray(body.notify)) {
+      const n = {};
+      if ('show' in body.notify) n.show = !!body.notify.show;
+      if ('preview' in body.notify) n.preview = !!body.notify.preview;
+      if ('sound' in body.notify) n.sound = body.notify.sound == null ? null : String(body.notify.sound).slice(0, 40);
+      cur.notify = n;
+    } else if (body.notify === null) {
+      delete cur.notify;
+    }
   }
   st[roomId] = cur;
   saveDB();
-  res.json({ ok: true });
+  res.json({ ok: true, state: cur });
 });
 
 // تیک خوانده‌شدن
@@ -4852,7 +5092,15 @@ app.post('/api/chats/read', auth, (req, res) => {
   if (!rs[roomId]) rs[roomId] = {};
   rs[roomId][req.user.username] = Date.now();
   saveDB();
-  if (readReceiptsEnabled(req.user.username)) broadcast({ type: 'room-read', roomId, username: req.user.username, time: rs[roomId][req.user.username] });
+  if (readReceiptsEnabled(req.user.username)) {
+    const readerUser = req.user;
+    const rr = { type: 'room-read', roomId, username: req.user.username, time: rs[roomId][req.user.username] };
+    for (const [viewer, info] of online) {
+      if (!canAccess(roomId, viewer)) continue;
+      if (viewer !== req.user.username && !canSeeField(viewer, readerUser, 'readReceipt')) continue;
+      wsSend(info.ws, rr);
+    }
+  }
   res.json({ ok: true });
 });
 
@@ -4880,11 +5128,20 @@ wss.maxPayload = 512 * 1024; // جلوگیری از پیام‌های غول‌�
 
 // سخت‌گیری در برقراری اتصال WS: مبدأ (Origin) باید مجاز باشد و هر IP سقف تعداد
 // اتصال/نرخ اتصال دارد (خنثی‌سازی مسدودسازی/سواریِ اینفریود).
-const wsConnTimes = new Map(); // ip -> [timestamps]
-const wsConnCount = new Map(); // ip -> تعداد اتصال باز
+const wsConnTimes = new Map(); // ip -> [timestamps] (handshake attempts counted for rate limit)
+const wsConnCount = new Map(); // ip -> تعداد اتصال باز (concurrent)
 const extraOrigins = new Set(String(process.env.VX_ALLOWED_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean));
-const MAX_WS_CONNS_PER_IP = 12;
+// WS handshake rate limit (separate from /api and static). Env-tunable.
+const WS_HANDSHAKE_LIMIT = Math.max(1, parseInt(process.env.WS_HANDSHAKE_LIMIT || '30', 10) || 30); // attempts per IP per window
+const WS_HANDSHAKE_WINDOW_MS = Math.max(1000, parseInt(process.env.WS_HANDSHAKE_WINDOW_MS || '60000', 10) || 60000);
+const MAX_WS_CONNS_PER_IP = Math.max(1, parseInt(process.env.WS_MAX_CONNS_PER_IP || '50', 10) || 50); // concurrent per IP (NAT/proxy-safe)
+const WS_HANDSHAKE_LIMIT_LOCAL = Math.max(WS_HANDSHAKE_LIMIT, 10000); // very high in non-production for loopback
 const MAX_USER_SOCKETS = 5;
+
+function isLoopbackIp(ip) {
+  const v = String(ip || '').trim().toLowerCase();
+  return v === '127.0.0.1' || v === '::1' || v === 'localhost';
+}
 
 function originAllowed(req) {
   const origin = req && req.headers && (req.headers.origin || req.headers['sec-websocket-origin']);
@@ -4904,26 +5161,66 @@ function originAllowed(req) {
   }
   return allowed.has(host);
 }
-function wsIpAllowed(req) {
+function wsHandshakeAllowed(req) {
   const ip = clientIp(req);
   const now = Date.now();
-  const arr = (wsConnTimes.get(ip) || []).filter((t) => now - t < 10000);
-  if (arr.length >= 8) { wsConnTimes.set(ip, arr); return false; }
-  arr.push(now);
-  wsConnTimes.set(ip, arr);
-  if ((wsConnCount.get(ip) || 0) >= MAX_WS_CONNS_PER_IP) return false;
-  return true;
+  const isLocalDev = !IS_PROD && isLoopbackIp(ip);
+  const limit = isLocalDev ? WS_HANDSHAKE_LIMIT_LOCAL : WS_HANDSHAKE_LIMIT;
+  const windowMs = WS_HANDSHAKE_WINDOW_MS;
+  const arr = (wsConnTimes.get(ip) || []).filter((t) => now - t < windowMs);
+  if (!isLocalDev && arr.length >= limit) {
+    wsConnTimes.set(ip, arr);
+    const retryAfter = Math.max(1, Math.ceil(((arr[0] || now) + windowMs - now) / 1000));
+    return { ok: false, ip, retryAfter, reason: 'handshake-rate' };
+  }
+  // Count handshake attempt (separate, reasonable limit so normal successful connections are not affected).
+  if (!isLocalDev) {
+    arr.push(now);
+    wsConnTimes.set(ip, arr);
+  }
+  const maxConns = isLocalDev ? Math.max(MAX_WS_CONNS_PER_IP, 500) : MAX_WS_CONNS_PER_IP;
+  if ((wsConnCount.get(ip) || 0) >= maxConns) {
+    // Concurrent cap hit: don't consume handshake-attempt quota for this transient state.
+    if (!isLocalDev) {
+      const i = arr.lastIndexOf(now);
+      if (i !== -1) arr.splice(i, 1);
+      if (arr.length) wsConnTimes.set(ip, arr); else wsConnTimes.delete(ip);
+    }
+    return { ok: false, ip, retryAfter: 2, reason: 'concurrent' };
+  }
+  return { ok: true, ip };
 }
 
 const onUpgrade = (req, socket, head) => {
   if (!originAllowed(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
-  if (!wsIpAllowed(req)) { socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); socket.destroy(); return; }
-  const ip = clientIp(req);
+  const check = wsHandshakeAllowed(req);
+  if (!check.ok) {
+    const ra = Math.max(1, Number(check.retryAfter) || 1);
+    socket.write('HTTP/1.1 429 Too Many Requests\r\nRetry-After: ' + ra + '\r\nConnection: close\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+  const ip = check.ip;
   wsConnCount.set(ip, (wsConnCount.get(ip) || 0) + 1);
-  wss.handleUpgrade(req, socket, head, (ws) => {
-    ws.__ip = ip;
-    wss.emit('connection', ws, req);
-  });
+  let decremented = false;
+  const decConn = () => {
+    if (decremented) return;
+    decremented = true;
+    wsConnCount.set(ip, Math.max(0, (wsConnCount.get(ip) || 1) - 1));
+  };
+  socket.on('error', decConn);
+  socket.on('close', decConn);
+  try {
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      socket.off('error', decConn);
+      socket.off('close', decConn);
+      ws.__ip = ip;
+      wss.emit('connection', ws, req);
+    });
+  } catch (e) {
+    decConn();
+    try { socket.destroy(); } catch (e2) {}
+  }
 };
 server.on('upgrade', onUpgrade);
 
@@ -4940,21 +5237,22 @@ function broadcastRoomOf(obj) {
 function broadcast(obj, exceptWs) {
   // حریم خصوصی: فقط کلاینت‌هایی که به اتاق دسترسی دارند باید رویداد را دریافت کنند
   const roomId = broadcastRoomOf(obj);
-  for (const [, info] of online) {
+  for (const [viewer, info] of online) {
     if (info.ws === exceptWs) continue;
-    if (roomId !== null && !canAccess(roomId, info.pub.username)) continue;
-    wsSend(info.ws, obj);
+    if (roomId !== null && !canAccess(roomId, viewer)) continue;
+    let payload = obj;
+    if (obj && obj.type === 'message' && obj.message) {
+      payload = { ...obj, message: enrichMsg(obj.message, viewer) };
+    }
+    wsSend(info.ws, payload);
   }
 }
 function pushUsers() {
-  const onlineList = [...online.values()].map((i) => i.pub);
-  for (const [, info] of online) {
-    if (info.pub.isAdmin) {
-      // ادمین همه کاربران ثبت‌شده را می‌بیند (آنلاین و آفلاین)
-      const all = db.users.map((u) => ({ ...publicUser(u), online: online.has(u.username) }));
-      wsSend(info.ws, { type: 'users', users: all });
+  for (const [viewerName, info] of online) {
+    if (info.pub && info.pub.isAdmin) {
+      const users = db.users.map((u) => projectUserFor(viewerName, u, { context: 'adminFull', viewerIsAdmin: true })).filter(Boolean);
+      wsSend(info.ws, { type: 'users', users });
     } else {
-      // لیست کاربران فقط برای ادمین است
       wsSend(info.ws, { type: 'users', users: [] });
     }
   }
@@ -4964,16 +5262,10 @@ function pushUsers() {
 function broadcastProfile(username) {
   const user = db.users.find((u) => u.username === username);
   if (!user) return;
-  const base = publicSafe(user);
   for (const [viewer, info] of online) {
-    /* per-viewer gating: a stranger must not receive a locked avatar/bio just
-       because an update was broadcast to everyone. */
-    const showPhoto = canSee(viewer, user, 'profilePhoto');
-    const showBio = canSee(viewer, user, 'bio');
-    const showBday = canSee(viewer, user, 'birthday');
-    const obj = (showPhoto && showBio && showBday) ? { type: 'profile-updated', username, user: base }
-      : { type: 'profile-updated', username, user: { ...base, avatar: showPhoto ? base.avatar : null, bio: showBio ? base.bio : '', birthday: showBday ? base.birthday : '' } };
-    wsSend(info.ws, obj);
+    const projected = projectUserFor(viewer, user);
+    if (!projected) continue;
+    wsSend(info.ws, { type: 'profile-updated', username, user: projected });
   }
 }
 function kickUser(username) {
@@ -5006,7 +5298,7 @@ wss.on('connection', (ws, req) => {
       username = user.username;
       const prev = online.get(username);
       if (prev && prev.ws !== ws) { try { prev.ws.close(); } catch (e) {} }
-      online.set(username, { ws, pub: publicUser(user) });
+      online.set(username, { ws, pub: { username: user.username, isAdmin: !!user.isAdmin } });
       user.lastSeen = Date.now();
       noteDevice(user, req);
       const myReadState = {};
@@ -5021,7 +5313,7 @@ wss.on('connection', (ws, req) => {
         if (canAccess(rid, username)) myPinned[rid] = ids;
       }
       wsSend(ws, {
-        type: 'ready', me: publicUser(user), groups: publicGroups(username),
+        type: 'ready', me: projectUserFor(user.username, user, { context: 'self' }), groups: publicGroups(username),
         chatState: chatStateOf(username), readState: myReadState, pinned: myPinned,
         previews: previewsFor(username),
         dmRooms: Object.keys(db.messages).filter((rid) => rid.startsWith('dm:') && rid.slice(3).split('|').includes(username)).slice(0, 200),
@@ -5071,7 +5363,15 @@ wss.on('connection', (ws, req) => {
       if (!rs[roomId]) rs[roomId] = {};
       rs[roomId][username] = Date.now();
       saveDB();
-      if (readReceiptsEnabled(username)) broadcast({ type: 'room-read', roomId, username, time: rs[roomId][username] });
+      if (readReceiptsEnabled(username)) {
+        const readerUser = db.users.find((u) => u.username === username);
+        const rr = { type: 'room-read', roomId, username, time: rs[roomId][username] };
+        for (const [viewer, info] of online) {
+          if (!canAccess(roomId, viewer)) continue;
+          if (viewer !== username && readerUser && !canSeeField(viewer, readerUser, 'readReceipt')) continue;
+          wsSend(info.ws, rr);
+        }
+      }
       return;
     }
 
@@ -5095,21 +5395,33 @@ wss.on('connection', (ws, req) => {
       if (roomId.startsWith('dm:')) {
         const parts = roomId.slice(3).split('|');
         const other = parts.find((p) => p !== username);
-        if (!other || other === username) return wsSend(ws, { type: 'error', text: 'اتاق نامعتبر' });
-        if (other !== BOT_USERNAME && !db.users.some((u) => u.username === other)) return wsSend(ws, { type: 'error', text: 'کاربر مقابل یافت نشد' });
+        if (!other || other === username) return wsSend(ws, { type: 'error', text: 'چت نامعتبر' });
+        if (other !== BOT_USERNAME && !db.users.some((u) => u.username === other)) return wsSend(ws, { type: 'error', text: 'کاربر مقصد پیدا نشد' });
         const otherUser = db.users.find((u) => u.username === other);
-        if (otherUser && Array.isArray(otherUser.blocked) && otherUser.blocked.includes(username)) return wsSend(ws, { type: 'error', text: 'شما توسط این کاربر مسدود شده‌اید' });
-        if (user.blocked && Array.isArray(user.blocked) && user.blocked.includes(other)) return wsSend(ws, { type: 'error', text: 'شما این کاربر را مسدود کرده‌اید' });
+        if (otherUser && Array.isArray(otherUser.blocked) && otherUser.blocked.includes(username)) return wsSend(ws, { type: 'error', text: 'امکان ارسال پیام وجود ندارد' });
+        if (user.blocked && Array.isArray(user.blocked) && user.blocked.includes(other)) return wsSend(ws, { type: 'error', text: 'ابتدا این کاربر را از مسدود خارج کنید' });
+        if (otherUser && (data.kind === 'voice' || data.kind === 'audio')) {
+          const vp = (otherUser.settings && otherUser.settings.privacy) || {};
+          let vt = vp.voiceMessages; if (vt === undefined) vt = (SETTINGS_DEFAULTS.privacy.voiceMessages || 'everybody');
+          const vAlways = Array.isArray(vp.alwaysShare) ? vp.alwaysShare : [];
+          const vNever = Array.isArray(vp.neverShare) ? vp.neverShare : [];
+          let canVoice = true;
+          if (vNever.includes(username)) canVoice = false;
+          else if (vAlways.includes(username)) canVoice = true;
+          else if (vt === 'nobody') canVoice = false;
+          else if (vt === 'contacts' && !relatesTo(username, other)) canVoice = false;
+          if (!canVoice) return wsSend(ws, { type: 'error', text: 'ارسال پیام صوتی برای این کاربر مجاز نیست' });
+        }
       }
       if (!canPost(roomId, username)) return wsSend(ws, { type: 'error', text: 'در کانال فقط مدیران می‌توانند پیام بفرستند' });
-      const kind = ['text', 'sticker', 'image', 'gif', 'video', 'audio', 'voice', 'file', 'poll', 'checklist', 'album', 'location'].includes(data.kind) ? data.kind : 'text';
+      const kind = ['text', 'sticker', 'image', 'gif', 'video', 'audio', 'voice', 'file', 'poll', 'checklist', 'album', 'location', 'contact'].includes(data.kind) ? data.kind : 'text';
       const _uf = (db.userFlags && db.userFlags[username]) || {};
-      if (_uf.restricted && ['image', 'gif', 'video', 'audio', 'voice', 'file', 'location', 'album'].includes(kind)) return;
+      if (_uf.restricted && ['image', 'gif', 'video', 'audio', 'voice', 'file', 'location', 'album', 'contact'].includes(kind)) return;
       const maxLen = (user.isPremium || user.isAdmin) ? MAX_MSG_LEN : 700;
 
       // اعتبارسنجی بار پیام بر اساس نوع
       let content = '';
-      let album = undefined, poll = undefined, checklist = undefined, geo = undefined;
+      let album = undefined, poll = undefined, checklist = undefined, geo = undefined, contact = undefined;
       if (kind === 'text') {
         content = String(data.content ?? '').slice(0, maxLen);
         if (!content.trim()) return;
@@ -5125,6 +5437,19 @@ wss.on('connection', (ws, req) => {
         const label = String(data.label ?? '').trim().slice(0, 160);
         geo = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, label: label || null };
         content = label || ('📍 ' + geo.lat + ', ' + geo.lng);
+      } else if (kind === 'contact') {
+        const c = (data.contact && typeof data.contact === 'object') ? data.contact : {};
+        const cUser = typeof c.username === 'string' ? c.username.trim().slice(0, 40) : '';
+        const cName = String(c.name || c.displayName || '').trim().slice(0, 80);
+        const cPhone = String(c.phone || '').trim().slice(0, 30);
+        if (!cUser && !cName && !cPhone) return;
+        const targetUser = cUser ? db.users.find((u) => u.username === cUser) : null;
+        contact = {
+          username: targetUser ? targetUser.username : (cUser || ''),
+          name: cName || (targetUser ? (targetUser.displayName || targetUser.username) : ''),
+          phone: targetUser ? '' : cPhone,
+        };
+        content = contact.name || contact.username || 'مخاطب';
       } else if (kind === 'sticker') {
         const stk = typeof data.sticker === 'string' ? data.sticker.trim().slice(0, 300) : '';
         if (!stk || !/^(https?:\/\/[\w.-]+\.\w{2,}|\/uploads\/[\w.-]+)/.test(stk)) return;
@@ -5172,7 +5497,7 @@ wss.on('connection', (ws, req) => {
         name: typeof data.name === 'string' ? data.name.slice(0, 80) : undefined, size: typeof data.size === 'number' && data.size > 0 ? data.size : undefined, duration: typeof data.duration === 'number' && data.duration > 0 ? Math.min(3600, data.duration) : undefined, time: now,
         wave: Array.isArray(data.wave) ? data.wave.map((v) => Number(v)).filter((v) => Number.isFinite(v)).map((v) => Math.max(0, Math.min(1, v))).slice(0, 100) : undefined,
         fromAvatar: user.avatar || undefined, fromPremium: !!user.isPremium,
-        replyTo, album, poll, checklist, geo,
+        replyTo, album, poll, checklist, geo, contact,
         reactions: {}, silent: !!data.silent,
         fwdFrom: typeof data.fwdFrom === 'string' ? data.fwdFrom.slice(0, 40) : undefined,
       };
@@ -5247,12 +5572,8 @@ wss.on('connection', (ws, req) => {
       if (!canAccess(room, other)) return wsSend(ws, { type: 'error', text: 'کاربر مقابل در این چت نیست' });
       const calleeUser = db.users.find((u) => u.username === other);
       if (!calleeUser) return wsSend(ws, { type: 'error', text: 'کاربرمقابل یافت نشد' });
-      // privacy.calls check
-      if (calleeUser.settings && calleeUser.settings.privacy) {
-        const tier = calleeUser.settings.privacy.calls;
-        if (tier === 'nobody') return wsSend(ws, { type: 'error', text: 'این کاربر تماس را محدود کرده است' });
-        if (tier === 'contacts' && !relatesTo(username, other)) return wsSend(ws, { type: 'error', text: 'این کاربر تماس را محدود کرده است' });
-      }
+      // privacy.calls check (unified, includes exceptions)
+      if (!canSeeField(username, calleeUser, 'calls')) return wsSend(ws, { type: 'error', text: 'این کاربر تماس را محدود کرده است' });
       const target = online.get(other);
       if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
       const callerUser = db.users.find((u) => u.username === username);
@@ -5350,9 +5671,15 @@ wss.on('connection', (ws, req) => {
       const typRoom = String(data.roomId || '').slice(0, 100);
       if (!canAccess(typRoom, username)) return;
       const user = db.users.find((u) => u.username === username);
-      const priv = (user && user.settings && user.settings.privacy) || {};
-      if (priv.typing === false) return; /* typing indicator disabled server-side */
-      broadcast({ type: 'typing', roomId: typRoom, username, name: user ? user.displayName : username, on: data.on !== false }, ws);
+      if (!canSeeField(username, user, 'typing')) return; /* typing indicator disabled server-side */
+      const typObj = { type: 'typing', roomId: typRoom, username, name: user ? user.displayName : username, on: data.on !== false };
+      for (const [viewer, info] of online) {
+        if (info.ws === ws) continue;
+        if (!canAccess(typRoom, viewer)) continue;
+        if (!canSeeField(viewer, user, 'typing')) continue;
+        wsSend(info.ws, typObj);
+      }
+      return;
     }
   });
 

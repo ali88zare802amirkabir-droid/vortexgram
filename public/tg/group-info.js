@@ -1,881 +1,437 @@
-﻿/* public/tg/group-info.js â€” Telegram-fidelity group / channel info panel
-   Complete Telegram UI: hero, quick actions, info sections, tabs,
-   members list, media grid, edit, mute, share, delete/leave, scrim close.
-   Reuses VXGroupSettings data layer + VXShared UI primitives. */
+/* public/tg/group-info.js - Unified info panel (Group/Channel) - URIDOX identity */
 (function () {
   'use strict';
+
+  function getState() { try { if (typeof state !== 'undefined' && state) return state; } catch(e){} return window.state || null; }
+  function getToken() { var st = getState(); return (st && st.token) || (function(){ try { return localStorage.getItem('ft_token') || ''; } catch(e){ return ''; } })(); }
+  function getMe() { var st = getState(); return (st && st.me) || null; }
+
 
   function V() { return window.VXGroupSettings; }
   function S() { return V() && V()._S ? V()._S : {}; }
   function svc() { return V()._svc; }
-  function escT(s) { return V() && V()._escT ? V()._escT(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function escT(s) { return V() && V()._escT ? V()._escT(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); }
   function escA(s) { return V() && V()._escA ? V()._escA(s) : escT(s); }
-  function I(n) { return V() && V()._I ? V()._I(n) : '<i data-lucide="' + (n || '') + '" class="icon"></i>'; }
+  var VX_ICON_MAP = {
+    'bell': 'vxi-bell', 'bell-off': 'vxi-bell-off', 'more-vertical': 'vxi-more-h', 'more-horizontal': 'vxi-more-h', 'ellipsis': 'vxi-more-h',
+    'ban': 'vxi-ban', 'flag': 'vxi-report', 'alert-triangle': 'vxi-report',
+    'at-sign': 'vxi-at', 'phone': 'vxi-phone', 'info': 'vxi-bio',
+    'message-circle': 'vxi-msg', 'video': 'vxi-video', 'pencil': 'vxi-edit', 'edit-3': 'vxi-edit',
+    'user-plus': 'vxi-user-plus', 'user-minus': 'vxi-user-minus', 'search': 'vxi-search', 'share': 'vxi-share',
+    'link': 'vxi-link', 'x': 'vxi-close', 'arrow-right': 'vxi-back', 'copy': 'vxi-copy'
+  };
+  function I(n) {
+    var id = VX_ICON_MAP[n || ''];
+    if (id) return '<svg class="icon vx-ic" aria-hidden="true" focusable="false"><use href="#' + id + '"></use></svg>';
+    return V() && V()._I ? V()._I(n) : '<i data-lucide="' + (n || '') + '" class="icon"></i>';
+  }
   function faNum(v) { return V() && V()._faNum ? V()._faNum(v) : String(v == null ? '' : v); }
-  function topbarHTML(o) { return V() && V()._topbarHTML ? V()._topbarHTML(o) : ''; }
-  function rowHTML(o) { return V() && V()._rowHTML ? V()._rowHTML(o) : ''; }
-  function sectionHTML(o) { return V() && V()._sectionHTML ? V()._sectionHTML(o) : ''; }
-  function emptyHTML(i, t) { return V() && V()._emptyHTML ? V()._emptyHTML(i, t) : '<div class="tg-empty"><span>' + (t || '') + '</span></div>'; }
   function skeletonRows(n) { return V() && V()._skeletonRows ? V()._skeletonRows(n) : ''; }
 
-  const VXS = window.VXShared || {};
-  const confirmDialog = VXS.confirmDialog;
-  const actionSheet = VXS.actionSheet;
-  const promptDialog = VXS.promptDialog;
-  const copyText = VXS.copyText;
-  const reloadIcons = VXS.reloadIcons;
-  const toastMsg = VXS.toastMsg || ((m) => { if (typeof toast === 'function') toast(m); else console.log(m); });
+  var VXS = window.VXShared || {};
+  var confirmDialog = VXS.confirmDialog;
+  var actionSheet = VXS.actionSheet;
+  var copyText = VXS.copyText;
+  var reloadIcons = VXS.reloadIcons || function(scope){ try { if (window.lucide) lucide.createIcons(scope || document); } catch(e){} };
+  var toastMsg = VXS.toastMsg || function(m){ if (typeof toast === 'function') toast(m); };
 
-  const mobile = () => window.innerWidth < 768;
+  function mobile() { return window.innerWidth < 768; }
+  function initial(name) { var s = String(name || '').trim(); return (s.charAt(0) || 'U').toUpperCase(); }
+  function nameHash(name) { var s = String(name || '').trim() || '?'; var h = 0; for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0; return h; }
+  function gradOf(name) { return 'var(--av-grad-' + (nameHash(name) % 6) + ')'; }
+  function gradColors(name) {
+        var hues = [
+      ['79,124,255','47,84,235'],   // blue
+      ['99,102,241','67,56,202'],   // indigo
+      ['20,184,166','15,118,110'],  // turquoise
+      ['16,185,129','4,120,87'],    // emerald
+      ['139,122,168','91,75,138'],  // muted purple
+      ['59,91,219','30,58,138']     // navy
+    ];
+    return hues[nameHash(name) % 6];
+  }
 
-  /* â”€â”€ current panel state â”€â”€ */
-  let curPanel = null, curScrim = null, isClosing = false;
-  function doClose() {
-    if (isClosing) return;
-    isClosing = true;
-    if (curPanel) {
-      curPanel.classList.remove('is-open');
-      curPanel.style.transform = document.documentElement.getAttribute('dir') === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)';
-    }
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null;
+  function cleanupScroll(){ if (scrollHandler && curPanel) { var sc = curPanel.querySelector('.tg-scroll'); if (sc) sc.removeEventListener('scroll', scrollHandler); } scrollHandler = null; }
+  function doClose(){
+    if (isClosing) return; isClosing = true; cleanupScroll();
+    if (curPanel) { curPanel.classList.remove('is-open'); curPanel.style.transform = document.documentElement.getAttribute('dir') === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)'; }
     if (curScrim) curScrim.classList.remove('is-open');
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
-    setTimeout(() => { isClosing = false; curPanel = null; curScrim = null; }, 300);
+    setTimeout(function(){ isClosing=false; curPanel=null; curScrim=null; }, 320);
   }
-  function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); doClose(); } }
+  function onEsc(e){ if (e.key==='Escape'){ e.preventDefault(); doClose(); } }
 
-  /* â”€â”€ main entry â”€â”€ */
+  function ensurePanel(){
+    var panel = document.querySelector('.tg-panel-new');
+    if (!panel) { panel = document.createElement('aside'); panel.className = 'tg-panel-new vx-info-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); document.body.appendChild(panel); }
+    else panel.classList.add('vx-info-panel');
+    var oldScrim = document.querySelector('.tg-scrim-new'); if (oldScrim) oldScrim.remove();
+    var scrim = document.createElement('div'); scrim.className = 'tg-scrim-new'; document.body.appendChild(scrim);
+    return { panel: panel, scrim: scrim };
+  }
+
+  function copyWithToast(text, label){
+    var val = String(text||'').trim(); if(!val) return;
+    var done = function(){ toastMsg(label ? ('کپی شد: ' + label) : 'کپی شد'); };
+    if (copyText) { try { Promise.resolve(copyText(val)).then(done).catch(function(){ fallbackCopy(val,done); }); return; } catch(e){} }
+    fallbackCopy(val,done);
+  }
+  function fallbackCopy(text, cb){ try { navigator.clipboard.writeText(text).then(cb).catch(function(){ legacyCopy(text,cb); }); } catch(e){ legacyCopy(text,cb); } }
+  function legacyCopy(text, cb){ try { var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); cb(); } catch(e){} }
+
+  function makeEmptySVG(kind){
+    var paths = {
+      media: '<circle cx="48" cy="40" r="18" fill="rgba(79,124,255,0.14)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><rect x="22" y="62" width="52" height="34" rx="8" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.7)" stroke-width="2"/><path d="M22 86l14-12 10 8 10-14 18 18" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      files: '<rect x="30" y="18" width="36" height="52" rx="6" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><path d="M54 18v14h12" fill="none" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><path d="M38 46h20M38 56h14" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      links: '<path d="M38 50a10 10 0 0 1 0-14l8-8a10 10 0 1 1 14 14l-4 4" fill="none" stroke="rgba(79,124,255,0.75)" stroke-width="2.8" stroke-linecap="round"/><path d="M58 46a10 10 0 0 1 0 14l-8 8a10 10 0 0 1-14-14l4-4" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      music: '<circle cx="36" cy="64" r="10" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><circle cx="62" cy="58" r="10" fill="rgba(201,169,97,0.18)" stroke="rgba(201,169,97,0.85)" stroke-width="2"/><path d="M46 64V30l26-6v34" fill="none" stroke="rgba(79,124,255,0.75)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      voice: '<rect x="42" y="22" width="12" height="28" rx="6" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><path d="M30 44a18 18 0 0 0 36 0M48 62v12M38 74h20" fill="none" stroke="rgba(201,169,97,0.85)" stroke-width="2.8" stroke-linecap="round"/>',
+      gif: '<rect x="22" y="28" width="52" height="40" rx="8" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.72)" stroke-width="2"/><text x="48" y="54" text-anchor="middle" font-size="16" font-weight="700" fill="rgba(201,169,97,0.9)">GIF</text>',
+      members: '<circle cx="38" cy="38" r="12" fill="rgba(79,124,255,0.18)" stroke="rgba(79,124,255,0.75)" stroke-width="2"/><circle cx="60" cy="42" r="9" fill="rgba(201,169,97,0.18)" stroke="rgba(201,169,97,0.82)" stroke-width="2"/><path d="M18 74c2-12 12-18 20-18s18 6 20 18M50 74c1-8 6-13 12-13 5 0 9 3 11 9" fill="none" stroke="rgba(79,124,255,0.72)" stroke-width="2.8" stroke-linecap="round"/>'
+    };
+    var p = paths[kind] || paths.media;
+    return '<svg class="vx-empty-ill" viewBox="0 0 96 96" width="120" height="120" fill="none" aria-hidden="true">' + p + '</svg>';
+  }
+  function tabEmptyText(kind){
+    var map = { media:'هنوز رسانه‌ای به اشتراک گذاشته نشده', files:'هنوز فایلی ارسال نشده', links:'هنوز پیوندی به اشتراک گذاشته نشده', music:'هنوز موسیقی‌ای ارسال نشده', voice:'هنوز پیام صوتی‌ای وجود ندارد', gif:'هنوز گیفی ارسال نشده', members:'هنوز عضوی وجود ندارد' };
+    return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
+  }
+
+  function infoRowHTML(icon, label, value, dir, copyable){
+    var val = String(value == null ? '' : value);
+    return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '">'
+      + '<div class="vx-info-ic">' + I(icon) + '</div>'
+      + '<div class="vx-info-main"><div class="vx-info-label">' + escT(label) + '</div><div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</div></div>'
+      + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
+      + '</button>';
+  }
+
   async function openGroupInfo(rid) {
     if (!rid) return;
+    var gidFromRid = String(rid).replace(/^group:/,'');
+    var g = null;
+    if (getState() && getState().groups) g = (getState() && getState().groups).find(function(x){ return 'group:' + x.id === rid || x.id === gidFromRid; });
 
-    const gidFromRid = String(rid).replace(/^group:/, '');
-    let g = null;
-    if (window.state && window.state.groups) {
-      g = window.state.groups.find((x) => 'group:' + x.id === rid || x.id === gidFromRid);
-    }
+    if (S()) { S().gid = g ? g.id : gidFromRid; S().rid = rid; S().isChannel = g ? (g.type||'group') === 'channel' : false; }
 
-    S().gid = g ? g.id : gidFromRid;
-    S().rid = rid;
-    S().isChannel = g ? (g.type || 'group') === 'channel' : false;
-    S().members = null; S().admins = null; S().info = null; S().settings = null;
-    S().isStaff = false; S().isOwner = false;
-
-    /* panel + scrim */
-    let panel = document.querySelector('.tg-panel-new');
-    if (!panel) {
-      panel = document.createElement('aside');
-      panel.className = 'tg-panel-new';
-      panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-modal', 'true');
-      panel.setAttribute('aria-label', 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡');
-      document.body.appendChild(panel);
-    }
-    const oldScrim = document.querySelector('.tg-scrim-new');
-    if (oldScrim) oldScrim.remove();
-    const scrim = document.createElement('div');
-    scrim.className = 'tg-scrim-new';
-    document.body.appendChild(scrim);
-
+    var refs = ensurePanel();
+    var panel = refs.panel, scrim = refs.scrim;
     curPanel = panel; curScrim = scrim;
     document.addEventListener('keydown', onEsc);
-
-    panel.classList.add('is-open');
-    panel.style.transform = 'none';
-    scrim.classList.add('is-open');
-    document.body.classList.add('tg-open');
-
-    panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒâ€¦</span></div></div>';
+    panel.classList.remove('is-scrolled');
+    panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty" style="padding:48px 16px">' + skeletonRows(6) + '</div></div>';
+    panel.classList.add('is-open'); panel.style.transform = 'none';
+    scrim.classList.add('is-open'); document.body.classList.add('tg-open');
 
     try {
-      const d = await svc().getInfo();
-      S().info = d.info;
-      S().settings = d.settings || {};
-      S().isStaff = !!d.isStaff;
-      S().isOwner = d.info.myRole === 'owner';
-      S().isChannel = (d.info.type || 'group') === 'channel';
+      var d = await svc().getInfo();
+      if (S()) { S().info = d.info; S().settings = d.settings || {}; S().isStaff = !!d.isStaff; S().isOwner = d.info && d.info.myRole === 'owner'; S().isChannel = d.info && (d.info.type || 'group') === 'channel'; }
+      var info = d.info || {};
+      var isCh = (info.type || (g && g.type) || 'group') === 'channel';
+      var settings = d.settings || {};
+      var display = String(info.name || (g && g.name) || (isCh ? 'کانال' : 'گروه')).trim();
+      var gcols = gradColors(display); var avGrad = gradOf(display); var init = initial(display);
+      var count = info.memberCount || (info.members && info.members.length) || 0;
+      var subtitle = isCh ? (faNum(count) + ' مشترک') : (faNum(count) + ' عضو');
+      var linkVal = info.inviteLink || (info.username ? ('@' + info.username) : '');
+      var roomFlags = (typeof chatFlags === 'function' ? chatFlags(rid) : {}) || {};
+      var isMutedRoom = !!roomFlags.muted;
 
-      const info = S().info;
-      const isCh = S().isChannel;
-      const subtitle = isCh
-        ? faNum(info.memberCount || 0) + ' Ù…Ø´ØªØ±Ú©'
-        : faNum(info.memberCount || 0) + ' Ø¹Ø¶Ùˆ';
-      const linkDisplay = (link) => {
-        if (!link) return 'Ù†Ø¯Ø§Ø±Ø¯';
-        try { return link.replace(/^https?:\/\/[^/]+\//, ''); } catch (e) { return link; }
-      };
+      var badges = '';
+      if (info.verified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';
+      if (info.restricted) badges += '<span class="vx-badge" style="color:var(--danger);background:rgba(255,107,107,0.12);border-color:rgba(255,107,107,0.25)">' + I('alert-triangle') + '<span>محدود</span></span>';
 
-      /* badges */
-      let badgesHtml = '';
-      if (info.verified) badgesHtml += '<span class="tg-badge">' + I('check-circle') + ' ØªØ§ÛŒÛŒØ¯ Ø´Ø¯Ù‡</span>';
-      if (info.restricted) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('alert-triangle') + ' Ù…Ø­Ø¯ÙˆØ¯</span>';
-      if (info.scam) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('shield-alert') + 'clam</span>';
-      if (info.fake) badgesHtml += '<span class="tg-badge tg-badge-danger">' + I('user-x') + ' Ø¬Ø¹Ù„ÛŒ</span>';
-
-      /* topbar */
-      let h = topbarHTML({
-        close: true,
-        title: isCh ? 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø§Ù†Ø§Ù„' : 'Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡',
-        actions: S().isStaff
-          ? [{ act: 'edit', icon: 'edit-3', label: 'ÙˆÛŒØ±Ø§ÛŒØ´' }]
-          : [{ act: 'more', icon: 'more-vertical', label: 'Ø¨ÛŒØ´ØªØ±' }],
-      });
-
-      h += '<div class="tg-scroll">';
-
-      /* hero */
-      h += '<div class="tg-hero">';
-      h += '<div class="tg-hero-av" data-act="hero-av" role="button" tabindex="0" aria-label="ØªØµÙˆÛŒØ± Ù¾Ø±ÙˆÙØ§ÛŒÙ„">';
-      h += info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT((info.name || '?').slice(0, 1));
-      if (S().isStaff) h += '<span class="tg-av-edit">' + I('edit-3') + '</span>';
-      h += '</div>';
-      h += '<h1 class="tg-hero-name">' + escT(info.name) + '</h1>';
-      if (badgesHtml) h += '<div class="tg-hero-badges">' + badgesHtml + '</div>';
-      h += '<div class="tg-hero-sub">' + escT(subtitle) + '</div>';
+      var h = '';
+      h += '<div class="vx-info-topbar">';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بستن">' + I(mobile() ? 'arrow-right' : 'x') + '</button>';
+      h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div><span class="vx-topbar-title">' + escT(display) + '</span></div>';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
-      /* quick actions */
-      h += '<div class="tg-quick">';
-      if (isCh) h += '<button type="button" class="tg-quick-btn" data-act="share" aria-label="Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ">' + I('share') + '<span>Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ</span></button>';
-      else h += '<button type="button" class="tg-quick-btn" data-act="add-members" aria-label="Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ">' + I('user-plus') + '<span>Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="search" aria-label="Ø¬Ø³ØªØ¬Ùˆ">' + I('search') + '<span>Ø¬Ø³ØªØ¬Ùˆ</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="mute" aria-label="Ø¨ÛŒâ€ŒØµØ¯Ø§">' + I('volume-x') + '<span>Ø¨ÛŒâ€ŒØµØ¯Ø§</span></button>';
-      h += '<button type="button" class="tg-quick-btn" data-act="more" aria-label="Ø¨ÛŒØ´ØªØ±">' + I('more-horizontal') + '<span>Ø¨ÛŒØ´ØªØ±</span></button>';
-      h += '</div>';
+      h += '<div class="vx-info-scroll tg-scroll">';
+      h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+      h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
+      h += '  <div class="vx-hero-inner">';
+      h += '    <div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core" style="background:' + (info.avatar?'var(--surface)':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</span></span></button></div>';
+      h += '    <h1 class="vx-hero-name">' + escT(display) + '</h1>';
+      if (badges) h += '    <div class="vx-hero-badges">' + badges + '</div>';
+      h += '    <div class="vx-hero-status">' + escT(subtitle) + '</div>';
+      h += '  </div>';
+      h += '</section>';
 
-      /* info section */
-      let infoBody = '';
-      infoBody += rowHTML({ icon: 'link', title: 'Ù„ÛŒÙ†Ú©', value: linkDisplay(info.inviteLink), act: 'copy-link' });
-      infoBody += rowHTML({ icon: 'hash', title: 'Ø¢ÛŒØ¯ÛŒ', value: info.username ? '@' + info.username : 'Ù†Ø¯Ø§Ø±Ø¯', ltr: !!info.username, act: info.username ? 'copy-username' : null, static: !info.username });
-      if (info.description) {
-        infoBody += rowHTML({ icon: 'info', title: 'ØªÙˆØ¶ÛŒØ­Ø§Øª', sub: info.description, act: 'toggle-desc', go: true });
-      } else if (S().isStaff) {
-        infoBody += rowHTML({ icon: 'info', title: 'ØªÙˆØ¶ÛŒØ­Ø§Øª', sub: 'Ø§ÙØ²ÙˆØ¯Ù† ØªÙˆØ¶ÛŒØ­', act: 'edit-desc' });
-      }
-      h += sectionHTML({ body: infoBody });
-
-      /* notifications */
-      h += sectionHTML({
-        body: rowHTML({ icon: 'bell', title: 'Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§', sub: 'ÙØ¹Ø§Ù„', toggle: 'muted', on: true }),
-        foot: 'Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§ÛŒ Ø§ÛŒÙ† Ú¯ÙØªÚ¯Ùˆ Ø±ÙˆØ´Ù† Ø§Ø³Øª.',
-      });
-
-      /* tabs */
-      const tabs = isCh
-        ? ['media', 'files', 'links', 'music', 'voice', 'gif']
-        : ['members', 'media', 'files', 'links', 'music', 'voice', 'gif'];
-      const tabLabels = { members: 'Ø§Ø¹Ø¶Ø§', media: 'Ø±Ø³Ø§Ù†Ù‡', files: 'ÙØ§ÛŒÙ„â€ŒÙ‡Ø§', links: 'Ù„ÛŒÙ†Ú©â€ŒÙ‡Ø§', music: 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ', voice: 'ØµØ¯Ø§', gif: 'GIF' };
-      h += '<div class="tg-tabs" role="tablist">';
-      tabs.forEach((t, i) => {
-        h += '<button type="button" class="tg-tab' + (i === 0 ? ' active' : '') + '" data-tab="' + t + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + tabLabels[t] + '</button>';
-      });
-      h += '</div>';
-      h += '<div id="tg-tab-body">' + skeletonRows(4) + '</div>';
-
-      /* danger zone */
-      let dangerBody = '';
-      if (S().isOwner) {
-        dangerBody += rowHTML({ icon: 'trash-2', title: isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡', act: 'delete', danger: true });
+      h += '<section class="vx-quick" data-stagger="1">';
+      if (isCh) {
+        var subscribed = !!info.isMember || !!info.subscribed || info.myRole;
+        h += '<button type="button" class="vx-action-card vx-action-primary" data-act="subscribe"><span class="vx-action-ic">' + I(subscribed ? 'check' : 'plus') + '</span><span class="vx-action-label">' + (subscribed ? 'عضو هستید' : 'عضویت') + '</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="mute"><span class="vx-action-ic">' + I(isMutedRoom ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (isMutedRoom ? 'صدا دار' : 'بی‌صدا') + '</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
       } else {
-        dangerBody += rowHTML({ icon: 'log-out', title: isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡', act: 'leave', danger: true });
+        h += '<button type="button" class="vx-action-card" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="mute"><span class="vx-action-ic">' + I(isMutedRoom ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (isMutedRoom ? 'صدا دار' : 'بی‌صدا') + '</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="add-members"><span class="vx-action-ic">' + I('user-plus') + '</span><span class="vx-action-label">افزودن</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
+        h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
       }
-      h += sectionHTML({ body: dangerBody });
+      h += '</section>';
 
-      h += '</div>';
+      var infoRows = '';
+      if (info.description) infoRows += infoRowHTML('info', 'توضیحات', info.description, '', true);
+      if (linkVal) infoRows += infoRowHTML('link', isCh ? 'لینک کانال' : 'لینک دعوت', linkVal, 'ltr', true);
+      infoRows += '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
+      if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+
+      var tabs = isCh ? ['media','files','links','music','voice','gif'] : ['members','media','files','links','music','voice','gif'];
+      var tabLabels = { members:'اعضا', media:'رسانه', files:'فایل‌ها', links:'پیوندها', music:'موسیقی', voice:'صدا', gif:'GIF' };
+      h += '<div class="vx-tabs-sticky" data-stagger="1"><div class="vx-tabs" role="tablist">';
+      tabs.forEach(function(t,i){ h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(tabLabels[t] || t) + '</button>'; });
+      h += '<span class="vx-tab-underline" aria-hidden="true"></span></div></div>';
+      h += '<div id="vx-tab-body" class="vx-tab-body" data-stagger="1">' + skeletonRows(5) + '</div>';
+
+      var danger = '';
+      if (S() && S().isOwner) {
+        danger += '<button type="button" class="vx-danger-row is-danger" data-act="delete"><span class="vx-danger-ic">' + I('trash-2') + '</span><span>' + (isCh ? 'حذف کانال' : 'حذف گروه') + '</span></button>';
+      } else {
+        danger += '<button type="button" class="vx-danger-row is-danger" data-act="leave"><span class="vx-danger-ic">' + I('log-out') + '</span><span>' + (isCh ? 'ترک کانال' : 'ترک گروه') + '</span></button>';
+      }
+      h += '<section class="vx-card vx-danger-card" data-stagger="1">' + danger + '</section>';
+      h += '<div class="vx-info-bottom-space"></div></div>';
+
       panel.innerHTML = h;
       reloadIcons(panel);
+      wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
 
-      /* â”€â”€ wiring â”€â”€ */
-      if (!panel.dataset.wired) {
-        panel.addEventListener('click', async (e) => {
-          const btn = e.target.closest('[data-act]');
-          if (!btn) return;
-          const act = btn.getAttribute('data-act');
-          e.preventDefault(); e.stopPropagation();
-
-          if (act === 'close') { doClose(); return; }
-          if (act === 'edit') { await openEditPage(); return; }
-          if (act === 'edit-desc') { await openEditPage(); return; }
-          if (act === 'hero-av') { if (info && info.avatar && window.openViewer) { window.openViewer(info.avatar, 'image', info.avatar, { profile: true }); return; } if (S().isStaff) { await pickAvatar(); } return; }
-          if (act === 'more') { await handleMore(); return; }
-          if (act === 'share') { await handleShare(); return; }
-          if (act === 'search') { toastMsg('Ø¬Ø³ØªØ¬Ùˆ'); return; }
-          if (act === 'add-members') { await handleAddMembers(); return; }
-          if (act === 'mute') { await handleMute(); return; }
-          if (act === 'toggle-desc') { await handleToggleDesc(btn); return; }
-          if (act === 'copy-link') { copyText(info.inviteLink || ''); return; }
-          if (act === 'copy-username') { copyText('@' + (info.username || '')); return; }
-          if (act === 'delete') { await handleDelete(); return; }
-          if (act === 'leave') { await handleLeave(); return; }
-          if (act === 'member') {
-            const uname = btn.dataset.username;
-            if (uname && typeof openProfile === 'function') { doClose(); openProfile(uname); return; }
-          }
-          if (act === 'media') {
-            const src = btn.dataset.src;
-            if (src && window.openViewer) window.openViewer(src, 'image');
-            return;
-          }
-        });
-        panel.dataset.wired = '1';
-      }
-      scrim.addEventListener('click', doClose);
-      panel.querySelectorAll('[data-act="close"]').forEach((btn) => { btn.onclick = doClose; });
-
-      /* â”€â”€ tabs â”€â”€ */
-      const tabBody = panel.querySelector('#tg-tab-body');
-      async function loadTab(kind) {
-        tabBody.innerHTML = skeletonRows(5);
-        try {
-          if (kind === 'members') {
-            const d = await svc().listMembers();
-            S().members = d.members || [];
-            let html = '';
-            if (S().isStaff) html += rowHTML({ icon: 'user-plus', title: 'Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ', primary: true, act: 'add-members' });
-            const sorted = (S().members || []).slice().sort((a, b) => {
-              const rank = (m) => (m.role === 'owner' ? 0 : m.role === 'admin' ? 1 : 2);
-              return rank(a) - rank(b) || String(a.displayName || a.username || '').localeCompare(String(b.displayName || b.username || ''), 'fa');
-            });
-            sorted.forEach((m) => {
-              const isMe = (window.state && window.state.me && m.username === window.state.me.username);
-              html += '<div class="tg-cell" data-act="member" data-username="' + escA(m.username) + '" role="button" tabindex="0">';
-              html += '<div class="tg-cell-avatar">' + (m.avatar ? '<img src="' + escA(m.avatar) + '" alt="">' : escT((m.displayName || m.username || '?').slice(0, 2))) + '</div>';
-              html += '<div class="tg-cell-info">';
-              html += '<div class="tg-cell-name">' + escT(m.displayName || m.username) + (isMe ? ' (Ø´Ù…Ø§)' : '') + '</div>';
-              html += '<div class="tg-cell-status">' + (m.role === 'owner' ? 'Ù…Ø§Ù„Ú©' : m.role === 'admin' ? 'Ø§Ø¯Ù…ÛŒÙ†' : 'Ø¹Ø¶Ùˆ') + (m.online ? ' Â· Ø¢Ù†Ù„Ø§ÛŒÙ†' : '') + '</div>';
-              html += '</div>';
-              if (m.role === 'owner' || m.role === 'admin') html += '<span class="tg-cell-role">' + (m.role === 'owner' ? 'Ù…Ø§Ù„Ú©' : 'Ø§Ø¯Ù…ÛŒÙ†') + '</span>';
-              html += '</div>';
-            });
-            if (!sorted.length) html = emptyHTML('users', 'Ø¹Ø¶ÙˆÛŒ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯');
-            tabBody.innerHTML = html;
-          } else {
-            const d = await svc().listMedia(kind);
-            const items = d.items || [];
-            if (!items.length) {
-              const label = { media: 'Ø±Ø³Ø§Ù†Ù‡â€ŒØ§ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', files: 'ÙØ§ÛŒÙ„ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', links: 'Ù„ÛŒÙ†Ú©ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', music: 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', voice: 'Ù¾ÛŒØ§Ù… ØµÙˆØªÛŒ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª', gif: 'GIF Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª' }[kind] || 'Ù…ÙˆØ±Ø¯ÛŒ Ù†ÛŒØ³Øª';
-              tabBody.innerHTML = emptyHTML(kind === 'links' ? 'link' : kind === 'music' ? 'music' : kind === 'voice' ? 'mic' : 'image', label);
-            } else {
-              let gridHtml = '<div class="tg-media-grid">';
-              items.forEach((item) => {
-                const isImg = item.kind === 'image' || item.kind === 'sticker' || (item.kind === 'gif' && /\.(gif|webp|png|jpe?g)$/i.test(item.src || ''));
-                gridHtml += '<button type="button" class="tg-media-cell" data-act="media" data-src="' + escA(item.src || item.url || '') + '">';
-                if (isImg) {
-                  gridHtml += '<img src="' + escA(item.src || item.url) + '" loading="lazy" alt="">';
-                } else {
-                  gridHtml += '<span class="tg-media-ph">' + I(item.kind === 'video' ? 'film' : 'file') + '</span>';
-                }
-                gridHtml += '<span class="tg-media-kind">' + I(item.kind === 'video' ? 'film' : item.kind === 'audio' ? 'music' : item.kind === 'voice' ? 'mic' : item.kind === 'gif' ? 'image' : 'file') + '</span>';
-                gridHtml += '</button>';
-              });
-              gridHtml += '</div>';
-              tabBody.innerHTML = gridHtml;
-            }
-          }
-        } catch (e) {
-          tabBody.innerHTML = emptyHTML('alert-triangle', (e && e.message) || 'Ø®Ø·Ø§ Ø¯Ø± Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ');
-        }
-      }
-
-      panel.querySelectorAll('.tg-tab').forEach((t) => {
-        t.onclick = () => {
-          panel.querySelectorAll('.tg-tab').forEach((x) => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
-          t.classList.add('active');
-          t.setAttribute('aria-selected', 'true');
-          loadTab(t.dataset.tab);
-        };
-      });
-
-      await loadTab(tabs[0]);
+    } catch(e) {
+      panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
       reloadIcons(panel);
-
-    } catch (e) {
-      console.error('openGroupInfo error:', e.message, e.stack);
-      panel.innerHTML = '<div class="tg-scroll"><div class="tg-empty"><span>Ø®Ø·Ø§: ' + (e && e.message ? e.message : 'Ù†Ø§Ù…Ø´Ø®Øµ') + '</span><button type="button" class="tg-btn is-primary" data-act="retry">ØªÙ„Ø§Ø´ Ø¯ÙˆØ¨Ø§Ø±Ù‡</button></div></div>';
-      panel.querySelector('[data-act="retry"]').onclick = () => { doClose(); openGroupInfo(rid); };
     }
   }
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Edit Page (Telegram Web K style) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  function wirePanel(panel, scrim, ctx){
+    var rid = ctx.rid, isCh = ctx.isCh, info = ctx.info, tabs = ctx.tabs, gid = ctx.gid;
+    scrim.onclick = doClose;
+    panel.querySelectorAll('[data-act="close"]').forEach(function(btn){ btn.onclick = doClose; });
 
-  const PERM_DEFS = [
-    ['sendMessages', 'Ø§Ø±Ø³Ø§Ù„ Ù¾ÛŒØ§Ù…', 'message-square', 'blue'],
-    ['sendPhotos', 'Ø¹Ú©Ø³', 'image', 'green'],
-    ['sendVideos', 'ÙˆÛŒØ¯ÛŒÙˆ', 'film', 'purple'],
-    ['sendStickers', 'Ø§Ø³ØªÛŒÚ©Ø± Ùˆ GIF', 'sticker', 'orange'],
-    ['sendMusic', 'Ù…ÙˆØ³ÛŒÙ‚ÛŒ', 'music', 'pink'],
-    ['sendFiles', 'ÙØ§ÛŒÙ„', 'file', 'blue'],
-    ['sendVoice', 'Ù¾ÛŒØ§Ù… ØµÙˆØªÛŒ', 'mic', 'green'],
-    ['sendVideoMessages', 'Ù¾ÛŒØ§Ù… ÙˆÛŒØ¯ÛŒÙˆÛŒÛŒ', 'video', 'purple'],
-    ['sendPolls', 'Ù†Ø¸Ø±Ø³Ù†Ø¬ÛŒ', 'bar-chart-2', 'orange'],
-    ['embedLinks', 'Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ù„ÛŒÙ†Ú©', 'link', 'blue'],
-    ['addMembers', 'Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ', 'user-plus', 'green'],
-    ['pinMessages', 'Ù¾ÛŒÙ† Ú©Ø±Ø¯Ù† Ù¾ÛŒØ§Ù…', 'pin', 'red'],
-    ['changeInfo', 'ØªØºÛŒÛŒØ± Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú¯Ø±ÙˆÙ‡', 'edit-3', 'purple'],
-  ];
-
-  function permOn(s, k) { return !(s && s.permissions && s.permissions[k] === false); }
-
-  async function openEditPage() {
-    if (!S().isStaff) { toastMsg('ÙÙ‚Ø· Ù…Ø¯ÛŒØ±Ø§Ù† Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ù†Ø¯ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø±Ø§ ÙˆÛŒØ±Ø§ÛŒØ´ Ú©Ù†Ù†Ø¯.'); return; }
-    const info = S().info;
-    const settings = S().settings || {};
-    const isCh = S().isChannel;
-
-    /* Create a full-screen edit page inside panel */
-    let panel = document.querySelector('.tg-panel-new');
-    let editScrollTop = 0;
-
-    /* Save current state for editing */
-    const draft = {
-      name: info.name || '',
-      description: info.description || '',
-      username: info.username || '',
-      visibility: info.visibility || 'private',
-      historyVisible: settings.historyVisible !== false,
-      protectedContent: settings.protectedContent === true,
-      joinByRequest: settings.joinByRequest === true,
-      signMessages: settings.signMessages === true,
-      showAdminNames: settings.showAdminNames === true,
-      silentSendDefault: settings.silentSendDefault === true,
-      slowMode: settings.slowMode || 0,
+    var scrollEl = panel.querySelector('.tg-scroll');
+    var heroAv = panel.querySelector('.vx-hero-av');
+    var heroCover = panel.querySelector('.vx-hero-cover');
+    cleanupScroll();
+    scrollHandler = function(){
+      var st = scrollEl.scrollTop || 0;
+      panel.classList.toggle('is-scrolled', st > 24);
+      var t = Math.max(0, Math.min(1, st / 140));
+      var scale = 1 - (t * 0.643);
+      if (heroAv) heroAv.style.transform = 'translateY(' + (t * -10) + 'px) scale(' + scale + ')';
+      if (heroCover) heroCover.style.transform = 'translateY(' + (st * 0.3) + 'px)';
     };
+    if (scrollEl) scrollEl.addEventListener('scroll', scrollHandler, { passive: true });
 
-    let dirty = false;
-    let usernameCheckTimer = null;
-    let usernameStatus = 'checking'; // 'checking', 'available', 'taken', 'invalid'
+    var staggerEls = panel.querySelectorAll('[data-stagger]');
+    staggerEls.forEach(function(el,i){ el.style.animationDelay = (40*i)+'ms'; el.classList.add('vx-stagger-in'); });
 
-    function paintSave() {
-      const btn = document.querySelector('#edit-save-btn');
-      if (btn) btn.disabled = !dirty || usernameStatus === 'checking' || usernameStatus === 'taken';
-    }
-
-    function setDirty() { dirty = true; paintSave(); }
-
-    /* Build the complete edit HTML */
-    function buildEditHTML() {
-      const isPublic = draft.visibility === 'public';
-      let h = '';
-
-      /* Topbar */
-      h += '<header class="tg-topbar">';
-      h += '<button type="button" class="tg-iconbtn" data-act="edit-close" aria-label="Ø¨Ø³ØªÙ†">' + I('x') + '</button>';
-      h += '<div class="tg-topbar-title">ÙˆÛŒØ±Ø§ÛŒØ´ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '</div>';
-      h += '<button type="button" id="edit-save-btn" class="tg-iconbtn is-accent" data-act="edit-save" aria-label="Ø°Ø®ÛŒØ±Ù‡" disabled>' + I('check') + '</button>';
-      h += '</header>';
-
-      h += '<div class="tg-scroll" id="edit-scroll">';
-
-      /* Avatar section */
-      h += '<div class="tg-edit-section">';
-      h += '<div class="tg-edit-avatar-wrap">';
-      h += '<div class="tg-edit-avatar" data-act="edit-pick-avatar" role="button" tabindex="0" aria-label="ØªØºÛŒÛŒØ± ØªØµÙˆÛŒØ±">';
-      h += info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT((info.name || '?').slice(0, 1));
-      h += '<span class="tg-edit-avatar-camera">' + I('camera') + '</span>';
-      h += '</div>';
-      h += '</div>';
-      h += '</div>';
-
-      /* Name field */
-      h += '<div class="tg-edit-field">';
-      h += '<div class="tg-edit-field-label">Ù†Ø§Ù…</div>';
-      h += '<input type="text" class="tg-edit-input" id="edit-name" value="' + escA(draft.name) + '" placeholder="Ù†Ø§Ù… ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" maxlength="128" aria-label="Ù†Ø§Ù…">';
-      h += '<div class="tg-edit-field-meta"><span>Ø­Ø¯Ø§Ú©Ø«Ø± Û±Û²Û¸ Ú©Ø§Ø±Ø§Ú©ØªØ±</span><span id="edit-name-count">' + faNum(draft.name.length) + '/Û±Û²Û¸</span></div>';
-      h += '</div>';
-
-      /* Description field */
-      h += '<div class="tg-edit-field">';
-      h += '<div class="tg-edit-field-label">ØªÙˆØ¶ÛŒØ­Ø§Øª</div>';
-      h += '<textarea class="tg-edit-textarea" id="edit-description" placeholder="ØªÙˆØ¶ÛŒØ­ Ú©ÙˆØªØ§Ù‡ Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ø§ÛŒÙ† ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" aria-label="ØªÙˆØ¶ÛŒØ­Ø§Øª">' + escT(draft.description) + '</textarea>';
-      h += '<div class="tg-edit-field-meta"><span>Ø­Ø¯Ø§Ú©Ø«Ø± Û²ÛµÛµ Ú©Ø§Ø±Ø§Ú©ØªØ±</span><span id="edit-desc-count">' + faNum(draft.description.length) + '/Û²ÛµÛµ</span></div>';
-      h += '</div>';
-
-      /* Username field (only for public or if can be made public) */
-      if (isPublic || settings.username !== undefined) {
-        h += '<div class="tg-edit-field">';
-        h += '<div class="tg-edit-field-label">Ø¢ÛŒØ¯ÛŒ</div>';
-        h += '<input type="text" class="tg-edit-input" id="edit-username" value="' + escA(draft.username) + '" placeholder="Ø¢ÛŒØ¯ÛŒ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '" maxlength="32" aria-label="Ø¢ÛŒØ¯ÛŒ">';
-        h += '<div class="tg-edit-field-meta"><span id="edit-username-status">' + (usernameStatus === 'checking' ? 'Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯â€¦' : usernameStatus === 'available' ? 'Ù…Ø¬Ø§Ø²' : usernameStatus === 'taken' ? 'Ø§Ø´ØºØ§Ø³Øª' : 'Ù†Ø§Ù…Ø¹ØªØ¨Ø±') + '</span><span id="edit-username-dot"></span></div>';
-        h += '</div>';
-      }
-
-      /* Visibility */
-      h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">Ù†ÙˆØ¹ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + '</div>';
-      h += '<div class="tg-edit-row" data-act="edit-visibility" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">Ø¹Ù…ÙˆÙ…ÛŒ</div>';
-      h += '<div class="tg-edit-row-sub">' + (isPublic ? 'Ù‡Ø± Ú©Ø³ÛŒ Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ø¯ Ù¾ÛŒØ¯Ø§ Ø´ÙˆØ¯' : 'ÙÙ‚Ø· Ø¨Ø§ Ù„ÛŒÙ†Ú© Ø¯Ø¹ÙˆØª') + '</div>';
-      h += '<div class="tg-edit-row-trailing">' + (isPublic ? 'Ø¹Ù…ÙˆÙ…ÛŒ' : 'Ø®ØµÙˆØµÛŒ') + '</div>';
-      h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
-      h += '</div>';
-      h += '</section>';
-
-      /* Behavior section */
-      h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">ØªÙ†Ø¸ÛŒÙ…Ø§Øª</div>';
-
-      /* History visible (groups only) */
-      if (!isCh) {
-        h += '<div class="tg-edit-row-toggle" data-act="edit-history-visible" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ø³Ø§Ø¨Ù‚Ù‡ Ú†Øª Ø¨Ø±Ø§ÛŒ Ø§Ø¹Ø¶Ø§ÛŒ Ø¬Ø¯ÛŒØ¯</div>';
-        h += '<div class="tg-edit-row-sub">' + (draft.historyVisible ? 'Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡' : 'Ù¾Ù†Ù‡Ø§Ù†') + '</div>';
-        h += '<div class="tg-edit-toggle ' + (draft.historyVisible ? 'on' : '') + '"></div>';
-        h += '</div>';
-      }
-
-      /* Protected content */
-      h += '<div class="tg-edit-row-toggle" data-act="edit-protected-content" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">Ù…Ø­ØªÙˆØ§ÛŒ Ù…Ø­Ø§ÙØ¸Øªâ€ŒØ´Ø¯Ù‡</div>';
-      h += '<div class="tg-edit-row-sub">Ù…Ù…Ù†ÙˆØ¹ÛŒØª Ú©Ù¾ÛŒØŒ ÙÙˆØ±ÙˆØ§Ø±Ø¯ Ùˆ Ø°Ø®ÛŒØ±Ù‡</div>';
-      h += '<div class="tg-edit-toggle ' + (draft.protectedContent ? 'on' : '') + '"></div>';
-      h += '</div>';
-
-      /* Join approval */
-      h += '<div class="tg-edit-row-toggle" data-act="edit-join-request" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">ØªØ£ÛŒÛŒØ¯ Ø¹Ø¶ÙˆÛŒØª</div>';
-      h += '<div class="tg-edit-row-sub">ÙˆØ±ÙˆØ¯ Ø¨Ø§ ØªØ£ÛŒÛŒØ¯ Ù…Ø¯ÛŒØ±</div>';
-      h += '<div class="tg-edit-toggle ' + (draft.joinByRequest ? 'on' : '') + '"></div>';
-      h += '</div>';
-
-      /* Slow mode (groups only) */
-      if (!isCh) {
-        h += '<div class="tg-edit-row" data-act="edit-slow-mode" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ø­Ø§Ù„Øª Ø¢Ù‡Ø³ØªÙ‡</div>';
-        h += '<div class="tg-edit-row-trailing">' + slowLabel(draft.slowMode) + '</div>';
-        h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
-        h += '</div>';
-      }
-
-      h += '</section>';
-
-      /* Channel-specific settings */
-      if (isCh) {
-        h += '<section class="tg-edit-section">';
-        h += '<div class="tg-edit-section-head">ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ú©Ø§Ù†Ø§Ù„</div>';
-
-        h += '<div class="tg-edit-row-toggle" data-act="edit-sign-messages" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ø§Ù…Ø¶Ø§ÛŒ Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§</div>';
-        h += '<div class="tg-edit-row-sub">Ù†Ø§Ù… Ø§Ø¯Ù…ÛŒÙ† Ø¯Ø± Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆØ¯</div>';
-        h += '<div class="tg-edit-toggle ' + (draft.signMessages ? 'on' : '') + '"></div>';
-        h += '</div>';
-
-        h += '<div class="tg-edit-row-toggle" data-act="edit-show-admin-names" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ù†Ù…Ø§ÛŒØ´ Ù†Ø§Ù… Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§</div>';
-        h += '<div class="tg-edit-row-sub">Ù†Ø§Ù…â€ŒÙ‡Ø§ÛŒ Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§ Ø¯Ø± Ù„ÛŒØ³Øª Ø§Ø¹Ø¶Ø§ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆØ¯</div>';
-        h += '<div class="tg-edit-toggle ' + (draft.showAdminNames ? 'on' : '') + '"></div>';
-        h += '</div>';
-
-        h += '<div class="tg-edit-row" data-act="edit-discussion" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ú¯Ø±ÙˆÙ‡ Ú¯ÙØªÚ¯Ùˆ</div>';
-        h += '<div class="tg-edit-row-trailing">' + discussionLabel() + '</div>';
-        h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
-        h += '</div>';
-
-        h += '<div class="tg-edit-row-toggle" data-act="edit-silent-send" role="button" tabindex="0">';
-        h += '<div class="tg-edit-row-title">Ø§Ø±Ø³Ø§Ù„ Ø¨ÛŒâ€ŒØµØ¯Ø§ Ø¨Ù‡â€ŒØµÙˆØ±Øª Ù¾ÛŒØ´â€ŒÙØ±Ø¶</div>';
-        h += '<div class="tg-edit-row-sub">Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ Ø¨Ø¯ÙˆÙ† ØµØ¯Ø§ÛŒ Ø§Ø¹Ù„Ø§Ù† Ø§Ø±Ø³Ø§Ù„ Ø´ÙˆÙ†Ø¯</div>';
-        h += '<div class="tg-edit-toggle ' + (draft.silentSendDefault ? 'on' : '') + '"></div>';
-        h += '</div>';
-
-        h += '</section>';
-      }
-
-      /* Permissions */
-      h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">Ù…Ø¬ÙˆØ²Ù‡Ø§</div>';
-      h += '<div class="tg-edit-row" data-act="edit-permissions" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">Ù…Ø¬ÙˆØ²Ù‡Ø§ÛŒ Ø§Ø¹Ø¶Ø§</div>';
-      h += '<div class="tg-edit-row-trailing">' + permSummary(settings) + '</div>';
-      h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
-      h += '</div>';
-      h += '</section>';
-
-      /* Admins */
-      h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">Ù…Ø¯ÛŒØ±ÛŒØª</div>';
-      h += '<div class="tg-edit-row" data-act="edit-admins" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§</div>';
-      h += '<div class="tg-edit-row-trailing">' + faNum(info.staffCount || 0) + '</div>';
-      h += '<span class="tg-edit-chevron">' + I('chevron-right') + '</span>';
-      h += '</div>';
-      h += '</section>';
-
-      /* Danger zone */
-      h += '<section class="tg-edit-section">';
-      h += '<div class="tg-edit-section-head">Ù…Ù†Ø·Ù‚Ù‡ Ø®Ø·Ø±Ù†Ø§Ú©</div>';
-      h += '<div class="tg-edit-row tg-edit-row-danger" data-act="edit-delete" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">' + (isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡') + '</div>';
-      h += '<div class="tg-edit-row-trailing">' + I('trash-2') + '</div>';
-      h += '</div>';
-      h += '<div class="tg-edit-row tg-edit-row-danger" data-act="edit-leave" role="button" tabindex="0">';
-      h += '<div class="tg-edit-row-title">' + (isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡') + '</div>';
-      h += '<div class="tg-edit-row-trailing">' + I('log-out') + '</div>';
-      h += '</div>';
-      h += '</section>';
-
-      h += '</div>'; // edit-scroll
-      return h;
-    }
-
-    function permSummary(s) {
-      const on = PERM_DEFS.filter(([k]) => permOn(s, k)).length;
-      return faNum(on) + '/' + faNum(PERM_DEFS.length);
-    }
-    function slowLabel(v) {
-      if (!v) return 'Ø®Ø§Ù…ÙˆØ´';
-      if (v < 60) return faNum(v) + ' Ø«Ø§Ù†ÛŒÙ‡';
-      if (v < 3600) return faNum(Math.round(v / 60)) + ' Ø¯Ù‚ÛŒÙ‚Ù‡';
-      return faNum(Math.round(v / 3600)) + ' Ø³Ø§Ø¹Øª';
-    }
-    function discussionLabel() {
-      if (!settings.discussionGroupId) return 'Ù…ØªØµÙ„ Ù†ÛŒØ³Øª';
-      const g = (window.state && window.state.groups || []).find((x) => x.id === settings.discussionGroupId);
-      return g ? g.name : 'Ù…ØªØµÙ„';
-    }
-
-    panel.innerHTML = buildEditHTML();
-    reloadIcons(panel);
-
-    const nameInput = document.getElementById('edit-name');
-    const descInput = document.getElementById('edit-description');
-    const usernameInput = document.getElementById('edit-username');
-    const saveBtn = document.getElementById('edit-save-btn');
-    const scrollEl = document.getElementById('edit-scroll');
-
-    function updateCounts() {
-      const nameCount = document.getElementById('edit-name-count');
-      if (nameCount) nameCount.textContent = faNum(nameInput ? nameInput.value.length : 0) + '/Û±Û²Û¸';
-      const descCount = document.getElementById('edit-desc-count');
-      if (descCount) descCount.textContent = faNum(descInput ? descInput.value.length : 0) + '/Û²ÛµÛµ';
-    }
-
-    if (nameInput) {
-      nameInput.addEventListener('input', () => { draft.name = nameInput.value; setDirty(); updateCounts(); });
-    }
-    if (descInput) {
-      descInput.addEventListener('input', () => { draft.description = descInput.value; setDirty(); updateCounts(); });
-    }
-    if (usernameInput) {
-      usernameInput.addEventListener('input', () => {
-        draft.username = usernameInput.value.trim();
-        setDirty();
-        updateCounts();
-        checkUsername();
-      });
-    }
-
-    async function checkUsername() {
-      if (!usernameInput) return;
-      const u = draft.username;
-      if (!u || u.length < 5 || /[^a-z0-9_]/.test(u)) {
-        usernameStatus = 'invalid';
-        updateUsernameUI();
-        paintSave();
-        return;
-      }
-      usernameStatus = 'checking';
-      updateUsernameUI();
-      paintSave();
-      if (usernameCheckTimer) clearTimeout(usernameCheckTimer);
-      usernameCheckTimer = setTimeout(async () => {
-        try {
-          const r = await fetch('/api/groups/username-available?u=' + encodeURIComponent(u), { headers: { 'Authorization': 'Bearer ' + (window.state && window.state.token || '') } });
-          const d = await r.json();
-          usernameStatus = d.available ? 'available' : 'taken';
-        } catch (e) { usernameStatus = 'invalid'; }
-        updateUsernameUI();
-        paintSave();
-      }, 800);
-    }
-
-    function updateUsernameUI() {
-      const statusEl = document.getElementById('edit-username-status');
-      const dotEl = document.getElementById('edit-username-dot');
-      if (!statusEl) return;
-      if (usernameStatus === 'checking') { statusEl.textContent = 'Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯â€¦'; dotEl.className = 'tg-edit-username-dot checking'; }
-      else if (usernameStatus === 'available') { statusEl.textContent = 'Ù…Ø¬Ø§Ø²'; dotEl.className = 'tg-edit-username-dot available'; }
-      else if (usernameStatus === 'taken') { statusEl.textContent = 'Ø§Ø´ØºØ§Ù„ Ø´Ø¯Ù‡'; dotEl.className = 'tg-edit-username-dot taken'; }
-      else { statusEl.textContent = 'Ù†Ø§Ù…Ø¹ØªØ¨Ø±'; dotEl.className = 'tg-edit-username-dot invalid'; }
-    }
-
-    /* Delegated click handler */
-    panel.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-act]');
-      if (!btn) return;
-      const act = btn.getAttribute('data-act');
-      e.preventDefault(); e.stopPropagation();
-
-      if (act === 'edit-close') { doClose(); openGroupInfo(S().rid); return; }
-      if (act === 'edit-save') { await saveEdit(); return; }
-      if (act === 'edit-pick-avatar') { await pickAvatar(); return; }
-
-      /* Toggles */
-      if (act === 'edit-history-visible') { draft.historyVisible = !draft.historyVisible; setDirty(); renderToggle(btn, draft.historyVisible); return; }
-      if (act === 'edit-protected-content') { draft.protectedContent = !draft.protectedContent; setDirty(); renderToggle(btn, draft.protectedContent); return; }
-      if (act === 'edit-join-request') { draft.joinByRequest = !draft.joinByRequest; setDirty(); renderToggle(btn, draft.joinByRequest); return; }
-      if (act === 'edit-sign-messages') { draft.signMessages = !draft.signMessages; setDirty(); renderToggle(btn, draft.signMessages); return; }
-      if (act === 'edit-show-admin-names') { draft.showAdminNames = !draft.showAdminNames; setDirty(); renderToggle(btn, draft.showAdminNames); return; }
-      if (act === 'edit-silent-send') { draft.silentSendDefault = !draft.silentSendDefault; setDirty(); renderToggle(btn, draft.silentSendDefault); return; }
-
-      /* Navigations */
-      if (act === 'edit-visibility') { await openVisibilitySheet(); return; }
-      if (act === 'edit-slow-mode') { await openSlowSheet(); return; }
-      if (act === 'edit-permissions') { await openPermissionsSheet(); return; }
-      if (act === 'edit-admins') { await openAdminsPage(); return; }
-      if (act === 'edit-delete') { await handleDelete(); return; }
-      if (act === 'edit-leave') { await handleLeave(); return; }
-      if (act === 'edit-discussion') { toastMsg('Ú¯Ø±ÙˆÙ‡ Ú¯ÙØªÚ¯Ùˆ'); return; }
+    panel.querySelectorAll('[data-copy]').forEach(function(btn){
+      btn.addEventListener('click', function(e){ e.preventDefault(); copyWithToast(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label')); });
     });
 
-    function renderToggle(btn, on) {
-      const toggle = btn.querySelector('.tg-edit-toggle');
-      if (toggle) toggle.classList.toggle('on', on);
+    panel.addEventListener('click', async function(e){
+      var btn = e.target.closest('[data-act]'); if (!btn) return;
+      if (btn.hasAttribute('data-copy')) return;
+      var act = btn.getAttribute('data-act'); e.preventDefault();
+      if (act === 'close') { doClose(); return; }
+      if (act === 'msg') { if (window.openRoom) window.openRoom(rid); doClose(); return; }
+      if (act === 'share') { var link = info.inviteLink || (info.username ? (location.origin + '/@' + info.username) : ''); if (navigator.share) { try { await navigator.share({ title: info.name, url: link || location.href }); } catch(err){} } else copyWithToast(link || location.href, 'لینک'); return; }
+      if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
+      if (act === 'search') { toastMsg('جست‌وجو'); return; }
+      if (act === 'add-members') { toastMsg('افزودن عضو'); return; }
+      if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
+      if (act === 'more') { await handleMore(rid, isCh, info); return; }
+      if (act === 'hero-av') { if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
+      if (act === 'leave') { await handleLeave(gid, isCh); return; }
+      if (act === 'delete') { await handleDelete(gid, isCh); return; }
+      if (act === 'member') { var uname = btn.dataset.username; if (uname && typeof openProfile === 'function') { doClose(); openProfile(uname); } return; }
+      if (act === 'media') { var src = btn.dataset.src; if (src && window.openViewer) window.openViewer(src, 'image'); return; }
+      if (act === 'invite') { var link = btn.getAttribute('data-link') || (info.inviteLink || ''); if (link) { if (navigator.share) { try { await navigator.share({ title: info.name || '', url: link }); } catch(err){} } else copyWithToast(link, 'لینک دعوت'); } else toastMsg('لینک دعوت در دسترس نیست'); return; }
+    });
+
+    var tabBody = panel.querySelector('#vx-tab-body');
+    var tabBar = panel.querySelector('.vx-tabs');
+    var underline = panel.querySelector('.vx-tab-underline');
+    function moveUnderline(activeTab, animate){
+      if (!activeTab || !underline || !tabBar) return;
+      var barRect = tabBar.getBoundingClientRect();
+      var r = activeTab.getBoundingClientRect();
+      var left = r.left - barRect.left + tabBar.scrollLeft;
+      if (!animate) underline.style.transition = 'none';
+      underline.style.width = r.width + 'px';
+      underline.style.transform = 'translateX(' + left + 'px)';
+      if (!animate) { underline.offsetHeight; underline.style.transition = ''; }
     }
-
-    function updateCounts() {
-      const nameCount = document.getElementById('edit-name-count');
-      if (nameCount && nameInput) nameCount.textContent = faNum(nameInput.value.length) + '/Û±Û²Û¸';
-      const descCount = document.getElementById('edit-desc-count');
-      if (descCount && descInput) descCount.textContent = faNum(descInput.value.length) + '/Û²ÛµÛµ';
-    }
-
-    async function saveEdit() {
-      const groupBody = {};
-      if (draft.name !== info.name) groupBody.name = draft.name.trim() || info.name;
-      if (draft.description !== (info.description || '')) groupBody.description = draft.description.trim();
-      if (usernameInput && draft.username !== info.username) groupBody.username = draft.username || null;
-      groupBody.visibility = draft.visibility;
-
-      const settingsPatch = {};
-      if (!isCh) settingsPatch.historyVisible = draft.historyVisible;
-      settingsPatch.protectedContent = draft.protectedContent;
-      settingsPatch.joinByRequest = draft.joinByRequest;
-      if (isCh) {
-        settingsPatch.signMessages = draft.signMessages;
-        settingsPatch.showAdminNames = draft.showAdminNames;
-        settingsPatch.silentSendDefault = draft.silentSendDefault;
-      }
-      if (!isCh) settingsPatch.slowMode = draft.slowMode;
-
-      if (!Object.keys(groupBody).length && !Object.keys(settingsPatch).length) {
-        doClose(); openGroupInfo(S().rid); return;
-      }
-
-      try {
-        if (Object.keys(groupBody).length) {
-          const d = await svc().updateInfo(groupBody);
-          if (d.group) {
-            info.name = d.group.name;
-            info.description = d.group.description || '';
-            info.username = d.group.username;
-            info.visibility = d.group.visibility;
-          }
-        }
-        if (Object.keys(settingsPatch).length) {
-          const d = await svc().updateSettings(settingsPatch);
-          if (d.settings) S().settings = d.settings;
-          else { Object.assign(S().settings || {}, settingsPatch); }
-        }
-        dirty = false;
-        paintSave();
-        syncGroupToState();
-        toastMsg('Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯');
-        doClose();
-        openGroupInfo(S().rid);
-      } catch (e) { toastMsg(e.message || 'Ø®Ø·Ø§ Ø¯Ø± Ø°Ø®ÛŒØ±Ù‡'); }
-    }
-
-    
-    function _propagateGroupAvatar(gid, avatar) {
-      try {
-        const st = window.state;
-        if (st && st.groups) { const g = st.groups.find(function(x){ return x && String(x.id)===String(gid); }); if (g) g.avatar = avatar || null; }
-        if (typeof window.buildChatList === 'function') window.buildChatList();
-        else if (typeof window.scheduleChatListRefresh === 'function') window.scheduleChatListRefresh(20);
-        const rid = 'group:' + gid;
-        if (st && st.room === rid) {
-          const cav = document.getElementById('conv-av');
-          const g2 = st.groups && st.groups.find(function(x){ return x && String(x.id)===String(gid); });
-          if (cav && g2 && typeof window.avatarEl === 'function') {
-            const av = window.avatarEl(g2.avatar ? { avatar: g2.avatar, displayName: g2.name } : { displayName: g2.name }, 'sm');
-            av.id = 'conv-av';
-            cav.replaceWith(av);
-            const n = document.getElementById('conv-name');
-            if (n) n.onclick = av.onclick = function(){ if (st.room) window.openRoomInfo && window.openRoomInfo(st.room); };
-          } else if (cav) {
-            const img = cav.querySelector('img');
-            if (avatar) { if (img) img.src = avatar; else cav.innerHTML = '<img src="'+String(avatar).replace(/"/g,'&quot;')+'" alt="">'; }
-            else if (img) img.remove();
-          }
-        }
-      } catch(e){}
-    }
-
-    async function pickAvatar() {
-      const v = await actionSheet({
-        title: 'ØªØµÙˆÛŒØ± ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡'),
-        items: [{ label: 'Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³', icon: 'image', value: 'pick' }, { label: 'Ø­Ø°Ù Ø¹Ú©Ø³', icon: 'trash-2', value: 'clear', danger: true }],
-      });
-      if (!v) return;
-      if (v === 'clear') {
-        try { await svc().updateInfo({ avatar: '' }); info.avatar = null; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, null); toastMsg('Ø­Ø°Ù Ø´Ø¯'); } catch (e) { toastMsg(e.message); }
+    function updateTabFades() {
+      if (!tabBar) return;
+      var sw = tabBar.scrollWidth, cw = tabBar.clientWidth, sl = tabBar.scrollLeft;
+      var max = sw - cw;
+      if (max <= 1) {
+        tabBar.style.webkitMaskImage = 'none';
+        tabBar.style.maskImage = 'none';
+        setTabEdgeFades(tabBar, false, false);
         return;
       }
-      const inp = document.createElement('input');
-      inp.type = 'file'; inp.accept = 'image/*'; inp.style.display = 'none';
-      document.body.appendChild(inp);
-      inp.onchange = async () => {
-        const f = inp.files && inp.files[0];
-        inp.remove();
-        if (!f) return;
-        try {
-          const r = await svc().uploadAvatar(f);
-          if (r && r.ok) { info.avatar = r.avatar; panel.innerHTML = buildEditHTML(); reloadIcons(panel); _propagateGroupAvatar(S().gid || info.id, r.avatar); toastMsg('ØªØµÙˆÛŒØ± Ø¨Ù‡â€ŒØ±ÙˆØ² Ø´Ø¯'); }
-          else toastMsg((r && r.error) || 'Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ù†Ø´Ø¯');
-        } catch (e) { toastMsg(e.message); }
-      };
-      inp.click();
+      var dir = (getComputedStyle(tabBar).direction || document.documentElement.getAttribute('dir') || 'rtl');
+      var fromStart, fromEnd;
+      if (dir === 'rtl') {
+        if (sl < 0) fromStart = Math.abs(sl);
+        else fromStart = sl; // 0 or Firefox-like positive from start
+        fromEnd = Math.max(0, max - fromStart);
+        var fadeRight = fromStart > 1 ? '24px' : '0px'; // physical right = logical start
+        var fadeLeft = fromEnd > 1 ? '24px' : '0px';    // physical left = logical end
+      } else {
+        fromStart = Math.max(0, sl);
+        fromEnd = Math.max(0, max - fromStart);
+        var fadeLeft = fromStart > 1 ? '24px' : '0px';
+        var fadeRight = fromEnd > 1 ? '24px' : '0px';
+      }
+      var mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
+      tabBar.style.webkitMaskImage = mask;
+      tabBar.style.maskImage = mask;
+      // physical edges: left fades when more content hidden on left, right when more content hidden on right
+      setTabEdgeFades(tabBar, fadeLeft !== '0px', fadeRight !== '0px');
     }
 
-    async function openVisibilitySheet() {
-      const items = [
-        { label: 'Ø¹Ù…ÙˆÙ…ÛŒ', value: 'public', icon: 'globe', checked: draft.visibility === 'public' },
-        { label: 'Ø®ØµÙˆØµÛŒ', value: 'private', icon: 'lock', checked: draft.visibility === 'private' },
-      ];
-      const v = await actionSheet({ title: 'Ù†ÙˆØ¹ ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡'), items });
-      if (v == null) return;
-      draft.visibility = v;
-      setDirty();
-      panel.innerHTML = buildEditHTML();
-      reloadIcons(panel);
+    function setTabEdgeFades(tabBar, showLeft, showRight) {
+      var sticky = tabBar ? tabBar.parentElement : null;
+      if (!sticky || !sticky.classList || !sticky.classList.contains('vx-tabs-sticky')) return;
+      var left = sticky.querySelector('.vx-tab-fade-left');
+      var right = sticky.querySelector('.vx-tab-fade-right');
+      if (!left) {
+        left = document.createElement('div'); left.className = 'vx-tab-fade vx-tab-fade-left';
+        right = document.createElement('div'); right.className = 'vx-tab-fade vx-tab-fade-right';
+        sticky.appendChild(left); sticky.appendChild(right);
+      }
+      left.classList.toggle('is-visible', !!showLeft);
+      right.classList.toggle('is-visible', !!showRight);
     }
-
-    async function openSlowSheet() {
-      const opts = [[0, 'Ø®Ø§Ù…ÙˆØ´'], [10, 'Û±Û° Ø«Ø§Ù†ÛŒÙ‡'], [30, 'Û³Û° Ø«Ø§Ù†ÛŒÙ‡'], [60, 'Û± Ø¯Ù‚ÛŒÙ‚Ù‡'], [300, 'Ûµ Ø¯Ù‚ÛŒÙ‚Ù‡'], [900, 'Û±Ûµ Ø¯Ù‚ÛŒÙ‚Ù‡'], [3600, 'Û± Ø³Ø§Ø¹Øª']];
-      const v = await actionSheet({
-        title: 'Ø­Ø§Ù„Øª Ø¢Ù‡Ø³ØªÙ‡',
-        items: opts.map(([val, lab]) => ({ label: lab, value: val, checked: draft.slowMode === val })),
-      });
-      if (v == null) return;
-      draft.slowMode = v;
-      setDirty();
-      panel.innerHTML = buildEditHTML();
-      reloadIcons(panel);
-    }
-
-    async function openPermissionsSheet() {
-      const items = PERM_DEFS.map(([key, label, icon, color]) => ({
-        label: label, value: key, icon: icon, checked: permOn(settings, key),
-      }));
-      const v = await actionSheet({ title: 'Ù…Ø¬ÙˆØ²Ù‡Ø§ÛŒ Ø§Ø¹Ø¶Ø§', items });
-      if (v == null) return;
-      // Toggle the permission
-      const newPerms = { ...settings.permissions };
-      newPerms[v] = !permOn(settings, v);
+    function emptyState(kind){ return '<div class="vx-empty-state">' + makeEmptySVG(kind) + '<p>' + escT(tabEmptyText(kind)) + '</p></div>'; }
+    async function loadTab(kind){
+      if (!tabBody) return;
+      tabBody.innerHTML = (kind==='media'||kind==='gif') ? '<div class="vx-media-grid vx-skeleton-grid">' + Array(9).fill('<div class="vx-skel-tile"></div>').join('') + '</div>' : skeletonRows(5);
       try {
-        await svc().updateSettings({ permissions: newPerms });
-        settings.permissions = newPerms;
-        toastMsg('Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯');
-      } catch (e) { toastMsg(e.message); }
+        if (kind === 'members') {
+          var d = await svc().listMembers();
+          var members = (d && d.members) || [];
+          var inviteLink = (ctx && ctx.info && (ctx.info.inviteLink || (ctx.info.username ? (location.origin + '/@' + ctx.info.username) : ''))) || '';
+          var canInvite = !!(ctx && (ctx.isStaff || ctx.isOwner || (window.state && state.me && state.me.isAdmin)));
+          var inviteCta = '<div class="vx-members-cta">' +
+            '<div class="vx-members-cta-txt">برای افزودن عضو، لینک دعوت را ارسال کنید</div>' +
+            (inviteLink ? '<button type="button" class="btn sm primary vx-members-invite" data-act="invite" data-link="' + escA(inviteLink) + '">دعوت</button>' : '<button type="button" class="btn sm primary vx-members-invite" data-act="add-members">افزودن عضو</button>') +
+            '</div>';
+          if (!members.length) {
+            tabBody.innerHTML = '<div class="vx-members-empty">' + emptyState('members') + (canInvite ? inviteCta : '') + '</div>';
+            reloadIcons(tabBody);
+            return;
+          }
+          var sorted = members.slice().sort(function(a,b){ var rank=function(m){return m.role==='owner'?0:m.role==='admin'?1:2;}; return rank(a)-rank(b) || String(a.displayName||a.username||'').localeCompare(String(b.displayName||b.username||''),'fa'); });
+          var html = '<div class="vx-list vx-members-list">';
+          sorted.forEach(function(m){
+            var md = String(m.displayName||m.username||m.name||'U').trim()||'U';
+            var mg = 'var(--av-grad-' + (nameHash(md)%6) + ')';
+            var role = m.role==='owner'?'مالک':m.role==='admin'?'مدیر':'';
+            var lastSeen = String(m.lastSeen || m.last_seen || m.lastActive || m.lastLogin || '').trim();
+            var sub = m.online ? 'آنلاین' : ('آخرین بازدید: ' + (lastSeen || 'اخیراً'));
+            html += '<button type="button" class="vx-list-row vx-member-row" data-act="member" data-username="' + escA(m.username) + '">';
+            html += '<div class="vx-list-av vx-member-av" style="background:' + (m.avatar?'transparent':mg) + '">' + (m.avatar?'<img src="'+escA(m.avatar)+'" alt="">':escT(initial(md))) + '</div>';
+            html += '<div class="vx-list-main"><div class="vx-list-title">'+escT(m.displayName||m.username||'')+'</div><div class="vx-list-sub'+(m.online?' is-online':'')+'">'+escT(sub)+'</div></div>';
+            if (role) html += '<span class="vx-badge vx-role-badge' + (m.role==='owner' ? ' vx-role-owner' : '') + '" data-role="' + escA(m.role||'') + '">' + escT(role) + '</span>';
+            html += '</button>';
+          });
+          html += '</div>';
+          if (canInvite || members.length <= 3) html += inviteCta;
+          tabBody.innerHTML = html;
+        } else {
+          var md2 = await svc().listMedia(kind);
+          var items = (md2 && md2.items) || [];
+          if (!items.length) { tabBody.innerHTML = emptyState(kind); return; }
+          if (kind === 'media' || kind === 'gif') {
+            var grid = '<div class="vx-media-grid">';
+            items.forEach(function(item){ var src=item.src||item.url||''; grid += '<button type="button" class="vx-media-tile" data-act="media" data-src="' + escA(src) + '"><img src="' + escA(src) + '" loading="lazy" alt=""></button>'; });
+            grid += '</div>'; tabBody.innerHTML = grid;
+          } else {
+            var listHtml = '<div class="vx-list">';
+            items.forEach(function(item){ var title=item.name||item.title||item.text||item.url||'مورد'; listHtml += '<div class="vx-list-row"><div class="vx-list-ic">' + I(kind==='files'?'file':kind==='links'?'link':kind==='music'?'music':'mic') + '</div><div class="vx-list-main"><div class="vx-list-title">'+escT(title)+'</div><div class="vx-list-sub">'+escT(item.subtitle||item.date||'')+'</div></div></div>'; });
+            listHtml += '</div>'; tabBody.innerHTML = listHtml;
+          }
+        }
+      } catch(err){ tabBody.innerHTML = emptyState(kind); }
+      reloadIcons(tabBody);
     }
 
-    async function openAdminsPage() {
-      toastMsg('Ù…Ø¯ÛŒØ±ÛŒØª Ø§Ø¯Ù…ÛŒÙ†â€ŒÙ‡Ø§');
+    var tabBtns = panel.querySelectorAll('.vx-tab');
+    tabBtns.forEach(function(t){
+      t.addEventListener('click', function(){
+        tabBtns.forEach(function(x){ x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+        t.classList.add('active'); t.setAttribute('aria-selected','true');
+        try { t.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' }); } catch(err){}
+        requestAnimationFrame(function(){ moveUnderline(t, true); updateTabFades(); });
+        loadTab(t.getAttribute('data-tab'));
+      });
+    });
+    if (tabBar) {
+      tabBar.addEventListener('scroll', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); }, { passive: true });
+      window.addEventListener('resize', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); });
     }
-
-    /* Initialize */
-    updateCounts();
-    if (usernameInput) checkUsername();
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        var a = panel.querySelector('.vx-tab.active');
+        if (a) { try { a.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch(err){} }
+        moveUnderline(a, false);
+        updateTabFades();
+        if (a) loadTab(a.getAttribute('data-tab'));
+      });
+    });
   }
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ action handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-  async function handleMore() {
-    const items = [];
-    items.push({ label: 'Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ Ù„ÛŒÙ†Ú©', icon: 'share', value: 'share' });
-    if (S().isStaff) {
-      items.push({ label: 'ÙˆÛŒØ±Ø§ÛŒØ´ Ù†Ø§Ù…', icon: 'edit-3', value: 'edit' });
-      items.push({ label: 'ÙˆÛŒØ±Ø§ÛŒØ´ ØªÙˆØ¶ÛŒØ­Ø§Øª', icon: 'edit-3', value: 'edit-desc' });
-      items.push({ label: 'ØªØºÛŒÛŒØ± Ø¢ÙˆØ§ØªØ§Ø±', icon: 'image', value: 'edit-avatar' });
-    }
-    if (S().isOwner) items.push({ label: S().isChannel ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡', icon: 'trash-2', value: 'delete', danger: true });
-    else items.push({ label: S().isChannel ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡', icon: 'log-out', value: 'leave', danger: true });
-    const v = await actionSheet({ title: 'Ø¨ÛŒØ´ØªØ±', items });
+  async function handleSubscribe(gid, isCh){
+    try { var r = await fetch('/api/groups/' + encodeURIComponent(gid) + '/join', { method:'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); if (r.ok) toastMsg(isCh ? 'عضو کانال شدید' : 'به گروه پیوستید'); else { var d = await r.json().catch(function(){return{};}); toastMsg(d.error || 'خطا'); } }
+    catch(e){ toastMsg('خطا در عضویت'); }
+  }
+  async function handleLeave(gid, isCh){
+    var ok = confirmDialog ? await confirmDialog({ title: isCh?'ترک کانال':'ترک گروه', text: isCh?'از این کانال خارج می‌شوید؟':'از این گروه خارج می‌شوید؟', ok:'ترک کردن', cancel:'انصراف', danger:true }) : window.confirm('خارج می‌شوید؟');
+    if (!ok) return;
+    try { var r=await fetch('/api/groups/'+encodeURIComponent(gid)+'/leave',{method:'POST',headers:{'Authorization':'Bearer '+(window.state&&window.state.token||'')}}); if(r.ok){ toastMsg(isCh?'کانال ترک شد':'گروه ترک شد'); doClose(); } else { var d=await r.json().catch(function(){return{};}); toastMsg(d.error||'خطا'); } }
+    catch(e){ toastMsg('خطا'); }
+  }
+  async function handleDelete(gid, isCh){
+    var ok = confirmDialog ? await confirmDialog({ title: isCh?'حذف کانال':'حذف گروه', text:'این عمل قابل بازگشت نیست.', ok:'حذف', cancel:'انصراف', danger:true }) : window.confirm('حذف شود؟');
+    if (!ok) return;
+    try { var r=await fetch('/api/groups/'+encodeURIComponent(gid)+'/delete',{method:'POST',headers:{'Authorization':'Bearer '+(window.state&&window.state.token||'')}}); if(r.ok){ toastMsg('حذف شد'); doClose(); } else { var d=await r.json().catch(function(){return{};}); toastMsg(d.error||'خطا'); } }
+    catch(e){ toastMsg('خطا'); }
+  }
+  async function handleMore(rid, isCh, info){
+    if (!actionSheet) { toastMsg('گزینه‌های بیشتر'); return; }
+    var items = [ { label:'اشتراک‌گذاری', icon:'share', value:'share' }, { label:'جست‌وجو', icon:'search', value:'search' } ];
+    if (S() && S().isStaff && V() && V().open) items.push({ label:'تنظیمات', icon:'settings', value:'settings' });
+    var v = await actionSheet({ title:'بیشتر', items: items });
     if (!v) return;
-    if (v === 'share') { await handleShare(); }
-    else if (v === 'edit') { await openEditPage(); }
-    else if (v === 'edit-desc') { await openEditPage(); }
-    else if (v === 'edit-avatar') { await pickAvatar(); }
-    else if (v === 'delete') { await handleDelete(); }
-    else if (v === 'leave') { await handleLeave(); }
+    if (v === 'share') { var link = info.inviteLink || ''; copyWithToast(link || location.href, 'لینک'); }
+    if (v === 'settings' && V() && V().open) { try { V().open(rid); } catch(e){} }
   }
 
-  async function handleShare() {
-    const link = S().info && S().info.inviteLink;
-    if (!link) { toastMsg('Ù„ÛŒÙ†Ú©ÛŒ Ù…ÙˆØ¬ÙˆØ¯ Ù†ÛŒØ³Øª'); return; }
-    try { if (navigator.share) { await navigator.share({ title: S().info.name, url: link }); return; } } catch (e) {}
-    copyText(link);
-  }
-
-  async function handleAddMembers() { toastMsg('Ø§ÙØ²ÙˆØ¯Ù† Ø¹Ø¶Ùˆ'); }
-
-  async function handleMute() {
-    const items = [
-      { label: 'Ø¨Ø±Ø§ÛŒ Û± Ø³Ø§Ø¹Øª', value: 3600e3 },
-      { label: 'Ø¨Ø±Ø§ÛŒ Û¸ Ø³Ø§Ø¹Øª', value: 8 * 3600e3 },
-      { label: 'Ø¨Ø±Ø§ÛŒ Û² Ø±ÙˆØ²', value: 2 * 86400e3 },
-      { label: 'Ù‡Ù…ÛŒØ´Ù‡', value: 0 },
-    ];
-    const v = await actionSheet({ title: 'Ø¨ÛŒâ€ŒØµØ¯Ø§ Ú©Ø±Ø¯Ù†', items });
-    if (v == null) return;
-    try { localStorage.setItem('vx_mute_until_' + S().rid, String(Date.now() + v)); } catch (e) {}
-    toastMsg('Ø¨ÛŒâ€ŒØµØ¯Ø§ Ø´Ø¯');
-    doClose();
-    openGroupInfo(S().rid);
-  }
-
-  async function handleDelete() {
-    const isCh = S().isChannel;
-    const ok = await confirmDialog({ title: isCh ? 'Ø­Ø°Ù Ú©Ø§Ù†Ø§Ù„ØŸ' : 'Ø­Ø°Ù Ú¯Ø±ÙˆÙ‡ØŸ', text: 'Ø§ÛŒÙ† Ø¹Ù…Ù„ Ù‚Ø§Ø¨Ù„ Ø¨Ø§Ø²Ú¯Ø´Øª Ù†ÛŒØ³Øª.', ok: 'Ø­Ø°Ù', cancel: 'Ø§Ù†ØµØ±Ø§Ù', danger: true });
-    if (!ok) return;
-    try {
-      await svc().destroy();
-      toastMsg('Ø­Ø°Ù Ø´Ø¯');
-      doClose();
-      if (typeof switchNav === 'function') switchNav('chats');
-    } catch (e) { toastMsg(e.message); }
-  }
-
-  async function handleLeave() {
-    const isCh = S().isChannel;
-    const ok = await confirmDialog({ title: isCh ? 'ØªØ±Ú© Ú©Ø§Ù†Ø§Ù„ØŸ' : 'ØªØ±Ú© Ú¯Ø±ÙˆÙ‡ØŸ', text: 'Ø¯ÛŒÚ¯Ø± Ù¾ÛŒØ§Ù…ÛŒ Ø§Ø² Ø§ÛŒÙ† ' + (isCh ? 'Ú©Ø§Ù†Ø§Ù„' : 'Ú¯Ø±ÙˆÙ‡') + ' Ø¯Ø±ÛŒØ§ÙØª Ù†Ø®ÙˆØ§Ù‡ÛŒØ¯ Ú©Ø±Ø¯.', ok: 'ØªØ±Ú©', cancel: 'Ø§Ù†ØµØ±Ø§Ù', danger: true });
-    if (!ok) return;
-    try {
-      await svc().leave();
-      toastMsg(isCh ? 'Ú©Ø§Ù†Ø§Ù„ Ø±Ø§ ØªØ±Ú© Ú©Ø±Ø¯ÛŒØ¯' : 'Ú¯Ø±ÙˆÙ‡ Ø±Ø§ ØªØ±Ú© Ú©Ø±Ø¯ÛŒØ¯');
-      doClose();
-      if (typeof switchNav === 'function') switchNav('chats');
-    } catch (e) { toastMsg(e.message); }
-  }
-
-  async function handleToggleDesc(btn) {
-    const sub = btn.querySelector('.tg-row-sub');
-    if (!sub) return;
-    const open = sub.style.whiteSpace === 'normal';
-    sub.style.whiteSpace = open ? 'nowrap' : 'normal';
-    sub.style.overflow = open ? 'hidden' : 'visible';
-    btn.classList.toggle('is-open', !open);
-  }
-
-  /* â”€â”€ export â”€â”€ */
-  window.VXGroupInfoNew = { open: async function (rid) { try { await openGroupInfo(rid); } catch (e) { console.error('VXGroupInfoNew.open error:', e.message); } } };
-
-  /* â”€â”€ wire into existing openInfo â”€â”€ */
+  window.VXGroupInfo = { open: openGroupInfo };
+  // Hook group/channel opens
   if (window.VXGroupSettings && window.VXGroupSettings.openInfo) {
-    const origOpen = window.VXGroupSettings.openInfo;
-    window.VXGroupSettings.openInfo = function (rid) {
-      if (rid && rid.startsWith('group:')) { openGroupInfo(rid); return; }
-      return origOpen(rid);
+    var origOpenInfo = window.VXGroupSettings.openInfo;
+    window.VXGroupSettings.openInfo = function(rid){
+      if (typeof rid === 'string' && rid.indexOf('dm:') === 0) return origOpenInfo.apply(this, arguments);
+      return openGroupInfo(rid);
+    };
+  }
+  if (window.openRoomInfo) {
+    var origOpenRoomInfo = window.openRoomInfo;
+    window.openRoomInfo = function(rid){
+      if (typeof rid === 'string' && rid.indexOf('group:') === 0) { openGroupInfo(rid); return; }
+      return origOpenRoomInfo.apply(this, arguments);
     };
   }
 })();
-

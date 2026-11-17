@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -6,73 +6,257 @@
   <title>URIDOX Messenger</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#031427" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#060A14" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="VORTEX" />
+  <meta name="apple-mobile-web-app-title" content="URIDOX Messenger" />
   <link rel="icon" type="image/png" sizes="192x192" href="img/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="img/icons/icon-192.png" />
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+  (function(){
+    try {
+      var ls = window.localStorage;
+      var pref = ls ? ls.getItem('vx_theme_pref') : null;
+      var oldTheme = ls ? ls.getItem('vx_theme') : null;
+      var oldAuto = ls ? ls.getItem('vx_theme_auto') : null;
+      var darks = {night:1,dark:1,amoled:1,cyber:1,midnight:1,'midnight-rose':1,matrix:1,synthwave:1,sunset:1,forest:1};
+      var lights = {day:1,light:1,ios:1};
+      if (pref !== 'system' && pref !== 'light' && pref !== 'dark' && pref !== 'schedule') {
+        if (oldAuto === 'system') pref = 'system';
+        else if (oldAuto === 'schedule') pref = 'schedule';
+        else if (oldTheme && lights[oldTheme]) pref = 'light';
+        else if (oldTheme && darks[oldTheme]) pref = 'dark';
+        else if (oldTheme) pref = 'dark';
+        else pref = 'system';
+        try { if (ls) ls.setItem('vx_theme_pref', pref); } catch(e){}
+      }
+      var resolved = 'dark';
+      if (pref === 'light') resolved = 'light';
+      else if (pref === 'dark') resolved = 'dark';
+      else {
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        resolved = (mq && !mq.matches) ? 'light' : 'dark';
+        if (pref === 'schedule') {
+          var h = (new Date()).getHours();
+          resolved = (h >= 20 || h < 7) ? 'dark' : 'light';
+        }
+      }
+      var dataTheme = resolved === 'light' ? 'day' : 'night';
+      if (resolved === 'dark' && oldTheme && darks[oldTheme] && oldTheme !== 'night') dataTheme = oldTheme;
+      if (resolved === 'light' && oldTheme && lights[oldTheme]) dataTheme = oldTheme;
+      var root = document.documentElement;
+      root.setAttribute('data-theme', dataTheme);
+      root.setAttribute('data-theme-pref', pref);
+      root.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F6FC' : '#060A14');
+    } catch(e) {
+      try { document.documentElement.setAttribute('data-theme','night'); document.documentElement.style.colorScheme='dark'; } catch(e2){}
+    }
+  })();
+  </script>
   <link rel="stylesheet" href="font-face.css?v=1" />
-<link rel="stylesheet" href="style.css?v=176" />
-<link rel="stylesheet" href="telegram-tokens.css?v=1" />
-<link rel="stylesheet" href="design-system.css?v=1" />
-  <link rel="stylesheet" href="tokens.css?v=4" />
-  <link rel="stylesheet" href="shell.css?v=13" />
-<link rel="stylesheet" href="group-settings.css?v=2" />
-  <link rel="stylesheet" href="user-profile.css?v=1" />
-  <link rel="stylesheet" href="future.css?v=34" />
-  <script src="icons.js?v=91"></script>
-  <script src="design.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=205" />
+<link rel="stylesheet" href="telegram-tokens.css?v=8" />
+<link rel="stylesheet" href="design-system.css?v=17" />
+  <link rel="stylesheet" href="tokens.css?v=8" />
+  <link rel="stylesheet" href="shell.css?v=26" />
+<link rel="stylesheet" href="group-settings.css?v=17" />
+  <link rel="stylesheet" href="user-profile.css?v=2" />
+<link rel="stylesheet" href="vortex.css?v=12" />
+  <script src="icons.js?v=95"></script>
+  <script src="design.js?v=6"></script>
 </head>
 <body>
-  <div id="auth-screen">
-    <div id="boot-splash">
-      <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">پیامرسان URIDOX</p>
-      <div class="boot-spinner"></div>
-      <p class="boot-hint">در حال اتصال…</p>
+  <div id="auth-screen" class="ux-auth" dir="rtl">
+    <div class="ux-bg" aria-hidden="true">
+      <canvas id="auth-neural-canvas" class="ux-neural"></canvas>
+      <div class="ux-grid"></div>
+      <div class="ux-aurora"></div>
     </div>
-    <div id="auth-box" class="auth-box hidden">
-      <div class="brand">URIDOX<b>Messenger</b></div>
-      <p class="tag">// پروتکل گیمینگ ۲۱۲۶ — پیام‌رسان نسل بعدی</p>
-      <div id="auth-step-phone">
-        <p id="auth-phone-off" class="hint hidden" style="text-align:center;color:var(--danger);margin-bottom:10px;font-weight:600">ورود با شماره موبایل (OTP) موقتاً غیرعال است — از «ورود با رمز عبور» استاده کن.</p>
-        <input id="auth-phone" type="tel" inputmode="numeric" placeholder="شماره موبایل (۰۹۱۲۳۴۵۶۷۸۹)" maxlength="11" autocomplete="tel" />
-        <button class="primary" id="auth-send">دریات کد</button>
-        <button class="auth-switch" id="auth-to-pass">ورود با رمز عبور</button>
-      </div>
-      <div id="auth-step-pass" class="hidden">
-        <input id="auth-pass-username" type="text" placeholder="نام کاربری" maxlength="20" autocomplete="username" />
-        <input id="auth-pass-password" type="password" placeholder="رمز عبور" maxlength="64" autocomplete="current-password" />
-        <button class="primary" id="auth-pass-login">ورود</button>
-        <button class="auth-switch" id="auth-pass-to-phone">ورود با شماره موبایل</button>
-      </div>
-      <div id="auth-step-code" class="hidden">
-        <p id="auth-phone-label" class="hint" style="text-align:center;margin-bottom:6px"></p>
-        <div id="auth-shown-code" class="auth-shown-code hidden"></div>
-        <input id="auth-code" type="text" inputmode="numeric" placeholder="کد ۶ رقمی" maxlength="6" autocomplete="one-time-code" />
-        <button class="primary" id="auth-verify">تایید کد</button>
-      </div>
-      <div id="auth-step-name" class="hidden">
-        <input id="auth-name" type="text" placeholder="نام نمایشی" maxlength="25" />
-        <input id="auth-username" type="text" placeholder="نام کاربری (اختیاری)" maxlength="20" />
-        <button class="primary" id="auth-finish">ساخت حساب</button>
-      </div>
-      <p id="auth-error" class="auth-error"></p>
-      <button class="auth-logout" id="auth-logout">خروج از حساب علی</button>
-    </div>
-  </div>
 
+    <div class="ux-sides" aria-hidden="true">
+      <div class="ux-side ux-side-r">
+        <article class="ux-float-card" style="--d:0s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 14l.8 2 .2.2 2 .8-2 .8-.2.2-.8 2-.8-2-.2-.2-2-.8 2-.8.2-.2.8-2z" fill="currentColor" opacity=".7"/></svg></div>
+          <div class="ux-fc-body"><h3>دستیار هوشمند فارسی</h3><p>پاسخ‌گویی دقیق و بومی برای گفتگوهای شما</p></div>
+        </article>
+        <article class="ux-float-card" style="--d:1.4s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="ux-fc-body"><h3>خلاصه‌سازی خودکار گفتگوها</h3><p>نکات مهم هر گفت‌وگو، یک نگاه و خوانا</p></div>
+        </article>
+        <article class="ux-float-card" style="--d:2.8s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h7M4 11h5M4 15h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 7h6M17 4v6M14 17l6-6M20 17l-6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="ux-fc-body"><h3>ترجمه‌ی هم‌زمان پیام‌ها</h3><p>گفت‌وگو بدون مرز، با حفظ لحن و معنا</p></div>
+        </article>
+      </div>
+      <div class="ux-side ux-side-l">
+        <article class="ux-float-card" style="--d:0.7s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.6-3 7.8-7 10-4-2.2-7-5.4-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ux-fc-body"><h3>رمزنگاری سرتاسری</h3><p>محرمانگی پیام‌ها، فقط میان شما و مخاطب</p></div>
+        </article>
+        <article class="ux-float-card" style="--d:2.1s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-3.5-3.5M8.5 11h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="ux-fc-body"><h3>جست‌وجوی معنایی در تاریخچه</h3><p>یافتن پیام‌ها بر اساس مفهوم، نه فقط واژه</p></div>
+        </article>
+        <article class="ux-float-card" style="--d:3.5s">
+          <div class="ux-fc-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M6 18v-5a6 6 0 1112 0v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="4" y="14" width="4" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="16" y="14" width="4" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="ux-fc-body"><h3>پاسخ پیشنهادی هوشمند</h3><p>پیشنهاد پاسخ‌های کوتاه، متناسب با زمینه</p></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="ux-bubbles" aria-hidden="true">
+      <div class="ux-bubble ub-1">سلام، فایل جلسه رو برات فرستادم.</div>
+      <div class="ux-bubble ub-2 mine">مرسی، دریافت شد. خلاصه‌ش رو هم لازم دارم.</div>
+      <div class="ux-bubble ub-3 ai"><span class="ux-ai-dot"></span>خلاصهٔ گفتگو آماده شد: سه اقدام کلیدی ثبت شده است.</div>
+      <div class="ux-bubble ub-4">می‌تونی متن رو هم ترجمه کنی؟</div>
+      <div class="ux-bubble ub-5 ai typing"><span class="ux-ai-badge">AI</span><span class="ux-typing"><i></i><i></i><i></i></span></div>
+    </div>
+
+    <div class="ux-stage">
+      <div id="boot-splash" class="ux-boot">
+        <div class="ux-boot-mark">
+          <span class="ux-boot-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M10 9h20a7 7 0 017 7v5a7 7 0 01-7 7h-9l-7 5v-5h-4a7 7 0 01-7-7v-5a7 7 0 017-7z" stroke="url(#g1)" stroke-width="1.8"/><path d="M20 13.5l1.3 3.2 3.4.3-2.6 2.2.8 3.3L20 20.7l-2.9 1.8.8-3.3-2.6-2.2 3.4-.3L20 13.5z" fill="url(#g2)"/><defs><linearGradient id="g1" x1="8" y1="8" x2="32" y2="32"><stop stop-color="#5B86FF"/><stop offset="1" stop-color="#C9A961"/></linearGradient><linearGradient id="g2" x1="16" y1="14" x2="24" y2="23"><stop stop-color="#8BA8FF"/><stop offset="1" stop-color="#C9A961"/></linearGradient></defs></svg>
+          </span>
+          <span class="ux-boot-word">URIDOX</span>
+        </div>
+        <p class="boot-hint">در حال آماده‌سازی فضای امن…</p>
+        <div class="boot-spinner" aria-hidden="true"></div>
+      </div>
+
+      <div class="ux-card-wrap">
+        <div id="auth-box" class="auth-box ux-card hidden" aria-live="polite">
+          <header class="ux-card-head">
+            <div class="ux-logo" aria-label="URIDOX Messenger">
+              <span class="ux-logo-icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M9 8.5h22a7.5 7.5 0 017.5 7.5v4.5a7.5 7.5 0 01-7.5 7.5h-9.2L14 33v-5h-5A7.5 7.5 0 011.5 20.5V16A7.5 7.5 0 019 8.5z" stroke="url(#lg1)" stroke-width="1.7"/>
+                  <path d="M20 13l1.45 3.55 3.85.3-2.95 2.5.92 3.75L20 21.1l-3.27 2 .92-3.75-2.95-2.5 3.85-.3L20 13z" fill="url(#lg2)"/>
+                  <defs>
+                    <linearGradient id="lg1" x1="2" y1="8" x2="38" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#5B86FF"/><stop offset="1" stop-color="#C9A961" stop-opacity=".85"/></linearGradient>
+                    <linearGradient id="lg2" x1="16" y1="13" x2="24.5" y2="23.5" gradientUnits="userSpaceOnUse"><stop stop-color="#A9C0FF"/><stop offset="1" stop-color="#C9A961"/></linearGradient>
+                  </defs>
+                </svg>
+              </span>
+              <div class="ux-logo-text">
+                <div class="brand">URIDOX <b>Messenger</b></div>
+                <p class="tag">ورود به پیام‌رسان امن و هوشمند</p>
+              </div>
+            </div>
+          </header>
+
+          <div class="vortex-auth-panel ux-card-body">
+            <div id="auth-step-phone" class="ux-step">
+              <p id="auth-phone-off" class="hint ux-note hidden">ورود با شماره موبایل (OTP) موقتاً غیرفعال است — از «ورود با نام کاربری و رمز عبور» استفاده کنید.</p>
+              <label class="vortex-field ux-field" for="auth-phone">
+                <span class="vortex-label ux-label">شماره موبایل</span>
+                <div class="ux-phone-wrap">
+                  <span class="ux-prefix" aria-hidden="true"><span class="ux-flag">IR</span><span class="ux-cc" dir="ltr">+98</span></span>
+                  <input id="auth-phone" type="tel" inputmode="numeric" dir="ltr" placeholder="912 345 6789" maxlength="11" autocomplete="tel" />
+                </div>
+              </label>
+              <button class="primary vortex-primary ux-btn ux-btn-primary" id="auth-send" type="button"><span class="ux-btn-label">ادامه</span><span class="ux-btn-spinner" aria-hidden="true"></span></button>
+              <button class="auth-switch vortex-switch ux-link" id="auth-to-pass" type="button">ورود با نام کاربری و رمز عبور</button>
+            </div>
+
+            <div id="auth-step-pass" class="ux-step hidden">
+              <label class="vortex-field ux-field" for="auth-pass-username">
+                <span class="vortex-label ux-label">نام کاربری</span>
+                <input id="auth-pass-username" type="text" dir="ltr" placeholder="username" maxlength="20" autocomplete="username" />
+              </label>
+              <label class="vortex-field ux-field" for="auth-pass-password">
+                <span class="vortex-label ux-label">رمز عبور</span>
+                <input id="auth-pass-password" type="password" dir="ltr" placeholder="••••••••" maxlength="64" autocomplete="current-password" />
+              </label>
+              <button class="primary vortex-primary ux-btn ux-btn-primary" id="auth-pass-login" type="button"><span class="ux-btn-label">ورود</span><span class="ux-btn-spinner" aria-hidden="true"></span></button>
+              <button class="auth-switch vortex-switch ux-link" id="auth-pass-to-phone" type="button">ورود با شماره موبایل</button>
+            </div>
+
+            <div id="auth-step-code" class="ux-step hidden">
+              <p id="auth-phone-label" class="hint vortex-auth-context ux-context"></p>
+              <div id="auth-shown-code" class="auth-shown-code ux-code hidden"></div>
+              <label class="vortex-field ux-field" for="auth-code">
+                <span class="vortex-label ux-label">کد تأیید</span>
+                <input id="auth-code" type="text" inputmode="numeric" dir="ltr" placeholder="کد ۶ رقمی" maxlength="6" autocomplete="one-time-code" />
+              </label>
+              <button class="primary vortex-primary ux-btn ux-btn-primary" id="auth-verify" type="button"><span class="ux-btn-label">تأیید و ادامه</span><span class="ux-btn-spinner" aria-hidden="true"></span></button>
+            </div>
+
+            <div id="auth-step-name" class="ux-step hidden">
+              <label class="vortex-field ux-field" for="auth-name">
+                <span class="vortex-label ux-label">نام نمایشی</span>
+                <input id="auth-name" type="text" placeholder="نام شما" maxlength="25" />
+              </label>
+              <label class="vortex-field ux-field" for="auth-username">
+                <span class="vortex-label ux-label">نام کاربری (اختیاری)</span>
+                <input id="auth-username" type="text" dir="ltr" placeholder="username" maxlength="20" />
+              </label>
+              <button class="primary vortex-primary ux-btn ux-btn-primary" id="auth-finish" type="button"><span class="ux-btn-label">ساخت حساب</span><span class="ux-btn-spinner" aria-hidden="true"></span></button>
+            </div>
+
+            <p id="auth-error" class="auth-error vortex-auth-error ux-error" role="status"></p>
+          </div>
+
+          <footer class="ux-card-foot">
+            <button class="auth-logout vortex-logout ux-logout" id="auth-logout" type="button">خروج از حساب فعلی</button>
+          </footer>
+        </div>
+
+        <div class="ux-below-card">
+          <p class="ux-terms">با ورود، <a href="/terms.html" class="ux-inline-link">شرایط استفاده</a> و <a href="/privacy.html" class="ux-inline-link">حریم خصوصی</a> را می‌پذیرید.</p>
+          <p class="ux-e2e"><svg class="ux-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5.5a3.5 3.5 0 117 0V7M4 7h8a1 1 0 011 1v4.5a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>رمزنگاری سرتاسری</span></p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="ux-statusbar" aria-label="وضعیت سرویس">
+      <div class="ux-status-left">
+        <span class="ux-status-dot" aria-hidden="true"></span>
+        <span>سرویس هوش مصنوعی: آنلاین</span>
+      </div>
+      <div class="ux-status-center">نسخهٔ ۱.۰</div>
+      <div class="ux-status-right">
+        <a href="/privacy.html" class="ux-inline-link">حریم خصوصی</a>
+        <span class="ux-sep" aria-hidden="true">·</span>
+        <a href="/terms.html" class="ux-inline-link">پشتیبانی</a>
+      </div>
+    </footer>
+  </div>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" id="vx-info-icon-sprite">
+    <symbol id="vxi-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="vxi-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+    <symbol id="vxi-more-h" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+    <symbol id="vxi-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></symbol>
+    <symbol id="vxi-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="vxi-at" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></symbol>
+    <symbol id="vxi-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="vxi-bio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="vxi-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
+    <symbol id="vxi-call" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="vxi-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></symbol>
+    <symbol id="vxi-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="vxi-user-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+    <symbol id="vxi-user-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+    <symbol id="vxi-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="vxi-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+    <symbol id="vxi-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="vxi-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="vxi-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="vxi-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  </svg>
   <div id="app" class="hidden">
     <aside id="nav-sidebar">
 <button class="nav-toggle" id="nav-toggle" title="باز/بسته" aria-label="باز یا بستن کناربرنامه" aria-controls="nav-sidebar"><i data-lucide="panel-left-open" class="icon"></i></button>
         <button class="icon-btn" id="nav-pencil" title="ساخت گروه یا کانال" aria-label="ساخت گروه یا کانال"><i data-lucide="square-pen" class="icon"></i></button>
-        <div class="nav-logo"><span class="mark">V</span><b>URIDOX</b><small> Messenger</small></div>
+        <div class="nav-logo"><span class="mark">U</span><b>URIDOX</b><small class="brand-grad"> Messenger</small></div>
         <div class="nav-profile" id="nav-profile">
         <div class="av sm" id="nav-av">?</div>
-        <div class="meta"><div class="nm" id="nav-name">...</div><div class="st"> آنلاین</div></div>
+        <div class="meta"><div class="nm" id="nav-name">...</div><div class="st">● آنلاین</div></div>
       </div>
       <div class="nav-sep"></div>
       <div class="nav-scroll" id="nav-scroll"></div>
@@ -92,19 +276,19 @@
         <div class="cl-title">چت‌ها</div>
         <button class="icon-btn" id="cl-new" title="چت جدید" aria-label="شروع چت جدید"><i data-lucide="square-pen" class="icon"></i></button>
         <button class="icon-btn" id="vx-palette-open" title="جست‌وجوی سریع (Ctrl+K)" aria-label="جست‌وجوی سریع و دستورها" aria-keyshortcuts="Control+K Meta+K"><i data-lucide="search" class="icon"></i></button>
-        <button class="icon-btn mobile-only" id="cl-menu" title="منو" aria-label="باز کردن هرست ناوبری" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
+        <button class="icon-btn mobile-only" id="cl-menu" title="منو" aria-label="باز کردن فهرست ناوبری" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
       </div>
-      <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجو" /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
+      <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجوی چت‌ها..." /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
       <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="پوشه‌های چت"></div>
-      <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:sticky;top:0;left:0;width:100%;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
+      <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:stackbar;top:0;left:0;width:100%;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
         <div class="np-art"><i data-lucide="music" class="icon"></i></div>
         <div class="np-meta"><div class="np-title">در حال پخش</div><div class="np-sub"></div></div>
-        <button class="np-btn" id="np-toggle" aria-label="توق/پخش"><i data-lucide="pause" class="icon"></i></button>
+        <button class="np-btn" id="np-toggle" aria-label="توقف/پخش"><i data-lucide="pause" class="icon"></i></button>
         <button class="np-btn ghost" id="np-close" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
         <div class="np-prog"><div class="np-fill" id="np-fill"></div></div>
       </div>
 <div class="cl-items" id="cl-items"></div>
-      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="تغییر عرض هرست گت‌وگوها" aria-valuemin="240" aria-valuemax="560" aria-valuenow="320" tabindex="0" title="برای تغییر عرض بکشید (دوبار کلیک: بازنشانی)"></div>
+      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="تغییر عرض فهرست گفت‌وگوها" aria-valuemin="240" aria-valuemax="560" aria-valuenow="320" tabindex="0" title="برای تغییر عرض بکشید (دوبار کلیک: بازنشانی)"></div>
     </section>
 
     <main id="conversation">
@@ -116,42 +300,44 @@
           <div class="ti"><div class="nm" id="conv-name"></div><div class="sub" id="conv-sub"></div></div>
           <div class="head-actions">
             <button class="icon-btn" id="conv-search" title="جستجو" aria-label="جستجو در چت"><i data-lucide="search" class="icon"></i></button>
-            <button class="icon-btn" id="conv-info" title="اطلاعات" aria-label="اطلاعات چت"><i data-lucide="info" class="icon"></i></button>
             <button class="icon-btn" id="conv-call" title="تماس صوتی" aria-label="تماس صوتی"><i data-lucide="phone" class="icon"></i></button>
-            <button class="icon-btn" id="conv-more" title="يره" aria-label="منوی بیشتر"><i data-lucide="more-vertical" class="icon"></i></button>
+            <button class="icon-btn" id="conv-info" title="اطلاعات" aria-label="اطلاعات گفتگو"><i data-lucide="info" class="icon"></i></button>
+            <button class="icon-btn" id="conv-more" title="بیشتر" aria-label="گزینه‌های بیشتر"><i data-lucide="more-horizontal" class="icon"></i></button>
             <button class="icon-btn" id="conv-ai" title="هوش مصنوعی" aria-label="دستیار هوش مصنوعی"><i data-lucide="sparkles" class="icon"></i></button>
           </div>
           <div id="sel-toolbar" class="sel-toolbar hidden" role="toolbar" aria-label="انتخاب پیام">
-            <button class="icon-btn" id="sel-close" title="انصرا" aria-label="لغو انتخاب"><i data-lucide="x" class="icon"></i></button>
+            <button class="icon-btn" id="sel-close" title="انصراف" aria-label="لغو انتخاب"><i data-lucide="x" class="icon"></i></button>
             <span class="sel-count" id="sel-count"></span>
             <span class="sel-spacer"></span>
-            <button class="icon-btn" id="sel-delete" title="حذ انتخاب‌شده‌ها" aria-label="حذ پیام‌های انتخاب‌شده" hidden><i data-lucide="trash-2" class="icon"></i></button>
-            <button class="sel-fwd" id="sel-forward" title="وروارد همگی"><span class="sel-fwd-ic"><i data-lucide="forward" class="icon"></i></span><span class="sel-fwd-tx">وروارد</span></button>
+            <button class="icon-btn" id="sel-delete" title="حذف انتخاب‌شده‌ها" aria-label="حذف پیام‌های انتخاب‌شده" hidden><i data-lucide="trash-2" class="icon"></i></button>
+            <button class="sel-fwd" id="sel-forward" title="فوروارد همگی"><span class="sel-fwd-ic"><i data-lucide="forward" class="icon"></i></span><span class="sel-fwd-tx">فوروارد</span></button>
           </div>
         </div>
+        <div id="conn-bar" class="conn-bar hidden" role="status" aria-live="polite" aria-atomic="true"></div>
         <div id="autotr-banner" class="autotr-banner hidden" role="status" aria-live="polite"></div>
-        <div id="conv-searchbox" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)"><input id="conv-search-input" class="input" placeholder="جستجو در گفتگو..." / aria-label="جستجو در این گفتگو"></div>
+        <div id="conv-searchbox" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)"><input id="conv-search-input" class="input" placeholder="جستجو در این چت..." /></div>
         <div id="now-playing-main" class="now-playing-main hidden" style="position:sticky;top:0;background:var(--surface);z-index:30;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;">
           <div class="np-art"><i data-lucide="music" class="icon"></i></div>
           <div class="np-meta"><div class="np-title" id="np-title-main">در حال پخش</div><div class="np-sub" id="np-sub-main"></div></div>
-          <button class="np-btn" id="np-toggle-main" aria-label="توق/پخش"><i data-lucide="pause" class="icon"></i></button>
+          <button class="np-btn" id="np-toggle-main" aria-label="توقف/پخش"><i data-lucide="pause" class="icon"></i></button>
           <button class="np-btn ghost" id="np-close-main" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
           <div class="np-prog"><div class="np-fill" id="np-fill-main"></div></div>
         </div>
         <div id="messages"></div>
-        <button id="scroll-fab" class="scroll-fab hidden" title="رتن به پایین"><i data-lucide="arrow-down" class="icon"></i></button>
+        <button id="scroll-fab" class="scroll-fab hidden" title="رفتن به پایین"><i data-lucide="arrow-down" class="icon"></i></button>
         <div id="reply-bar" class="hidden"></div>
         <div id="emoji-pop" class="emoji-pop hidden"></div>
-        <div id="attach-pop" class="attach-pop hidden"></div>
+        <div id="attach-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
+        <div id="attach-pop" class="attach-pop hidden" role="menu" aria-label="پیوست فایل"></div>
         <div class="composer" id="composer">
           <div class="tools">
-            <button class="icon-btn" id="composer-attach" title="پیوست" aria-label="پیوست ایل"><i data-lucide="paperclip" class="icon"></i></button>
+            <button class="icon-btn" id="composer-attach" title="پیوست" aria-label="پیوست فایل"><i data-lucide="paperclip" class="icon"></i></button>
             <input type="file" id="file-input" class="hidden" />
             <button class="icon-btn" id="composer-emoji" title="ایموجی" aria-label="انتخاب ایموجی"><i data-lucide="smile" class="icon"></i></button>
             <button class="icon-btn" id="composer-sticker" title="استیکر" aria-label="ارسال استیکر"><i data-lucide="sticker" class="icon"></i></button>
             <button class="icon-btn" id="composer-mic" title="ضبط صدا" aria-label="ضبط پیام صوتی"><i data-lucide="mic" class="icon"></i></button>
           </div>
-          <textarea id="composer-input" placeholder="پیام بنویس..." rows="1" aria-label="نوشتن پیام"></textarea>
+          <textarea id="composer-input" placeholder="پیام بنویس..." rows="1"></textarea>
           <div id="mention-pop" class="mention-pop hidden"></div>
           <button type="button" class="send-btn" id="composer-send"><i data-lucide="send" class="icon"></i></button>
           <div id="rec-inline" class="rec-inline hidden">
@@ -190,12 +376,12 @@
     <div class="vx-palette-box">
       <div class="vx-palette-search">
         <i data-lucide="search" class="icon" aria-hidden="true"></i>
-        <input id="vx-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="vx-palette-list" aria-autocomplete="list" aria-label="جست‌وجوی دستور یا گت‌وگو" placeholder="جستجوی دستور یا پیام..." autocomplete="off" spellcheck="false" />
+        <input id="vx-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="vx-palette-list" aria-autocomplete="list" aria-label="جست‌وجوی دستور یا گفت‌وگو" placeholder="دستور یا گفت‌وگو…" autocomplete="off" spellcheck="false" />
         <kbd class="vx-kbd">Esc</kbd>
       </div>
       <div id="vx-palette-list" class="vx-palette-list" role="listbox" aria-label="دستورها"></div>
       <div class="vx-palette-foot" aria-hidden="true">
-        <span><kbd class="vx-kbd">â†‘</kbd><kbd class="vx-kbd">â†“</kbd> حرکت</span>
+        <span><kbd class="vx-kbd">↑</kbd><kbd class="vx-kbd">↓</kbd> حرکت</span>
         <span><kbd class="vx-kbd">Enter</kbd> اجرا</span>
         <span><kbd class="vx-kbd">Esc</kbd> بستن</span>
       </div>
@@ -206,20 +392,21 @@
   <script src="effects.js?v=78"></script>
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
-<script src="app.js?v=229"></script>
+<script src="auth-neural.js?v=4"></script>
+<script src="app.js?v=242"></script>
 <script src="group-settings.js?v=9"></script>
-<script src="tg/group-info.js?v=12"></script>
-<script src="tg/user-info.js?v=12"></script>
-  <script src="user-profile.js?v=3"></script>
+<script src="tg/group-info.js?v=22"></script>
+<script src="tg/user-info.js?v=18"></script>
+  <script src="user-profile.js?v=5"></script>
   <script src="photo-editor.js?v=4"></script>
   <script src="video-actions.js?v=2"></script>
 <script src="map-picker.js?v=6"></script>
-  <script src="emoji-effect.js?v=6"></script>
-  <script src="pwa.js?v=4"></script>
+  <script src="emoji-effect.js?v=7"></script>
+  <script src="pwa.js?v=5"></script>
 
-  <!-- â•â•â• ring audio â•â•â• -->
+  <!-- ═══ ring audio ═══ -->
   <!-- Call audio handled by Web Audio API in app.js -->
-  <!-- â•â•â• incoming call overlay (Telegram style) â•â•â• -->
+  <!-- ═══ incoming call overlay (Telegram style) ═══ -->
   <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی ورودی">
     <div class="call-card call-incoming-card">
       <div class="call-avatar-wrap">
@@ -238,7 +425,7 @@
     </div>
   </div>
 
-  <!-- â•â•â• outgoing call overlay (Telegram style) â•â•â• -->
+  <!-- ═══ outgoing call overlay (Telegram style) ═══ -->
   <div id="call-outgoing" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی خروجی">
     <div class="call-card call-outgoing-card">
       <div class="call-avatar-wrap">
@@ -255,14 +442,14 @@
     </div>
   </div>
 
-  <!-- â•â•â• active call overlay (Telegram style) â•â•â• -->
-  <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس عال">
+  <!-- ═══ active call overlay (Telegram style) ═══ -->
+  <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس فعال">
     <div class="call-card call-active-card">
       <div class="call-header">
         <div class="call-timer" id="call-timer">00:00</div>
         <div class="call-speaking-indicator" id="call-speaking-indicator" aria-hidden="true">
           <span class="speaking-dot"></span>
-          <span id="call-speaking-name">در حال صحبت…</span>
+          <span id="call-speaking-name">ician…</span>
         </div>
       </div>
       <div class="call-avatar-wrap">
@@ -274,15 +461,15 @@
         <div class="call-sub" id="call-active-sub">تماس صوتی</div>
       </div>
       <div class="call-actions call-actions-row">
-        <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="قطع/وصل میکروون"><i data-lucide="mic" class="icon"></i><span>میوت</span></button>
+        <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="میوت/بازnesty"><i data-lucide="mic" class="icon"></i><span>میوت</span></button>
         <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label="بلندگو/بی‌صدا"><i data-lucide="speaker" class="icon"></i><span>بلندگو</span></button>
         <button class="call-btn call-hangup" id="call-hangup" aria-label="ختم"><i data-lucide="phone-off" class="icon"></i><span>ختم</span></button>
       </div>
     </div>
   </div>
 
-  <!-- â•â•â• minimized call bar (shown when call active + user returns to chat) â•â•â• -->
-  <div id="call-minibar" class="call-minibar hidden" role="button" aria-label="بازگشت به تماس عال">
+  <!-- ═══ minimized call bar (shown when call active + user returns to chat) ═══ -->
+  <div id="call-minibar" class="call-minibar hidden" role="button" aria-label="بازگشت به تماس فعال">
     <div class="call-minibar-inner">
       <div class="call-minibar-avatar" id="call-minibar-avatar"></div>
       <div class="call-minibar-info">
@@ -293,9 +480,12 @@
     </div>
   </div>
 
+  <!-- Profile photo editor overlays: at body level so they are visible from any settings view -->
+  <div id="av-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
+  <div id="av-pop" class="attach-pop av-pop hidden" role="menu" aria-label="عکس پروفایل"></div>
+  <div id="av-ring" class="av-ring hidden" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="av-ring-track" cx="50" cy="50" r="44"></circle><circle class="av-ring-fill" cx="50" cy="50" r="44"></circle></svg></div>
+  <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="انتخاب عکس پروفایل" />
+
 </body>
 </html>
-
-
-
 

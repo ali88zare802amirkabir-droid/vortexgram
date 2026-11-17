@@ -9,6 +9,7 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     screenshot: 'on',
     video: 'off',
+    channel: 'chrome',
   },
   webServer: {
     command: 'node server.js',
@@ -17,6 +18,6 @@ export default defineConfig({
     timeout: 30000,
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'chromium', use: { browserName: 'chromium', channel: 'chrome' } },
   ],
 });

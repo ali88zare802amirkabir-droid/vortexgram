@@ -128,8 +128,8 @@
      Three slow colour blobs behind the glass. Animated with transform only
      (compositor-friendly); frozen by reduced-motion / saver. */
   --vx-aurora-a: rgba(var(--primary-rgb), .30);
-  --vx-aurora-b: rgba(139, 92, 246, .22);
-  --vx-aurora-c: rgba(34, 211, 238, .18);
+  --vx-aurora-b: rgba(47, 84, 235, .14);
+  --vx-aurora-c: rgba(201, 169, 97, .08);
   --vx-aurora-dur: 46s;
 
   /* ───────────────────────── 10. A11Y ───────────────────────── */
@@ -160,12 +160,12 @@
   --vx-glass-fill-soft: rgba(0, 0, 0, .34);
   --vx-glass-inner: inset 0 1px 0 rgba(255, 255, 255, .12);
   --vx-aurora-a: rgba(var(--primary-rgb), .16);
-  --vx-aurora-b: rgba(139, 92, 246, .10);
-  --vx-aurora-c: rgba(34, 211, 238, .08);
+  --vx-aurora-b: rgba(47, 84, 235, .08);
+  --vx-aurora-c: rgba(168, 131, 47, .06);
   --msg-out: var(--primary); --msg-in: #0d0d0d;
   --chat-bg: #000000; --sb: rgba(255, 255, 255, .10);
   --chat-gradient: radial-gradient(ellipse at 30% 70%, rgba(var(--primary-rgb), .10) 0%, transparent 55%),
-                   radial-gradient(ellipse at 70% 25%, rgba(139, 92, 246, .07) 0%, transparent 55%),
+                   radial-gradient(ellipse at 70% 25%, rgba(47, 84, 235, .06) 0%, transparent 55%),
                    linear-gradient(160deg, #000000 0%, #050505 50%, #000000 100%);
   --vx-scrim-opacity: .30;
 }
@@ -210,13 +210,12 @@
   display: block;
   width: 60vmax; height: 60vmax;
   border-radius: 50%;
-  filter: blur(70px);
-  opacity: .85;
+  filter: blur(90px); opacity: .45;
   will-change: transform;
 }
-#vx-aurora i:nth-child(1) { background: radial-gradient(circle, var(--vx-aurora-a), transparent 68%); top: -18%; left: -12%; animation: vx-aurora-1 var(--vx-aurora-dur) ease-in-out infinite alternate; }
-#vx-aurora i:nth-child(2) { background: radial-gradient(circle, var(--vx-aurora-b), transparent 68%); top: 8%; right: -22%; animation: vx-aurora-2 calc(var(--vx-aurora-dur) * 1.3) ease-in-out infinite alternate; }
-#vx-aurora i:nth-child(3) { background: radial-gradient(circle, var(--vx-aurora-c), transparent 68%); bottom: -26%; left: 18%; animation: vx-aurora-3 calc(var(--vx-aurora-dur) * 1.15) ease-in-out infinite alternate; }
+#vx-aurora i:nth-child(1) { background: radial-gradient(circle, var(--vx-aurora-a), transparent 68%); top: -18%; left: -12%; animation: none; }
+#vx-aurora i:nth-child(2) { background: radial-gradient(circle, var(--vx-aurora-b), transparent 68%); top: 8%; right: -22%; animation: none; }
+#vx-aurora i:nth-child(3) { background: radial-gradient(circle, var(--vx-aurora-c), transparent 68%); bottom: -26%; left: 18%; animation: none; }
 
 @keyframes vx-aurora-1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(14%, 10%, 0) scale(1.18); } }
 @keyframes vx-aurora-2 { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-12%, 14%, 0) scale(1); } }
@@ -320,7 +319,7 @@
   background-color: transparent;
   background-image: linear-gradient(180deg, rgba(0, 0, 0, calc(var(--vx-scrim-opacity) * .5)), rgba(0, 0, 0, var(--vx-scrim-opacity))),
                     radial-gradient(ellipse at 18% 42%, rgba(var(--primary-rgb), .10) 0%, transparent 55%),
-                    radial-gradient(ellipse at 82% 18%, rgba(139, 92, 246, .07) 0%, transparent 55%);
+                    radial-gradient(ellipse at 82% 18%, rgba(47, 84, 235, .06) 0%, transparent 55%);
 }
 /* A wallpaper is a direct composition: keep the aurora, drop the gradient. */
 [data-wallpaper="set"] #vx-aurora i { display: none; }
@@ -342,9 +341,9 @@
   --on-success: #04231a;
   --on-warning: #3a2600;
   /* Decorative aurora + map glow hues (component rules only reference these) */
-  --aurora-2-rgb: 139, 92, 246;
-  --aurora-3-rgb: 34, 211, 238;
-  --aurora-4-rgb: 236, 72, 153;
+  --aurora-2-rgb: 47, 84, 235;
+  --aurora-3-rgb: 201, 169, 97;
+  --aurora-4-rgb: 201, 169, 97;
   --map-glow-rgb: 120, 180, 255;
   --media-bar: rgba(12, 12, 12, .92);
   /* Media/mask constants — backgrounds that are always dark by design */
@@ -352,14 +351,12 @@
   --mask-opaque: #000000;
   --scrim-strong: rgba(3, 20, 39, .78);
   /* Decorative avatar gradient presets (data palette, components read only) */
-  --av-grad-0: linear-gradient(135deg, #60a5fa, #8b5cf6);
-  --av-grad-1: linear-gradient(135deg, #f472b6, #f97316);
-  --av-grad-2: linear-gradient(135deg, #34d399, #0ea5e9);
-  --av-grad-3: linear-gradient(135deg, #fbbf24, #f43f5e);
-  --av-grad-4: linear-gradient(135deg, #a78bfa, #ec4899);
-  --av-grad-5: linear-gradient(135deg, #22d3ee, #818cf8);
-  --av-grad-6: linear-gradient(135deg, #fb923c, #f43f5e);
-  --av-grad-7: linear-gradient(135deg, #2dd4bf, #3b82f6);
+  --av-grad-0: linear-gradient(135deg, #4F7CFF, #2F54EB); /* blue */
+  --av-grad-1: linear-gradient(135deg, #6366F1, #4338CA); /* indigo */
+  --av-grad-2: linear-gradient(135deg, #14B8A6, #0F766E); /* dark turquoise */
+  --av-grad-3: linear-gradient(135deg, #10B981, #047857); /* warm gold, lightened */
+  --av-grad-4: linear-gradient(135deg, #8B7AA8, #5B4B8A); /* dark emerald */
+  --av-grad-5: linear-gradient(135deg, #3B5BDB, #1E3A8A); /* grayish purple */
   --media-scrim-top: rgba(10, 10, 10, .82);
   --media-scrim-bar: rgba(10, 10, 10, .85);
   --media-panel: rgba(24, 24, 24, .94);
