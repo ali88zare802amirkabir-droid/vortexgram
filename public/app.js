@@ -2776,7 +2776,7 @@ function renderRoomHeader() {
     cb.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('ابتدا یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در کلیک دکمه تماس: ' + (err && err.message)); } };
   }
 }
-$('conv-info').onclick = () => { if (!state.room) return; openRoomInfo(state.room); };
+// conv-info button removed per user request; room info still accessible via other entry points.
 $('conv-more').onclick = (e) => { e.stopPropagation(); if (!state.room) return; openRoomInfo(state.room); };
 /* فاز ۳: خلاصهٔ امروز — اگر ارائه‌دهنده‌ای نباشد، دکمه غیرفعال می‌ماند. */
 if ($('conv-ai')) $('conv-ai').onclick = () => {
@@ -6868,7 +6868,7 @@ function openMsgCtx(m, anchor, pos) {
   if (m.from === state.me.username) mk('ویرایش', 'edit-3', function() { uPrompt('ویرایش پیام', m.content, 'متن جدید پیام').then(function(t) { if (t && state.ws) state.ws.send(JSON.stringify({ type: 'edit-message', roomId: state.room, id: m.id, content: t })); }); });
   if (m.edited || (Array.isArray(m.edits) && m.edits.length)) mk('تاریخچه ویرایش', 'history', function() { showEditHistory(m); });
   if (m.from === state.me.username || (state.me && state.me.isAdmin)) mk('حذف', 'trash-2', function() { askDeleteScope().then(function(d) { if (d) sendDeleteMsg(m.id, d.forEveryone); }); });
-  mk('گزارش', 'shield', function() { reportMsg(m); });
+  if (!(state.me && state.me.isAdmin)) mk('گزارش', 'shield', function() { reportMsg(m); });
   mk('انتخاب', 'check-square', function() { toggleSelectMsg(m.id); });
   el.appendChild(acts);
 

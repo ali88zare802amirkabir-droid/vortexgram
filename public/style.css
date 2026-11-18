@@ -2583,3 +2583,16 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .lightbox-profile .lb-sender { font-size: 18px; font-weight: 700; }
 .lightbox-profile .lb-date { font-size: 13px; color: var(--accent-gold, #C9A961); }
 
+
+/* nav footer: stays at bottom of the sidebar, never overlaps the nav menu */
+.nav-foot{display:flex;flex-direction:column;gap:2px;flex:none;margin-top:auto;padding-top:8px;border-top:1px solid var(--border);}
+.nav-foot-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:var(--radius);color:var(--on-surface-variant);white-space:nowrap;transition:background .16s var(--ease),color .16s var(--ease);}
+.nav-foot-btn:hover{background:var(--surface-container-high);color:var(--primary);}
+.nav-foot-btn:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.nav-foot-btn .icon{width:20px;height:20px;flex:none;}
+.nav-foot-btn .label{display:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;}
+.nav-foot-btn[aria-pressed="true"]{color:var(--primary);}
+#nav-sidebar.expanded .nav-foot-btn .label,
+#nav-sidebar.m-open .nav-foot-btn .label{display:inline;}
+@media (max-width:1279px){ .nav-foot-btn .label{display:inline;} }
+

@@ -100,7 +100,10 @@
     try { return state.reducedMotion || !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
   function _canViewTransition() {
-    try { return typeof document.startViewTransition === 'function' && !_prefersReducedMotion(); } catch (e) { return false; }
+    // Theme switching is intentionally instant now: the circular reveal ("ring") was
+    // expensive on low-end devices and showed on every refresh/theme change. No reveal,
+    // no glow — a single cheap repaint. Keep view-transition machinery dormant.
+    return false;
   }
   function _forceReflow() { try { void document.documentElement.offsetHeight; } catch (e) {} }
   function _afterTwoRaf(fn) {
