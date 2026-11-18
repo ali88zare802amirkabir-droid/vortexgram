@@ -2587,8 +2587,38 @@ app.get('/api/user/:username', auth, (req, res) => {
 
 /* ---------- User profile settings (Phase 2) ---------- */
 app.get('/api/user/:username/media', auth, (req, res) => {
-  const kind = req.query.kind || 'images';
-  res.json({ media: [], kind, cursor: null }); // TODO: real media query
+  const target = String(req.params.username || '').replace(/^@/, '');
+  const viewer = req.user.username;
+  const kind = String(req.query.kind || 'media');
+  const limit = Math.max(1, Math.min(200, parseInt(req.query.limit, 10) || 60));
+  // Media is shown from the DM conversation between the viewer and the target.
+  // No access to the room ⇒ empty result (never leak another user's media).
+  const roomId = 'dm:' + [viewer, target].sort().join('|');
+  if (!canAccess(roomId, viewer)) return res.json([]);
+  const all = db.messages[roomId] || [];
+  const deletes = new Set(db.deletedMsgs || []);
+  const items = [];
+  for (let i = all.length - 1; i >= 0 && items.length < limit; i--) {
+    const m = all[i];
+    if (!m || deletes.has(m.id)) continue;
+    if (Array.isArray(m.hiddenFor) && m.hiddenFor.includes(viewer)) continue;
+    const k = String(m.kind || 'text');
+    let ok = false;
+    if (kind === 'media') ok = ['image', 'video', 'gif', 'album'].includes(k);
+    else if (kind === 'files') ok = ['file', 'document'].includes(k);
+    else if (kind === 'links') ok = !!m.link || /https?:\/\//i.test(String(m.content || ''));
+    else if (kind === 'music') ok = ['audio', 'music'].includes(k);
+    else if (kind === 'voice') ok = ['voice', 'video_message'].includes(k);
+    else if (kind === 'gif') ok = k === 'gif';
+    if (!ok) continue;
+    // Albums expand to their individual media items.
+    if (k === 'album' && Array.isArray(m.album)) {
+      m.album.forEach((u) => { if (typeof u === 'string' && items.length < limit) items.push({ id: m.id, kind: 'image', src: u, name: m.name || null, size: null, content: m.content || '', time: m.time || null, from: m.from || null, fromName: m.fromName || m.from || null }); });
+      continue;
+    }
+    items.push({ id: m.id, kind: k, src: m.src || m.url || null, name: m.name || null, size: m.size || null, content: m.content || '', time: m.time || null, from: m.from || null, fromName: m.fromName || m.from || null, link: m.link || null });
+  }
+  res.json(items); // array — matches the client's expectation
 });
 app.get('/api/user/:username/common-groups', auth, (req, res) => {
   res.json({ groups: [] }); // TODO

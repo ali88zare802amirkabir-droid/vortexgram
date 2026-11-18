@@ -8976,6 +8976,13 @@ function setSettingsUrl(cat, sub, replace) {
 function settingsNavigate(cat, sub, opts) {
   opts = opts || {};
   try { if (typeof exitSelectMode === 'function') exitSelectMode(); } catch (e) {}
+  // Preserve the settings nav-pane scroll so returning to a section doesn't jump to top.
+  let _preserveScroll = null;
+  try {
+    const navPane = document.querySelector('.settings-pane-nav');
+    const body = document.querySelector('.view-body');
+    _preserveScroll = { nav: navPane ? navPane.scrollTop : null, body: body ? body.scrollTop : null };
+  } catch (e) {}
   const prev = { cat: state.settingsCat || 'main', sub: state.settingsSub || null };
   const next = { cat: resolveCat(cat || 'main'), sub: sub || null };
   if (prev.cat === next.cat && prev.sub === next.sub && !opts.force) return;
@@ -8986,6 +8993,14 @@ function settingsNavigate(cat, sub, opts) {
   state.settingsFocus = opts.focus || null;
   if (!opts.noUrl) setSettingsUrl(next.cat, next.sub, !!opts.replace);
   renderView('settings', { slide: opts.back ? 'back' : 'forward', noUrl: true });
+  if (_preserveScroll) {
+    try {
+      const navPane = document.querySelector('.settings-pane-nav');
+      const body = document.querySelector('.view-body');
+      if (navPane && _preserveScroll.nav != null) navPane.scrollTop = _preserveScroll.nav;
+      if (body && _preserveScroll.body != null) body.scrollTop = _preserveScroll.body;
+    } catch (e) {}
+  }
 }
 function settingsBack() {
   const stack = state.settingsStack || [];

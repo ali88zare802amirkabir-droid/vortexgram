@@ -546,7 +546,11 @@
       items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: hasContact ? 'user-minus' : 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
     }
     items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
-    if (!isSelf) {
+    var meInfo = getMe() || {};
+    if (!isSelf && meInfo.isAdmin) {
+      items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
+    }
+    if (!isSelf && !meInfo.isAdmin) {
       items.push({ label: 'مسدود کردن', icon: 'ban', value: 'block', danger: true });
       items.push({ label: 'گزارش', icon: 'alert-triangle', value: 'report', danger: true });
     }
@@ -557,6 +561,7 @@
     if (v === 'remove-contact') await handleRemoveContact(username);
     if (v === 'block') await handleBlock(username);
     if (v === 'report') await handleReport(username);
+    if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
   async function handleAddContact(username) {
