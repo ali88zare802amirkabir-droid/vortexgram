@@ -13515,6 +13515,8 @@ function showCallAudioUnlock(){
 async function connectLiveKit(room, token, serverUrl) {
   const LK = window.LivekitClient || window.LiveKit;
   if (!LK || typeof LK.Room !== 'function') { toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.'); return; }
+  // LiveKit logs connection attempts noisily to the console; keep it quiet unless explicitly debugging.
+  try { if (!callDbg() && typeof LK.setLogLevel === 'function') LK.setLogLevel('silent'); } catch (e) {}
   const wsUrl = serverUrl || CALL.wsUrl || (typeof LIVEKIT_WS_URL !== 'undefined' ? LIVEKIT_WS_URL : '');
   CALL.lastConnect = { room, token, serverUrl: wsUrl };
   if (!wsUrl) { toast('آدرس سرور تماس تنظیم نشده است'); endCall(); return; }
@@ -13552,7 +13554,7 @@ async function connectLiveKit(room, token, serverUrl) {
     CALL.lc.on(RE.AudioPlaybackStatusChanged || 'audioPlaybackStatusChanged', () => { try { if(dbg) console.log('[CALL-DBG] AudioPlaybackStatusChanged', {canPlayback: CALL.lc&&CALL.lc.canPlaybackAudio}); if(CALL.lc && !CALL.lc.canPlaybackAudio) showCallAudioUnlock(); } catch(e){} });
     CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => { try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){} });
     if(dbg) console.log('[CALL-DBG] connecting', {hasToken:!!token, host:(function(){try{return new URL(wsUrl).host}catch(e){return ''}})()});
-    await CALL.lc.connect(wsUrl, token, { websocketTimeout: 15000, peerConnectionTimeout: 30000 });
+    await CALL.lc.connect(wsUrl, token, { websocketTimeout: 15000, peerConnectionTimeout: 30000, maxRetries: 1 });
     if(dbg) console.log('[CALL-DBG] connected');
     logCount();
     try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); if(dbg) console.log('[CALL-DBG] mic enabled'); } catch (e) { if(dbg) console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
