@@ -2949,6 +2949,8 @@ function dispatchChatNotification(m, opts) {
   }
   // No sound/desktop for active room or muted/disabled
   if (isActive) return;
+  // Silent send: still counts unread, but never sounds or pops a notification.
+  if (m.silent) return;
   if (cfg.sound && cfg.sound !== 'none') playNotifSoundName(cfg.sound);
   if (cfg.show && cfg.desktop && 'Notification' in window && Notification.permission === 'granted') {
     try {
@@ -3420,10 +3422,27 @@ function audioEl(m) {
   applyIcons(d);
   return d;
 }
+function _wrapSpoiler(m, el) {
+  if (!m || !m.spoiler) return el;
+  const wrap = document.createElement('div'); wrap.className = 'msg-spoiler';
+  el.classList.add('spoiler-target');
+  wrap.appendChild(el);
+  const veil = document.createElement('button'); veil.type = 'button'; veil.className = 'spoiler-veil';
+  veil.innerHTML = ic('eye-off') + '<span>اسپویلر</span>';
+  veil.onclick = (e) => { e.stopPropagation(); el.classList.remove('spoiler-target'); veil.remove(); };
+  wrap.appendChild(veil);
+  return wrap;
+}
+function _captionAbove(b, m, el) {
+  if (!m || !m.captionAbove || !m.content) return;
+  const cap = el.querySelector && el.querySelector('.media-cap'); if (cap) cap.remove();
+  const c = document.createElement('div'); c.className = 'media-cap above'; c.textContent = m.content;
+  b.appendChild(c);
+}
 function bodyEl(m) {
   const b = document.createElement('div'); b.className = 'msg-body';
-  if (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') { b.appendChild(mediaEl(m)); }
-  else if (m.kind === 'album') { b.appendChild(albumEl(m)); }
+  if (m.kind === 'image' || m.kind === 'video' || m.kind === 'gif') { const el = mediaEl(m); _captionAbove(b, m, el); b.appendChild(_wrapSpoiler(m, el)); }
+  else if (m.kind === 'album') { const el = albumEl(m); _captionAbove(b, m, el); b.appendChild(_wrapSpoiler(m, el)); }
   else if (m.kind === 'voice') { b.appendChild(voiceEl(m)); }
   else if (m.kind === 'audio') { b.appendChild(audioEl(m)); }
   else if (m.kind === 'file') { b.appendChild(fileEl(m)); }
@@ -4090,14 +4109,19 @@ function showUndoToast(lastSent) {
 let _lastSendKey = '';
 let _lastSendTime2 = 0;
 async function doSend(m) {
-  const now = Date.now();
-  if ((now - _lastSendTime2) < 800) return;
-  _lastSendTime2 = now;
   if (!m.clientId) m.clientId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const key = state.room + '|' + m.content;
-  if (_lastSendKey === key) return;
-  _lastSendKey = key;
-  setTimeout(() => { if (_lastSendKey === key) _lastSendKey = ''; }, 3000);
+  // Duplicate/throttle guards apply to plain text only. Media/album/file sends are
+  // distinct even with empty captions and when fired back-to-back (separate sends).
+  const isText = (!m.kind || m.kind === 'text');
+  if (isText) {
+    const now = Date.now();
+    if ((now - _lastSendTime2) < 800) return;
+    _lastSendTime2 = now;
+    const key = state.room + '|' + m.content;
+    if (_lastSendKey === key) return;
+    _lastSendKey = key;
+    setTimeout(() => { if (_lastSendKey === key) _lastSendKey = ''; }, 3000);
+  }
   const payload = Object.assign({ type: 'message', roomId: state.room }, m);
   if (!state.ws || state.ws.readyState !== 1) {
     enqueueOutbox(payload);
@@ -5560,109 +5584,237 @@ function handleAttachFiles(files, type) {
 
 /* -------- gallery preview modal (caption, remove, compress, progress, cancel) -------- */
 function openAttachPreviewModal(files, mode) {
-  const items = files.map((f, i) => ({ id: 'sel-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2,6), file: f, url: URL.createObjectURL(f) }));
+  files = (files || []).filter(Boolean);
+  if (!files.length) return;
+  const ATTACH_PREF_KEY = 'vx_attach_prefs';
+  const prefs = (() => {
+    const def = { compress: true, album: true, captionAbove: false, silent: false, spoiler: false };
+    try { const raw = localStorage.getItem(ATTACH_PREF_KEY); if (raw) return Object.assign(def, JSON.parse(raw) || {}); } catch (e) {}
+    return def;
+  })();
+  const savePrefs = () => { try { localStorage.setItem(ATTACH_PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
+  const items = files.map((f, i) => ({ id: 'sel-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6), file: f, url: URL.createObjectURL(f), spoiler: !!prefs.spoiler, edited: false }));
   const ov = document.createElement('div');
-  ov.className = 'modal-ov open';
+  ov.className = 'modal-ov open attach-preview-ov';
   ov.style.zIndex = '1400';
-  ov.innerHTML = '<div class="modal attach-preview-modal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پیوست">'
-    + '<div class="modal-head"><b>پیش‌نمایش و ارسال</b><button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button></div>'
-    + '<div class="modal-body"><div class="attach-send-grid" id="attach-send-grid"></div>'
-    + '<textarea id="attach-caption" class="input" rows="2" placeholder="توضیح (اختیاری)" style="margin-top:10px;width:100%;resize:vertical"></textarea>'
-    + '<div class="attach-send-progress hidden" id="attach-send-progress"><div class="attach-send-bar"><div class="attach-send-fill" id="attach-send-fill"></div></div><div class="attach-send-status" id="attach-send-status"></div></div>'
+  ov.innerHTML = '<div class="modal attach-preview-modal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش و ارسال">'
+    + '<div class="attach-pv-head">'
+    +   '<button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button>'
+    +   '<div class="attach-pv-title" id="attach-pv-title">پیش‌نمایش و ارسال</div>'
+    +   '<button type="button" class="icon-btn attach-pv-more" data-act="menu" aria-label="گزینه‌ها" aria-haspopup="menu">' + ic('more-vertical') + '</button>'
     + '</div>'
-    + '<div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="cancel">انصراف</button><button type="button" class="btn primary" data-act="send">ارسال</button></div>'
+    + '<div class="attach-pv-menu hidden" id="attach-pv-menu" role="menu">'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="compress" aria-checked="true"><i data-lucide="minimize-2" class="icon"></i><span>فشرده‌سازی تصویر</span><b class="attach-pv-check"></b></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="album" aria-checked="true"><i data-lucide="layout-grid" class="icon"></i><span>گروه‌بندی به‌صورت آلبوم</span><b class="attach-pv-check"></b></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="captionAbove" aria-checked="false"><i data-lucide="arrow-up-to-line" class="icon"></i><span>کپشن بالای رسانه</span><b class="attach-pv-check"></b></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="silent" aria-checked="false"><i data-lucide="volume-x" class="icon"></i><span>ارسال بی‌صدا</span><b class="attach-pv-check"></b></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="spoiler" aria-checked="false"><i data-lucide="eye-off" class="icon"></i><span>اسپویلر برای همه</span><b class="attach-pv-check"></b></button>'
+    + '</div>'
+    + '<div class="attach-pv-body">'
+    +   '<div class="attach-pv-stage" id="attach-pv-stage"></div>'
+    +   '<div class="attach-pv-thumbs" id="attach-pv-thumbs"></div>'
+    +   '<div class="attach-pv-caption">'
+    +     '<button type="button" class="icon-btn" id="attach-pv-emoji" aria-label="ایموجی">' + ic('smile') + '</button>'
+    +     '<textarea id="attach-caption" class="input attach-pv-caption-input" rows="1" maxlength="1024" placeholder="افزودن توضیح…"></textarea>'
+    +     '<span class="attach-pv-count" id="attach-pv-count">۰</span>'
+    +   '</div>'
+    +   '<div class="attach-send-progress hidden" id="attach-send-progress"><div class="attach-send-bar"><div class="attach-send-fill" id="attach-send-fill"></div></div><div class="attach-send-status" id="attach-send-status"></div></div>'
+    + '</div>'
+    + '<div class="attach-pv-foot">'
+    +   '<button type="button" class="btn ghost" data-act="cancel">انصراف</button>'
+    +   '<button type="button" class="btn primary attach-pv-send" data-act="send">' + ic('send') + ' ارسال</button>'
+    + '</div>'
+    + '<input type="file" id="attach-pv-add-input" class="hidden" multiple accept="image/*,video/*,audio/*,application/*">'
     + '</div>';
   document.body.appendChild(ov);
   applyIcons(ov);
-  const grid = ov.querySelector('#attach-send-grid');
+  const stage = ov.querySelector('#attach-pv-stage');
+  const thumbs = ov.querySelector('#attach-pv-thumbs');
+  const titleEl = ov.querySelector('#attach-pv-title');
+  const menu = ov.querySelector('#attach-pv-menu');
   const captionEl = ov.querySelector('#attach-caption');
+  const countEl = ov.querySelector('#attach-pv-count');
   const progWrap = ov.querySelector('#attach-send-progress');
   const progFill = ov.querySelector('#attach-send-fill');
   const progStatus = ov.querySelector('#attach-send-status');
   const sendBtn = ov.querySelector('[data-act="send"]');
   const cancelBtn = ov.querySelector('[data-act="cancel"]');
   const closeBtn = ov.querySelector('[data-act="close"]');
-  let uploading = false;
-  let currentXhr = null;
-  let closed = false;
+  const addInput = ov.querySelector('#attach-pv-add-input');
+  let uploading = false, currentXhr = null, closed = false;
+  const isMediaFile = (f) => /^(image|video)\//.test(String((f && f.type) || '').toLowerCase());
 
-  function renderGrid() {
-    grid.innerHTML = '';
-    items.forEach((it) => {
-      const cell = document.createElement('div');
-      cell.className = 'attach-send-item';
-      const mime = String(it.file.type || '').toLowerCase();
-      if (mime.startsWith('image/')) {
-        const im = document.createElement('img'); im.src = it.url; im.alt = it.file.name || '';
-        cell.appendChild(im);
-      } else if (mime.startsWith('video/')) {
-        const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
-        // Generate a poster from the first frame so the thumbnail is not black.
-        const genPoster = () => {
-          try {
-            if (v.videoWidth && v.videoHeight && !v.poster) {
-              const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
-              const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
-              v.poster = cv.toDataURL('image/jpeg', 0.72);
-            }
-          } catch (e) {}
-        };
-        v.addEventListener('loadeddata', genPoster, { once: true });
-        v.addEventListener('seeked', genPoster, { once: true });
-        // Force a seek to 0 so the first frame decodes even when preload=metadata.
-        v.addEventListener('loadedmetadata', () => { try { v.currentTime = 0.01; } catch (e) {} }, { once: true });
-        setTimeout(genPoster, 1200);
-        cell.appendChild(v);
-        const badge = document.createElement('span'); badge.className = 'attach-send-play'; badge.setAttribute('aria-hidden', 'true'); badge.innerHTML = ic('play');
-        cell.appendChild(badge);
-      } else {
-        const info = document.createElement('div'); info.className = 'attach-send-file';
-        info.innerHTML = '<i data-lucide="file" class="icon"></i><div class="nm">' + esc(it.file.name || 'فایل') + '</div><div class="sz">' + fmtBytes(it.file.size) + '</div>';
-        cell.appendChild(info);
-      }
-      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'attach-send-rm'; rm.setAttribute('aria-label', 'حذف از انتخاب'); rm.innerHTML = ic('x');
-      rm.onclick = () => { if (uploading) return; const idx = items.findIndex(x => x.id === it.id); if (idx >= 0) { URL.revokeObjectURL(items[idx].url); items.splice(idx, 1); } renderGrid(); if (!items.length) cleanup(); };
-      cell.appendChild(rm);
-      grid.appendChild(cell);
+  function faCount(n) { return String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+  function updateTitle() {
+    const n = items.length;
+    const imgs = items.filter((it) => /^image\//.test(String(it.file.type || '').toLowerCase())).length;
+    const label = imgs === n ? 'عکس' : 'فایل';
+    titleEl.textContent = 'ارسال ' + faCount(n) + ' ' + label;
+  }
+  function syncMenu() {
+    menu.querySelectorAll('[data-opt]').forEach((b) => {
+      const on = !!prefs[b.dataset.opt];
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.classList.toggle('on', on);
+      const chk = b.querySelector('.attach-pv-check'); if (chk) chk.textContent = on ? '✓' : '';
     });
-    applyIcons(grid);
+  }
+  function renderMenu() {
+    menu.querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.opt; prefs[k] = !prefs[k]; savePrefs(); syncMenu();
+        if (k === 'spoiler') { items.forEach((it) => { it.spoiler = prefs.spoiler; }); renderStage(); renderThumbs(); }
+        if (k === 'album' || k === 'compress') renderStage();
+        if (k === 'silent' || k === 'captionAbove') {}
+      };
+    });
+  }
+  function previewFor(it) {
+    const mime = String(it.file.type || '').toLowerCase();
+    if (mime.startsWith('video/')) {
+      const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
+      return v;
+    }
+    if (mime.startsWith('image/')) { const im = document.createElement('img'); im.src = it.url; im.alt = it.file.name || ''; return im; }
+    const f = document.createElement('div'); f.className = 'attach-pv-file';
+    f.innerHTML = '<i data-lucide="file" class="icon"></i><div class="nm">' + esc(it.file.name || 'فایل') + '</div><div class="sz">' + fmtBytes(it.file.size) + '</div>';
+    return f;
+  }
+  function itemActions(it, idx) {
+    const wrap = document.createElement('div'); wrap.className = 'attach-pv-acts';
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'attach-pv-act'; edit.title = 'ویرایش (برش/چرخش)'; edit.setAttribute('aria-label', 'ویرایش'); edit.innerHTML = ic('crop');
+    edit.onclick = (e) => { e.stopPropagation(); editItem(it); };
+    const spoil = document.createElement('button'); spoil.type = 'button'; spoil.className = 'attach-pv-act' + (it.spoiler ? ' on' : ''); spoil.title = 'اسپویلر'; spoil.setAttribute('aria-label', 'اسپویلر'); spoil.innerHTML = ic('eye-off');
+    spoil.onclick = (e) => { e.stopPropagation(); it.spoiler = !it.spoiler; renderStage(); renderThumbs(); };
+    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'attach-pv-act danger'; rm.title = 'حذف'; rm.setAttribute('aria-label', 'حذف'); rm.innerHTML = ic('trash-2');
+    rm.onclick = (e) => { e.stopPropagation(); if (uploading) return; const j = items.findIndex((x) => x.id === it.id); if (j >= 0) { try { URL.revokeObjectURL(items[j].url); } catch (e2) {} items.splice(j, 1); } if (!items.length) { cleanup(); return; } renderStage(); renderThumbs(); updateTitle(); };
+    wrap.appendChild(edit); wrap.appendChild(spoil); wrap.appendChild(rm);
+    return wrap;
+  }
+  function withSpoiler(it, el) {
+    if (!it.spoiler) return el;
+    const box = document.createElement('div'); box.className = 'attach-pv-spoiler';
+    el.classList.add('is-spoiler');
+    box.appendChild(el);
+    const veil = document.createElement('button'); veil.type = 'button'; veil.className = 'attach-pv-spoilerveil'; veil.innerHTML = ic('eye-off') + '<span>اسپویلر</span>';
+    veil.onclick = (e) => { e.stopPropagation(); el.classList.remove('is-spoiler'); veil.remove(); };
+    box.appendChild(veil);
+    return box;
+  }
+  function renderStage() {
+    stage.innerHTML = '';
+    const media = items.filter((it) => isMediaFile(it.file));
+    const albumMode = prefs.album && media.length > 1 && media.length === items.length;
+    stage.classList.toggle('album', albumMode);
+    stage.classList.toggle('single', !albumMode);
+    if (albumMode) {
+      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album';
+      items.forEach((it, idx) => {
+        const cell = document.createElement('div'); cell.className = 'attach-pv-cell';
+        cell.appendChild(withSpoiler(it, previewFor(it)));
+        cell.appendChild(itemActions(it, idx));
+        gridEl.appendChild(cell);
+      });
+      stage.appendChild(gridEl);
+    } else if (items.length === 1) {
+      const cell = document.createElement('div'); cell.className = 'attach-pv-cell big';
+      cell.appendChild(withSpoiler(items[0], previewFor(items[0])));
+      cell.appendChild(itemActions(items[0], 0));
+      stage.appendChild(cell);
+    } else {
+      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album';
+      items.forEach((it, idx) => {
+        const cell = document.createElement('div'); cell.className = 'attach-pv-cell';
+        cell.appendChild(withSpoiler(it, previewFor(it)));
+        cell.appendChild(itemActions(it, idx));
+        gridEl.appendChild(cell);
+      });
+      stage.appendChild(gridEl);
+    }
+    applyIcons(stage);
+  }
+  function renderThumbs() {
+    thumbs.innerHTML = '';
+    items.forEach((it, idx) => {
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'attach-pv-thumb' + (it.spoiler ? ' spoiler' : '');
+      const mime = String(it.file.type || '').toLowerCase();
+      if (mime.startsWith('image/')) { const im = document.createElement('img'); im.src = it.url; im.alt = ''; t.appendChild(im); }
+      else if (mime.startsWith('video/')) { t.innerHTML = ic('video'); t.classList.add('vid'); }
+      else { t.innerHTML = ic('file'); t.classList.add('doc'); }
+      thumbs.appendChild(t);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'attach-pv-add'; add.setAttribute('aria-label', 'افزودن فایل'); add.innerHTML = ic('plus') + '<span>افزودن</span>';
+    add.onclick = () => addInput.click();
+    thumbs.appendChild(add);
+    applyIcons(thumbs);
+  }
+  function editItem(it) {
+    if (!isMediaFile(it.file)) { toast('ویرایش فقط برای عکس/ویدیو'); return; }
+    const mime = String(it.file.type || '').toLowerCase();
+    if (!mime.startsWith('image/')) { toast('ویرایش تصویری فقط برای عکس‌ها'); return; }
+    openAvatarCrop(it.file, (blob) => {
+      try { URL.revokeObjectURL(it.url); } catch (e) {}
+      it.file = new File([blob], (it.file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      it.url = URL.createObjectURL(it.file); it.edited = true;
+      renderStage(); renderThumbs(); toast('عکس ویرایش شد');
+    });
   }
   function cleanup() {
     if (closed) return; closed = true;
-    items.forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) {} });
+    items.forEach((it) => { try { URL.revokeObjectURL(it.url); } catch (e) {} });
+    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('paste', onPaste);
+    try { document.removeEventListener('click', closeMenuOutside); } catch (e) {}
     ov.remove();
   }
+  function addFiles(list) {
+    Array.from(list || []).forEach((f) => {
+      if (!f) return;
+      items.push({ id: 'sel-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), file: f, url: URL.createObjectURL(f), spoiler: !!prefs.spoiler, edited: false });
+    });
+    renderStage(); renderThumbs(); updateTitle();
+  }
+  addInput.onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+  // drag & drop + paste onto the dialog
+  ov.addEventListener('dragover', (e) => { e.preventDefault(); ov.classList.add('drag-over'); });
+  ov.addEventListener('dragleave', () => ov.classList.remove('drag-over'));
+  ov.addEventListener('drop', (e) => { e.preventDefault(); ov.classList.remove('drag-over'); if (uploading) return; addFiles(e.dataTransfer && e.dataTransfer.files); });
+  const onPaste = (e) => {
+    if (uploading) return;
+    const dt = e.clipboardData; if (!dt) return;
+    const fs = dt.files; if (fs && fs.length) { e.preventDefault(); addFiles(fs); return; }
+    for (const item of (dt.items || [])) { if (item.type && item.type.indexOf('image/') === 0) { const f = item.getAsFile(); if (f) { e.preventDefault(); addFiles([f]); return; } } }
+  };
+  document.addEventListener('paste', onPaste);
+
+  const onKey = (e) => {
+    if (closed) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; } cleanup(); }
+    else if (e.key === 'Enter' && !e.shiftKey && (e.target === captionEl)) { e.preventDefault(); sendBtn.click(); }
+  };
+  document.addEventListener('keydown', onKey, true);
+
   closeBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} } cleanup(); };
   cancelBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} toast('ارسال لغو شد'); } cleanup(); };
   ov.addEventListener('mousedown', (e) => { if (e.target === ov && !uploading) cleanup(); });
+  ov.querySelector('[data-act="menu"]').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
+  const closeMenuOutside = (e) => { if (!closed && !menu.contains(e.target) && !(e.target.closest && e.target.closest('[data-act="menu"]'))) menu.classList.add('hidden'); };
+  document.addEventListener('click', closeMenuOutside);
+  captionEl.addEventListener('input', () => { countEl.textContent = faCount((captionEl.value || '').length); });
+  ov.querySelector('#attach-pv-emoji').onclick = () => { captionEl.value += '😊'; captionEl.dispatchEvent(new Event('input')); captionEl.focus(); };
 
   async function compressImage(file) {
+    if (!prefs.compress) return file;
     if (typeof prepImage !== 'function') return file;
-    return await new Promise((resolve) => {
-      try { prepImage(file, (out) => resolve(out || file)); } catch (e) { resolve(file); }
-    });
+    return await new Promise((resolve) => { try { prepImage(file, (out) => resolve(out || file)); } catch (e) { resolve(file); } });
   }
-
   async function uploadOneWithProgress(file, name, onProgress) {
     return await new Promise((resolve, reject) => {
-      const fd = new FormData();
-      fd.append('file', file, name || file.name || 'file');
-      const xhr = new XMLHttpRequest();
-      currentXhr = xhr;
-      xhr.open('POST', '/api/upload');
+      const fd = new FormData(); fd.append('file', file, name || file.name || 'file');
+      const xhr = new XMLHttpRequest(); currentXhr = xhr; xhr.open('POST', '/api/upload');
       if (state.token) xhr.setRequestHeader('Authorization', 'Bearer ' + state.token);
       xhr.upload.onprogress = (p) => { if (p.lengthComputable && onProgress) onProgress(p.loaded / p.total); };
-      xhr.onload = () => {
-        currentXhr = null;
-        try {
-          const d = JSON.parse(xhr.responseText || '{}');
-          if (!xhr.status || xhr.status >= 400 || !d.url) return reject(new Error(d.error || 'خطا در آپلود'));
-          let u = String(d.url);
-          const selfAbs = location.origin + '/uploads/';
-          if (u.startsWith(selfAbs)) u = u.slice(location.origin.length);
-          resolve({ url: u, size: d.size || file.size, mime: d.mime, kind: d.kind, name: d.name || name });
-        } catch (e) { reject(new Error('پاسخ نامعتبر از سرور')); }
-      };
+      xhr.onload = () => { currentXhr = null; try { const d = JSON.parse(xhr.responseText || '{}'); if (!xhr.status || xhr.status >= 400 || !d.url) return reject(new Error(d.error || 'خطا در آپلود')); let u = String(d.url); const selfAbs = location.origin + '/uploads/'; if (u.startsWith(selfAbs)) u = u.slice(location.origin.length); resolve({ url: u, size: d.size || file.size, mime: d.mime, kind: d.kind, name: d.name || name }); } catch (e) { reject(new Error('پاسخ نامعتبر از سرور')); } };
       xhr.onerror = () => { currentXhr = null; reject(new Error('خطای شبکه در آپلود')); };
       xhr.onabort = () => { currentXhr = null; reject(new Error('لغو شد')); };
       xhr.send(fd);
@@ -5672,58 +5824,54 @@ function openAttachPreviewModal(files, mode) {
   sendBtn.onclick = async () => {
     if (uploading || !items.length) return;
     if (!state.room) { toast('ابتدا یک گفتگو را باز کنید', 'error'); return; }
-    uploading = true;
-    sendBtn.disabled = true;
+    uploading = true; sendBtn.disabled = true; menu.classList.add('hidden');
     progWrap.classList.remove('hidden');
     const caption = String(captionEl.value || '').trim();
     const total = items.length;
+    const silent = !!prefs.silent, captionAbove = !!prefs.captionAbove;
     try {
-      if (total > 1 && items.every(it => /^(image|video)\//.test(String(it.file.type || '').toLowerCase()))) {
-        // send as album/collage of media (server supports album of /uploads urls)
-        const urls = [];
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          progStatus.textContent = 'در حال آپلود ' + (i + 1) + ' از ' + total + '...';
-          let file = it.file;
-          if (/^image\//.test(String(file.type || '')) && file.type !== 'image/gif') file = await compressImage(file);
-          const r = await uploadOneWithProgress(file, file.name || it.file.name, (p) => {
-            const overall = ((i + p) / total) * 100;
-            progFill.style.width = Math.min(100, overall) + '%';
-          });
-          urls.push(r.url);
-          progFill.style.width = (((i + 1) / total) * 100) + '%';
-        }
-        progStatus.textContent = 'در حال ارسال...';
-        doSend({ kind: 'album', album: urls.slice(0, 10), content: caption });
+      const mediaAll = items.every((it) => isMediaFile(it.file));
+      const albumMode = prefs.album && total > 1 && mediaAll;
+      const urls = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        progStatus.textContent = 'در حال آپلود ' + faCount(i + 1) + ' از ' + faCount(total) + '…';
+        let file = it.file;
+        const mime = String(file.type || '').toLowerCase();
+        // "as file" (compress off) keeps original bytes; otherwise compress images.
+        if (!prefs.compress) { /* original */ }
+        else if (mime.startsWith('image/') && mime !== 'image/gif') file = await compressImage(file);
+        const r = await uploadOneWithProgress(file, file.name || it.file.name, (p) => {
+          progFill.style.width = Math.min(100, (((i + p) / total) * 100)) + '%';
+        });
+        urls.push(r.url);
+        progFill.style.width = (((i + 1) / total) * 100) + '%';
+        // remember kind per item for separate sends
+        it._up = { url: r.url, mime: mime, name: it.file.name || file.name || 'file', size: file.size, kind: mime.startsWith('image/') ? (mime === 'image/gif' ? 'gif' : 'image') : mime.startsWith('video/') ? 'video' : 'file' };
+      }
+      progStatus.textContent = 'در حال ارسال…';
+      if (albumMode && urls.length > 1) {
+        doSend({ kind: 'album', album: urls.slice(0, 10), content: caption, spoiler: items.some((it) => it.spoiler), captionAbove, silent });
       } else {
         for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          progStatus.textContent = 'در حال آپلود ' + (i + 1) + ' از ' + total + '...';
-          let file = it.file;
-          const mime = String(file.type || '').toLowerCase();
-          let sendKind = mime.startsWith('image/') ? (mime === 'image/gif' ? 'gif' : 'image') : mime.startsWith('video/') ? 'video' : 'file';
-          if (sendKind === 'image') file = await compressImage(file);
-          const r = await uploadOneWithProgress(file, file.name || it.file.name, (p) => {
-            const overall = ((i + p) / total) * 100;
-            progFill.style.width = Math.min(100, overall) + '%';
-          });
-          const isFirst = i === 0;
-          doSend({ kind: sendKind, src: r.url, name: it.file.name || file.name || 'file', size: file.size, mime: mime, content: isFirst ? caption : '' });
-          progFill.style.width = (((i + 1) / total) * 100) + '%';
+          const it = items[i]; const up = it._up;
+          // "send as file" => document (original quality) when compress is off
+          const kind = (!prefs.compress && (up.kind === 'image' || up.kind === 'video' || up.kind === 'gif')) ? 'file' : up.kind;
+          doSend({ kind, src: up.url, name: up.name, size: up.size, mime: up.mime, content: i === 0 ? caption : '', spoiler: !!it.spoiler, captionAbove, silent, asFile: !prefs.compress && kind === 'file' });
         }
       }
       progStatus.textContent = 'ارسال شد';
       cleanup();
     } catch (e) {
-      uploading = false;
-      sendBtn.disabled = false;
+      uploading = false; sendBtn.disabled = false;
       progStatus.textContent = (e && e.message) || 'خطا در ارسال';
       toast((e && e.message) || 'خطا در ارسال', 'error');
     }
   };
 
-  renderGrid();
-  setTimeout(() => { try { captionEl.focus(); } catch (e) {} }, 30);
+  renderMenu(); syncMenu(); renderStage(); renderThumbs(); updateTitle();
+  countEl.textContent = faCount(0);
+  setTimeout(() => { try { captionEl.focus(); } catch (e) {} }, 40);
 }
 
 /* -------- music / audio as player message -------- */

@@ -5495,6 +5495,7 @@ wss.on('connection', (ws, req) => {
         if (!Array.isArray(data.album) || data.album.length < 1) return;
         album = data.album.filter((u) => typeof u === 'string' && /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 10);
         if (!album.length) return;
+        content = String(data.content ?? '').slice(0, maxLen);
       } else if (kind === 'poll' || kind === 'checklist') {
         if (kind === 'poll') {
           const q = String(data.poll?.question || '').slice(0, 200).trim();
@@ -5536,6 +5537,9 @@ wss.on('connection', (ws, req) => {
         fromAvatar: user.avatar || undefined, fromPremium: !!user.isPremium,
         replyTo, album, poll, checklist, geo, contact,
         reactions: {}, silent: !!data.silent,
+        spoiler: !!data.spoiler,
+        captionAbove: !!data.captionAbove,
+        asFile: !!data.asFile,
         fwdFrom: typeof data.fwdFrom === 'string' ? data.fwdFrom.slice(0, 40) : undefined,
       };
       if (!db.messages[roomId]) db.messages[roomId] = [];
