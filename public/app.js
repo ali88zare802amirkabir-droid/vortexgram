@@ -13219,12 +13219,26 @@ function initCallUI() {
   if (!btn) return;
   btn.onclick = (e) => { e.stopPropagation(); try { if (!state.room) { toast('اول یک گفتگو را باز کنید'); return; } if (CALL.active) { endCall(); } else { startCallFromRoom(); } } catch (err) { toast('خطا در دکمه تماس: ' + (err && err.message)); } };
 
-  (function(){ try{ var ca=document.getElementById('call-accept'); if(ca) ca.onclick=function(e){e.stopPropagation();try{if(typeof acceptCall==='function')acceptCall();}catch(ex){};}; }catch(e){} })();
-  (function(){ try{ var cd=document.getElementById('call-decline'); if(cd) cd.onclick=function(e){e.stopPropagation();try{if(typeof declineCall==='function')declineCall();}catch(ex){};}; }catch(e){} })();
-  (function(){ try{ var ch=document.getElementById('call-hangup'); if(ch) ch.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};}; }catch(e){} })();
-  (function(){ try{ var cho=document.getElementById('call-hangup-outgoing'); if(cho) cho.onclick=function(e){e.stopPropagation();try{if(typeof endCall==='function')endCall();}catch(ex){};}; }catch(e){} })();
-  (function(){ try{ var cm=document.getElementById('call-toggle-mic'); if(cm) cm.onclick=function(e){e.stopPropagation();try{if(typeof toggleMic==='function')toggleMic();}catch(ex){};}; }catch(e){} })();
-  (function(){ try{ var cs=document.getElementById('call-toggle-speaker'); if(cs) cs.onclick=function(e){e.stopPropagation();try{if(typeof toggleSpeaker==='function')toggleSpeaker();}catch(ex){};}; }catch(e){} })();
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#call-accept, #call-decline, #call-toggle-mic, #call-toggle-speaker') : null;
+    if (!t) return;
+    e.stopPropagation(); e.preventDefault();
+    try {
+      if (t.id === 'call-accept' && typeof acceptCall === 'function') acceptCall();
+      else if (t.id === 'call-decline' && typeof declineCall === 'function') declineCall();
+      else if (t.id === 'call-toggle-mic' && typeof toggleMic === 'function') toggleMic();
+      else if (t.id === 'call-toggle-speaker' && typeof toggleSpeaker === 'function') toggleSpeaker();
+    } catch (ex) {}
+  }, true);
+  // Delegated: the call overlay markup sits AFTER app.js in the document, so direct
+  // getElementById binding at load time found nothing and the ختم button was dead.
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('#call-hangup, #call-hangup-outgoing, #call-hangup-incoming');
+    if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    try { if (typeof endCall === 'function') endCall(); } catch(ex) {}
+  }, true);
+  // mic/speaker are handled by the delegated listener above (call markup loads after app.js).
 
   /* Hide speaker button on web (no native AudioManager) */
   const speakerBtn = $('call-toggle-speaker');
@@ -13417,36 +13431,37 @@ function declineCall() {
 function endCall() {
   if (CALL._ending) return;
   CALL._ending = true;
+  const hadRoom = !!CALL.room;
   try {
-    if (!CALL.active) return;
-    callStopTimer();
+    // Teardown of the media session is best-effort; the UI must always close.
+    try { callStopTimer(); } catch (e) {}
     if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
     if (CALL._ring) { try { if (CALL._ring.pause) CALL._ring.pause(); if (CALL._ring.remove) CALL._ring.remove(); if (CALL._ring.stop) CALL._ring.stop(); } catch (e) {} CALL._ring = null; }
     try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
-    // stop calltone too
-    try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
-    // Stop foreground service on native
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try { window.Capacitor.Plugins.CallPlugin.stopForegroundService(); } catch (e) {}
     }
-    if (state.ws && state.ws.readyState === 1) {
+    if (hadRoom && state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify({ type: 'call:end', room: CALL.room, other: CALL.peer, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }));
     }
-    // log call
-    try {
-      const status = CALL.isCaller ? (CALL.startTime ? 'completed' : 'missed') : (CALL.startTime ? 'completed' : 'missed');
-      api('/api/calls/log', { method: 'POST', body: JSON.stringify({ room: CALL.room, caller: CALL.isCaller ? state.me.username : CALL.peer, callee: CALL.isCaller ? CALL.peer : state.me.username, status, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }) });
-    } catch (e) {}
+    if (hadRoom) {
+      try {
+        const status = CALL.startTime ? 'completed' : 'missed';
+        api('/api/calls/log', { method: 'POST', body: JSON.stringify({ room: CALL.room, caller: CALL.isCaller ? state.me.username : CALL.peer, callee: CALL.isCaller ? CALL.peer : state.me.username, status, durationMs: CALL.startTime ? Date.now() - CALL.startTime : 0 }) });
+      } catch (e) {}
+    }
+  } catch (e) { console.error('endCall error:', e); }
+  finally {
+    // Always reset state + close UI even if teardown threw mid-way.
     CALL.active = false; CALL.room = null; CALL.peer = null; CALL.isCaller = false; CALL.token = null;
     CALL.speakerOn = false;
-    $('call-active').classList.add('hidden');
-    $('call-incoming').classList.add('hidden');
-    $('call-outgoing').classList.add('hidden');
-    showMinibar(false);
-    // restore outgoing UI
-    const btn = $('conv-call');
-    if (btn) btn.classList.remove('call-active');
-  } catch (e) { console.error('endCall error:', e); }
+    try { $('call-active').classList.add('hidden'); } catch (e) {}
+    try { $('call-incoming').classList.add('hidden'); } catch (e) {}
+    try { $('call-outgoing').classList.add('hidden'); } catch (e) {}
+    try { showMinibar(false); } catch (e) {}
+    try { const btn = $('conv-call'); if (btn) btn.classList.remove('call-active'); } catch (e) {}
+    CALL._ending = false;
+  }
 }
 
 function toggleMic() {

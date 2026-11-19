@@ -238,6 +238,11 @@
         actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
         actions.push({ act:'video', icon:'video', label:'ویدیو' });
+        // Admin moderation: jump directly into the user's account (security review of user behavior).
+        var meNow = getMe() || {};
+        if (meNow.isAdmin) {
+          actions.push({ act:'impersonate', icon:'log-in', label:'ورود به حساب' });
+        }
         actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
         actions.push({ act:'more', icon:'more-horizontal', label:'بیشتر' });
       }
@@ -383,6 +388,7 @@
       if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
       if (act === 'edit') { if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
+      if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
       if (act === 'share') { await shareUser(username, u); return; }
       if (act === 'more') { await handleMore(u, isSelf, username); return; }
