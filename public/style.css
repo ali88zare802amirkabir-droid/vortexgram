@@ -55,7 +55,7 @@
   --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-xl:20px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
   /* ── Font & Misc ── */
-  --font:'Inter','Vazirmatn',system-ui,-apple-system,sans-serif;
+  --font:'Vazirmatn',system-ui,-apple-system,sans-serif;
   --sb:rgba(138,152,166,.14); --ease:cubic-bezier(.22,.61,.36,1);
   --bg-primary:var(--surface); --bg-secondary:var(--surface-container-low);
   --bg-tertiary:var(--surface-container); --text-primary:var(--on-surface);
@@ -100,7 +100,7 @@ html[data-theme="day"],html[data-theme="light"],html[data-theme="ios"]{
   --chat-gradient:radial-gradient(ellipse at 20% 40%,rgba(51,144,236,.04) 0%,transparent 50%),radial-gradient(ellipse at 80% 70%,rgba(0,137,123,.03) 0%,transparent 50%),radial-gradient(ellipse at 50% 10%,rgba(230,81,0,.02) 0%,transparent 40%),linear-gradient(135deg,#F4F4F5 0%,#FFFFFF 50%,#EFEFF1 100%);
   --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-xl:20px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
-  --font:'Inter','Vazirmatn',system-ui,-apple-system,sans-serif;
+  --font:'Vazirmatn',system-ui,-apple-system,sans-serif;
   --sb:rgba(var(--black-rgb),.08); --ease:cubic-bezier(.22,.61,.36,1);
   --bg-primary:var(--surface); --bg-secondary:var(--surface-container-low);
   --bg-tertiary:var(--surface-container); --text-primary:var(--on-surface);
@@ -145,7 +145,7 @@ html[data-theme="day"],html[data-theme="light"],html[data-theme="ios"]{
   --chat-gradient:radial-gradient(ellipse at 20% 50%,rgba(43,82,120,.06) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,rgba(106,178,242,.03) 0%,transparent 50%),radial-gradient(ellipse at 50% 90%,rgba(79,195,185,.02) 0%,transparent 40%),linear-gradient(135deg,#000000 0%,#0A0D12 50%,#000000 100%);
   --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-xl:20px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
-  --font:'Inter','Vazirmatn',system-ui,-apple-system,sans-serif;
+  --font:'Vazirmatn',system-ui,-apple-system,sans-serif;
   --sb:rgba(var(--white-rgb),.12); --ease:cubic-bezier(.22,.61,.36,1);
   --bg-primary:var(--surface); --bg-secondary:var(--surface-container-low);
   --bg-tertiary:var(--surface-container); --text-primary:var(--on-surface);
@@ -183,7 +183,7 @@ html[data-theme="day"],html[data-theme="light"],html[data-theme="ios"]{
 /* Font families. */
 [data-font="mono"]{--font:'JetBrains Mono','Vazirmatn',ui-monospace,SFMono-Regular,monospace;}
 [data-font="round"]{--font:'Nunito','Vazirmatn',system-ui,sans-serif;}
-[data-font="vazir"]{--font:'Vazirmatn','Inter',system-ui,sans-serif;}
+[data-font="vazir"]{--font:'Vazirmatn',system-ui,sans-serif;}
 
 /* UI corner radius presets (override the per-theme radius scale). */
 [data-ui-radius="sharp"]{--radius-sm:4px;--radius:6px;--radius-lg:10px;--radius-xl:12px;}

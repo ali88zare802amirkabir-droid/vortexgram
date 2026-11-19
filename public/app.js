@@ -10,12 +10,64 @@ const REPLY_THRESHOLD = 56;        /* px of swipe past which the reply fires on 
 const REPLY_GRAB_TOLERANCE = 12;   /* px before the gesture is claimed as horizontal */
 const REPLY_STICKY_RATIO = 1.6;      /* dx must stay > dy * ratio to keep the horizontal claim */
 const REPLY_MAX_OFFSET = 90;       /* clamp of the visual drag distance */
-function loadReactionConfig() {
-  fetch('/api/react-config').then((r) => r.json()).then((d) => {
-    if (d && Array.isArray(d.reactions) && d.reactions.length) {
-      REACTIONS.splice(0, REACTIONS.length, ...d.reactions);
+/* Single-flight + TTL cache for cheap config GETs. Prevents the WS `ready` handler
+   (fires on every reconnect) from refetching config each time and tripping 429s. */
+const _cfgCache = new Map();
+function _backoffMs(attempt, retryAfterSec) {
+  const base = Math.min(8000, 400 * Math.pow(2, attempt));
+  const jitter = Math.floor(Math.random() * 350);
+  const ra = retryAfterSec ? retryAfterSec * 1000 : 0;
+  return Math.max(base, ra) + jitter;
+}
+function loadConfigOnce(path, opts) {
+  opts = opts || {};
+  const ttl = opts.ttl || 10 * 60 * 1000;
+  const store = opts.store !== false;
+  const now = Date.now();
+  const rec = _cfgCache.get(path);
+  if (rec) {
+    if (rec.data !== undefined && now - rec.t < ttl) return Promise.resolve(rec.data);
+    if (rec.promise) return rec.promise;
+  }
+  if (store) {
+    try {
+      const raw = sessionStorage.getItem('vxg:' + path);
+      if (raw) { const o = JSON.parse(raw); if (o && now - o.t < ttl) { _cfgCache.set(path, { data: o.data, t: o.t }); return Promise.resolve(o.data); } }
+    } catch (e) {}
+  }
+  const headers = opts.auth ? { Authorization: 'Bearer ' + (state.token || '') } : {};
+  let promise;
+  promise = (async () => {
+    let attempt = 0;
+    for (;;) {
+      let r;
+      try { r = await fetch(path, { headers, credentials: 'same-origin' }); }
+      catch (e) { if (attempt >= 2) throw e; await new Promise((x) => setTimeout(x, _backoffMs(attempt))); attempt++; continue; }
+      if (r.status === 429 && attempt < 3) {
+        const ra = parseInt(r.headers.get('Retry-After') || '0', 10);
+        await new Promise((x) => setTimeout(x, _backoffMs(attempt, ra))); attempt++; continue;
+      }
+      if (!r.ok) return null;
+      return await r.json().catch(() => null);
     }
-  }).catch(() => {});
+  })().then((data) => {
+    if (data !== null) {
+      _cfgCache.set(path, { data: data, t: Date.now() });
+      try { if (store) sessionStorage.setItem('vxg:' + path, JSON.stringify({ data: data, t: Date.now() })); } catch (e) {}
+    }
+    return data;
+  }).finally(() => { const rr = _cfgCache.get(path); if (rr && rr.promise === promise) rr.promise = null; });
+  _cfgCache.set(path, { promise: promise, t: now });
+  return promise;
+}
+function loadReactionConfig() {
+  return loadConfigOnce('/api/react-config', { ttl: 10 * 60 * 1000 })
+    .then((d) => {
+      if (d && Array.isArray(d.reactions) && d.reactions.length) {
+        REACTIONS.splice(0, REACTIONS.length, ...d.reactions);
+      }
+      return d;
+    }).catch(() => null);
 }
 const esc = (s) => VXSanitize.escText(s);
 
@@ -32,8 +84,7 @@ const AI_CAP = {
   limits: {}, languages: {}, loaded: false,
 };
 function loadAiConfig() {
-  return fetch('/api/ai/config', { headers: { Authorization: 'Bearer ' + (state.token || '') }, credentials: 'same-origin' })
-    .then((r) => (r.ok ? r.json() : null))
+  return loadConfigOnce('/api/ai/config', { ttl: 5 * 60 * 1000, auth: true })
     .then((d) => {
       if (!d) return null;
       AI_CAP.enabled = !!d.enabled;
@@ -13278,6 +13329,20 @@ async function startCall(peer, room) {
     if (CALL.active) { toast('یک تماس در حال اجرا است'); return; }
     if (!callRateOkUI()) { toast('کمی آرام‌تر، دوباره سعی کنید'); return; }
 
+    // Ask for microphone permission up-front on web so a denial shows a clear
+    // Persian message instead of the LiveKit connect silently failing.
+    if (!isNativeCapacitor() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      } catch (e) {
+        const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+        toast(denied
+          ? 'دسترسی به میکروفون رد شد. برای تماس، از تنظیمات مرورگر اجازهٔ میکروفون را فعال کنید.'
+          : 'میکروفون در دسترس نیست. اتصال دستگاه یا مجوز مرورگر را بررسی کنید.');
+        return;
+      }
+    }
     // Request microphone permission at first call time (native only)
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
       try {
@@ -13301,9 +13366,10 @@ async function startCall(peer, room) {
     }
     if (!r.ok) {
       const d = await r.json().catch(() => ({}));
-      if (r.status === 503) toast('serv LiveKit فعال نیست. پشتیبانی را تماس بگیرید.');
+      if (r.status === 503) toast('سرویس تماس (LiveKit) فعال نیست. با پشتیبانی تماس بگیرید.');
       else if (r.status === 401) toast('ورود نامعتبر است. دوباره وارد شوید.');
-      else if (r.status === 403) toast('دسترسی به این تماس وجود ندارد.');
+      else if (r.status === 403) toast(d.error || 'این کاربر تماس را محدود کرده است');
+      else if (r.status === 429) toast(d.error || 'تماس زیاد — کمی صبر کن');
       else toast(d.error || 'خطا در شروع تماس');
       return;
     }

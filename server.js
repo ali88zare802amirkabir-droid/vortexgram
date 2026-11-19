@@ -622,11 +622,11 @@ function auditAdmin(req, action, target, details = {}) {
 // بکار می‌رود؛ در غیر این صورت از آدرس سوکت استفاده می‌شود تا کلاینت نتواند با
 // هدر جعلی rate-limit / دستگاه را دور بزند.
 function clientIp(req) {
-  if (TRUST_PROXY !== '0' && req && req.headers && req.headers['x-forwarded-for']) {
-    const parts = String(req.headers['x-forwarded-for']).split(',');
-    return String(parts[parts.length - 1] || '').trim().replace(/^::ffff:/, '').slice(0, 60) || '?';
-  }
-  const ip = (req && (req.ip || (req.socket && req.socket.remoteAddress))) || '?';
+  if (!req) return '?';
+  // `app.set('trust proxy', N)` lets Express resolve req.ip from the trusted proxy
+  // chain — correct per-client keying behind Render WITHOUT trusting spoofable
+  // client-supplied X-Forwarded-For entries.
+  const ip = (TRUST_PROXY !== '0' && req.ip) ? req.ip : ((req.socket && req.socket.remoteAddress) || req.ip || '?');
   return String(ip).replace(/^::ffff:/, '').slice(0, 60) || '?';
 }
 // دستگاه متصل کاربر را تشخیص و در db.users.devices ثبت می‌کند
@@ -1150,18 +1150,22 @@ if (LIVEKIT_WS_URL) {
 });
 app.use(express.json({ limit: '1mb' }));
 
-// Global rate limit: 300 requests per minute per IP
+// Global rate limit for /api. Cheap read-only config GETs are excluded (they are
+// idempotent and were the main source of 429 storms). Dev limits are gentler.
 const globalRateLimits = new Map();
+const GLOBAL_RL_MAX = (() => { const v = Number(process.env.GLOBAL_RL_MAX); if (Number.isFinite(v) && v > 0) return v; return IS_PROD ? 600 : 2400; })();
+const GLOBAL_RL_WINDOW = 60 * 1000;
+const GLOBAL_RL_EXEMPT = new Set(['/ai/config', '/react-config', '/calls/config']);
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
+  const rel = String(req.path || '');
+  if (req.method === 'GET' && GLOBAL_RL_EXEMPT.has(rel)) return next();
   const ip = clientIp(req);
   const now = Date.now();
-  const windowMs = 60 * 1000;
-  const max = 300;
-  const arr = (globalRateLimits.get(ip) || []).filter(t => now - t < windowMs);
-  if (arr.length >= max) {
+  const arr = (globalRateLimits.get(ip) || []).filter(t => now - t < GLOBAL_RL_WINDOW);
+  if (arr.length >= GLOBAL_RL_MAX) {
     globalRateLimits.set(ip, arr);
-    res.setHeader('Retry-After', Math.ceil((arr[0] + windowMs - now) / 1000));
+    res.setHeader('Retry-After', Math.ceil((arr[0] + GLOBAL_RL_WINDOW - now) / 1000));
     return res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' });
   }
   arr.push(now);
@@ -1816,7 +1820,7 @@ app.get('/api/calls/config', (req, res) => {
 });
 
 app.post('/api/calls/token', auth, async (req, res) => {
-  if (!authRateOk('calls-token:' + req.user.username, 10, 60 * 1000)) return res.status(429).json({ error: 'تماس زیاد — کمی صبر کن' });
+  if (!authRateOk('calls-token:' + req.user.username, 30, 60 * 1000)) { res.setHeader('Retry-After', '30'); return res.status(429).json({ error: 'تماس زیاد — کمی صبر کن' }); }
   if (!LIVEKIT_ENABLED) return res.status(503).json({ error: 'LiveKit تنظیم نشده است' });
   const { room, other } = req.body || {};
   if (!room || !other) return res.status(400).json({ error: 'اتاق و کاربر مقابل لازمه' });
