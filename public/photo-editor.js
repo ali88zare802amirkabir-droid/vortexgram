@@ -73,6 +73,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       + '<div class="pe-top">'
       +   '<button type="button" class="pe-ib" id="pe-cancel" title="بستن" aria-label="بستن">' + ic('x') + '</button>'
       +   '<span class="pe-top-ttl">' + ic('image') + ' ویرایش عکس</span>'
+      +   '<button type="button" class="pe-ib" id="pe-rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">' + ic('rotate-cw') + '</button>'
       +   '<button type="button" class="pe-ib" id="pe-reset" title="برگشت به عکس اصلی" aria-label="بازنشانی">' + ic('rotate-ccw') + '</button>'
       + '</div>'
       + '<div class="pe-stage" id="pe-stage">'
@@ -178,6 +179,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       { k: 'free', label: 'آزاد', ratio: 0 },
       { k: '1', label: '۱:۱', ratio: 1 },
       { k: '4', label: '۴:۵', ratio: 4 / 5 },
+      { k: '43', label: '۴:۳', ratio: 4 / 3 },
       { k: '16', label: '۱۶:۹', ratio: 16 / 9 },
       { k: '9', label: '۹:۱۶', ratio: 9 / 16 },
     ];
@@ -450,6 +452,20 @@ function openPhotoEditor(file, onDone, opts = {}) {
     m._vxClose = function () { cleanup(); if (opts.onCancel) opts.onCancel(); };
     m.onclick = (e) => { if (e.target === m) { cleanup(); if (opts.onCancel) opts.onCancel(); } };
     m.querySelector('#pe-ok').onclick = commit;
+    m.querySelector('#pe-rotate').onclick = () => {
+      try {
+        composite();
+        const rc = peC(H, W), rx = rc.getContext('2d');
+        rx.translate(H, 0); rx.rotate(Math.PI / 2);
+        rx.drawImage(bc, 0, 0);
+        rc.toBlob((blob) => {
+          if (!blob) return;
+          const nf = new File([blob], file.name || 'image.jpg', { type: blob.type || 'image/jpeg' });
+          cleanup();
+          openPhotoEditor(nf, onDone, Object.assign({}, opts, { startInCrop: mode === 'crop' }));
+        }, 'image/jpeg', 0.94);
+      } catch (e) { say('چرخش ممکن نشد'); }
+    };
     m.querySelector('#pe-cancel').onclick = () => { cleanup(); if (opts.onCancel) opts.onCancel(); };
 
     setMode(mode);

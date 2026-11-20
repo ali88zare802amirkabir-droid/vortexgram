@@ -3499,7 +3499,7 @@ window.copyCodeBlock = function(btn) {
   } catch(e) {}
 };
 function mediaEl(m) {
-  const d = document.createElement('div'); d.className = 'media';
+  const d = document.createElement('div'); d.className = 'media'; if (m.size) d.dataset.size = String(m.size);
   const u = m.src || m.url;
   if (!u) {
     /* اگر URLی نرسید، هیچ درخواستی برای «undefined» زده نشود و به‌جای حباب
@@ -3668,7 +3668,7 @@ function albumEl(m) {
   /* یک آیتم ⇒ مثل یک رسانهٔ معمولی نمایش داده می‌شود، نه شبکهٔ ۱×۱ */
   if (urls.length === 1) return mediaEl({ kind: 'image', src: urls[0], content: m.content });
   urls.forEach((url) => {
-    const item = document.createElement('div'); item.className = 'album-item';
+    const item = document.createElement('div'); item.className = 'album-item'; item.dataset.size = String((m.sizes && m.sizes[urls.indexOf(url)]) || m.size || 0);
     const isVid = /\.(mp4|webm|ogv|ogg)$/i.test(url);
     const isGif = /\.gif$/i.test(url);
     if (isVid) {
@@ -4829,11 +4829,14 @@ function dlLazy(el, fn) {
   if (io) io.observe(el); else fn();
 }
 function fmtDur(s) { const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return m + ':' + String(sec).padStart(2, '0'); }
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+function faNum(v) { return String(v).replace(/[0-9]/g, (d) => FA_DIGITS[+d]); }
 function fmtBytes(n) {
   if (!n) return '';
   const x = n / 1024;
-  if (x < 1024) return Math.round(x) + ' KB';
-  return (x / 1024).toFixed(1) + ' MB';
+  if (x < 1024) return faNum(Math.round(x)) + ' کیلوبایت';
+  if (x < 1024 * 1024) return faNum((x / 1024).toFixed(1)) + ' مگابایت';
+  return faNum((x / 1024 / 1024).toFixed(1)) + ' گیگابایت';
 }
 function fetchMediaStream(url, onPct, onDone, onErr) {
   const ctl = new AbortController();
@@ -4868,7 +4871,11 @@ function attachImageTransfer(holder, im, src) {
   holder.appendChild(ov);
   let ctl = null, started = false;
   const showManual = () => {
-    ov.innerHTML = '<button class="dl-manual" aria-label="دانلود">' + ic('download') + '</button>';
+    const sz = Number(holder.dataset.size || 0);
+    const im0 = holder.querySelector('img'); if (im0) im0.style.visibility = 'hidden';
+    ov.innerHTML = '<div class="dl-ph" aria-hidden="true">' + ic(holder.querySelector('video') ? 'video' : 'image') + '</div>'
+      + (sz ? '<span class="dl-size">' + fmtBytes(sz) + '</span>' : '')
+      + '<button class="dl-manual" aria-label="دانلود">' + ic('download') + '</button>';
     applyIcons(ov);
   };
   showManual();
@@ -4923,7 +4930,11 @@ function attachVideoTransfer(holder, v, src) {
   v.addEventListener('seeked', () => { if (v.paused && !st.done && st.chunks.length) swap(); });
   v.addEventListener('error', () => { if (!st.done && st.chunks.length) swap(); });
   const showManual = () => {
-    ov.innerHTML = '<button class="dl-manual" aria-label="دانلود">' + ic('download') + '</button>';
+    const sz = Number(holder.dataset.size || 0);
+    const im0 = holder.querySelector('img'); if (im0) im0.style.visibility = 'hidden';
+    ov.innerHTML = '<div class="dl-ph" aria-hidden="true">' + ic(holder.querySelector('video') ? 'video' : 'image') + '</div>'
+      + (sz ? '<span class="dl-size">' + fmtBytes(sz) + '</span>' : '')
+      + '<button class="dl-manual" aria-label="دانلود">' + ic('download') + '</button>';
     applyIcons(ov);
   };
   showManual();
@@ -5601,14 +5612,14 @@ function openAttachPreviewModal(files, mode) {
     + '<div class="attach-pv-head">'
     +   '<button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button>'
     +   '<div class="attach-pv-title" id="attach-pv-title">پیش‌نمایش و ارسال</div>'
-    +   '<button type="button" class="icon-btn attach-pv-more" data-act="menu" aria-label="گزینه‌ها" aria-haspopup="menu">' + ic('more-vertical') + '</button>'
+    +   '<button type="button" id="attach-pv-more" class="icon-btn attach-pv-more" data-act="menu" aria-label="گزینه‌ها" aria-haspopup="menu" aria-expanded="false">' + ic('more-vertical') + '</button>'
     + '</div>'
-    + '<div class="attach-pv-menu hidden" id="attach-pv-menu" role="menu">'
-    +   '<button type="button" role="menuitemcheckbox" data-opt="compress" aria-checked="true"><i data-lucide="minimize-2" class="icon"></i><span>فشرده‌سازی تصویر</span><b class="attach-pv-check"></b></button>'
-    +   '<button type="button" role="menuitemcheckbox" data-opt="album" aria-checked="true"><i data-lucide="layout-grid" class="icon"></i><span>گروه‌بندی به‌صورت آلبوم</span><b class="attach-pv-check"></b></button>'
-    +   '<button type="button" role="menuitemcheckbox" data-opt="captionAbove" aria-checked="false"><i data-lucide="arrow-up-to-line" class="icon"></i><span>کپشن بالای رسانه</span><b class="attach-pv-check"></b></button>'
-    +   '<button type="button" role="menuitemcheckbox" data-opt="silent" aria-checked="false"><i data-lucide="volume-x" class="icon"></i><span>ارسال بی‌صدا</span><b class="attach-pv-check"></b></button>'
-    +   '<button type="button" role="menuitemcheckbox" data-opt="spoiler" aria-checked="false"><i data-lucide="eye-off" class="icon"></i><span>اسپویلر برای همه</span><b class="attach-pv-check"></b></button>'
+    + '<div class="attach-pv-menu hidden" id="attach-pv-menu" role="menu" aria-label="Send options">'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="compress" data-icon="minimize-2" aria-checked="true"><i data-lucide="minimize-2" class="icon"></i><span>فشرده‌سازی تصویر</span><span class="pv-switch" aria-hidden="true"></span></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="album" data-icon="table" aria-checked="true"><i data-lucide="table" class="icon"></i><span>گروه‌بندی به‌صورت آلبوم</span><span class="pv-switch" aria-hidden="true"></span></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="captionAbove" data-icon="chevrons-up" aria-checked="false"><i data-lucide="chevrons-up" class="icon"></i><span>کپشن بالای رسانه</span><span class="pv-switch" aria-hidden="true"></span></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="silent" data-icon="volume-x" aria-checked="false"><i data-lucide="volume-x" class="icon"></i><span>ارسال بی‌صدا</span><span class="pv-switch" aria-hidden="true"></span></button>'
+    +   '<button type="button" role="menuitemcheckbox" data-opt="spoiler" data-icon="eye-off" aria-checked="false"><i data-lucide="eye-off" class="icon"></i><span>اسپویلر برای همه</span><span class="pv-switch" aria-hidden="true"></span></button>'
     + '</div>'
     + '<div class="attach-pv-body">'
     +   '<div class="attach-pv-stage" id="attach-pv-stage"></div>'
@@ -5656,7 +5667,7 @@ function openAttachPreviewModal(files, mode) {
       const on = !!prefs[b.dataset.opt];
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.classList.toggle('on', on);
-      const chk = b.querySelector('.attach-pv-check'); if (chk) chk.textContent = on ? '✓' : '';
+      /* switch knob reflects state through .on */
     });
   }
   function renderMenu() {
@@ -5672,8 +5683,18 @@ function openAttachPreviewModal(files, mode) {
   function previewFor(it) {
     const mime = String(it.file.type || '').toLowerCase();
     if (mime.startsWith('video/')) {
+      const box = document.createElement('div'); box.className = 'pv-video';
       const v = document.createElement('video'); v.src = it.url; v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
-      return v;
+      box.appendChild(v);
+      const play = document.createElement('span'); play.className = 'pv-video-play'; play.innerHTML = ic('play'); box.appendChild(play);
+      const dur = document.createElement('span'); dur.className = 'pv-video-dur'; dur.textContent = '۰:۰۰'; box.appendChild(dur);
+      const setPoster = () => { try { if (v.videoWidth && !box.dataset.poster) { const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight; cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); v.poster = cv.toDataURL('image/jpeg', .75); box.dataset.poster = '1'; } } catch (e) {} };
+      v.addEventListener('loadeddata', setPoster, { once: true });
+      const setDur = () => { try { if (isFinite(v.duration) && v.duration > 0) dur.textContent = faNum(Math.floor(v.duration / 60)) + ':' + faNum(String(Math.floor(v.duration % 60)).padStart(2, '0')); } catch (e) {} };
+      v.addEventListener('loadedmetadata', setDur, { once: true });
+      v.addEventListener('loadeddata', setDur, { once: true });
+      setTimeout(() => { try { v.currentTime = 0.1; } catch (e) {} }, 120);
+      return box;
     }
     if (mime.startsWith('image/')) { const im = document.createElement('img'); im.src = it.url; im.alt = it.file.name || ''; return im; }
     const f = document.createElement('div'); f.className = 'attach-pv-file';
@@ -5708,7 +5729,7 @@ function openAttachPreviewModal(files, mode) {
     stage.classList.toggle('album', albumMode);
     stage.classList.toggle('single', !albumMode);
     if (albumMode) {
-      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album';
+      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album'; gridEl.dataset.n = String(items.length);
       items.forEach((it, idx) => {
         const cell = document.createElement('div'); cell.className = 'attach-pv-cell';
         cell.appendChild(withSpoiler(it, previewFor(it)));
@@ -5722,7 +5743,7 @@ function openAttachPreviewModal(files, mode) {
       cell.appendChild(itemActions(items[0], 0));
       stage.appendChild(cell);
     } else {
-      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album';
+      const gridEl = document.createElement('div'); gridEl.className = 'attach-pv-album'; gridEl.dataset.n = String(items.length);
       items.forEach((it, idx) => {
         const cell = document.createElement('div'); cell.className = 'attach-pv-cell';
         cell.appendChild(withSpoiler(it, previewFor(it)));
@@ -5734,6 +5755,7 @@ function openAttachPreviewModal(files, mode) {
     applyIcons(stage);
   }
   function renderThumbs() {
+    thumbs.classList.toggle('single-mode', items.length === 1);
     thumbs.innerHTML = '';
     items.forEach((it, idx) => {
       const t = document.createElement('button'); t.type = 'button'; t.className = 'attach-pv-thumb' + (it.spoiler ? ' spoiler' : '');
@@ -5752,9 +5774,9 @@ function openAttachPreviewModal(files, mode) {
     if (!isMediaFile(it.file)) { toast('ویرایش فقط برای عکس/ویدیو'); return; }
     const mime = String(it.file.type || '').toLowerCase();
     if (!mime.startsWith('image/')) { toast('ویرایش تصویری فقط برای عکس‌ها'); return; }
-    openAvatarCrop(it.file, (blob) => {
+    openPhotoEditor(it.file, (blob, nm) => {
       try { URL.revokeObjectURL(it.url); } catch (e) {}
-      it.file = new File([blob], (it.file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      it.file = new File([blob], nm || it.file.name || 'image.jpg', { type: blob.type || 'image/jpeg' });
       it.url = URL.createObjectURL(it.file); it.edited = true;
       renderStage(); renderThumbs(); toast('عکس ویرایش شد');
     });
@@ -5797,10 +5819,22 @@ function openAttachPreviewModal(files, mode) {
   closeBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} } cleanup(); };
   cancelBtn.onclick = () => { if (uploading && currentXhr) { try { currentXhr.abort(); } catch (e) {} toast('ارسال لغو شد'); } cleanup(); };
   ov.addEventListener('mousedown', (e) => { if (e.target === ov && !uploading) cleanup(); });
-  ov.querySelector('[data-act="menu"]').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
-  const closeMenuOutside = (e) => { if (!closed && !menu.contains(e.target) && !(e.target.closest && e.target.closest('[data-act="menu"]'))) menu.classList.add('hidden'); };
+  const moreBtn = ov.querySelector('[data-act="menu"]');
+  const positionMenu = () => {
+    if (menu.classList.contains('hidden')) return;
+    const r = moreBtn.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    let x = r.left + r.width / 2 - mw / 2;
+    x = Math.max(8, Math.min(x, window.innerWidth - mw - 8));
+    let y = r.bottom + 6;
+    if (y + mh > window.innerHeight - 8) y = Math.max(8, r.top - mh - 6);
+    menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  };
+  moreBtn.onclick = (e) => { e.stopPropagation(); const opening = menu.classList.contains('hidden'); menu.classList.toggle('hidden'); moreBtn.setAttribute('aria-expanded', opening ? 'true' : 'false'); if (opening) positionMenu(); };
+  window.addEventListener('resize', positionMenu);
+  const closeMenuOutside = (e) => { if (!closed && !menu.contains(e.target) && !(e.target.closest && e.target.closest('[data-act="menu"]'))) { menu.classList.add('hidden'); moreBtn.setAttribute('aria-expanded', 'false'); } };
   document.addEventListener('click', closeMenuOutside);
-  captionEl.addEventListener('input', () => { countEl.textContent = faCount((captionEl.value || '').length); });
+  captionEl.addEventListener('input', () => { const len = (captionEl.value || '').length; countEl.textContent = faNum(len); countEl.classList.toggle('show', len > 820); });
   ov.querySelector('#attach-pv-emoji').onclick = () => { captionEl.value += '😊'; captionEl.dispatchEvent(new Event('input')); captionEl.focus(); };
 
   async function compressImage(file) {
@@ -5870,7 +5904,7 @@ function openAttachPreviewModal(files, mode) {
   };
 
   renderMenu(); syncMenu(); renderStage(); renderThumbs(); updateTitle();
-  countEl.textContent = faCount(0);
+  countEl.textContent = ''; countEl.classList.remove('show');
   setTimeout(() => { try { captionEl.focus(); } catch (e) {} }, 40);
 }
 

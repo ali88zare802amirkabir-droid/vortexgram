@@ -2721,3 +2721,128 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .msg-spoiler .spoiler-veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; border: none; background: rgba(0,0,0,.18); color: #fff; cursor: pointer; font-size: 11px; font-weight: 700; }
 .msg-spoiler .spoiler-veil .icon { width: 18px; height: 18px; }
 
+
+/* ═══════════════════════════════════════════════════════════════
+   SEND-DIALOG / MEDIA V2 — anchored menu, collage, centered spoiler,
+   real manual-download placeholder. All colors come from design tokens.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ---- 1. ⋮ anchored popover: fixed to viewport, JS sets left/top ---- */
+.attach-pv-menu {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 1500;
+  min-width: 232px;
+  max-width: calc(100vw - 16px);
+  background: var(--surface-container-high);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  transform-origin: top right;
+  animation: pv-menu-in .16s var(--ease) both;
+}
+@keyframes pv-menu-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } to { opacity: 1; transform: none; } }
+.attach-pv-menu.hidden { display: none; }
+.attach-pv-menu [data-opt] { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; background: transparent; color: var(--on-surface); font: inherit; font-size: 13px; text-align: start; cursor: pointer; border: 0; }
+.attach-pv-menu [data-opt]:hover, .attach-pv-menu [data-opt]:focus-visible { background: var(--surface-container-highest); outline: none; }
+.attach-pv-menu [data-opt] .icon { width: 18px; height: 18px; color: var(--on-surface-variant); flex: none; }
+.attach-pv-menu [data-opt].on .icon { color: var(--primary); }
+.attach-pv-menu [data-opt] span:nth-child(2) { flex: 1; }
+.pv-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 10px; background: var(--surface-container-highest); border: 1px solid var(--border); transition: background .16s var(--ease), border-color .16s var(--ease); }
+.pv-switch::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--outline); transition: inset-inline-start .16s var(--ease), background .16s var(--ease); }
+.attach-pv-menu [data-opt].on .pv-switch { background: var(--primary); border-color: var(--primary); }
+.attach-pv-menu [data-opt].on .pv-switch::after { inset-inline-start: 16px; background: #fff; }
+
+/* ---- 2. Single preview: large contained image, no empty band ---- */
+.attach-pv-stage.single { display: flex; align-items: center; justify-content: center; padding: 0; }
+.attach-pv-stage.single .attach-pv-cell.big {
+  width: 100%; height: min(58vh, 520px);
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border-radius: 14px;
+}
+.attach-pv-stage.single .attach-pv-cell.big > .attach-pv-spoiler,
+.attach-pv-stage.single .attach-pv-cell.big > img,
+.attach-pv-stage.single .attach-pv-cell.big > .pv-video {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain;
+}
+.attach-pv-stage.single .attach-pv-cell.big img { display: block; }
+.attach-pv-thumbs.single-mode .attach-pv-thumb { display: none; }
+.attach-pv-thumbs.single-mode { min-height: 40px; }
+.attach-pv-thumbs.single-mode .attach-pv-add { width: 38px; height: 38px; border-radius: 50%; flex-direction: row; }
+.attach-pv-thumbs.single-mode .attach-pv-add span { display: none; }
+
+/* ---- 3. Collage: no holes, RTL-safe, 1/2/3/4/5 ---- */
+.attach-pv-album { display: grid; gap: 4px; width: 100%; grid-auto-rows: minmax(96px, 1fr); }
+.attach-pv-album .attach-pv-cell { min-height: 0; min-width: 0; }
+.attach-pv-album[data-n="1"] { grid-template-columns: 1fr; }
+.attach-pv-album[data-n="2"] { grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(130px, 1fr); }
+.attach-pv-album[data-n="3"] { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, minmax(100px, 1fr)); }
+.attach-pv-album[data-n="3"] .attach-pv-cell:first-child { grid-row: span 2; }
+.attach-pv-album[data-n="4"] { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(110px, 1fr)); }
+.attach-pv-album[data-n="5"] { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(110px, 1fr)); }
+.attach-pv-album[data-n="5"] .attach-pv-cell:first-child { grid-row: span 2; }
+.attach-pv-album[data-n="6"] { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(100px, 1fr)); }
+.attach-pv-album[data-n="7"], .attach-pv-album[data-n="8"], .attach-pv-album[data-n="9"], .attach-pv-album[data-n="10"] { grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(90px, 1fr); }
+.attach-pv-album img, .attach-pv-album video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* receiver collage mirrors the same geometry */
+.album-grid[data-n="1"] { grid-template-columns: 1fr; }
+.album-grid[data-n="2"] { grid-template-columns: repeat(2, 1fr); }
+.album-grid[data-n="2"] .album-item { aspect-ratio: 4 / 3; }
+.album-grid[data-n="3"] { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, 1fr); }
+.album-grid[data-n="3"] .album-item:first-child { grid-row: span 2; }
+.album-grid[data-n="3"] .album-item { aspect-ratio: auto; min-height: 96px; }
+.album-grid[data-n="4"] { grid-template-columns: repeat(2, 1fr); }
+.album-grid[data-n="5"] { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, 1fr); }
+.album-grid[data-n="5"] .album-item:first-child { grid-row: span 2; }
+.album-grid[data-n="5"] .album-item { aspect-ratio: auto; min-height: 88px; }
+.album-grid[data-n="6"] { grid-template-columns: repeat(3, 1fr); }
+.album-grid[data-n="7"], .album-grid[data-n="8"], .album-grid[data-n="9"], .album-grid[data-n="10"] { grid-template-columns: repeat(3, 1fr); }
+.album-grid .album-item { min-width: 0; }
+
+/* ---- 4. Caption: one container only, fine focus ring, late counter ---- */
+.attach-pv-caption { border: 1px solid var(--border); border-radius: 14px; padding: 6px; background: var(--surface-container-highest); transition: border-color .16s var(--ease), box-shadow .16s var(--ease); }
+.attach-pv-caption:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent); }
+.attach-pv-caption .input, .attach-pv-caption-input { border: 0 !important; box-shadow: none !important; background: transparent !important; outline: none !important; }
+.attach-pv-count { display: none; }
+.attach-pv-count.show { display: inline; color: var(--danger); }
+
+/* ---- 5. Item toolbar: equal icons, clear delete, subtle on touch ---- */
+.attach-pv-acts { gap: 4px; opacity: 0; }
+.attach-pv-act { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; }
+.attach-pv-act .icon { width: 15px; height: 15px; }
+.attach-pv-act.danger { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: var(--danger); color: #fff; opacity: 1; }
+.attach-pv-cell:hover .attach-pv-acts, .attach-pv-cell:focus-within .attach-pv-acts { opacity: 1; }
+@media (hover: none) {
+  .attach-pv-acts { opacity: 1; }
+  .attach-pv-act { width: 28px; height: 28px; border-color: rgba(255,255,255,.22); background: rgba(0,0,0,.34); }
+}
+
+/* ---- 6. Video in preview: first-frame poster + play + duration ---- */
+.pv-video { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--surface-container); overflow: hidden; border-radius: 12px; }
+.pv-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pv-video-play { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.48); color: #fff; display: grid; place-items: center; pointer-events: none; }
+.pv-video-play .icon { width: 22px; height: 22px; }
+.pv-video-dur { position: absolute; inset-inline-end: 8px; bottom: 8px; padding: 2px 7px; border-radius: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---- 7. Spoiler: label exactly centered on the media, blur clipped ---- */
+.attach-pv-spoiler { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; }
+.attach-pv-spoiler > .is-spoiler { width: 100%; height: 100%; object-fit: contain; }
+.attach-pv-spoilerveil { position: absolute; inset: 0; margin: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.msg-spoiler { display: block; max-width: 100%; overflow: hidden; border-radius: 12px; }
+.msg-spoiler .spoiler-target { max-width: 100%; }
+
+/* ---- 8. Manual download: blurred low-weight placeholder, not a black box ---- */
+.dl-overlay { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.media.dl-loading, .album-item.dl-loading { background: var(--surface-container-high); }
+.dl-ph { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 26%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary, var(--primary)) 18%, var(--surface-container))); filter: blur(7px); transform: scale(1.08); opacity: .7; pointer-events: none; }
+.dl-ph .icon { width: 40%; height: 40%; color: var(--on-surface-variant); }
+.dl-size { position: absolute; inset-inline-start: 8px; bottom: 6px; z-index: 4; padding: 2px 7px; border-radius: 8px; background: rgba(var(--black-rgb), .55); color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; direction: rtl; }
+.dl-manual { width: 46px; height: 46px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 78%, transparent); border: 1px solid rgba(255,255,255,.5); color: #fff; box-shadow: var(--shadow-md); }
+
+@media (prefers-reduced-motion: reduce) {
+  .attach-pv-menu, .pv-switch, .pv-switch::after { animation: none !important; transition: none !important; }
+}
+
