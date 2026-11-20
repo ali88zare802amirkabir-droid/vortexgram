@@ -123,7 +123,7 @@
    the chat list and over the conversation on mobile. */
 .vx-pill {
   position: fixed;
-  z-index: 900;
+  z-index: var(--z-conn-bar);
   inset-inline: var(--vx-pill-inset);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   height: var(--vx-pill-h);
@@ -164,7 +164,7 @@
 
 .vx-pill-btn {
   position: relative;
-  z-index: 1;
+  z-index:var(--z-local-1);
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
@@ -397,7 +397,7 @@ body.vx-room-open .vx-pill {
 }
 #cl-tabs::after { content: ''; flex: 0 0 12px; }
 .cl-tab-fade {
-  position: absolute; top: 0; bottom: 0; width: 24px; z-index: 3; pointer-events: none;
+  position: absolute; top: 0; bottom: 0; width: 24px; z-index:var(--z-local-3); pointer-events: none;
   opacity: 0; transition: opacity .18s ease;
 }
 .cl-tab-fade-left { inset-inline-start: 0; background: linear-gradient(90deg, var(--surface-container-low) 0%, rgba(0,0,0,0) 100%); }
@@ -484,11 +484,11 @@ body.vx-room-open .vx-pill {
    the row is now the swipe container, so neither is wanted here */
 .chat-item.active { background-color: var(--surface-active, rgba(var(--primary-rgb), .10)); background-image: none; }
 .chat-item:hover { transform: none; }
-.chat-item.active::before { z-index: 3; width: 2px; inset-inline-start: 0; background: var(--primary-500, var(--primary)); border-radius: 0 3px 3px 0; }
+.chat-item.active::before { z-index:var(--z-local-3); width: 2px; inset-inline-start: 0; background: var(--primary-500, var(--primary)); border-radius: 0 3px 3px 0; }
 
 .ci-surface {
   position: relative;
-  z-index: 1;
+  z-index:var(--z-local-1);
   display: flex;
   align-items: center;
   gap: 13px;
@@ -501,7 +501,7 @@ body.vx-room-open .vx-pill {
   will-change: transform;
 }
 .chat-item.swiping .ci-surface { transition: none; }
-.chat-item.open .ci-surface { z-index: 2; }
+.chat-item.open .ci-surface { z-index:var(--z-local-2); }
 .ci-surface:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .chat-item .av.md { width: 46px; height: 46px; font-size: 16px; }
 .ci-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -537,7 +537,7 @@ body.vx-room-open .vx-pill {
   display: grid; place-items: center;
   background: var(--surface-container-highest);
   border: 1.5px solid var(--surface-container-low);
-  z-index: 2;
+  z-index:var(--z-local-2);
 }
 .ci-type .icon { width: 10px; height: 10px; color: var(--secondary); }
 
@@ -566,7 +566,7 @@ body.vx-room-open .vx-pill {
   top: 0; bottom: 0;
   display: flex;
   align-items: stretch;
-  z-index: 0;
+  z-index:var(--z-local-0);
   /* hidden until a swipe reveals it: keeps the buttons out of the tab order */
   visibility: hidden;
 }
@@ -857,7 +857,7 @@ body, #app, #chat-list-column, #conversation {
     bottom: 0;
     inset-inline-end: calc(var(--vx-resize-hit) / -2);
     width: var(--vx-resize-hit);
-    z-index: 7;
+    z-index:var(--z-local-7);
     cursor: col-resize;
     touch-action: none;
     background: transparent;

@@ -113,6 +113,11 @@ function openPhotoEditor(file, onDone, opts = {}) {
     document.body.appendChild(m);
     applyIcons(m);
     vxOverlayOpen();
+    const parentModal = [...document.querySelectorAll('.modal-ov')].find(el => el !== m && !el.classList.contains('pe-ov') && el.classList.contains('open'));
+    const parentInner = parentModal && parentModal.querySelector('.modal');
+    if (parentModal) { parentModal.inert = true; parentModal.setAttribute('aria-hidden', 'true'); }
+    if (parentInner) { parentInner.inert = true; parentInner.setAttribute('aria-hidden', 'true'); }
+    m.dataset.nested = parentModal ? '1' : '0';
 
     const wrap = m.querySelector('#pe-wrap');
     const cv = m.querySelector('#pe-canvas');
@@ -197,10 +202,11 @@ function openPhotoEditor(file, onDone, opts = {}) {
         if (ratio) {
           const cur = curRect();
           const cx = (cur.x1 + cur.x2) / 2, cy = (cur.y1 + cur.y2) / 2;
-          let w = cur.x2 - cur.x1, h = cur.y2 - cur.y1;
-          /* ناحیه را داخل تصویر نگه دار */
-          let nw = w, nh = w / ratio;
-          if (nh > h) { nh = h; nw = h * ratio; }
+          let nw = cur.x2 - cur.x1, nh = cur.y2 - cur.y1;
+          /* rect نرمال است؛ نسبت واقعی را از پیکسل‌های تصویر میگیریم */
+          const rw = nw * W, rh = nh * H;
+          if (rw / rh > ratio) nw = (rh * ratio) / W;
+          else nh = (rw / ratio) / H;
           nw = Math.min(nw, 1); nh = Math.min(nh, 1);
           const x1 = Math.max(0, Math.min(1 - nw, cx - nw / 2));
           const y1 = Math.max(0, Math.min(1 - nh, cy - nh / 2));
@@ -441,13 +447,27 @@ function openPhotoEditor(file, onDone, opts = {}) {
     function cleanup() {
       try { window.removeEventListener('pointermove', cropMove); window.removeEventListener('pointerup', cropUp); } catch (e) {}
       document.removeEventListener('keydown', onEsc);
+      document.removeEventListener('keydown', trapFocus, true);
+      if (parentModal) { parentModal.inert = false; parentModal.removeAttribute('aria-hidden'); }
+      if (parentInner) { parentInner.inert = false; parentInner.removeAttribute('aria-hidden'); }
       m.remove();
       URL.revokeObjectURL(url);
       /* اگر به هر دلیلی بیرون از مسیر معمول بسته شد، entry تاریخچه هم پاک شود */
       try { vxOverlayClose(); } catch (e) {}
     }
-    const onEsc = (e) => { if (e.key === 'Escape') { cleanup(); if (opts.onCancel) opts.onCancel(); } };
+    const trapFocus = (e) => {
+      if (e.key !== 'Tab') return;
+      const fs = [...m.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+      if (!fs.length) return;
+      const first = fs[0], last = fs[fs.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cleanup(); if (opts.onCancel) opts.onCancel(); }
+    };
     document.addEventListener('keydown', onEsc);
+    document.addEventListener('keydown', trapFocus, true);
     /* دکمهٔ برگشت مرورگر/اندروید ⇒ خروج از ادیتور */
     m._vxClose = function () { cleanup(); if (opts.onCancel) opts.onCancel(); };
     m.onclick = (e) => { if (e.target === m) { cleanup(); if (opts.onCancel) opts.onCancel(); } };
@@ -468,6 +488,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
     };
     m.querySelector('#pe-cancel').onclick = () => { cleanup(); if (opts.onCancel) opts.onCancel(); };
 
+    setTimeout(() => { try { m.querySelector('#pe-ok').focus(); } catch (e) {} }, 30);
     setMode(mode);
     if (mode === 'crop') { applyRect({ x1: 0, y1: 0, x2: 1, y2: 1 }); }
     composite();

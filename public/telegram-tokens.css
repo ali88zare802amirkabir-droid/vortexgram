@@ -65,7 +65,7 @@ html[data-theme="ios"] {
 
 /* Primitives aligned to URIDOX identity */
 .tg-screen { background: var(--tg-bg); color: var(--tg-text); font-size: var(--tg-font-body); line-height: var(--tg-lh); }
-.tg-topbar { height: var(--tg-topbar-h); display: flex; align-items: center; gap: 8px; padding-inline: 8px; background: var(--surface); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); border-bottom: 1px solid var(--tg-divider); position: sticky; top: 0; z-index: 10; }
+.tg-topbar { height: var(--tg-topbar-h); display: flex; align-items: center; gap: 8px; padding-inline: 8px; background: var(--surface); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); border-bottom: 1px solid var(--tg-divider); position: sticky; top: 0; z-index: var(--z-sticky); }
 .tg-topbar-title { font-size: var(--tg-font-title); font-weight: 600; color: var(--tg-text); margin-inline-start: 8px; flex: 1; text-align: start; }
 .tg-topbar-btn { width: var(--tg-icon-btn); height: var(--tg-icon-btn); border-radius: 12px; border: none; background: transparent; color: var(--tg-icon); cursor: pointer; display: grid; place-items: center; }
 .tg-topbar-btn:hover { background: var(--tg-hover); color: var(--primary-400); }
@@ -133,7 +133,7 @@ html[data-theme="ios"] {
 .tg-input:focus { border-color: rgba(79,124,255,0.55); box-shadow: 0 0 0 3px rgba(79,124,255,0.18), inset 0 -2px 0 var(--accent-gold-soft); outline: none; }
 .tg-input.error { border-color: var(--tg-danger); }
 
-.tg-toast { position: fixed; bottom: 16px; inset-inline-start: 16px; background: var(--surface-solid); border: 1px solid var(--border-soft); border-radius: var(--r-item, 16px); padding: 12px 16px; font-size: var(--tg-font-small); color: var(--tg-text); z-index: 1000; box-shadow: var(--shadow-card); backdrop-filter: blur(12px) saturate(120%); }
+.tg-toast { position: fixed; bottom: 16px; inset-inline-start: 16px; background: var(--surface-solid); border: 1px solid var(--border-soft); border-radius: var(--r-item, 16px); padding: 12px 16px; font-size: var(--tg-font-small); color: var(--tg-text); z-index: var(--z-toast); box-shadow: var(--shadow-card); backdrop-filter: blur(12px) saturate(120%); }
 
 .tg-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px; gap: 12px; color: var(--tg-text-2); }
 .tg-empty-icon { width: 64px; height: 64px; opacity: .5; color: var(--primary-400); }

@@ -87,15 +87,15 @@
   --vx-shadow-3: 0 12px 36px rgba(0, 0, 0, .34), 0 2px 8px rgba(0, 0, 0, .20);
   --vx-shadow-4: 0 24px 64px rgba(0, 0, 0, .44), 0 6px 18px rgba(0, 0, 0, .26);
 
-  --vx-z-sticky: 20;
-  --vx-z-nav: 900;
-  --vx-z-scrim: 950;
-  --vx-z-sheet: 1000;
-  --vx-z-menu: 1050;
-  --vx-z-modal: 1100;
-  --vx-z-toast: 1200;
-  --vx-z-palette: 1300;
-  --vx-z-fx: 1600; /* emoji effect layer — must stay on top */
+  --vx-z-sticky: var(--z-sticky);
+  --vx-z-nav: var(--z-sticky);
+  --vx-z-scrim: var(--z-sticky);
+  --vx-z-sheet: var(--z-modal);
+  --vx-z-menu: var(--z-dropdown);
+  --vx-z-modal: var(--z-modal);
+  --vx-z-toast: var(--z-toast);
+  --vx-z-palette: var(--z-viewer);
+  --vx-z-fx: var(--z-fx); /* emoji effect layer — must stay on top */
 
   /* ── resizable desktop panes (Phase 5B) ──
      The chat-list track reads this. JS drags it between the min and max and
@@ -199,7 +199,7 @@
 #vx-aurora {
   position: fixed;
   inset: -20%;
-  z-index: -1;
+  z-index:var(--z-local--1);
   pointer-events: none;
   overflow: hidden;
   contain: strict;
@@ -288,7 +288,7 @@
   position: absolute; inset: 0;
   background: rgba(0, 0, 0, var(--vx-scrim-opacity));
   pointer-events: none;
-  z-index: 0;
+  z-index:var(--z-local-0);
 }
 
 /* Keyboard focus ring — one definition, visible on any wallpaper. */

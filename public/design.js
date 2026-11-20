@@ -138,7 +138,7 @@
       el.setAttribute('aria-hidden', 'true');
       var size = Math.max(80, Math.min(220, r * 0.12));
       var color = _vtGlowColor(toMode);
-      el.style.cssText = 'position:fixed;left:' + (x - size/2) + 'px;top:' + (y - size/2) + 'px;width:' + size + 'px;height:' + size + 'px;border-radius:50%;pointer-events:none;z-index:2147483646;box-shadow:0 0 0 2px ' + color + ',0 0 48px 12px ' + color + ';opacity:.85;transform:scale(0.02);will-change:transform,opacity;';
+      el.style.cssText = 'position:fixed;left:' + (x - size/2) + 'px;top:' + (y - size/2) + 'px;width:' + size + 'px;height:' + size + 'px;border-radius:50%;pointer-events:none;z-index:var(--z-fx);box-shadow:0 0 0 2px ' + color + ',0 0 48px 12px ' + color + ';opacity:.85;transform:scale(0.02);will-change:transform,opacity;';
       document.body.appendChild(el);
       var anim = el.animate([
         { transform: 'scale(0.02)', opacity: 0.85 },

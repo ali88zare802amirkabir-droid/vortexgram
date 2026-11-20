@@ -107,7 +107,7 @@
       host.style.left = (rect.left + rect.width / 2 - size / 2) + 'px';
       host.style.top = (rect.top + rect.height / 2 - size / 2) + 'px';
       host.style.pointerEvents = 'none';
-      host.style.zIndex = 1600;
+      host.style.zIndex = getComputedStyle(document.documentElement).getPropertyValue("--z-fx").trim() || "1600";
       document.body.appendChild(host);
       var anim = global.lottie.loadAnimation({ container: host, renderer: 'svg', loop: false, autoplay: true, animationData: data });
       var entry = { host: host, anim: anim };

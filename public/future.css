@@ -94,11 +94,11 @@ body::before {
   background-size: 22px 22px;
   opacity: 0.35;
   mask-image: linear-gradient(180deg, rgba(0,0,0,0.7), transparent 85%);
-  z-index: 0;
+  z-index:var(--z-local-0);
 }
-#app { position: relative; z-index: 1; }
+#app { position: relative; z-index:var(--z-local-1); }
 /* auth overlay must cover the whole viewport and vertically center the card */
-#auth-screen { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; }
+#auth-screen { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 20px; }
 
 ::selection { background: rgba(78,161,255,0.28); color: #fff; }
 a { color: var(--chrono-ion); }
@@ -736,7 +736,7 @@ a { color: var(--chrono-ion); }
   -webkit-backdrop-filter: blur(14px);
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index:var(--z-local-2);
 }
 .tg-panel-new .tg-topbar-title {
   flex: 1 1 auto;
@@ -950,7 +950,7 @@ a { color: var(--chrono-ion); }
 .vx-sheet-scrim, .vx-action-sheet {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 1700 !important;
+  z-index: var(--z-modal-nested) !important;
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
@@ -968,7 +968,7 @@ a { color: var(--chrono-ion); }
 .tg-sheet-scrim .tg-sheet, .tg-sheet-scrim [role="dialog"],
 .vx-sheet, .action-sheet-panel {
   position: relative !important;
-  z-index: 1701 !important;
+  z-index: var(--z-modal-nested) !important;
   width: min(560px, calc(100% - 16px)) !important;
   max-height: min(80vh, 720px) !important;
   overflow: auto !important;
@@ -1003,7 +1003,7 @@ a { color: var(--chrono-ion); }
 
 /* Edit sheet fallback (user-info) */
 .tg-edit-scrim {
-  position: fixed; inset: 0; z-index: 2200;
+  position: fixed; inset: 0; z-index: var(--z-toast);
   background: rgba(0,0,0,0.38); opacity: 0;
   transition: opacity 180ms var(--chrono-ease, ease);
   display: flex; align-items: flex-end; justify-content: center;
@@ -1447,7 +1447,7 @@ a { color: var(--chrono-ion); }
   width: 100% !important; height: 100% !important;
   border-radius: 50% !important; overflow: hidden !important;
   object-fit: cover !important; transform: none !important;
-  z-index: 0;
+  z-index:var(--z-local-0);
 }
 #edit-scroll .tg-edit-avatar-camera,
 .tg-panel-new .tg-edit-avatar-camera {
@@ -1461,7 +1461,7 @@ a { color: var(--chrono-ion); }
   border: 2.5px solid var(--chrono-bg, #0b1018) !important;
   box-shadow: 0 2px 8px rgba(0,0,0,0.28) !important;
   opacity: 1 !important; transform: none !important; filter: none !important;
-  z-index: 2 !important; pointer-events: none !important;
+  z-index:var(--z-local-2) !important; pointer-events: none !important;
 }
 #edit-scroll .tg-edit-avatar-camera *, .tg-panel-new .tg-edit-avatar-camera * { display: none !important; }
 #edit-scroll .tg-edit-avatar-camera::before, .tg-panel-new .tg-edit-avatar-camera::before {
@@ -1634,7 +1634,7 @@ a { color: var(--chrono-ion); }
   position: absolute !important;
   top: 12px !important;
   inset-inline-start: 12px !important;
-  display: flex !important; gap: 8px !important; z-index: 3;
+  display: flex !important; gap: 8px !important; z-index:var(--z-local-3);
 }
 .call-float-btn {
   width: 34px; height: 34px; border-radius: 11px;
@@ -1902,7 +1902,7 @@ button.set-hit.ios-set-row,
 .ios-profile-card:focus-visible {
   outline: 2px solid rgba(78,161,255,0.5) !important;
   outline-offset: -2px;
-  z-index: 1;
+  z-index:var(--z-local-1);
 }
 
 /* Icon squircle */

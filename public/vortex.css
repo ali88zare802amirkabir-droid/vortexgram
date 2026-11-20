@@ -37,7 +37,7 @@
 #auth-screen.ux-auth {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: 24px 16px 64px;
@@ -52,7 +52,7 @@
 }
 
 /* ——— Background layers ——— */
-.ux-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ux-bg { position: absolute; inset: 0; z-index:var(--z-local-0); pointer-events: none; }
 .ux-neural { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; }
 .ux-grid {
   position: absolute; inset: 0;
@@ -83,7 +83,7 @@
 
 /* ——— Stage & card wrap ——— */
 .ux-stage {
-  position: relative; z-index: 3;
+  position: relative; z-index:var(--z-local-3);
   width: 100%;
   display: grid;
   place-items: center;
@@ -163,9 +163,9 @@
   border-radius: 25px;
   background: radial-gradient(600px 220px at 50% 0%, rgba(79,124,255,0.10), transparent 60%);
   pointer-events: none;
-  z-index: 0;
+  z-index:var(--z-local-0);
 }
-.ux-card > * { position: relative; z-index: 1; }
+.ux-card > * { position: relative; z-index:var(--z-local-1); }
 
 @keyframes ux-enter {
   from { opacity: 0; transform: translateY(12px); }
@@ -393,7 +393,7 @@
 .ux-lock { width: 14px; height: 14px; color: var(--accent-gold); opacity: 0.9; }
 
 /* ——— Side feature columns (desktop) ——— */
-.ux-sides { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: none; }
+.ux-sides { position: absolute; inset: 0; z-index:var(--z-local-2); pointer-events: none; display: none; }
 .ux-side {
   position: absolute; top: 50%;
   width: 290px;
@@ -438,7 +438,7 @@
 }
 
 /* ——— Sample chat bubbles ——— */
-.ux-bubbles { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; display: none; }
+.ux-bubbles { position: absolute; inset: 0; z-index:var(--z-local-1); pointer-events: none; overflow: hidden; display: none; }
 @media (min-width: 1200px) {
   .ux-bubbles {
     /* exclude center (login card) horizontally and middle band vertically (side + center cards),
@@ -520,7 +520,7 @@
 .ux-statusbar {
   position: absolute;
   left: 32px; right: 32px; bottom: 16px;
-  z-index: 3;
+  z-index:var(--z-local-3);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;

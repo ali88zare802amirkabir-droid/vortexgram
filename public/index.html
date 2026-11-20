@@ -17,9 +17,9 @@
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme-boot.js?v=2"></script>
   <link rel="stylesheet" href="font-face.css?v=1" />
-<link rel="stylesheet" href="style.css?v=210" />
+<link rel="stylesheet" href="style.css?v=211" />
 <link rel="stylesheet" href="telegram-tokens.css?v=8" />
-<link rel="stylesheet" href="design-system.css?v=17" />
+<link rel="stylesheet" href="design-system.css?v=18" />
   <link rel="stylesheet" href="tokens.css?v=8" />
   <link rel="stylesheet" href="shell.css?v=26" />
 <link rel="stylesheet" href="group-settings.css?v=17" />
@@ -238,7 +238,7 @@
       </div>
       <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجوی چت‌ها..." /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
       <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="پوشه‌های چت"></div>
-      <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:stackbar;top:0;left:0;width:100%;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
+      <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:stackbar;top:0;left:0;width:100%;z-index:var(--z-sticky);background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
         <div class="np-art"><i data-lucide="music" class="icon"></i></div>
         <div class="np-meta"><div class="np-title">در حال پخش</div><div class="np-sub"></div></div>
         <button class="np-btn" id="np-toggle" aria-label="توقف/پخش"><i data-lucide="pause" class="icon"></i></button>
@@ -274,7 +274,7 @@
         <div id="conn-bar" class="conn-bar hidden" role="status" aria-live="polite" aria-atomic="true"></div>
         <div id="autotr-banner" class="autotr-banner hidden" role="status" aria-live="polite"></div>
         <div id="conv-searchbox" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)"><input id="conv-search-input" class="input" placeholder="جستجو در این چت..." /></div>
-        <div id="now-playing-main" class="now-playing-main hidden" style="position:sticky;top:0;background:var(--surface);z-index:30;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;">
+        <div id="now-playing-main" class="now-playing-main hidden" style="position:sticky;top:0;background:var(--surface);z-index:var(--z-sticky);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;">
           <div class="np-art"><i data-lucide="music" class="icon"></i></div>
           <div class="np-meta"><div class="np-title" id="np-title-main">در حال پخش</div><div class="np-sub" id="np-sub-main"></div></div>
           <button class="np-btn" id="np-toggle-main" aria-label="توقف/پخش"><i data-lucide="pause" class="icon"></i></button>
@@ -351,12 +351,12 @@
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
 <script src="auth-neural.js?v=4"></script>
-<script src="app.js?v=250"></script>
+<script src="app.js?v=252"></script>
 <script src="group-settings.js?v=9"></script>
 <script src="tg/group-info.js?v=22"></script>
 <script src="tg/user-info.js?v=20"></script>
   <script src="user-profile.js?v=5"></script>
-  <script src="photo-editor.js?v=5"></script>
+  <script src="photo-editor.js?v=7"></script>
   <script src="video-actions.js?v=2"></script>
 <script src="map-picker.js?v=6"></script>
   <script src="emoji-effect.js?v=7"></script>

@@ -5,6 +5,39 @@
    + refined glass. Dark & light are same family, not simple inversion.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* ── 0. UNIFIED STACKING SCALE (single source of truth for every overlay) ──
+   Order: page content → sticky → connection bar → modal → anchored dropdown
+   → nested modal → media viewer → toast → transient effects.              */
+:root {
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-conn-bar: 900;       /* above page chrome, below every modal */
+  --z-modal: 1000;         /* dialogs, sheets, auth, context menus */
+  --z-dropdown: 1050;      /* menus anchored above their parent modal */
+  --z-modal-nested: 1100;  /* crop/photo editor, delete confirm, contact pick */
+  --z-viewer: 1200;        /* media lightbox / avatar viewer */
+  --z-toast: 1300;         /* always readable, above everything interactive */
+  --z-fx: 1400;            /* emoji bursts / ripple BFX, never interactive */
+}
+
+/* Local intra-component stacking (scoped stacking contexts, not page layers) */
+:root {
+  --z-local--1: -1;
+  --z-local-0: 0;
+  --z-local-1: 1;
+  --z-local-2: 2;
+  --z-local-3: 3;
+  --z-local-4: 4;
+  --z-local-5: 5;
+  --z-local-6: 6;
+  --z-local-7: 7;
+  --z-local-8: 8;
+  --z-local-10: 10;
+  --z-local-15: 15;
+  --z-local-20: 20;
+  --z-local-30: 30;
+}
+
 /* ── 1. DARK (default: night, and dark/amoled variants) ── */
 :root,
 [data-theme="night"],
@@ -759,7 +792,7 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index:var(--z-local-0);
   contain: strict;
   background-image:
     linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
@@ -776,8 +809,8 @@ body::before {
   opacity: 0.5;
 }
 /* Keep app above grid/aurora layers */
-#app { position: relative; z-index: 1; }
-#vx-aurora { position: fixed; z-index: 0; }
+#app { position: relative; z-index:var(--z-local-1); }
+#vx-aurora { position: fixed; z-index:var(--z-local-0); }
 
 
 /* Settings: no stuck blue border on rows/categories; only hover or focus-visible */
@@ -827,10 +860,10 @@ html.vx-no-theme-transition *::after {
 }
 html[data-vt-mode="reveal"]::view-transition-old(root) {
   animation: none !important;
-  z-index: 1;
+  z-index:var(--z-local-1);
 }
 html[data-vt-mode="reveal"]::view-transition-new(root) {
-  z-index: 2;
+  z-index:var(--z-local-2);
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),

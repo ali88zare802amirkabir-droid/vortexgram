@@ -766,7 +766,7 @@
     constructor(container, effectType, color) {
       this.canvas = document.createElement('canvas');
       // Extend 100px beyond container on all sides
-      this.canvas.style.cssText = 'position:absolute;top:-100px;left:-100px;width:calc(100% + 200px);height:calc(100% + 200px);pointer-events:none;z-index:2;border-radius:inherit;overflow:visible;';
+      this.canvas.style.cssText = 'position:absolute;top:-100px;left:-100px;width:calc(100% + 200px);height:calc(100% + 200px);pointer-events:none;z-index:var(--z-local-2);border-radius:inherit;overflow:visible;';
       this.ctx = this.canvas.getContext('2d');
       this.container = container;
       this.color = color || '#3b82f6';

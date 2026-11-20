@@ -1,5 +1,5 @@
 /* Legal pages (privacy/terms) — URIDOX */
-.legal { position: relative; z-index: 1; padding: clamp(90px, 12vw, 120px) 0 40px; }
+.legal { position: relative; z-index:var(--z-local-1); padding: clamp(90px, 12vw, 120px) 0 40px; }
 .legal-inner { max-width: 780px; }
 .legal h1 { font-size: clamp(28px, 4.5vw, 40px); font-weight: 800; margin-bottom: 8px; letter-spacing: -.3px; color: var(--text-1, #E8ECF5); }
 .legal-updated { color: var(--text-3, #5F6A85); font-size: 13px; margin-bottom: 32px; }

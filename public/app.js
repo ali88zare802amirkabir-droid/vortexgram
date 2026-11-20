@@ -4086,7 +4086,7 @@ function openSendMenu() {
 
 function showUndoToast(lastSent) {
   const toastEl = document.createElement('div');
-  toastEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:8px 14px;color:#fff;font-size:13px;z-index:2000;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);';
+  toastEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:8px 14px;color:#fff;font-size:13px;z-index:var(--z-toast);display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);';
   toastEl.innerHTML = '<span>پیام ارسال شد</span><button type="button" style="padding:3px 8px;border:none;border-radius:6px;background:var(--primary);color:#fff;font-size:11px;cursor:pointer;">لغو ارسال</button>';
   document.body.appendChild(toastEl);
   const btn = toastEl.querySelector('button');
@@ -4233,7 +4233,7 @@ function wrapSelection(pre, post) {
     const bar = document.createElement('div');
     bar.className = 'float-sel-bar';
     bar.innerHTML = '<button type="button" title="پررنگ" data-cmd="b">B</button><button type="button" title="کج" data-cmd="i">I</button><button type="button" title="خط‌خورده" data-cmd="s">S</button><button type="button" title="کد" data-cmd="k">`</button>';
-    bar.style.cssText = 'position:absolute;z-index:2100;background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:4px 6px;display:none;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);';
+    bar.style.cssText = 'position:absolute;z-index:var(--z-sticky);background:rgba(30,30,30,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:4px 6px;display:none;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);';
     document.body.appendChild(bar);
     bar.querySelectorAll('button').forEach(btn => {
       btn.style.cssText = 'font-size:12px;padding:4px 8px;border:none;background:transparent;color:var(--on-surface);cursor:pointer;border-radius:6px;';
@@ -5607,7 +5607,7 @@ function openAttachPreviewModal(files, mode) {
   const items = files.map((f, i) => ({ id: 'sel-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6), file: f, url: URL.createObjectURL(f), spoiler: !!prefs.spoiler, edited: false }));
   const ov = document.createElement('div');
   ov.className = 'modal-ov open attach-preview-ov';
-  ov.style.zIndex = '1400';
+  ov.style.zIndex = 'var(--z-modal)';
   ov.innerHTML = '<div class="modal attach-preview-modal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش و ارسال">'
     + '<div class="attach-pv-head">'
     +   '<button type="button" class="icon-btn" data-act="close" aria-label="بستن">' + ic('x') + '</button>'
@@ -5703,8 +5703,8 @@ function openAttachPreviewModal(files, mode) {
   }
   function itemActions(it, idx) {
     const wrap = document.createElement('div'); wrap.className = 'attach-pv-acts';
-    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'attach-pv-act'; edit.title = 'ویرایش (برش/چرخش)'; edit.setAttribute('aria-label', 'ویرایش'); edit.innerHTML = ic('crop');
-    edit.onclick = (e) => { e.stopPropagation(); editItem(it); };
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'attach-pv-act'; edit.title = 'ویرایش (برش/چرخش)'; edit.setAttribute('aria-label', 'ویرایش'); edit.dataset.editId = it.id; edit.innerHTML = ic('crop');
+    edit.onclick = (e) => { e.stopPropagation(); editItem(it, it.id); };
     const spoil = document.createElement('button'); spoil.type = 'button'; spoil.className = 'attach-pv-act' + (it.spoiler ? ' on' : ''); spoil.title = 'اسپویلر'; spoil.setAttribute('aria-label', 'اسپویلر'); spoil.innerHTML = ic('eye-off');
     spoil.onclick = (e) => { e.stopPropagation(); it.spoiler = !it.spoiler; renderStage(); renderThumbs(); };
     const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'attach-pv-act danger'; rm.title = 'حذف'; rm.setAttribute('aria-label', 'حذف'); rm.innerHTML = ic('trash-2');
@@ -5770,16 +5770,17 @@ function openAttachPreviewModal(files, mode) {
     thumbs.appendChild(add);
     applyIcons(thumbs);
   }
-  function editItem(it) {
+  function editItem(it, editId) {
     if (!isMediaFile(it.file)) { toast('ویرایش فقط برای عکس/ویدیو'); return; }
     const mime = String(it.file.type || '').toLowerCase();
     if (!mime.startsWith('image/')) { toast('ویرایش تصویری فقط برای عکس‌ها'); return; }
+    const refocus = () => { const b = document.querySelector('[data-edit-id="' + editId + '"]'); if (b) b.focus(); };
     openPhotoEditor(it.file, (blob, nm) => {
       try { URL.revokeObjectURL(it.url); } catch (e) {}
       it.file = new File([blob], nm || it.file.name || 'image.jpg', { type: blob.type || 'image/jpeg' });
       it.url = URL.createObjectURL(it.file); it.edited = true;
-      renderStage(); renderThumbs(); toast('عکس ویرایش شد');
-    });
+      renderStage(); renderThumbs(); toast('عکس ویرایش شد'); refocus();
+    }, { startInCrop: true, onCancel: refocus });
   }
   function cleanup() {
     if (closed) return; closed = true;
@@ -5811,6 +5812,7 @@ function openAttachPreviewModal(files, mode) {
 
   const onKey = (e) => {
     if (closed) return;
+    if (document.querySelector('.pe-ov')) return; // nested editor owns Escape
     if (e.key === 'Escape') { e.preventDefault(); if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; } cleanup(); }
     else if (e.key === 'Enter' && !e.shiftKey && (e.target === captionEl)) { e.preventDefault(); sendBtn.click(); }
   };
@@ -5982,7 +5984,7 @@ function handleContactShare() {
   if (!keys.length) { toast('مخاطبی برای ارسال یافت نشد.', 'error'); return; }
   const ov = document.createElement('div');
   ov.className = 'modal-ov open';
-  ov.style.zIndex = '1400';
+  ov.style.zIndex = 'var(--z-modal)';
   const rows = keys.slice(0, 100).map((k) => {
     const c = contacts[k];
     const name = (typeof c === 'string') ? c : (c && (c.displayName || c.name)) || k;
@@ -7828,7 +7830,7 @@ function openVideoPlayer(src, origUrl) {
   /* Caption display */
   const captionEl = document.createElement('div');
   captionEl.className = 'vxp-caption';
-  captionEl.style.cssText = 'position:absolute;bottom:60px;left:0;right:0;text-align:center;color:var(--on-surface);font-size:13px;padding:8px 16px;background:linear-gradient(0deg,rgba(var(--black-rgb),.6),transparent);z-index:4;';
+  captionEl.style.cssText = 'position:absolute;bottom:60px;left:0;right:0;text-align:center;color:var(--on-surface);font-size:13px;padding:8px 16px;background:linear-gradient(0deg,rgba(var(--black-rgb),.6),transparent);z-index:var(--z-local-4);';
   if (opts && opts.caption) captionEl.textContent = opts.caption;
   stage.appendChild(captionEl);
 
@@ -8083,7 +8085,7 @@ function openVideoPlayer(src, origUrl) {
     toast('پخش این ویدیو ممکن نیست');
     const errBtn = document.createElement('button');
     errBtn.className = 'vxp-ib';
-    errBtn.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:auto;padding:8px 16px;border-radius:8px;background:var(--danger);color:var(--on-danger);z-index:10;';
+    errBtn.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:auto;padding:8px 16px;border-radius:8px;background:var(--danger);color:var(--on-danger);z-index:var(--z-local-10);';
     errBtn.textContent = 'تلاش دوباره';
     errBtn.onclick = () => { errBtn.remove(); vd.load(); vd.play().catch(() => {}); };
     stage.appendChild(errBtn);
@@ -13947,7 +13949,7 @@ function showAudioUnlockPrompt(){
     const btn = document.createElement('button');
     btn.id = 'call-audio-unlock';
     btn.textContent = 'برای شنیدن صدا ضربه بزنید';
-    btn.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;padding:10px 16px;background:var(--primary);color:#fff;border:none;border-radius:12px';
+    btn.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:var(--z-toast);padding:10px 16px;background:var(--primary);color:#fff;border:none;border-radius:12px';
     btn.onclick = async function(){
       try {
         if (CALL.lc && typeof CALL.lc.startAudio === 'function') await CALL.lc.startAudio();
