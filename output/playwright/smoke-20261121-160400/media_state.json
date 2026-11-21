@@ -1,0 +1,33 @@
+{
+ "last_upload": 1795270517.5872545,
+ "files": [
+  [
+   "vertical.png",
+   "image"
+  ],
+  [
+   "horizontal.jpg",
+   "image"
+  ],
+  [
+   "large.jpg",
+   "image"
+  ],
+  [
+   "video.mp4",
+   "video"
+  ],
+  [
+   "doc.pdf",
+   "file"
+  ],
+  [
+   "music.mp3",
+   "audio"
+  ],
+  [
+   "voice.wav",
+   "audio"
+  ]
+ ]
+}

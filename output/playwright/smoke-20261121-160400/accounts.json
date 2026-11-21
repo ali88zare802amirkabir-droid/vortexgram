@@ -1,0 +1,83 @@
+{
+  "smoke_a_11211612": {
+    "username": "smoke_a_11211612",
+    "password": "Sm0ke!Pass2026",
+    "token": "6ef86f73ad3c5c4398e9d41c64c3fd5825a7ecb9aadbd7d21f9eee55ef1084c8",
+    "me": {
+      "username": "smoke_a_11211612",
+      "uid": 833003,
+      "displayName": "Smoke 1612",
+      "isAdmin": false,
+      "banned": false,
+      "avatar": null,
+      "bio": "",
+      "birthday": "",
+      "emojiStatus": "",
+      "isPremium": false,
+      "phone": null,
+      "activeSkin": "default",
+      "profileEffect": "off",
+      "profileEffectColor": null,
+      "profileBg": null,
+      "danger": false,
+      "restricted": false,
+      "isBot": false,
+      "blocked": [],
+      "hasPassword": true
+    }
+  },
+  "smoke_b_11211612": {
+    "username": "smoke_b_11211612",
+    "password": "Sm0ke!Pass2026",
+    "token": "0778e3a252e553546cac226b15695458e9baeaeac69c8b01c898d359d481e2d5",
+    "me": {
+      "username": "smoke_b_11211612",
+      "uid": 790864,
+      "displayName": "Smoke 1612",
+      "isAdmin": false,
+      "banned": false,
+      "avatar": null,
+      "bio": "",
+      "birthday": "",
+      "emojiStatus": "",
+      "isPremium": false,
+      "phone": null,
+      "activeSkin": "default",
+      "profileEffect": "off",
+      "profileEffectColor": null,
+      "profileBg": null,
+      "danger": false,
+      "restricted": false,
+      "isBot": false,
+      "blocked": [],
+      "hasPassword": true
+    }
+  },
+  "smoke_c_11211612": {
+    "username": "smoke_c_11211612",
+    "password": "Sm0ke!Pass2026",
+    "token": "463b11710d292e9928ed65af9a7896e486b28e70118778de15a3c6348caa1c52",
+    "me": {
+      "username": "smoke_c_11211612",
+      "uid": 496893,
+      "displayName": "Smoke 1612",
+      "isAdmin": false,
+      "banned": false,
+      "avatar": null,
+      "bio": "",
+      "birthday": "",
+      "emojiStatus": "",
+      "isPremium": false,
+      "phone": null,
+      "activeSkin": "default",
+      "profileEffect": "off",
+      "profileEffectColor": null,
+      "profileBg": null,
+      "danger": false,
+      "restricted": false,
+      "isBot": false,
+      "blocked": [],
+      "hasPassword": true
+    }
+  }
+}
