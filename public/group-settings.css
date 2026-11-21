@@ -57,7 +57,9 @@
 .tg-scrim-new {
   position: fixed;
   inset: 0;
-  z-index: var(--z-modal);
+  /* panel and backdrop must never share a layer: the scrim is appended after
+     the panel, so an equal z-index paints it above and swallows every click. */
+  z-index: calc(var(--z-modal) - 1);
   background: rgba(6, 10, 20, 0.55);
   opacity: 0;
   pointer-events: none;

@@ -1853,7 +1853,7 @@ function handleWS(d) {
         if (_selectedMsgs.size === 0) exitSelectMode();
         else renderSelectBar();
       }
-      const el = document.querySelector('[data-id="' + d.id + '"]'); if (el) el.remove();
+      const el = document.querySelector('[data-id="' + d.id + '"]'); if (el) el.remove(); renderPinBar();
       if (d.roomId === state.room) updateMessagesEmpty();
       const rr = state.rooms[d.roomId]; if (rr) { rr.messages = rr.messages.filter((m) => m.id !== d.id); rr.last = rr.messages[rr.messages.length - 1] || null; scheduleChatListRefresh(120); scheduleRoomsPersist(); }
       refreshDeletedRefs(d.id);
@@ -1862,7 +1862,11 @@ function handleWS(d) {
     }
     case 'added-to': toast('به «' + (d.name || 'گروه') + '» اضافه شدی'); buildChatList(); break;
     case 'ai-thinking': if (d.roomId === state.room) { const sub = $('conv-sub'); if (sub) sub.textContent = 'هوش مصنوعی در حال فکر کردن…'; } break;
-    case 'pinned-updated': state.pinned[d.roomId] = d.ids; break;
+    case 'pinned-updated':
+      if (d.personal) { state.chatState = state.chatState || {}; state.chatState[d.roomId] = state.chatState[d.roomId] || {}; state.chatState[d.roomId].pinned = d.ids; }
+      else state.pinned[d.roomId] = d.ids;
+      if (d.roomId === state.room) renderPinBar();
+      break;
     case 'room-deleted': {
       delete state.rooms[d.roomId];
       delete state.chatState[d.roomId];
@@ -2666,6 +2670,7 @@ function openRoom(rid, opts) {
   }
   updateMessagesEmpty();
   insertUnreadDivider(rid);
+  renderPinBar();
 }
 /* ---------- Per-chat auto-translate (2.2) ---------- */
 function autoTrKey() { return 'vx_autotr_' + (state.me ? state.me.username : 'anon'); }
@@ -3012,7 +3017,67 @@ function pushNotification(m) {
   try { dispatchChatNotification(m); } catch(e) {}
 }
 function scrollBottom() { const c = $('messages'); c.scrollTop = c.scrollHeight; }
-function jumpToMsg(id) { const el = document.querySelector('#messages .msg[data-id="' + id + '"]'); if (!el) { toast('پیام هدف در این گفتگو بارگذاری نشده'); return; } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const b = el.querySelector('.bubble'); if (b) { b.style.transition = 'box-shadow 0.3s'; b.style.boxShadow = '0 0 0 2.5px var(--accent)'; setTimeout(() => { b.style.boxShadow = ''; }, 1800); } }
+let _pinIdx = 0;
+function canPinMessages(rid) {
+  if (!rid) return false;
+  if (rid.startsWith("dm:")) return true;
+  if (rid.startsWith("group:")) {
+    if (state.me && state.me.isAdmin) return true;
+    const g = (state.groups || []).find((x) => "group:" + x.id === rid);
+    if (!g) return false;
+    if (g.owner === (state.me && state.me.username)) return true;
+    const m = (g.members || []).find((x) => x.username === (state.me && state.me.username));
+    if (!m || (m.role !== "owner" && m.role !== "admin")) return false;
+    const gs = g.settings || {};
+    if (gs.permissions && gs.permissions.pinMessages === false) return false;
+    const rights = (gs.admins && gs.admins[state.me.username] && gs.admins[state.me.username].rights) || {};
+    return rights.pinMessages !== false;
+  }
+  return false;
+}
+function pinnedMsgs(rid) {
+  const globalIds = (state.pinned && state.pinned[rid]) || [];
+  const personalIds = (state.chatState && state.chatState[rid] && state.chatState[rid].pinned) || [];
+  const ids = globalIds.concat(personalIds.filter((x) => globalIds.indexOf(x) < 0));
+  const all = ((state.rooms[rid] || {}).messages) || [];
+  return ids.map((id) => all.find((m) => m.id === id)).filter(Boolean);
+}
+function pinPreview(m) {
+  if (!m) return "";
+  if (m.kind === "text" || m.kind === "system") return String(m.content || "").slice(0, 90);
+  const icn = m.kind === "image" || m.kind === "gif" ? "image" : m.kind === "video" ? "video" : m.kind === "audio" || m.kind === "voice" ? "music" : m.kind === "file" ? "file" : "pin";
+  return ic(icn) + "<span>" + esc(String(m.name || m.content || roomTitle(m.roomId || state.room) || "پیام")) + "</span>";
+}
+function renderPinBar() {
+  const bar = $("pin-bar"); if (!bar) return;
+  const msgs = pinnedMsgs(state.room);
+  if (!msgs.length) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+  bar.classList.remove("hidden");
+  if (_pinIdx >= msgs.length) _pinIdx = 0;
+  const m = msgs[_pinIdx];
+  const many = msgs.length > 1;
+  bar.dataset.count = String(msgs.length);
+  bar.innerHTML = '<button type="button" class="pin-bar-main" data-a="jump" aria-label="رفتن به پیام سنجاقشده">'
+    + '<span class="pin-bar-ic">' + ic("pin") + "</span>"
+    + '<span class="pin-bar-body"><span class="pin-bar-ttl">پیام سنجاقشده' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span></button>"
+    + (many ? '<button type="button" class="pin-bar-nav" data-a="prev" aria-label="سنجاق قبلی">' + ic("chevron-right") + "</button>" + '<button type="button" class="pin-bar-nav" data-a="next" aria-label="سنجاق بعدی">' + ic("chevron-left") + "</button>" : "")
+    + (canPinMessages(state.room) ? '<button type="button" class="pin-bar-x" data-a="unpin" aria-label="برداشتن سنجاق">' + ic("x") + "</button>" : "");
+  const jump = bar.querySelector('[data-a="jump"]'); if (jump) jump.onclick = () => jumpToMsg(m.id);
+  const prev = bar.querySelector('[data-a="prev"]'); if (prev) prev.onclick = () => { _pinIdx = (_pinIdx - 1 + msgs.length) % msgs.length; renderPinBar(); };
+  const next = bar.querySelector('[data-a="next"]'); if (next) next.onclick = () => { _pinIdx = (_pinIdx + 1) % msgs.length; renderPinBar(); };
+  const unpin = bar.querySelector('[data-a="unpin"]'); if (unpin) unpin.onclick = () => pinToggle(m.id, "global");
+}
+function pinToggle(msgId, scope) {
+  return api("/api/pin", { method: "POST", body: JSON.stringify({ roomId: state.room, msgId: msgId, scope: scope || "global" }) })
+    .then((r) => r.json()).then((d) => {
+      if (d.error) { toast(d.error); return d; }
+      if (d.ids) { state.pinned[state.room] = d.ids; }
+      renderPinBar();
+      toast((d.ids && d.ids.includes(msgId)) ? "پیام سنجاق شد" : "سنجاق برداشته شد");
+      return d;
+    }).catch(() => ({}));
+}
+function jumpToMsg(id) { const el = document.querySelector('#messages .msg[data-id="' + id + '"]'); if (!el) { toast('پیام هدف در این گفتگو بارگذاری نشده'); return; } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('pin-highlight'); void el.offsetWidth; el.classList.add('pin-highlight'); setTimeout(() => el.classList.remove('pin-highlight'), 1400); }
 function isNearBottom() { const c = $('messages'); return !!c && (c.scrollHeight - c.scrollTop - c.clientHeight) < 90; }
 $('scroll-fab').onclick = () => { scrollBottom(); };
 $('messages').addEventListener('scroll', () => { const fab = $('scroll-fab'); if (!fab) return; fab.classList.toggle('hidden', isNearBottom()); });
@@ -3451,6 +3516,7 @@ function bodyEl(m) {
   else if (m.kind === 'checklist') { b.appendChild(checklistEl(m)); }
   else if (m.kind === 'location') { b.appendChild(window.VXMapLocationCard ? window.VXMapLocationCard(m) : document.createTextNode(m.content || '📍')); }
   else if (m.kind === 'contact') { b.appendChild(contactEl(m)); }
+  else if (m.kind === 'system') { b.innerHTML = '<div class="sys-msg">' + ic('pin') + '<span>' + esc(m.content || '') + '</span></div>'; }
   else { b.innerHTML = formatText(m.content || ''); }
   if (m.edited || m.editedAt) { const t = document.createElement('span'); t.className = 'msg-edited'; t.textContent = ' (ویرایش شد)'; b.appendChild(t); }
   return b;
@@ -7036,13 +7102,11 @@ function openMsgCtx(m, anchor, pos) {
     acts.appendChild(b);
   };
   mk('پاسخ', 'reply', function() { setReply(m); });
-  mk('پین', 'pin', function() {
-    api('/api/pin', { method: 'POST', body: JSON.stringify({ roomId: state.room, msgId: m.id }) }).then(function(r) { return r.json(); }).then(function(d) {
-      if (d.error) toast(d.error);
-      else if (d.ids && d.ids.length) toast('پیام سنجاق شد');
-      else toast('سنجاق برداشته شد');
-    }).catch(function() {});
-  });
+  if (canPinMessages(state.room)) {
+    var isPinned = ((state.pinned[state.room] || []).indexOf(m.id) >= 0);
+    mk(isPinned ? 'برداشتن سنجاق' : 'پین', 'pin', function() { pinToggle(m.id, 'global'); });
+    mk(isPinned ? 'برداشتن سنجاق از من' : 'پین فقط برای من', 'pin-off', function() { pinToggle(m.id, 'personal'); });
+  }
   mk('رونوشت', 'clipboard', function() { copyText(m.content || ''); });
   mk('فوروارد', 'forward', function() { openForward(m.id); });
   /* ── فاز ۳: ذخیره (نشانک) — همیشه در دسترس و خصوصیِ کاربر ── */

@@ -3303,6 +3303,16 @@ app.post('/api/pin', auth, (req, res) => {
   // channel: always global
   const isChannel = rid.startsWith('group:') && ((findGroup(rid.slice(6))||{}).type==='channel');
   const wantPersonal = scope==='personal' && !isChannel;
+  // SERVER-SIDE authorization — never trust the UI to hide the action.
+  if (!wantPersonal && rid.startsWith('group:')) {
+    const g = findGroup(rid.slice(6));
+    if (!g) return res.status(404).json({ error: 'گروه یافت نشد' });
+    const gs = groupSettings(g);
+    const adm = groupAdminOf(g, req.user.username);
+    const rights = (gs.admins[req.user.username] && gs.admins[req.user.username].rights) || {};
+    const mayPin = (adm && gs.permissions.pinMessages !== false && rights.pinMessages !== false) || !!req.user.isAdmin;
+    if (!mayPin) return res.status(403).json({ error: 'شما اجازه سنجاق پیام را ندارید' });
+  }
   if(wantPersonal){
     const st=chatStateOf(req.user.username);
     if(!st[rid]) st[rid]={}; if(!st[rid].pinned) st[rid].pinned=[];
@@ -3318,7 +3328,19 @@ app.post('/api/pin', auth, (req, res) => {
   if (db.pinned[rid].indexOf(mid) === -1 && !(db.messages[rid] || []).some((m) => m.id === mid)) return res.status(404).json({ error: 'پیام یافت نشد' });
   const i = db.pinned[rid].indexOf(mid);
   if (i >= 0) db.pinned[rid].splice(i, 1);
-  else db.pinned[rid].push(mid);
+  else {
+    db.pinned[rid].push(mid);
+    const actor = db.users.find((u) => u.username === req.user.username);
+    const who = (actor && actor.displayName) || req.user.username;
+    const sys = {
+      id: crypto.randomUUID(), roomId: rid,
+      from: req.user.username, fromName: who,
+      kind: 'system', content: who + ' پیامی را سنجاق کرد',
+      time: Date.now(), reactions: {}, silent: false
+    };
+    (db.messages[rid] = db.messages[rid] || []).push(sys);
+    broadcast({ type: 'message', message: sys });
+  }
   saveDB();
   broadcast({ type: 'pinned-updated', roomId: rid, ids: db.pinned[rid] });
   res.json({ ok: true, ids: db.pinned[rid] });
@@ -5598,6 +5620,10 @@ wss.on('connection', (ws, req) => {
       db.messageDeletions = db.messageDeletions || [];
       db.messageDeletions.push({ id: 'del-' + crypto.randomUUID(), roomId, msg: arr[idx], deletedBy: username, at: Date.now() });
       arr.splice(idx, 1);
+      if (Array.isArray(db.pinned[roomId]) && db.pinned[roomId].includes(id)) {
+        db.pinned[roomId] = db.pinned[roomId].filter((x) => x !== id);
+        broadcast({ type: 'pinned-updated', roomId, ids: db.pinned[roomId] });
+      }
       saveDB();
       broadcast({ type: 'message-deleted', roomId, id });
       return;

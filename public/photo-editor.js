@@ -255,6 +255,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
     function rotateLayer(cnv, w, h, aDeg) {
       const out = peC(w, h), x = out.getContext('2d');
       x.translate(w / 2, h / 2); x.rotate(aDeg * Math.PI / 180); x.drawImage(cnv, -cnv.width / 2, -cnv.height / 2);
+      x.setTransform(1, 0, 0, 1, 0, 0); // never leak the bake transform into drawing
       return out;
     }
     function bakeAngle() {
@@ -265,6 +266,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       bctx = base.getContext('2d', { willReadFrequently: true });
       ictx = ink.getContext('2d', { willReadFrequently: true });
       mctx = mask.getContext('2d', { willReadFrequently: true });
+      bctx.setTransform(1,0,0,1,0,0); ictx.setTransform(1,0,0,1,0,0); mctx.setTransform(1,0,0,1,0,0);
       W = w; H = h; angle = 0; crop = nc; baseChanged = true;
       bc = peC(W, H); bcx = bc.getContext('2d', { willReadFrequently: true });
       mb = peC(W, H); mbx = mb.getContext('2d');
@@ -283,6 +285,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       bctx = base.getContext('2d', { willReadFrequently: true });
       ictx = ink.getContext('2d', { willReadFrequently: true });
       mctx = mask.getContext('2d', { willReadFrequently: true });
+      bctx.setTransform(1,0,0,1,0,0); ictx.setTransform(1,0,0,1,0,0); mctx.setTransform(1,0,0,1,0,0);
       bc = peC(W, H); bcx = bc.getContext('2d', { willReadFrequently: true });
       mb = peC(W, H); mbx = mb.getContext('2d');
       crop = { x1: 0, y1: 0, x2: 1, y2: 1 }; baseChanged = true;
@@ -292,7 +295,11 @@ function openPhotoEditor(file, onDone, opts = {}) {
     function flipHorizontal() {
       pushHistory(); bakeAngle();
       const nb = peC(W, H), ni = peC(W, H), nm = peC(W, H);
-      for (const [srcC, dst] of [[base, nb], [ink, ni], [mask, nm]]) { const x = dst.getContext('2d'); x.translate(W, 0); x.scale(-1, 1); x.drawImage(srcC, 0, 0); }
+      for (const [srcC, dst] of [[base, nb], [ink, ni], [mask, nm]]) {
+        const x = dst.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 0, 0); x.translate(W, 0); x.scale(-1, 1); x.drawImage(srcC, 0, 0);
+        x.setTransform(1, 0, 0, 1, 0, 0); // ROOT CAUSE: transform leaked into ictx/mctx
+      }
       base = nb; ink = ni; mask = nm;
       bctx = base.getContext('2d', { willReadFrequently: true });
       ictx = ink.getContext('2d', { willReadFrequently: true });
@@ -466,6 +473,11 @@ function openPhotoEditor(file, onDone, opts = {}) {
     }
     window.addEventListener('pointermove', cropMove);
     window.addEventListener('pointerup', cropUp);
+    try {
+      const ro = new ResizeObserver(() => render()); ro.observe(stage);
+      // cleanup is defined below; store so cleanup can disconnect it
+      m._ro = ro;
+    } catch (e) {}
 
     /* ---------- مقایسه با اصل (نگه داشتن / Space) ---------- */
     let holdTimer = 0, holdStart = null, spaceDown = false;
@@ -525,6 +537,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       if (destroyed) return; destroyed = true;
       window.removeEventListener('pointermove', cropMove); window.removeEventListener('pointerup', cropUp);
       window.removeEventListener('pointermove', onHoldMove); window.removeEventListener('pointerup', onHoldUp);
+      try { if (m._ro) m._ro.disconnect(); } catch (e) {}
       document.removeEventListener('keydown', onKey); document.removeEventListener('keydown', trapFocus, true);
       if (parentModal) { parentModal.inert = false; parentModal.removeAttribute('aria-hidden'); }
       if (parentInner) { parentInner.inert = false; parentInner.removeAttribute('aria-hidden'); }

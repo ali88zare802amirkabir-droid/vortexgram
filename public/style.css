@@ -2927,3 +2927,26 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .attach-pv-act:focus-visible { outline: 2px solid var(--editor-icon); outline-offset: 2px; opacity: 1; }
 .attach-pv-act.danger { background: var(--danger) !important; border-color: var(--danger) !important; color: #fff !important; opacity: 1 !important; }
 .attach-pv-cell.big img, .attach-pv-album .attach-pv-cell img { border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+
+/* ── pinned message bar (URIDOX navy/gold, token-driven) ── */
+.pin-bar { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 5px 10px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 9%, var(--surface-container-high)); color: var(--on-surface); }
+.pin-bar.hidden { display: none; }
+.pin-bar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 4px 6px; border: 0; background: transparent; color: inherit; text-align: start; font: inherit; cursor: pointer; border-radius: 10px; }
+.pin-bar-main:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.pin-bar-main:focus-visible, .pin-bar-nav:focus-visible, .pin-bar-x:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 1px; }
+.pin-bar-ic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--accent-gold) 22%, transparent); color: var(--accent-gold); }
+.pin-bar-ic .icon { width: 15px; height: 15px; }
+.pin-bar-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pin-bar-ttl { font-size: 11px; font-weight: 700; color: var(--accent-gold); }
+.pin-bar-count { font-variant-numeric: tabular-nums; opacity: .85; }
+.pin-bar-txt { display: flex; align-items: center; gap: 5px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--on-surface); }
+.pin-bar-txt .icon { width: 13px; height: 13px; flex: none; }
+.pin-bar-nav, .pin-bar-x { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--on-surface-variant); cursor: pointer; }
+.pin-bar-nav:hover, .pin-bar-x:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--on-surface); }
+.pin-bar-nav .icon, .pin-bar-x .icon { width: 16px; height: 16px; }
+.msg.pin-highlight > .bubble { animation: pinFlash 1.3s var(--ease); }
+@keyframes pinFlash { 0%, 100% { box-shadow: none; } 20%, 70% { box-shadow: 0 0 0 2.5px var(--accent-gold); } }
+.sys-msg { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-gold) 12%, var(--surface-container)); color: var(--on-surface-variant); font-size: 11.5px; }
+.sys-msg .icon { width: 13px; height: 13px; color: var(--accent-gold); }
+@media (prefers-reduced-motion: reduce) { .msg.pin-highlight > .bubble { animation: none; } }
+
