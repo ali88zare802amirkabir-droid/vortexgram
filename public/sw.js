@@ -1,5 +1,5 @@
-var CACHE = 'vortex-v316';
-var SHELL = ['/', '/app', '/manifest.json', '/landing.css?v=8', '/landing-theme.js?v=2', '/landing.js?v=8', '/privacy.html', '/terms.html', '/font-face.css?v=1', '/fonts/Vazirmatn-var.woff2', '/style.css?v=211', '/tokens.css?v=8', '/shell.css?v=26', '/design-system.css?v=18', '/vortex.css?v=12', '/auth-neural.js?v=4', '/theme-boot.js?v=2', '/group-settings.css?v=17', '/app.js?v=252', '/group-settings.js?v=9', '/tg/group-info.js?v=22', '/tg/user-info.js?v=20', '/sanitize.js?v=1', '/emoji-effect.js?v=7', '/icons.js?v=95', '/effects.js?v=78', '/design.js?v=7', '/pwa.js?v=5', '/map-picker.js?v=6', '/photo-editor.js?v=7'];
+var CACHE = 'vortex-v317';
+var SHELL = ['/', '/app', '/manifest.json', '/landing.css?v=8', '/landing-theme.js?v=2', '/landing.js?v=8', '/privacy.html', '/terms.html', '/font-face.css?v=1', '/fonts/Vazirmatn-var.woff2', '/style.css?v=212', '/tokens.css?v=8', '/shell.css?v=26', '/design-system.css?v=18', '/vortex.css?v=12', '/auth-neural.js?v=4', '/theme-boot.js?v=2', '/group-settings.css?v=17', '/app.js?v=253', '/group-settings.js?v=9', '/tg/group-info.js?v=22', '/tg/user-info.js?v=20', '/sanitize.js?v=1', '/emoji-effect.js?v=7', '/icons.js?v=96', '/effects.js?v=78', '/design.js?v=7', '/pwa.js?v=5', '/map-picker.js?v=6', '/photo-editor.js?v=8'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
