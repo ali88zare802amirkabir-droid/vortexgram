@@ -38,6 +38,22 @@
   --z-local-30: 30;
 }
 
+/* ── 0b. EDITOR SURFACE — intentionally dark in BOTH themes ──
+   The photo editor is a light-room tool: a dark, neutral stage keeps image
+   colors honest. These tokens are NOT overridden by the light theme.        */
+:root {
+  --editor-bg: #060A14;
+  --editor-surface: #0B1226;
+  --editor-surface-2: #101A38;
+  --editor-header: #080E1C;
+  --editor-dock: #080E1C;
+  --editor-text: #E8ECF5;
+  --editor-text-dim: #AAB6CE;
+  --editor-icon: #C9A961;
+  --editor-line: rgba(255, 255, 255, 0.13);
+  --editor-scrim: rgba(4, 8, 16, 0.74);
+}
+
 /* ── 1. DARK (default: night, and dark/amoled variants) ── */
 :root,
 [data-theme="night"],

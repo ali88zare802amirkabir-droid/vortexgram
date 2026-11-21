@@ -79,7 +79,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
     let mode = opts.startInCrop ? 'crop' : 'draw';
     let tool = 'pen', color = '#e53935';
     let size = Math.max(8, Math.round(Math.min(W, H) * .03));
-    let comparing = false, gridOn = false;
+    let comparing = false, gridOn = false, baseChanged = false;
     const hist = [], future = [];
     const perf = { last: 0, max: 0, frames: 0 };
     window.__pePerf = perf;
@@ -106,7 +106,8 @@ function openPhotoEditor(file, onDone, opts = {}) {
       +       '<i class="pe-h" data-h="e"></i><i class="pe-h" data-h="se"></i><i class="pe-h" data-h="s"></i>'
       +       '<i class="pe-h" data-h="sw"></i><i class="pe-h" data-h="w"></i>'
       +     '</div>'
-      +     '<span class="pe-compare" id="pe-compare" hidden>' + ic('eye') + ' اصل</span>'
+      +     '<button type="button" class="pe-compare-btn" id="pe-compare-btn" title="نگه دارید تا اصل را ببینید" aria-label="نگه دارید تا اصل را ببینید">' + ic('eye') + '</button>'
+      +     '<span class="pe-compare-label" id="pe-compare-label" hidden>اصل</span>'
       +   '</div>'
       + '</div>'
       + '<div class="pe-dock">'
@@ -153,7 +154,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
     const cropEl = m.querySelector('#pe-crop');
     const gridEl = m.querySelector('#pe-grid');
     const dimsEl = m.querySelector('#pe-dims');
-    const compareEl = m.querySelector('#pe-compare');
+    const compareBtn = m.querySelector('#pe-compare-btn'), compareLabel = m.querySelector('#pe-compare-label');
     const angleIn = m.querySelector('#pe-angle'), angleVal = m.querySelector('#pe-angle-val');
     const undoBtn = m.querySelector('#pe-undo'), redoBtn = m.querySelector('#pe-redo');
 
@@ -213,7 +214,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
 
     /* ---------- تاریخچه ---------- */
     function snapshot() {
-      return { W, H, base: peClone(base), ink: peClone(ink), mask: peClone(mask), crop: { ...crop }, angle, ratioValue };
+      return { W, H, base: peClone(base), ink: peClone(ink), mask: peClone(mask), crop: { ...crop }, angle, ratioValue, baseChanged };
     }
     function pushHistory() {
       hist.push(snapshot()); if (hist.length > 10) hist.shift();
@@ -224,7 +225,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       bctx = base.getContext('2d', { willReadFrequently: true });
       ictx = ink.getContext('2d', { willReadFrequently: true });
       mctx = mask.getContext('2d', { willReadFrequently: true });
-      crop = { ...s.crop }; angle = s.angle; ratioValue = s.ratioValue;
+      crop = { ...s.crop }; angle = s.angle; ratioValue = s.ratioValue; baseChanged = !!s.baseChanged;
       angleIn.value = String(angle); angleVal.textContent = peFa(Math.round(angle * 10) / 10) + '°';
       rebuildBlur(); render(); syncRatioButtons(); syncHistory();
     }
@@ -264,11 +265,28 @@ function openPhotoEditor(file, onDone, opts = {}) {
       bctx = base.getContext('2d', { willReadFrequently: true });
       ictx = ink.getContext('2d', { willReadFrequently: true });
       mctx = mask.getContext('2d', { willReadFrequently: true });
-      W = w; H = h; angle = 0; crop = nc;
+      W = w; H = h; angle = 0; crop = nc; baseChanged = true;
       bc = peC(W, H); bcx = bc.getContext('2d', { willReadFrequently: true });
       mb = peC(W, H); mbx = mb.getContext('2d');
       angleIn.value = '0'; angleVal.textContent = '۰°';
       rebuildBlur(); renderNow();
+    }
+    function bakeCrop() {
+      const sx = Math.round(crop.x1 * W), sy = Math.round(crop.y1 * H);
+      const sw = Math.max(1, Math.round((crop.x2 - crop.x1) * W)), sh = Math.max(1, Math.round((crop.y2 - crop.y1) * H));
+      if (sx === 0 && sy === 0 && sw === W && sh === H) return false;
+      const nb = peC(sw, sh), ni = peC(sw, sh), nm = peC(sw, sh);
+      nb.getContext('2d').drawImage(base, sx, sy, sw, sh, 0, 0, sw, sh);
+      ni.getContext('2d').drawImage(ink, sx, sy, sw, sh, 0, 0, sw, sh);
+      nm.getContext('2d').drawImage(mask, sx, sy, sw, sh, 0, 0, sw, sh);
+      base = nb; ink = ni; mask = nm; W = sw; H = sh;
+      bctx = base.getContext('2d', { willReadFrequently: true });
+      ictx = ink.getContext('2d', { willReadFrequently: true });
+      mctx = mask.getContext('2d', { willReadFrequently: true });
+      bc = peC(W, H); bcx = bc.getContext('2d', { willReadFrequently: true });
+      mb = peC(W, H); mbx = mb.getContext('2d');
+      crop = { x1: 0, y1: 0, x2: 1, y2: 1 }; baseChanged = true;
+      rebuildBlur(); return true;
     }
     function rotate90(dir) { pushHistory(); bakeAngle(); angle = dir * 90; crop = inscribedCrop(); bakeAngle(); }
     function flipHorizontal() {
@@ -281,7 +299,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       mctx = mask.getContext('2d', { willReadFrequently: true });
       bc = peC(W, H); bcx = bc.getContext('2d', { willReadFrequently: true });
       mb = peC(W, H); mbx = mb.getContext('2d');
-      const x1 = crop.x1; crop.x1 = 1 - crop.x2; crop.x2 = 1 - x1;
+      const x1 = crop.x1; crop.x1 = 1 - crop.x2; crop.x2 = 1 - x1; baseChanged = true;
       rebuildBlur(); renderNow();
     }
 
@@ -451,7 +469,9 @@ function openPhotoEditor(file, onDone, opts = {}) {
 
     /* ---------- مقایسه با اصل (نگه داشتن / Space) ---------- */
     let holdTimer = 0, holdStart = null, spaceDown = false;
-    function setCompare(on) { comparing = on; compareEl.hidden = !on; render(); }
+    function setCompare(on) { comparing = on; compareLabel.hidden = !on; render(); }
+    compareBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setCompare(true); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => compareBtn.addEventListener(t, (e) => { e.stopPropagation(); setCompare(false); }));
     cv.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary) return;
       holdStart = { x: e.clientX, y: e.clientY };
@@ -467,6 +487,11 @@ function openPhotoEditor(file, onDone, opts = {}) {
     const groupBtns = [...m.querySelectorAll('.pe-group')];
     const panelCrop = m.querySelector('#pe-panel-crop'), panelDraw = m.querySelector('#pe-panel');
     function setMode(nm) {
+      if (nm === 'draw' && mode === 'crop') {
+        bakeAngle();
+        const partial = crop.x1 > .001 || crop.y1 > .001 || crop.x2 < .999 || crop.y2 < .999;
+        if (partial) { pushHistory(); bakeCrop(); }
+      }
       mode = nm;
       groupBtns.forEach(b => b.classList.toggle('active', b.dataset.g === nm));
       cropEl.classList.toggle('on', nm === 'crop');
@@ -482,7 +507,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       composite();
       const hasEdits = peHasPaint(ictx, W, H) || peHasPaint(mctx, W, H);
       const hasCrop = crop.x1 > .001 || crop.y1 > .001 || crop.x2 < .999 || crop.y2 < .999;
-      if (!hasEdits && !hasCrop) { cleanup(); if (onDone) onDone(file, file.name || 'image.jpg'); return; }
+      if (!hasEdits && !hasCrop && !baseChanged) { cleanup(); if (onDone) onDone(file, file.name || 'image.jpg'); return; }
       const sx = Math.round(crop.x1 * W), sy = Math.round(crop.y1 * H);
       const sw = Math.max(1, Math.round((crop.x2 - crop.x1) * W)), sh = Math.max(1, Math.round((crop.y2 - crop.y1) * H));
       const out = peC(sw, sh), ox = out.getContext('2d');
@@ -539,7 +564,7 @@ function openPhotoEditor(file, onDone, opts = {}) {
       pushHistory(); bakeAngle();
       ictx.clearRect(0, 0, W, H); mctx.clearRect(0, 0, W, H);
       crop = { x1: 0, y1: 0, x2: 1, y2: 1 };
-      base = peClone(original); bctx = base.getContext('2d', { willReadFrequently: true });
+      base = peClone(original); baseChanged = false; bctx = base.getContext('2d', { willReadFrequently: true });
       rebuildBlur(); renderNow();
     };
     m.querySelector('#pe-ok').onclick = commit;

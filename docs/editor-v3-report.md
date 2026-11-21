@@ -1,60 +1,90 @@
-# ویرایشگر عکس V2 — مرحله ۱ (برش، چرخش، تاریخچه)
+# ویرایشگر عکس — مرحله ۱ (برش، چرخش، تاریخچه) + پولیش
 
-تاریخ: ۲۱ نوامبر ۲۰۲۶ · شواهد: `docs/editor-v3-results.json` (**52/52 PASS**) · اسکرینشات: `screenshots/editor-v3/` (24 PNG) · `index.md` · ZIP: `screenshots/editor-v3-screenshots.zip` · فیکسچرها: `tests/fixtures/`
+تاریخ: ۲۱ نوامبر ۲۰۲۶
 
-## مشکلات قبلی و رفع
+## شواهد
+
+| مرحله | نتایج | اسکرینشات |
+|---|---|---|
+| V2 (اجرای قبلی) | `docs/editor-v3-results.json` — **52/52 PASS** | `screenshots/editor-v3/` (24 PNG) |
+| پولیش (این مرحله) | `docs/editor-polish-results.json` — **54/54 PASS** | `screenshots/editor-polish/` (24 PNG) |
+| فهرست پولیش | `screenshots/editor-polish/index.md` | ZIP: `screenshots/editor-polish-screenshots.zip` |
+| فیکسچرها | `tests/fixtures/` | شامل `censor-detail.png` (متن + بافت) |
+
+همهٔ تستها در ۱۴۴۰ و ۳۹۰ × روشن/تاریک، `deviceScaleFactor: 2`، با `elementFromPoint`، هندسه و استایل محاسبهشده اجرا شدند.
+
+---
+
+## الف) رفع مشکلات V2 (مرحله قبل)
 
 | # | مشکل | رفع |
 |---|---|---|
-| 1 | عکس تا لبه، پنل روی عکس، دستگیرهها بریده/زیر پنل | stage با حاشیهٔ ۲۴px + canvas fit با `px` (نه auto)؛ dock جدا در grid (auto / 1fr / auto)؛ دستگیرهٔ ۴۴×۴۴ با `setPointerCapture` |
-| 2 | متن ناحیهٔ برش روی عکس + ترتیب ابعاد RTL | chip ابعاد به dock منتقل شد (`dir=ltr; unicode-bidi:isolate`)؛ متن `۱۲۰۰ × ۹۰۰` با ارقام فارسی |
-| 3 | بیرون قاب تیره نبود / شبکه نبود | `dimOutside` با evenodd + شبکهٔ ۳×۳ فقط هنگام drag/چرخش |
-| 4 | فقط چرخش ۹۰° | چرخش ۹۰° چپ/راست + برگردان افقی + چرخش ظریف ±۴۵° (۰٫۱°) با auto-inscribed crop |
-| 5 | اسلایدر در دو تم متفاوت | `.pe-range` توکاندار با thumb `var(--primary)` + حاشیه `var(--on-primary)` در هر دو تم |
+| 1 | عکس تا لبه، پنل روی عکس، دستگیرهها بریده | stage با حاشیه ۲۴px + canvas fit با px؛ dock جدا در grid؛ دستگیرهٔ ۴۴×۴۴ |
+| 2 | متن برش روی عکس + ترتیب RTL | chip ابعاد به dock، `dir=ltr` |
+| 3 | scrim/شبکه نبود | evenodd + شبکهٔ ۳×۳ هنگام drag/چرخش |
+| 4 | فقط چرخش ۹۰° | ۹۰° چپ/راست + برگردان + چرخش ظریف ±۴۵° |
+| 5 | اسلایدر ناهماهنگ | `.pe-range` توکاندار |
 
-## معماری جدید
+---
 
-- **لایهها**: `base` (اصل) / `ink` (قلم) / `mask` (سانسور) / `blurF` (تار) / `bc` (ترکیب). همه با `requestAnimationFrame` رندر میشوند و زمان فریم در `window.__pePerf` ثبت میشود.
-- **تبدیلها**: چرخش ۹۰° و برگردان افقی روی پیکسلها bake میشوند؛ چرخش ظریف زنده رندر و در `change` bake میشود؛ `bc/mb` بعد از تغییر ابعاد بازسازیشده میشوند.
-- **تاریخچه**: stack کامل (base/ink/mask + crop + angle + ratio) با `pushHistory` پیش از هر عملیات؛ undo/redo با Ctrl/Cmd+Z و Shift+Ctrl+Z؛ دکمهها با stack خالی غیرفعال.
-- **مقایسه**: نگهداشتن ۳۸۰ms روی عکس یا نگهداشتن Space → نمایش `original` + نشان «اصل».
-- **EXIF**: `createImageBitmap(file,{imageOrientation:'from-image'})` با fallback به `<img>`.
-- **کیبورد**: R چرخش، H برگردان، Enter اعمال، Esc (دو مرحلهای)، Tab focus trap.
-- **موبایل**: `navigator.vibrate(9)` هنگام snap به نسبت؛ ویرایشگر تمامصفحه؛ dock لمسی ۴۴px.
-- **انیمیشن**: ورود/خروج و پنل با فنر کوتاه؛ `prefers-reduced-motion` → بدون انیمیشن.
-- **قلم/سانسور**: همان موتور قبلی (pen/marker/brush/neon/hilite/censor/eraser) — تست واقعی نقاشی را تأیید کرد.
+## ب) پولیش مرحله ۱ — ۹ مورد
 
-## جدول تست (شاهد واقعی)
+| # | مورد | وضعیت | شاهد |
+|---|---|---|---|
+| 1 | تم `--editor-*`，تیره در هر دو تم، کنتراست | ✅ | توKENها در `design-system.css`؛ `modal=rgb(11,18,38)`, `top=dock=rgb(8,14,28)`, `stage=rgb(6,10,20)` — **یکسان در light/dark**؛ کنتراست متن 16.28، آیکون 8.56، ابزار 17.12 (≥4.5/≥3) |
+| 2 | کاشیهای قلم: آیکون یکتا + برچسب، هماندازه، پالت ۵×۲ | ✅ | ۷ آیکون منحصربهفرد `[pencil, pen-tool, paintbrush, sparkles, highlighter, eye-off, eraser]`؛ آیکون بالای برچسب؛ عرض/ارتفاع برابر؛ ۱۰ رنگ دقیقاً ۲ ردیف ۵تایی |
+| 3 | WYSIWYG: برش/چرخش رویbase اعمال، تب قلم همان ابعاد | ✅ | برش ۱:۱ → chip `۹۰۰ × ۹۰۰` → تب قلم: canvas 900×900، aspect=1، chip همان، قاب برش مخفی |
+| 4 | مقایسه: دکمهٔ چشم + tooltip، برچسب فقط هنگام نگهداشتن | ✅ | `title="نگه دارید تا اصل را ببینید"`؛ برچسب قبل hidden، حین pointerdown visible، بعد hidden؛ Space/لمس طولانی حفظ شد |
+| 5 | حذف قاب سفید (canvas + پیشنمایش دیالوگ) | ✅ | `border-top-width=0px` در canvas؛ img پیشنمایش `border=0`؛ حلقه فقط هنگام فوکوس |
+| 6 | chip ابعاد: letter-spacing عادی، × واقعی، ارقام فارسی | ✅ | `dir=ltr`, `unicode-bidi=isolate`, `letter-spacing=normal`, متن `۱۲۰۰ × ۹۰۰` |
+| 7 | نوار ابزار مورد: inset 8px RTL، پسزمینه توکنی | ✅ | `top=8`, `inset-inline-end=8` (چپ در RTL)؛ `background=color(srgb …/0.62)`؛ حذف `rgb(217,58,73)` پررنگ |
+| 8 | فیکسچر سانسور + assertion + اسکرینشات ۴× | ✅ | انحرافمعیار 71.7 → 48.76؛ پیکسل قرمز 2057 → 12173؛ `*-censor-before/after.png` |
+| 9 | بررسی/بازنویسی.report | ✅ | فایل سالم UTF-8 (بدون markup خراب)؛ اینجا دوباره و کامل نوشته شد |
+
+### ریشهٔ باگ اضافی کشفشده در حین پولیش
+
+پس از bake کردن برش هنگام رفتن به تب قلم، `commit()` چون `crop` کامل و `ink/mask` خالی بودند تصور میکرد «ویرایشی نشده» و **فایل اصلی ۱۲۰۰×۹۰۰** را ارسال میکرد. رفع: پرچم `baseChanged` به state، snapshot/undo و منطق خروجی اضافه شد (`reset` آن را خاموش میکند). شاهد: گیرنده ۹۰۰×۹۰۰.
+
+---
+
+## ج) جدول تست پولیش (شاهد واقعی)
 
 | assertion | شاهد | نتیجه |
 |---|---|---|
-| ۸ دستگیره، ۴۴×۴۴، داخل viewport، elementFromPoint | همه `hit:true, inView:true, size:[44,44]` | **PASS ۴/۴** |
-| dock با عکس همپوشانی ندارد | `cv.bottom <= dock.top` | **PASS ۴/۴** |
-| chip ابعاد: dir=ltr، `۱۲۰۰ × ۹۰۰`، بیرون عکس | `overlapsImage=false` | **PASS ۴/۴** |
-| حین drag: شبکه + scrim | `grid=true, cropVisible=true` | **PASS ۴/۴** |
-| برش ۱:۱ واقعی | dims `۹۰۰ × ۹۰۰`؛ گیرنده **900×900** | **PASS ۴/۴** |
-| برش ۱۶:۹ واقعی | گیرنده ≈ 16:9 | **PASS ۴/۴** |
-| چرخش ظریف ۱۰° بدون لبهٔ خالی | **1091×721**، `emptyCorners=0` | **PASS ۴/۴** |
-| undo/redo | undo→`۱۲۰۰ × ۹۰۰`، redo→`۹۰۰ × ۹۰۰` | **PASS ۴/۴** |
-| مقایسه با اصل (نگهداشتن) | visibleDuring=true، hiddenAfter=true | **PASS ۴/۴** |
-| سانسور واقعاً نقاشی میکند | میانگین پیکسل ۹×۹ تغییر کرد | **PASS ۴/۴** |
-| کارایی | max frame **1.3–2.7ms** (bodies ≤1280px) | **PASS ۴/۴** |
-| console بدون خطا | ۰ | **PASS ۴/۴** |
+| editor tokens + یکسانی تمها | مقادیر بالا، برابر در light/dark | PASS ۶/۶ |
+| contrast | 16.28 / 8.56 / 16.28 / 17.12 | PASS ۴/۴ |
+| pen tiles | ۷ آیکون یکتا، هماندازه، آیکون بالا | PASS ۴/۴ |
+| palette 5×2 | ۱۰ رنگ، ۵ ستون، ۲ ردیف | PASS ۴/۴ |
+| WYSIWYG crop→pen | 900×900 در تب قلم | PASS ۴/۴ |
+| compare button | title + label حین نگهداشتن | PASS ۴/۴ |
+| no white frame | border=0px | PASS ۴/۴ |
+| dims chip | ltr/isolate/normal/۱۲۰۰ × ۹۰۰ | PASS ۴/۴ |
+| dialog toolbar | inset 8 + bg توکنی | PASS ۴/۴ |
+| censor blur | sd 71.7 → 48.76 | PASS ۴/۴ |
+| pen color | reds 2057 → 12173 | PASS ۴/۴ |
+| receiver-square | 900×900 | PASS ۴/۴ |
+| console بدون خطا | ۰ | PASS ۴/۴ |
 
-## چکها
+---
+
+## د) چکها
 
 | چک | نتیجه |
 |---|---|
-| `scripts/test-editor-v3.js` (۴ قطعه) | **52/52 PASS** |
+| `scripts/test-editor-polish.js` (۴ قطعه) | **54/54 PASS** (شامل ۲ assertion میانتمی) |
+| `scripts/test-editor-v3.js` | **52/52 PASS** (اجرای قبلی) |
 | `python scripts/check-public-encoding.py` | **۰ مشکل** |
 | `node scripts/test-theme.js` | **11/11 PASS** |
-| `node --check` (photo-editor.js / app.js / icons.js) | PASS |
-| `sw.js` | `vortex-v317`, `app.js?v=253`, `photo-editor.js?v=8`, `style.css?v=212`, `icons.js?v=96` |
+| `node --check` (app/photo-editor/icons/sw) | PASS |
+| `sw.js` | `vortex-v318`, `app.js?v=254`, `photo-editor.js?v=9`, `style.css?v=213`, `design-system.css?v=19` |
 
-## صادقانه
+---
 
-1. بازرسی چشمی تصویر ممکن نبود؛ همه با `elementFromPoint`/هندسه/پیکسل تأیید شدند. ۲۴ اسکرینشات ذخیره شد.
-2. تست سانسور با رویدادهای `PointerEvent` مصنوعی انجام شد (چون `page.mouse` روی emulation لمسی پایدار نبود)؛ نتیجه: پیکسل واقعاً تغییر کرد.
+## هـ) صادقانه
+
+1. بازرسی چشمی تصویر در این محیط ممکن نبود؛ تمام موارد با `elementFromPoint`، هندسه و استایل محاسبهشده تأیید شدند. ۲۴ اسکرینشات پولیش ذخیره شد.
+2. تست سانسور/قلم با `PointerEvent` مصنوعی اجرا شد (`page.mouse` روی emulation لمسی پایدار نبود).
 3. فیلتر و تنظیم (مرحله ۲) عمداً ساخته نشد.
-4. چرخش ظریف روی canvas محدود به ۱۲۸۰px است (برای کارایی)؛ کیفیت خروجی برای چت کافی است.
-5. `.pe-crop-circular` (ویرایشگر آواتار قدیمی) دستنخورده باقی ماند.
+4. پیکسلهای قرمز «پیش از قلم» در فیکسچر نویزی وجود دارند (رنگ غالب قرمز است)؛ assertion بر **افزایش معنادار** آنها تمرکز دارد، نه صفر بودن مبدأ.
+5. حلقهٔ فوکوس canvas فقط هنگام `focus-within` ظاهر میشود؛ در حالت عادی هیچ قابی وجود ندارد.
+6. `.pe-crop-circular` (ویرایشگر آواتار قدیمی) دستنخورده باقی ماند.
