@@ -1141,7 +1141,7 @@ if (LIVEKIT_WS_URL) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار
     }
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'sha256-lcnobenJs5a2OIeMX42KZDSzEFLMj8Tb/BAA+jBv72k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'sha256-lcnobenJs5a2OIeMX42KZDSzEFLMj8Tb/BAA+jBv72k=' 'sha256-MjnHriIIh7vDrL3Sm8sEV2NFDv13jAfy+aMRbAev7gY=' 'sha256-Oa838a1i2OI5Yw/fatxKV/cXSV0WVLPN0zVoElvxHnU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src " + connectSrc + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
   if (IS_PROD || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -1815,8 +1815,15 @@ app.post('/api/profile/settings', auth, (req, res) => {
 /* ── LiveKit token endpoint ──
    صادر یک توکن LiveKit برای تماس صوتی/ویدیویی. فقط کاربر لاگین‌شده و عضو چت می‌تواند
    توکن بگیرد. کلیدها فقط از متغیرهای محیطی (env) خوانده می‌شوند. */
+// ICE/TURN تنظیمات از env خوانده میشود (جابهجایی سرور فقط با تنظیمات)
+let CALLS_ICE_SERVERS = [];
+try {
+  const raw = String(process.env.CALLS_ICE_SERVERS || '').trim();
+  if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) CALLS_ICE_SERVERS = parsed.filter(x => x && typeof x === 'object' && Array.isArray(x.urls)); }
+} catch (e) { console.warn('[calls] invalid CALLS_ICE_SERVERS JSON — ignored'); }
+const CALLS_FORCE_RELAY = String(process.env.CALLS_FORCE_RELAY || '') === '1' || String(process.env.CALLS_FORCE_RELAY || '').toLowerCase() === 'true';
 app.get('/api/calls/config', (req, res) => {
-  res.json({ enabled: LIVEKIT_ENABLED, wsUrl: LIVEKIT_WS_URL });
+  res.json({ enabled: LIVEKIT_ENABLED, wsUrl: LIVEKIT_WS_URL, iceServers: CALLS_ICE_SERVERS, forceRelay: CALLS_FORCE_RELAY });
 });
 
 app.post('/api/calls/token', auth, async (req, res) => {
@@ -1993,6 +2000,7 @@ function removeAvatarFile(url, exceptUsername) {
   if (uploadStillReferenced(filename, exceptUsername)) return;
   const full = path.join(UPLOAD_DIR, filename);
   try { if (fs.existsSync(full)) fs.unlinkSync(full); } catch (e) {}
+  if (R2_ENABLED && r2) { try { r2.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET, Key: r2Key(filename) })).catch(() => {}); } catch (e) {} }
 }
 app.post('/api/profile/avatar', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'عکس مجاز نیست (فقط jpg/png/webp تا ۵MB)' });
@@ -2981,6 +2989,8 @@ app.get('/api/health', (req, res) => {
     build: APP_BUILD,
     mediaStorage: R2_ENABLED ? 'cloudflare-r2' : 'local-filesystem',
     durableMedia: R2_ENABLED,
+    durableHint: R2_ENABLED ? 'media survives restarts' : 'ephemeral — media is lost on redeploy/restart',
+    r2PublicBase: !!(process.env.R2_PUBLIC_BASE || '').trim(),
     uploadsDir: UPLOAD_DIR,
   });
 });
@@ -5645,7 +5655,9 @@ wss.on('connection', (ws, req) => {
       if (!target) return wsSend(ws, { type: 'error', text: 'کاربر آنلاین نیست' });
       const callerUser = db.users.find((u) => u.username === username);
       wsSend(target.ws, {
-        type: 'call:invite', room, from: username, fromName: callerUser.displayName || username,
+        type: 'call:invite', room, from: username,
+        fromName: callerUser.displayName || username,
+        fromAvatar: canSeeField(username, callerUser, 'profilePhoto') ? (callerUser.avatar || null) : null,
         roomId: room, livekitRoom: room, wsUrl: LIVEKIT_WS_URL,
       });
       return;

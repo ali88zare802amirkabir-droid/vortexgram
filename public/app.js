@@ -714,7 +714,11 @@ function avatarEl(u, size, opts) {
   opts = opts || {};
   const a = document.createElement('div'); a.className = 'av ' + (size || 'sm');
   const display = String((u && (u.displayName || u.username || u.name)) || '').trim() || '?';
-  if (u && u.avatar) { const i = document.createElement('img'); i.src = u.avatar; a.appendChild(i); }
+  if (u && u.avatar) {
+    const i = document.createElement('img'); i.src = u.avatar; i.alt = '';
+    i.onerror = function(){ if (i.parentNode) i.parentNode.removeChild(i); if (!a.textContent) a.textContent = initial(display); };
+    a.appendChild(i);
+  }
   else a.textContent = initial(display);
   // hash on full name for stable per-user color (6 harmonious gradients)
   let g = 0; for (let i = 0; i < display.length; i++) { g = ((g * 31) + display.charCodeAt(i)) >>> 0; }
@@ -4959,7 +4963,12 @@ function attachImageTransfer(holder, im, src) {
       ov.remove();
       im.onclick = () => openViewer(src, 'image');
       im.classList.add('loaded');
-    }, () => dlErr(ring));
+    }, () => {
+      dlErr(ring);
+      const host = ov || d;
+      host.innerHTML = '<div class="dl-ph" aria-hidden="true">' + ic('image') + '</div><span class="dl-size">فایل دیگر در دسترس نیست</span>';
+      im.style.visibility = 'hidden';
+    });
     ring._x.onclick = (e) => {
       e.stopPropagation();
       try { if (ctl) ctl.abort(); } catch (e2) {}
@@ -13466,6 +13475,8 @@ const CALL = {
   timerInterval: null,
   lc: null,          // LiveKit Room instance
   token: null,
+  phase: 'idle', connecting: false, connectSeq: 0, pendingEnd: false, pendingDisconnect: null,
+  iceServers: [], forceRelay: false,
 };
 let LIVEKIT_ENABLED = false; // مقداردهی اولیه از سرور در initCalls()
 
@@ -13574,8 +13585,9 @@ async function startCall(peer, room) {
       toast('کلید LiveKit تنظیم نشده است. در تنظیمات سرور (Render) متغیرهای LIVEKIT_API_KEY و LIVEKIT_API_SECRET و LIVEKIT_WS_URL را تنظیم کنید.');
       return;
     }
-    if (CALL.active) { toast('یک تماس در حال اجرا است'); return; }
-    if (!callRateOkUI()) { toast('کمی آرام‌تر، دوباره سعی کنید'); return; }
+    if (CALL.active || (CALL.phase && CALL.phase !== 'idle')) { toast('یک تماس در حال اجرا است'); return; }
+    if (!callRateOkUI()) { toast('کمی آرامتر، دوباره سعی کنید'); return; }
+    callPhase('requesting-token');
 
     // Ask for microphone permission up-front on web so a denial shows a clear
     // Persian message instead of the LiveKit connect silently failing.
@@ -13706,7 +13718,8 @@ function showCallingUI(peer) {
 
 function acceptCall() {
   try {
-    if (!CALL.active || CALL.isCaller) return;
+    if (!CALL.active || CALL.isCaller || (CALL.phase && CALL.phase !== 'idle')) return;
+    callPhase('requesting-token');
     if (state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify({ type: 'call:accept', room: CALL.room, other: CALL.peer }));
     }
@@ -13749,7 +13762,14 @@ function endCall() {
   try {
     // Teardown of the media session is best-effort; the UI must always close.
     try { callStopTimer(); } catch (e) {}
-    if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
+    if (CALL.lc) {
+      if (CALL.phase === 'connecting' || CALL.phase === 'requesting-token') {
+        // ROOT CAUSE: disconnect() while connect() is in flight closes the WS
+        // before it is established. Defer teardown until the connect settles.
+        CALL.pendingDisconnect = CALL.lc; CALL.pendingEnd = true; callLog('deferred disconnect while', CALL.phase);
+      } else { try { CALL.lc.disconnect(); } catch (e) {} }
+      CALL.lc = null;
+    }
     if (CALL._ring) { try { if (CALL._ring.pause) CALL._ring.pause(); if (CALL._ring.remove) CALL._ring.remove(); if (CALL._ring.stop) CALL._ring.stop(); } catch (e) {} CALL._ring = null; }
     try { if (typeof stopCallRingtone === 'function') stopCallRingtone(); } catch (e) {}
     if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) {
@@ -13768,6 +13788,7 @@ function endCall() {
   finally {
     // Always reset state + close UI even if teardown threw mid-way.
     CALL.active = false; CALL.room = null; CALL.peer = null; CALL.isCaller = false; CALL.token = null;
+    callPhase('ended'); setTimeout(() => { if (!CALL.active) callPhase('idle'); }, 50);
     CALL.speakerOn = false;
     try { $('call-active').classList.add('hidden'); } catch (e) {}
     try { $('call-incoming').classList.add('hidden'); } catch (e) {}
@@ -13803,7 +13824,18 @@ function toggleSpeaker() {
 
 /* ---------- LiveKit connection ---------- */
 
-function callDbg(){ return (typeof DEBUG_CALLS!=='undefined'&&DEBUG_CALLS)||(typeof window!=='undefined'&&window.DEBUG_CALLS); }
+function callDbg(){
+  try {
+    if (typeof DEBUG_CALLS !== 'undefined' && DEBUG_CALLS) return true;
+    if (typeof window !== 'undefined' && window.DEBUG_CALLS) return true;
+    if (typeof location !== 'undefined' && /[?&]lkdebug=1(?:&|$)/.test(location.search)) return true;
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('vx_lk_debug') === '1') return true;
+  } catch (e) {}
+  return false;
+}
+function callLog(){ try { if (callDbg()) console.log('[CALL-DBG]', ...arguments); } catch (e) {} }
+function callWarn(){ try { if (callDbg()) console.warn('[CALL-DBG]', ...arguments); } catch (e) {} }
+function callPhase(p){ CALL.phase = p; callLog('phase', p); }
 function callSetStatus(text){ try{ if($('call-active-sub')) $('call-active-sub').textContent=text; if($('call-outgoing-sub') && !$('call-outgoing').classList.contains('hidden')) $('call-outgoing-sub').textContent=text; if($('call-incoming-sub') && !$('call-incoming').classList.contains('hidden')) $('call-incoming-sub').textContent=text; }catch(e){} }
 function clearCallPeerWait(){ try{ if(CALL.peerWaitTimer){ clearTimeout(CALL.peerWaitTimer); CALL.peerWaitTimer=null; } }catch(e){} }
 function showCallRetryButton(onRetry){
@@ -13828,83 +13860,107 @@ function showCallAudioUnlock(){
 
 async function connectLiveKit(room, token, serverUrl) {
   const LK = window.LivekitClient || window.LiveKit;
-  if (!LK || typeof LK.Room !== 'function') { toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.'); return; }
-  // LiveKit logs connection attempts noisily to the console; keep it quiet unless explicitly debugging.
+  if (!LK || typeof LK.Room !== 'function') { toast('کتابخانه LiveKit بارگذاری نشده است. لطفاً صفحه را رفرش کنید.'); endCall(); return; }
   try { if (!callDbg() && typeof LK.setLogLevel === 'function') LK.setLogLevel('silent'); } catch (e) {}
-  const wsUrl = serverUrl || CALL.wsUrl || (typeof LIVEKIT_WS_URL !== 'undefined' ? LIVEKIT_WS_URL : '');
-  CALL.lastConnect = { room, token, serverUrl: wsUrl };
+  const wsUrl = serverUrl || CALL.wsUrl || '';
   if (!wsUrl) { toast('آدرس سرور تماس تنظیم نشده است'); endCall(); return; }
   try { new URL(wsUrl); } catch (e) { toast('آدرس سرور تماس نامعتبر است'); endCall(); return; }
+  // reject duplicate connects for the same call
+  if (CALL.connecting && CALL.lastConnect && CALL.lastConnect.room === room && CALL.lastConnect.token === token) {
+    callWarn('duplicate connect ignored', room); return;
+  }
+  CALL.connecting = true; CALL.pendingDisconnect = null;
+  CALL.lastConnect = { room, token, serverUrl: wsUrl };
+  callPhase('connecting');
+  const seq = (CALL.connectSeq || 0) + 1; CALL.connectSeq = seq;
+  let settled = false, connectTimer = null;
+  const isCurrent = () => seq === CALL.connectSeq && CALL.connecting;
+  const finish = () => { settled = true; CALL.connecting = false; CALL.pendingEnd = false; clearTimeout(connectTimer); if (CALL.pendingDisconnect) { try { CALL.pendingDisconnect.disconnect(); } catch (e) {} CALL.pendingDisconnect = null; } };
   try {
     if (typeof stopCallRingtone === 'function') stopCallRingtone();
     removeCallRetryButton();
     callSetStatus('در حال اتصال به سرور تماس…');
     const RE = LK.RoomEvent || {};
-    if (CALL.lc) { try { CALL.lc.disconnect(); } catch(e){} }
-    CALL.lc = new LK.Room({ adaptiveStream: true, dynacast: true });
-    const dbg = callDbg();
-    const logCount = () => { try { if(dbg && CALL.lc) console.log('[CALL-DBG] participants', 1 + (CALL.lc.remoteParticipants ? CALL.lc.remoteParticipants.size : 0)); } catch(e){} };
-    CALL.lc.on(RE.ParticipantConnected || 'participantConnected', (p) => {
-      try { if(dbg) console.log('[CALL-DBG] ParticipantConnected', p&&p.identity); logCount(); } catch(e){}
-      CALL.peerJoined = true; clearCallPeerWait(); removeCallRetryButton();
-      callSetStatus('تماس صوتی');
-      if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){});
+    if (CALL.lc) { try { CALL.lc.disconnect(); } catch (e) {} CALL.lc = null; }
+    const rtcConfig = {};
+    if (Array.isArray(CALL.iceServers) && CALL.iceServers.length) rtcConfig.iceServers = CALL.iceServers;
+    if (CALL.forceRelay) rtcConfig.iceTransportPolicy = 'relay';
+    const lc = new LK.Room(Object.keys(rtcConfig).length ? { adaptiveStream: true, dynacast: true, rtcConfig } : { adaptiveStream: true, dynacast: true });
+    CALL.lc = lc;
+    // lifecycle logging (only with ?lkdebug=1 / localStorage vx_lk_debug=1)
+    const ev = (name, handler) => { try { lc.on(RE[name] || name, (...a) => { callLog(name, ...a.map(x => (x && x.message ? x.message : x))); return handler && handler(...a); }); } catch (e) {} };
+    ev('SignalConnected');
+    ev('Connected', () => { if (isCurrent()) { callPhase('connected'); if (CALL.pendingEnd) return; callSetStatus('تماس صوتی'); } });
+    ev('ConnectionStateChanged', (st) => { callLog('ConnectionStateChanged', st); if (st === LK.ConnectionState && LK.ConnectionState.Reconnecting) callSetStatus('در حال بازگشت تماس…'); });
+    ev('Reconnecting', () => callSetStatus('در حال بازگشت تماس…'));
+    ev('Reconnected', () => callSetStatus('تماس صوتی'));
+    ev('MediaDevicesError', (e) => callWarn('MediaDevicesError', e && e.message));
+    ev('Disconnected', (reason) => {
+      callWarn('Disconnected reason', reason);
+      if (isCurrent()) { finish(); if (CALL.active) { toast('اتصال تماس قطع شد'); endCall(); } }
     });
-    CALL.lc.on(RE.ParticipantDisconnected || 'participantDisconnected', (p) => { try { if(dbg) console.log('[CALL-DBG] ParticipantDisconnected', p&&p.identity); logCount(); } catch(e){} if (CALL.active) endCall(); });
-    CALL.lc.on(RE.Disconnected || 'disconnected', (reason) => { try { if(dbg) console.log('[CALL-DBG] Disconnected', reason); } catch(e){} if (CALL.active) { toast('اتصال تماس قطع شد'); endCall(); } });
-    CALL.lc.on(RE.LocalTrackPublished || 'localTrackPublished', (pub) => { if(dbg) try{console.log('[CALL-DBG] LocalTrackPublished', pub&&pub.kind);}catch(e){} });
-    CALL.lc.on(RE.TrackSubscribed || 'trackSubscribed', (track, pub, participant) => {
+    ev('ParticipantConnected', (pt) => { CALL.peerJoined = true; clearCallPeerWait(); removeCallRetryButton(); if (isCurrent()) callSetStatus('تماس صوتی'); });
+    ev('ParticipantDisconnected', () => { if (CALL.active && !CALL._ending) endCall(); });
+    ev('LocalTrackPublished', (pub) => callLog('LocalTrackPublished', pub && pub.kind));
+    ev('TrackSubscribed', (track) => {
       try {
-        if(dbg) console.log('[CALL-DBG] TrackSubscribed', {kind: track&&track.kind, from: participant&&participant.identity});
-        if (track && (track.kind === 'audio' || track.kind === (LK.Track && LK.Track.Kind && LK.Track.Kind.Audio))) {
-          const el = track.attach();
-          el.autoplay = true; el.playsInline = true; el.setAttribute('data-call-audio','1');
+        if (track && (track.kind === 'audio' || (LK.Track && LK.Track.Kind && track.kind === LK.Track.Kind.Audio))) {
+          const el = track.attach(); el.autoplay = true; el.playsInline = true; el.setAttribute('data-call-audio', '1');
           (document.getElementById('call-audio-container') || document.body).appendChild(el);
-          if (CALL.lc && typeof CALL.lc.startAudio === 'function') CALL.lc.startAudio().catch(function(){ showCallAudioUnlock(); });
+          if (lc && typeof lc.startAudio === 'function') lc.startAudio().catch(() => showCallAudioUnlock());
         }
-      } catch (e) { if(dbg) console.warn('[CALL-DBG] track attach err', e); }
+      } catch (e) { callWarn('track attach err', e); }
     });
-    CALL.lc.on(RE.TrackUnsubscribed || 'trackUnsubscribed', (track) => { try { if (track) track.detach().forEach(function(el){el.remove();}); } catch(e){} });
-    CALL.lc.on(RE.AudioPlaybackStatusChanged || 'audioPlaybackStatusChanged', () => { try { if(dbg) console.log('[CALL-DBG] AudioPlaybackStatusChanged', {canPlayback: CALL.lc&&CALL.lc.canPlaybackAudio}); if(CALL.lc && !CALL.lc.canPlaybackAudio) showCallAudioUnlock(); } catch(e){} });
-    CALL.lc.on(RE.ActiveSpeakersChanged || 'activeSpeakersChanged', (speakers) => { try { if (speakers && speakers.length > 0) setSpeaking(speakers[0], true); else setSpeaking(null, false); } catch(e){} });
-    if(dbg) console.log('[CALL-DBG] connecting', {hasToken:!!token, host:(function(){try{return new URL(wsUrl).host}catch(e){return ''}})()});
-    await CALL.lc.connect(wsUrl, token, { websocketTimeout: 15000, peerConnectionTimeout: 30000, maxRetries: 1 });
-    if(dbg) console.log('[CALL-DBG] connected');
-    logCount();
-    try { await CALL.lc.localParticipant.setMicrophoneEnabled(true); if(dbg) console.log('[CALL-DBG] mic enabled'); } catch (e) { if(dbg) console.warn('[CALL-DBG] mic err', e); toast('دسترسی به میکروفون ممکن نشد'); }
-    if (CALL.lc && typeof CALL.lc.startAudio === 'function') { try { await CALL.lc.startAudio(); } catch(e){ if(CALL.lc && !CALL.lc.canPlaybackAudio) showCallAudioUnlock(); } }
-    if (isNativeCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CallPlugin) { try { await window.Capacitor.Plugins.CallPlugin.startForegroundService(); } catch (e) {} }
+    ev('TrackUnsubscribed', (track) => { try { if (track) track.detach().forEach(el => el.remove()); } catch (e) {} });
+    ev('ActiveSpeakersChanged', (sp) => { try { if (sp && sp.length) setSpeaking(sp[0], true); else setSpeaking(null, false); } catch (e) {} });
+    callLog('connecting', { host: new URL(wsUrl).host, iceServers: (CALL.iceServers || []).length, forceRelay: !!CALL.forceRelay });
+    // 15s timeout with a clear Persian reason
+    connectTimer = setTimeout(() => {
+      if (!settled && isCurrent()) {
+        callWarn('connect timeout 15s');
+        try { lc.disconnect(); } catch (e) {}
+        CALL.lc = null; callPhase('ending'); finish(); callPhase('ended'); setTimeout(() => { if (CALL.phase === 'ended') callPhase('idle'); }, 100);
+        callSetStatus('اتصال برقرار نشد');
+        toast('اتصال به سرور تماس در ۱۵ ثانیه برقرار نشد. شبکه/VPN یا اجازهٔ میکروفون را بررسی کنید.');
+        showCallRetryButton(() => connectLiveKit(room, token, wsUrl));
+      }
+    }, 15000);
+    await lc.connect(wsUrl, token, { websocketTimeout: 15000, peerConnectionTimeout: 30000, maxRetries: 1 });
+    if (!isCurrent() || CALL.pendingEnd) {
+      // call ended while connecting — teardown deferred here, never race the handshake
+      try { lc.disconnect(); } catch (e) {}
+      if (CALL.lc === lc) CALL.lc = null;
+      finish(); return;
+    }
+    CALL.phase = 'connected';
+    try { await lc.localParticipant.setMicrophoneEnabled(true); } catch (e) { toast('دسترسی به میکروفون ممکن نشد'); }
+    if (typeof lc.startAudio === 'function') { try { await lc.startAudio(); } catch (e) { if (!lc.canPlaybackAudio) showCallAudioUnlock(); } }
+    clearCallPeerWait(); removeCallRetryButton();
     $('call-outgoing') && $('call-outgoing').classList.add('hidden');
     $('call-incoming') && $('call-incoming').classList.add('hidden');
     if (!$('call-active') || $('call-active').classList.contains('hidden')) {
       $('call-active-name') && ($('call-active-name').textContent = CALL.isCaller ? ('در حال تماس با ' + (CALL.peer || '…')) : ($('call-incoming-name') ? $('call-incoming-name').textContent : 'در حال تماس…'));
-      $('call-active-avatar') && ($('call-active-avatar').textContent = (CALL.peer || '…').slice(0,1).toUpperCase());
       callSetIncoming(false); callSetActive(true); callStartTimer(); showMinibar(true);
     }
-    // If there are already remote participants (rare) mark joined
-    try { if (CALL.lc && CALL.lc.remoteParticipants && CALL.lc.remoteParticipants.size > 0) { CALL.peerJoined=true; callSetStatus('تماس صوتی'); } } catch(e){}
     if (CALL.isCaller && !CALL.peerJoined) {
       callSetStatus('در انتظار اتصال طرف مقابل…');
-      clearCallPeerWait();
-      CALL.peerWaitTimer = setTimeout(function(){
-        if (CALL.active && CALL.isCaller && !CALL.peerJoined) {
-          toast('طرف مقابل نتوانست وصل شود');
-          endCall();
-        }
-      }, 30000);
-    } else if (!CALL.peerJoined) {
-      callSetStatus('در حال اتصال…');
-    } else {
-      callSetStatus('تماس صوتی');
-    }
+      CALL.peerWaitTimer = setTimeout(() => { if (CALL.active && CALL.isCaller && !CALL.peerJoined) { toast('طرف مقابل نتوانست وصل شود'); endCall(); } }, 30000);
+    } else callSetStatus('تماس صوتی');
+    finish();
   } catch (e) {
-    try { if(callDbg()) console.error('[CALL-DBG] connect err', e && e.message ? e.message : e); } catch(_){}
-    toast('اتصال به سرور تماس برقرار نشد. اینترنت/VPN را بررسی کنید و دوباره تلاش کنید');
-    callSetStatus('اتصال برقرار نشد');
-    // clean LC but keep call state for retry
-    try { if(CALL.lc){ CALL.lc.disconnect(); } } catch(_){}
+    callWarn('connect err', e && e.message ? e.message : e);
+    finish();
+    try { if (CALL.lc) CALL.lc.disconnect(); } catch (_) {}
     CALL.lc = null;
-    showCallRetryButton(function(){ var a=CALL.lastConnect; if(a&&a.token&&a.serverUrl) connectLiveKit(a.room,a.token,a.serverUrl); else endCall(); });
+    if (!CALL.active) return;
+    callPhase('ending'); callPhase('ended'); setTimeout(() => { if (CALL.phase === 'ended') callPhase('idle'); }, 100);
+    const msg = String((e && e.message) || '');
+    const reason = /permission|denied|NotAllowed/i.test(msg) ? 'دسترسی میکروفون/دوربین رد شد.'
+      : /network|timeout|failed|WebSocket|ECONN|ENET/i.test(msg) ? 'شبکه یا سرور تماس در دسترس نیست.'
+      : 'خطای اتصال به سرور تماس.';
+    callSetStatus('اتصال برقرار نشد');
+    toast(reason + ' دوباره تلاش کنید.');
+    showCallRetryButton(() => connectLiveKit(room, token, wsUrl));
   }
 }
 
@@ -14001,7 +14057,7 @@ function initCalls() {
   // Fetch LiveKit config from server so client knows if calls are enabled
   fetch('/api/calls/config')
     .then(r => r.json())
-    .then(d => { LIVEKIT_ENABLED = !!d.enabled; })
+    .then(d => { LIVEKIT_ENABLED = !!d.enabled; CALL.iceServers = d.iceServers || []; CALL.forceRelay = !!d.forceRelay; })
     .catch(() => { LIVEKIT_ENABLED = false; });
 }
 
