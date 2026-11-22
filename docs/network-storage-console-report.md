@@ -22,7 +22,7 @@
 
 ## اندازهگیری شبکه
 
-DNS ۱۲۴ms (193.123.83.9 / 193.123.72.39) · TCP443 ۲۱۹ms · TLS1.3 ۳۵۸۸ms (معتبر) · HTTPS ۵۸۳۰ms/200 · WSS handshake ۴۶۶۶ms/401 (یعنی upgrade موفق) · مرورگر 273ms · ICE: host/relay/prflx · media: 84546/551058 بایت. جزئیات: `docs/network-livekit-measure.json`, `docs/network-livekit-wss.json`, `docs/calls-network-results.json`.
+DNS ۱۲۴ms (193.123.83.9 / 193.123.72.39) · TCP443 ۲۱۹ms · TLS1.3 ۳۵۸۸ms (معتبر) · HTTPS ۵۸۳۰ms/200 · WSS handshake ۴۶۶۶ms/401 (فقط یعنی سرور در دسترس است — upgrade تأیید نشد) · مرورگر 273ms · ICE: host/relay/prflx · media: 84546/551058 بایت. جزئیات: `docs/network-livekit-measure.json`, `docs/network-livekit-wss.json`, `docs/calls-network-results.json`.
 
 **نتیجه:** LiveKit Cloud از این ماشین در دسترس است و TURN کار میکند؛ شبکهی کاربر ایران از اینجا قابلاندازهگیری نیست. گزینهها و توصیه: `docs/calls-connectivity.md`.
 
@@ -51,3 +51,15 @@ DNS ۱۲۴ms (193.123.83.9 / 193.123.72.39) · TCP443 ۲۱۹ms · TLS1.3 ۳۵۸�
 3. خطای `Unchecked runtime.lastError … message port closed` مربوط به افزونه مرورگر است، نادیده گرفته شد.
 4. فونتها از قبل self-host بودند؛ نقض CSP فقط در سه صفحهی عمومی بود که با hash دقیق رفع شد (CSP شل نشد).
 5. برخی کلمات غیرفارسی بهاشتباه در متن سند نوشته شده بودند؛ تمیز شدند.
+
+## سه حالت اندازهگیری شبکه (2026-11-22)
+
+از docs/network-three-modes.json:
+
+| حالت | نتیجه |
+|---|---|
+| الف) Node بدون پروکسی | DNS 125ms · TCP443 498ms · TLS1.3 معتبر · WSS 401 (949ms) |
+| ب) مرورگر با تنظیمات سیستم | fetch موفق (opaque) — 2647ms |
+| پ) تشخیص پروکسی/VPN | NO_PROXY فقط لیست استثناست؛ WinHTTP «Direct access» ⇒ پروکسی/VPN فعالی نیست |
+
+**تصحيح:** HTTP 401 فقط یعنی سرور در دسترس است؛ 101 یعنی upgrade واقعاً موفق شده. بنابراین handshake WebSocket ازاین مسیر مستقل تأیید نشد، ولی تماس واقعی دو کاربر در Playwright متصل شد و مدیا جابهجا شد (ytesReceived>0).

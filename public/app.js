@@ -10960,6 +10960,9 @@ function renderAiPage(body) {
 function renderHelpPage(body) {
   let h = '<div class="settings-sec"><h3>درباره URIDOX Messenger</h3>';
   h += '<div class="settings-row"><span>نسخه</span><b id="help-version">…</b></div>';
+  h += '<div class="settings-row"><span>کامیت سرور</span><b id="help-commit" dir="ltr">…</b></div>';
+  h += '<div class="settings-row"><span>زمان ساخت</span><b id="help-built">…</b></div>';
+  h += '<div class="settings-row"><span>نسخه Service Worker</span><b id="help-sw" dir="ltr">…</b></div>';
   h += '</div>';
   h += '<div class="set-rows">';
   h += '<a class="set-cat set-nav-row" href="/privacy.html" target="_blank" rel="noopener"><span class="set-cat-ic">' + ic('shield') + '</span><span class="set-cat-txt"><b>حریم خصوصی</b><small class="set-row-val">سیاست حریم خصوصی</small></span><i data-lucide="external-link" class="icon set-cat-go"></i></a>';
@@ -10972,7 +10975,12 @@ function renderHelpPage(body) {
   h += '<details class="set-faq-item"><summary>اعلان‌ها کار نمی‌کنند؟</summary><div>در بخش «اعلان‌ها و صداها» وضعیت اعلان و مجوز مرورگر را بررسی کنید.</div></details>';
   h += '</div></div>';
   body.innerHTML = h;
-  try { fetch('/api/health').then(r=>r.json()).then(d=>{ const el=body.querySelector('#help-version'); if(el) el.textContent = d.version || d.v || '1.0'; }).catch(()=>{ const el=body.querySelector('#help-version'); if(el) el.textContent='—'; }); } catch(e){}
+  try {
+    fetch('/api/version').then(r=>r.json()).then(d=>{
+      const set=(id,v)=>{ const el=body.querySelector(id); if(el) el.textContent = v || '—'; };
+      set('#help-version', d.version); set('#help-commit', d.commit); set('#help-built', d.builtAt ? new Date(d.builtAt).toLocaleString('fa-IR') : '—'); set('#help-sw', d.swVersion);
+    }).catch(()=>{ ['#help-version','#help-commit','#help-built','#help-sw'].forEach(id=>{ const el=body.querySelector(id); if(el) el.textContent='—'; }); });
+  } catch(e){}
   luc(body);
 }
 

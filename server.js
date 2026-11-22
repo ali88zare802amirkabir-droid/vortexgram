@@ -158,7 +158,14 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const dbStore = require('./db');
 const APP_VERSION = require('./package.json').version;
-const APP_BUILD = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7);
+let APP_BUILD = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7);
+if (!APP_BUILD) {
+  try { APP_BUILD = require('child_process').execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: __dirname, encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim().slice(0, 7); }
+  catch (e) { APP_BUILD = 'unknown'; }
+}
+const BUILD_AT = String(process.env.BUILD_TIMESTAMP || new Date().toISOString());
+let SW_VERSION = 'unknown';
+try { const sws = fs.readFileSync(require('path').join(__dirname, 'public', 'sw.js'), 'utf8'); const mm = sws.match(/vortex-v(\d+)/); if (mm) SW_VERSION = 'v' + mm[1]; } catch (e) {}
 const DEFAULT_DB = { users: [], renameRequests: [], messages: {}, groups: [], pinned: {}, scheduled: [], reports: [], messageDeletions: [], adminAudit: [], rateLimits: { authAttempts: {} }, call_logs: [] };
 let db = { ...DEFAULT_DB };
 function purgeExpiredMessageDeletions(now = Date.now()) {
@@ -2981,17 +2988,20 @@ app.get('/api/map-config', (req, res) => {
 });
 /* وضعیت سرویس؛ برای فهمیدن اینکه آیا ذخیره‌سازی رسانه پایدار است یا خیر.
    بدون R2، فایل‌ها روی دیسکایفا → Render هر redeploy پاک می‌شوند. */
+app.get('/api/version', (req, res) => { res.set('Cache-Control','no-store'); res.json({ version: APP_VERSION, commit: APP_BUILD, builtAt: BUILD_AT, swVersion: SW_VERSION }); });
 app.get('/api/health', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
     status: 'ok',
     version: APP_VERSION,
+    commit: APP_BUILD,
     build: APP_BUILD,
+    builtAt: BUILD_AT,
+    swVersion: SW_VERSION,
     mediaStorage: R2_ENABLED ? 'cloudflare-r2' : 'local-filesystem',
     durableMedia: R2_ENABLED,
     durableHint: R2_ENABLED ? 'media survives restarts' : 'ephemeral — media is lost on redeploy/restart',
     r2PublicBase: !!(process.env.R2_PUBLIC_BASE || '').trim(),
-    uploadsDir: UPLOAD_DIR,
   });
 });
 /* جست‌وجوی نام مکان از داخل سایت.

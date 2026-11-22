@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-22T11:47:21.199Z",
+  "r2Enabled": false,
+  "database": {
+    "mode": "local-json",
+    "dbFile": "data\\db.json",
+    "sessionsFile": "data\\db.sessions.json",
+    "counts": {
+      "users": 396,
+      "messages": 405,
+      "rooms": 103
+    },
+    "simulatedRedeploy": {
+      "users": 396,
+      "messages": 405,
+      "uploadsDirEmpty": true
+    },
+    "survivesRenderRedeploy": false,
+    "note": "With DATABASE_URL, Postgres stores users/messages/sessions externally and survives redeploy. Without it, all three live on the container filesystem and are lost."
+  },
+  "filesOnDisk": 429,
+  "referenced": 265,
+  "missing": 1,
+  "avMissing": [],
+  "otherMissing": [
+    "uploads/test-voice.ogg"
+  ]
+}

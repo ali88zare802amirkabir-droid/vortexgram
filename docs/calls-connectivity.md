@@ -27,7 +27,7 @@
 | TCP 443 | ۲۱۹ms — موفق | همان فایل |
 | TLS 1.3 | ۳۵۸۸ms — معتبر (`TLS_AES_128_GCM_SHA256`) | همان فایل |
 | HTTPS `/` | ۵۸۳۰ms — HTTP 200 | همان فایل |
-| WSS `/rtc/v1/ws` | ۴۶۶۶ms — HTTP 401 (انتظار میرود؛ توکن نامعتبر پروب) ⇒ handshake WebSocket کامل شد | `docs/network-livekit-wss.json` |
+| WSS `/rtc/v1/ws` | ۴۶۶۶ms — HTTP 401 (توکن نامعتبر پروب) ⇒ فقط یعنی سرور در دسترس است، نه اینکه upgrade موفق شده باشد | `docs/network-livekit-wss.json` |
 | مرورگر (Playwright، شبکه ماشین) | `fetch https://host` → 273ms | `docs/calls-network-results.json` |
 | ICE در تماس واقعی | `host`, `relay`, `prflx` | همان فایل |
 | رسانه | `bytesReceived=84546`, `bytesSent=551058` | همان فایل |
@@ -61,3 +61,15 @@
 | ۳. coturn + P2P ساده | هزینه کمتر | کیفیت/مقاومت کمتر در NAT سخت | فقط برای NAT وسیع |
 
 **توصیه:** ابتدا `CALLS_ICE_SERVERS` (TURN/TLS روی 443) را امتحان کنید؛ اگر کاربران ایران همچنان قطع میشوند، گزینه ۲ را با تأیید صاحب پروژه پیادهسازی کنید. این کار مستلزم تصمیم/هزینه خارجی است، بنابراین بدون اجازه انجام نشد.
+
+## سه حالت اندازهگیری شبکه (2026-11-22)
+
+از docs/network-three-modes.json:
+
+| حالت | نتیجه |
+|---|---|
+| الف) Node بدون پروکسی | DNS 125ms · TCP443 498ms · TLS1.3 معتبر · WSS 401 (949ms) |
+| ب) مرورگر با تنظیمات سیستم | fetch موفق (opaque) — 2647ms |
+| پ) تشخیص پروکسی/VPN | NO_PROXY فقط لیست استثناست؛ WinHTTP «Direct access» ⇒ پروکسی/VPN فعالی نیست |
+
+**تصحيح:** HTTP 401 فقط یعنی سرور در دسترس است؛ 101 یعنی upgrade واقعاً موفق شده. بنابراین handshake WebSocket ازاین مسیر مستقل تأیید نشد، ولی تماس واقعی دو کاربر در Playwright متصل شد و مدیا جابهجا شد (ytesReceived>0).
