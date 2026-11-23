@@ -10,7 +10,7 @@ const serverSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 const cspMatch = serverSrc.match(/res\.setHeader\('Content-Security-Policy',\s*"([\s\S]*?)"\s*\);/);
 assert.ok(cspMatch, 'CSP header not found in server.js');
 const csp = cspMatch[1]
-  .replace(/\"\s*\+\s*connectSrc\s*\+\s*\"/g, '')
+  .replace(/"\s*\+\s*connectSrc\s*\+\s*"/g, '')
   .replace(/\s*\+\s*connectSrc\s*\+\s*/g, '');
 const allowed = new Set((csp.match(/'sha256-[^']+'/g) || []).map(x => x.replace(/'/g, '')));
 

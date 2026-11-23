@@ -1824,8 +1824,8 @@ function handleWS(d) {
       break;
     }
     case 'message': onNewMessage(d.message); scheduleRoomsPersist(); break;
-    case 'message-ack': 
-      removeOutbox(d.clientId); 
+    case 'message-ack': {
+      removeOutbox(d.clientId);
       // Update pending message status
       const ackMsg = document.querySelector('.msg[data-id="' + d.clientId + '"] .msg-time');
       if (ackMsg && state.me) {
@@ -1838,6 +1838,7 @@ function handleWS(d) {
         applyIcons(ackMsg);
       }
       break;
+    }
     case 'message-updated': updateMessage(d); scheduleRoomsPersist(); break;
     case 'message-edited': {
       const rr = state.rooms[d.roomId]; if (rr) { const mm = rr.messages.find((x) => x.id === d.id); if (mm) { mm.content = d.content; mm.edited = true; if (Array.isArray(d.edits)) mm.edits = d.edits; } scheduleChatListRefresh(120); }
@@ -8092,19 +8093,6 @@ function openVideoPlayer(src, origUrl) {
   const barEl = $('.vxp-bar');
   const topEl = $('.vxp-top');
   const bigBtn = $('.vxp-big');
-  function showControls() {
-    if (barEl) barEl.style.opacity = '1';
-    if (topEl) topEl.style.opacity = '1';
-    if (bigBtn) bigBtn.style.opacity = '1';
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => {
-      if (!vd.paused) {
-        if (barEl) barEl.style.opacity = '0';
-        if (topEl) topEl.style.opacity = '0';
-        if (bigBtn) bigBtn.style.opacity = '0';
-      }
-    }, 3000);
-  }
   stage.addEventListener('pointermove', showControls);
   stage.addEventListener('touchstart', showControls, { passive: true });
   showControls();
@@ -9102,7 +9090,7 @@ function manageGroup(g) {
     inp.click();
   };
   pop.querySelector('[data-k="avclr"]').onclick = () => { picked = 'clear'; avPrev.innerHTML = ''; avPrev.textContent = initial(g.name); };
-  const visState = g.visibility || 'private';
+  let visState = g.visibility || 'private';
   const paintVis = () => {
     pop.querySelectorAll('[data-k^="vis-"]').forEach((b) => {
       const on = b.dataset.v === visState;
@@ -9687,62 +9675,7 @@ async function getMyChatsAndContacts() {
   return list;
 }
 
-function renderExceptionPickerPage(opts) {
-  // opts: { title, listKey ('alwaysShare'|'neverShare'), cat, sub, onBack }
-  const cat = opts.cat || 'privacy';
-  const sub = opts.sub || null;
-  settingsNavigate(cat, sub ? sub + ':ex:' + opts.listKey : 'ex:' + opts.listKey, { replace: false });
-}
 
-function renderExceptionPicker(body, title, listKey, parentSub) {
-  const S = VXSettings;
-  const getList = () => Array.isArray(S.get('privacy.' + listKey)) ? S.get('privacy.' + listKey).slice() : [];
-  let selected = new Set(getList());
-  let allItems = [];
-  let q = '';
-
-  const draw = () => {
-    const filtered = q ? allItems.filter(it => setNorm(it.title + ' ' + it.subtitle).indexOf(setNorm(q)) >= 0) : allItems;
-    const selCount = selected.size;
-    let h = '<div class="settings-sec"><div class="set-search" style="margin-bottom:8px"><i data-lucide="search" class="icon"></i>'
-      + '<input id="ex-search" type="search" placeholder="جستجو…" value="' + escAttr(q) + '" autocomplete="off"></div>'
-      + '<div class="set-hint">' + selCount + ' مورد انتخاب شده</div>';
-    if (!filtered.length) {
-      h += '<div class="placeholder">موردی پیدا نشد.</div>';
-    } else {
-      h += '<div class="set-picker-list">';
-      filtered.forEach(it => {
-        const on = selected.has(it.username || it.id);
-        const key = it.username || it.id;
-        h += '<label class="settings-row set-picker-row">'
-          + '<span class="set-picker-av">' + avatarEl({ username: it.username || it.id, displayName: it.title, avatar: it.avatar }, 'sm').outerHTML + '</span>'
-          + '<span class="set-row-label"><span>' + esc(it.title) + '</span><small class="set-row-hint">' + esc(it.subtitle) + '</small></span>'
-          + '<input type="checkbox" class="ex-pick-cb" data-key="' + escAttr(key) + '"' + (on ? ' checked' : '') + '>'
-          + '</label>';
-      });
-      h += '</div>';
-    }
-    h += '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary" id="ex-save">ذخیره</button></div></div>';
-    body.innerHTML = h;
-    const sinp = body.querySelector('#ex-search');
-    if (sinp) { sinp.oninput = () => { q = sinp.value; const pos = sinp.selectionStart; draw(); const s2 = body.querySelector('#ex-search'); if(s2){s2.focus(); try{s2.setSelectionRange(pos,pos);}catch(e){}} }; }
-    body.querySelectorAll('.ex-pick-cb').forEach(cb => {
-      cb.onchange = () => { if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key); const hint = body.querySelector('.set-hint'); if(hint) hint.textContent = selected.size + ' مورد انتخاب شده'; };
-    });
-    const saveBtn = body.querySelector('#ex-save');
-    if (saveBtn) saveBtn.onclick = async () => {
-      const arr = Array.from(selected);
-      S.set('privacy.' + listKey, arr);
-      await S.flush();
-      toast('ذخیره شد');
-      settingsBack();
-    };
-    luc(body);
-  };
-
-  body.innerHTML = '<div class="settings-sec"><div class="placeholder">در حال بارگذاری…</div></div>';
-  getMyChatsAndContacts().then(items => { allItems = items; draw(); }).catch(() => { allItems = []; draw(); });
-}
 
 
 /* ═══════════════════════════════════════════════════════════════
@@ -12286,13 +12219,6 @@ function veOpenModal(title) {
   vxOverlayOpen();
   return pop;
 }
-function veRange2(min, max, val, label) {
-  const w = document.createElement('div');
-  w.className = 've-row';
-  w.innerHTML = '<label>' + label + '<span class="ve-val"></span></label>'
-    + '<input type="range" min="' + min + '" max="' + max + '" step="0.05" value="' + val + '">';
-  return w;
-}
 function veSelect(options, val, label) {
   const w = document.createElement('div');
   w.className = 've-row ve-select-row';
@@ -13841,8 +13767,24 @@ function callDbg(){
   } catch (e) {}
   return false;
 }
-function callLog(){ try { if (callDbg()) console.log('[CALL-DBG]', ...arguments); } catch (e) {} }
-function callWarn(){ try { if (callDbg()) console.warn('[CALL-DBG]', ...arguments); } catch (e) {} }
+/* Structured client logger — safe scalars only; never tokens/messages/PII. */
+window.VXLog = function (level, scope, msg, meta) {
+  try {
+    if (level === 'debug' && !callDbg()) return;
+    const safe = { ts: new Date().toISOString(), level, scope, msg: String(msg).slice(0, 120) };
+    if (meta && typeof meta === 'object') {
+      safe.meta = {};
+      for (const k of Object.keys(meta)) {
+        if (!/^(phase|kind|reason|state|code|host|ms|veils|pixels)$/.test(k)) continue;
+        const v = meta[k]; if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') safe.meta[k] = v;
+      }
+    }
+    const out = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
+    out(JSON.stringify(safe));
+  } catch (e) {}
+};
+function callLog(){ try { window.VXLog('debug', 'call', arguments[0], arguments[1]); } catch (e) {} }
+function callWarn(){ try { window.VXLog('warn', 'call', arguments[0], arguments[1]); } catch (e) {} }
 function callPhase(p){ CALL.phase = p; callLog('phase', p); }
 function callSetStatus(text){ try{ if($('call-active-sub')) $('call-active-sub').textContent=text; if($('call-outgoing-sub') && !$('call-outgoing').classList.contains('hidden')) $('call-outgoing-sub').textContent=text; if($('call-incoming-sub') && !$('call-incoming').classList.contains('hidden')) $('call-incoming-sub').textContent=text; }catch(e){} }
 function clearCallPeerWait(){ try{ if(CALL.peerWaitTimer){ clearTimeout(CALL.peerWaitTimer); CALL.peerWaitTimer=null; } }catch(e){} }

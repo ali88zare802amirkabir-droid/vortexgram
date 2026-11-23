@@ -6,7 +6,6 @@ const express = require('express');
 const multer = require('multer');
 const { WebSocketServer } = require('ws');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
-const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
 // ---------- .env ----------
 try {
@@ -22,6 +21,7 @@ const prompts = require('./ai/prompts');
 const bots = require('./server/bots');
 const botChannels = require('./server/bot-channels');
 const { AccessToken } = require('livekit-server-sdk');
+const log = require('./server/logger');
 
 process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
@@ -97,7 +97,7 @@ if (phoneAuthDisabled) console.warn('Phone auth disabled via VX_DISABLE_PHONE_AU
 const TRUST_PROXY = String(process.env.TRUST_PROXY || '0');
 
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = path.join(__dirname, 'data');
+const _DATA_DIR = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(__dirname, 'public', 'uploads');
 const IMG_BASE = path.join(__dirname, 'public', 'img');
 const IMG_DIRS = {
@@ -791,8 +791,8 @@ function normalizePhone(p) {
 async function sendSMS(phone, text) {
   const key = String(process.env.KAVENEGAR_KEY || '').trim();
   const sender = String(process.env.KAVENEGAR_SENDER || '').trim();
-  console.log('[SMS] sending to', phone);
-if (!key) { console.log('[SMS] no KAVENEGAR_KEY - dev mode (code not logged)'); return { ok: true, dev: true }; }
+  log.debug('sms', 'send requested');
+if (!key) { log.debug('sms', 'no provider configured, dev mode'); return { ok: true, dev: true }; }
   try {
     const params = new URLSearchParams({ receptor: phone, message: text });
     if (sender) params.set('sender', sender);
@@ -801,12 +801,12 @@ if (!key) { console.log('[SMS] no KAVENEGAR_KEY - dev mode (code not logged)'); 
       signal: AbortSignal.timeout(15000),
     });
     const body = await r.json();
-    if (r.ok && body.return && body.return.status === 200) { console.log('[SMS] sent OK'); return { ok: true, dev: false }; }
+    if (r.ok && body.return && body.return.status === 200) { log.info('sms', 'sent'); return { ok: true, dev: false }; }
     const errMsg = (body.return && body.return.message) || JSON.stringify(body);
-    console.error('[SMS] Kavenegar error:', errMsg);
+    log.error('sms', 'provider error', { detail: errMsg });
     return { ok: false, dev: false, smsError: errMsg };
   } catch (e) {
-    console.error('[SMS] fetch failed:', e.message);
+    log.error('sms', 'provider request failed', { detail: e.message });
     return { ok: false, dev: false, smsError: e.message };
   }
 }
@@ -818,7 +818,7 @@ function publicUser(u) {
     blocked: Array.isArray(u.blocked) ? u.blocked : [], hasPassword: !!(u.salt && u.passHash) };
 }
 // نمای عمومیِ امن برای پخش همگانی: بدون شماره، بدون لیست مسدودشده و بدون flag رمز
-function publicSafe(u) {
+function _publicSafe(u) {
   const pub = publicUser(u);
   delete pub.phone;
   delete pub.blocked;
@@ -943,9 +943,9 @@ if (R2_ENABLED) {
     },
   });
 }
-console.log('[storage] media store:', R2_ENABLED ? 'Cloudflare R2 (direct URLs, survives restarts)' : 'local filesystem public/uploads (NOT durable on Render)');
+log.info('storage', 'media store', { mode: R2_ENABLED ? 'cloudflare-r2' : 'local-filesystem' });
 if (!R2_ENABLED && (process.env.RENDER || process.env.NODE_ENV === 'production')) {
-  console.warn('*** WARNING: R2 not configured — uploaded images/voice/avatars will be lost on every Render deploy/restart. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (see .env.example). ***');
+  log.warn('storage', 'R2 not configured — media will be lost on redeploy; see .env.example');
 }
 function r2Key(filename) { return 'uploads/' + filename; }
 async function r2Upload(filePath, key, contentType) {
@@ -1010,7 +1010,7 @@ function _todayKey() { const d = new Date(); return d.getFullYear() + '-' + Stri
 function uploadDailyCount(username) { const c = db.uploadCounters && db.uploadCounters[username]; const k = _todayKey(); return (c && c.date === k) ? (c.count || 0) : 0; }
 function incUploadDaily(username) { const k = _todayKey(); db.uploadCounters = db.uploadCounters || {}; let c = db.uploadCounters[username]; if (!c || c.date !== k) c = { date: k, count: 0 }; c.count = (c.count || 0) + 1; db.uploadCounters[username] = c; saveDB(); }
 function restrictedFlagsFor(username) { return (db.userFlags && db.userFlags[username]) || null; }
-function isDmAllowed(roomId, username) {
+function _isDmAllowed(roomId, username) {
   if (typeof roomId !== 'string' || !roomId.startsWith('dm:')) return false;
   return roomId.slice(3).split('|').includes(username);
 }
@@ -1838,7 +1838,7 @@ let CALLS_ICE_SERVERS = [];
 try {
   const raw = String(process.env.CALLS_ICE_SERVERS || '').trim();
   if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) CALLS_ICE_SERVERS = parsed.filter(x => x && typeof x === 'object' && Array.isArray(x.urls)); }
-} catch (e) { console.warn('[calls] invalid CALLS_ICE_SERVERS JSON — ignored'); }
+} catch (e) { log.warn('calls', 'invalid CALLS_ICE_SERVERS JSON — ignored'); }
 const CALLS_FORCE_RELAY = String(process.env.CALLS_FORCE_RELAY || '') === '1' || String(process.env.CALLS_FORCE_RELAY || '').toLowerCase() === 'true';
 app.get('/api/calls/config', (req, res) => {
   res.json({ enabled: LIVEKIT_ENABLED, wsUrl: LIVEKIT_WS_URL, iceServers: CALLS_ICE_SERVERS, forceRelay: CALLS_FORCE_RELAY });
@@ -1873,7 +1873,7 @@ app.post('/api/calls/token', auth, async (req, res) => {
     accessToken.addGrant({ room: room, roomJoin: true, canPublish: true, canSubscribe: true });
     token = await accessToken.toJwt();
   } catch (e) {
-    console.error('createAccessToken error:', e);
+    log.error('calls', 'createAccessToken failed', { detail: e && e.message });
     return res.status(500).json({ error: 'خطا در ایجاد توکن LiveKit' });
   }
   // ثبت در call_logs با وضعیت pending (درست می‌شود وقتی تماس شروع شود)
@@ -3114,11 +3114,11 @@ app.get('/api/map-buildings', auth, async (req, res) => {
     return res.json(hit.body);
   }
   if (!authRateOk('mapbld:' + req.user.username, 30, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — کمی صبر کن' });
-  if (process.env.VX_DEBUG_MAP) console.log('[map-buildings]', req.user.username, LA, LO, 'zoom', zoom, 'radius', radius);
+  if (process.env.VX_DEBUG_MAP) log.debug('map-buildings', 'query', { zoom, radius });
   const q = '[out:json][timeout:20];(way(around:' + radius + ',' + LA + ',' + LO + ')[building];relation(around:' + radius + ',' + LA + ',' + LO + ')[building];);out geom 2;';
   try {
     const got = await overpassQuery(q);
-    if (process.env.VX_DEBUG_MAP) console.log('[map-buildings] host', got.host, 'elements', (got.data.elements || []).length);
+    if (process.env.VX_DEBUG_MAP) log.debug('map-buildings', 'upstream response', { elements: (got.data.elements || []).length });
     const data = got.data;
     const out = [];
     for (const el of (Array.isArray(data.elements) ? data.elements : []).slice(0, 400)) {
@@ -3147,7 +3147,7 @@ app.get('/api/map-buildings', auth, async (req, res) => {
     res.set('Cache-Control', 'private, max-age=300');
     res.json(body);
   } catch (e) {
-    if (process.env.VX_DEBUG_MAP) console.log('[map-buildings] FAILED', e && e.message);
+    if (process.env.VX_DEBUG_MAP) log.debug('map-buildings', 'request failed', { detail: e && e.message });
     /* صادقانه: «سرویس در دسترس نیست» را از «داده‌ای ثبت نشده» جدا می‌کنیم تا
        کاربر اشتباه فکر نکند نقشه خالی است یا اینکه مشکل از سمت ماست */
     const msg = String(e && e.message || '');
@@ -4463,7 +4463,7 @@ function gsInviteLink(req, g) {
   if (!g.inviteToken) { g.inviteToken = crypto.randomBytes(8).toString('hex'); saveDB(); }
   return gsBase(req) + '/join/' + g.inviteToken;
 }
-function gsMemberPayload(g, viewer) {
+function _gsMemberPayload(g, viewer) {
   const out = [];
   for (const m of (g.members || [])) {
     const u = db.users.find((x) => x.username === m.username);
@@ -5431,7 +5431,7 @@ wss.on('connection', (ws, req) => {
       else msgs = all;
       /* پیام‌هایی که کاربر «فقط برای خودش» پاک کرده از تاریخچه‌ی او حذف می‌شود */
       msgs = msgs.filter((m) => !(Array.isArray(m.hiddenFor) && m.hiddenFor.includes(username)));
-      // const _delTimers = { '1d': 86400000, '7d': 604800000, '30d': 2592000000, '1y': 31536000000 };
+      const _delTimers = { '1d': 86400000, '7d': 604800000, '30d': 2592000000, '1y': 31536000000 };
        msgs = msgs.filter((m) => {
          if (!m || !m.from || !m.time) return true;
          const sender = db.users.find((u) => u.username === m.from);
@@ -6075,12 +6075,12 @@ async function start() {
   } catch (e) {
     console.error('DB load failed:', e.message);
   }
-  server.listen(PORT, () => console.log(`vortexgram on http://localhost:${PORT}`));
+  server.listen(PORT, () => log.info('boot', `vortexgram on http://localhost:${PORT}`));
   const deletionRetentionTimer = setInterval(purgeExpiredMessageDeletions, 60 * 60 * 1000);
   if (deletionRetentionTimer.unref) deletionRetentionTimer.unref();
   if (Number(process.env.PORT) !== 3000 && process.env.VX_MIRROR === '1') {
     const server2 = http.createServer(app);
-    server2.listen(3000, () => console.log('vortexgram mirrored on http://localhost:3000'));
+    server2.listen(3000, () => log.info('boot', 'mirrored on port 3000'));
   }
 }
 start();

@@ -434,8 +434,8 @@
       } else {
         fromStart = Math.max(0, sl);
         fromEnd = Math.max(0, max - fromStart);
-        var fadeLeft = fromStart > 1 ? '24px' : '0px';
-        var fadeRight = fromEnd > 1 ? '24px' : '0px';
+        fadeLeft = fromStart > 1 ? '24px' : '0px';
+        fadeRight = fromEnd > 1 ? '24px' : '0px';
       }
       var mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
       tabBar.style.webkitMaskImage = mask;

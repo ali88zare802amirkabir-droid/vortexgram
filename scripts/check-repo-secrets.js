@@ -18,7 +18,7 @@ for (const f of files) if (badPath.some(re => re.test(f))) problems.push('tracke
 const secretRe = [
   /eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}/, // JWT
   /\b(sk-[A-Za-z0-9]{24,}|ghp_[A-Za-z0-9]{30,}|AKIA[A-Z0-9]{16})\b/,
-  /(LIVEKIT_API_SECRET|R2_SECRET_ACCESS_KEY|GROQ_API_KEYS_STR|KAVENEGAR_KEY)\s*=\s*['"][A-Za-z0-9_\-]{16,}['"]/i,
+  /(LIVEKIT_API_SECRET|R2_SECRET_ACCESS_KEY|GROQ_API_KEYS_STR|KAVENEGAR_KEY)\s*=\s*['"][A-Za-z0-9_-]{16,}['"]/i,
 ];
 for (const f of files) {
   if (f === '.env.example' || f.startsWith('.agents/')) continue; // placeholders / vendored skill docs

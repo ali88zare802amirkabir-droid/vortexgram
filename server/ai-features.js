@@ -28,7 +28,7 @@
 
 const crypto = require('crypto');
 
-const KIND_TEXT = 'text';
+const _KIND_TEXT = 'text';
 const KIND_AUDIO = 'text';   // transcription bills against the text budget
 
 const DEFAULTS = {
@@ -472,7 +472,7 @@ function createAiFeatures(deps) {
     const list = schedules();
     if (!list.length) return { ran: 0 };
     let ran = 0;
-    const nowDate = new Date(now);
+    const _nowDate = new Date(now);
     for (const s of list) {
       if (!s.enabled) continue;
       const dueAt = new Date(now); dueAt.setHours(s.hour || 0, s.minute || 0, 0, 0);

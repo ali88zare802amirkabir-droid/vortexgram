@@ -253,7 +253,7 @@
       if (act === 'delete') { await handleDelete(gid, isCh); return; }
       if (act === 'member') { var uname = btn.dataset.username; if (uname && typeof openProfile === 'function') { doClose(); openProfile(uname); } return; }
       if (act === 'media') { var src = btn.dataset.src; if (src && window.openViewer) window.openViewer(src, 'image'); return; }
-      if (act === 'invite') { var link = btn.getAttribute('data-link') || (info.inviteLink || ''); if (link) { if (navigator.share) { try { await navigator.share({ title: info.name || '', url: link }); } catch(err){} } else copyWithToast(link, 'لینک دعوت'); } else toastMsg('لینک دعوت در دسترس نیست'); return; }
+      if (act === 'invite') { link = btn.getAttribute('data-link') || (info.inviteLink || ''); if (link) { if (navigator.share) { try { await navigator.share({ title: info.name || '', url: link }); } catch(err){} } else copyWithToast(link, 'لینک دعوت'); } else toastMsg('لینک دعوت در دسترس نیست'); return; }
     });
 
     var tabBody = panel.querySelector('#vx-tab-body');
@@ -290,8 +290,8 @@
       } else {
         fromStart = Math.max(0, sl);
         fromEnd = Math.max(0, max - fromStart);
-        var fadeLeft = fromStart > 1 ? '24px' : '0px';
-        var fadeRight = fromEnd > 1 ? '24px' : '0px';
+        fadeLeft = fromStart > 1 ? '24px' : '0px';
+        fadeRight = fromEnd > 1 ? '24px' : '0px';
       }
       var mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
       tabBar.style.webkitMaskImage = mask;
@@ -414,7 +414,7 @@
     if (S() && S().isStaff && V() && V().open) items.push({ label:'تنظیمات', icon:'settings', value:'settings' });
     var v = await actionSheet({ title:'بیشتر', items: items });
     if (!v) return;
-    if (v === 'share') { var link = info.inviteLink || ''; copyWithToast(link || location.href, 'لینک'); }
+    if (v === 'share') { link = info.inviteLink || ''; copyWithToast(link || location.href, 'لینک'); }
     if (v === 'settings' && V() && V().open) { try { V().open(rid); } catch(e){} }
   }
 

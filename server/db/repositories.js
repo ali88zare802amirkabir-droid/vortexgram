@@ -133,8 +133,8 @@ function buildAll(data) {
       allMsgIds.add(m.id);
       const t = num(m.time) || 0;
       if (!roomEarliest.has(m.roomId) || t < roomEarliest.get(m.roomId)) roomEarliest.set(m.roomId, t);
-      const poll = jstr(m.poll);
-      const checklist = jstr(m.checklist);
+      const _poll = jstr(m.poll);
+      const _checklist = jstr(m.checklist);
       if (Array.isArray(m.album)) {
         m.album.forEach((url, i) => {
           attachRows.push(['att-' + m.id + '-' + i, m.id, 'album', String(url), null, null, null, null, null, i, num(m.time) || 0]);

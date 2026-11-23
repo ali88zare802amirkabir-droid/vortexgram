@@ -1,0 +1,17 @@
+node_modules/
+.git/
+public/vendor/
+public/lottie/
+public/emoji-effects/
+public/uploads/
+public/img/
+public/fonts/
+screenshots/
+output/
+data/
+docs/
+android/
+*.min.js
+*.umd.js
+.tmp-*
+package-lock.json
