@@ -1152,8 +1152,14 @@ if (LIVEKIT_WS_URL) {
       const host = wsUrl.hostname || wsUrl.host;
       const secure = wsUrl.protocol === 'wss:' || wsUrl.protocol === 'https:';
       if (host) {
-        // فقط host دقیق از LIVEKIT_WS_URL مجاز است (نه *.livekit.cloud)
+        // host دقیق پیکربندیشده همیشه مجاز است.
         connectSrc += ' ' + (secure ? 'wss' : 'ws') + '://' + host + ' ' + (secure ? 'https' : 'http') + '://' + host;
+        // LiveKit Cloud region/subdomain میتواند تغییر کند؛ اجازهٔ *.livekit.cloud
+        // (فقط زمانی که host تنظیمشده متعلق به livekit.cloud است) جلوی شکست تماس
+        // درregionهای جدید را میگیرد، بدون باز کردن دامنههای دلخواه.
+        if (/\.livekit\.cloud$/i.test(host)) {
+          connectSrc += ' wss://*.livekit.cloud https://*.livekit.cloud';
+        }
       }
     } catch (e) {
       // URL نامعتبر — صرفاً ws: wss: را نگه دار

@@ -25,12 +25,15 @@ async function pinViaMenu(p, text) {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const A = await req('POST', '/api/register', { username: RUN + 'a', password: 'Test12345!', displayName: 'آلیس' });
-  const B = await req('POST', '/api/register', { username: RUN + 'b', password: 'Test12345!', displayName: 'باب' });
-  const room = 'dm:' + [A.json.me.username, B.json.me.username].sort().join('|');
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   for (const theme of THEMES) for (const vp of VIEWS) {
     const tag = vp.tag + '-' + theme;
+    // Each scenario needs an isolated room and user pair: pins/messages persist in
+    // the shared DB, so reusing one room made later scenarios inherit earlier pins.
+    const utag = tag.replace(/[^a-z0-9]/gi, '_');
+    const A = await req('POST', '/api/register', { username: RUN + utag + 'a', password: 'Test12345!', displayName: 'آلیس' });
+    const B = await req('POST', '/api/register', { username: RUN + utag + 'b', password: 'Test12345!', displayName: 'باب' });
+    const room = 'dm:' + [A.json.me.username, B.json.me.username].sort().join('|');
     const a = await mk(browser, A.json.token, A.json.me, theme, vp);
     const b = await mk(browser, B.json.token, B.json.me, theme, vp);
     try {
