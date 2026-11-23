@@ -48,6 +48,7 @@ const FEATURE_FLAGS = {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
+const DEGRADED = IS_PROD && String(process.env.ALLOW_EPHEMERAL || '') === '1' && (!String(process.env.DATABASE_URL || '').trim() || !(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET));
 
 // بررسی متغیرهای ضروری در production
 if (IS_PROD) {
@@ -58,8 +59,18 @@ if (IS_PROD) {
     console.error('Set these in Render dashboard before deploying.');
     process.exit(1);
   }
-  if (!String(process.env.DATABASE_URL || '').trim()) {
-    console.warn('WARNING: DATABASE_URL not set — using file-based storage (data will be lost on restart)');
+  // Fail fast (or explicit degraded) when durable storage is absent in production.
+  const hasPg = !!String(process.env.DATABASE_URL || '').trim();
+  const hasR2 = !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
+  const allowEphemeral = String(process.env.ALLOW_EPHEMERAL || '') === '1';
+  if (!hasPg || !hasR2) {
+    const missingStore = [!hasPg && 'DATABASE_URL', !hasR2 && 'R2 (R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY/R2_BUCKET)'].filter(Boolean).join(', ');
+    if (!allowEphemeral) {
+      console.error('FATAL: production without durable storage: ' + missingStore + '. Data would be silently lost on redeploy.');
+      console.error('Configure the missing values in Render, or set ALLOW_EPHEMERAL=1 only for a temporary test deploy.');
+      process.exit(1);
+    }
+    console.warn('*** DEGRADED MODE (ALLOW_EPHEMERAL=1): production is running without ' + missingStore + '. Users, messages, sessions and media WILL be lost on redeploy. Do not use for real data. ***');
   }
 }
 // کد ورود (OTP): در production پیش‌فرض خاموش (fail-closed). فقط وقتی NODE_ENV=development
@@ -2992,7 +3003,8 @@ app.get('/api/version', (req, res) => { res.set('Cache-Control','no-store'); res
 app.get('/api/health', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
-    status: 'ok',
+    status: DEGRADED ? 'degraded' : 'ok',
+    degraded: DEGRADED,
     version: APP_VERSION,
     commit: APP_BUILD,
     build: APP_BUILD,

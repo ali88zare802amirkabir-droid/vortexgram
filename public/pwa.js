@@ -4,10 +4,10 @@ if ('serviceWorker' in navigator) {
   // تا قبل از به‌روزرسانی worker، هیچ اعلانی نمی‌دهد. اینجا هر نسخه‌ی تازه
   // خودش را تحویل می‌گیرد و صفحه یک‌بار رفرش می‌شود.
   var reloading = false;
+  var doReload = function () { if (reloading) return; reloading = true; location.reload(); };
   var applyUpdate = function () {
-    if (reloading) return;
-    reloading = true;
-    location.reload();
+    try { if (typeof window.VXUpdateReady === 'function') { window.VXUpdateReady(doReload); return; } } catch (e) {}
+    doReload();
   };
   navigator.serviceWorker.register('sw.js').then(function (reg) {
     reg.addEventListener('updatefound', function () {

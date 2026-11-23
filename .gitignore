@@ -71,3 +71,23 @@ public/_effects-backup.css
 .tmp-*
 screenshots/
 docs/*.json
+
+# ── production data / credentials (never committed) ──
+data/
+!data/.gitkeep
+data/db.json
+data/db.sessions.json
+data/*.sessions.json
+*.sessions.json
+uploads/
+public/uploads/
+android/app/src/main/assets/public/uploads/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+docs/*.json
+output/
+screenshots/

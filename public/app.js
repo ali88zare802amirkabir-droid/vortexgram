@@ -14071,6 +14071,30 @@ function initCalls() {
 
 /* expose for tests */
 window.VXCalls = { startCall, endCall, acceptCall, declineCall, initCalls, handleWSCall, showMinibar, setSpeaking };
+/* Service Worker update: never interrupt a live call, an upload or a draft. */
+window.VXUpdateBusy = function () {
+  try {
+    if (typeof CALL !== 'undefined' && (CALL.active || CALL.connecting)) return 'call';
+    const ci = document.getElementById('composer-input');
+    if (ci && String(ci.value || '').trim()) return 'draft';
+    if (document.querySelector('#upload-bar:not(.hidden), .attach-send-progress:not(.hidden)')) return 'upload';
+    if (document.querySelector('[data-uploading="1"]')) return 'upload';
+  } catch (e) {}
+  return '';
+};
+window.VXUpdateReady = function (reload) {
+  const busy = window.VXUpdateBusy();
+  if (!busy) { reload(); return; }
+  if (document.getElementById('vx-update-toast')) return;
+  const host = document.getElementById('toast') || document.body;
+  const el = document.createElement('div');
+  el.id = 'vx-update-toast';
+  el.className = 'toast vx-update-toast';
+  el.innerHTML = '<span>نسخهی جدید آماده است</span><button type="button" class="btn sm primary">بارگذاری مجدد</button>';
+  const btn = el.querySelector('button');
+  btn.onclick = () => { el.remove(); reload(); };
+  host.appendChild(el);
+};
 function showAudioUnlockPrompt(){
   try {
     if (document.getElementById('call-audio-unlock')) return;
