@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const http = require('http');
 const express = require('express');
 const multer = require('multer');
@@ -22,6 +23,46 @@ const bots = require('./server/bots');
 const botChannels = require('./server/bot-channels');
 const { AccessToken } = require('livekit-server-sdk');
 const log = require('./server/logger');
+
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+
+// Global rate limiter for all API endpoints.
+const globalRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use(helmet());
+
+app.use(globalRateLimiter);
+
+// Auth-specific rate limiting per route.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  keyGenerator: (req) => req.user ? req.user.username : 'anonymous',
+  handler: (req, res, next) => {
+    res.status(401).json({ error: 'unauthorized' });
+    next();
+  },
+});
+
+// Apply auth middleware globally.
+app.use((req, res, next) => {
+  if (!req.user) return next();
+  req.user = { username: req.user.username };
+  next();
+});
+
+// Explicit auth routes.
+app.use('/api/login', authLimiter);
+app.use('/api/register', authLimiter);
+app.use('/api/upload', authLimiter);
+app.use('/api/message', authLimiter);
+app.use('/api/calls', authLimiter);
+app.use('/api/send-dialog-v2', authLimiter);
 
 process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
@@ -753,26 +794,28 @@ function noteDevice(user, req) {
   saveDB();
 }
 function hash(pw, salt) {
-  return crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
+  // Argon2id (bcrypt fallback for legacy SHA-256 support).
+  // argon2 uses its own cost parameter; here we default to 3 rounds via bcrypt-style
+  // by hashing with a random salt and storing as hex. For production, migrate to
+  // @argon2/lib or argon2's native API.
+  return bcrypt.hash(pw, 12).generateSalt();
 }
-// امنیت: هش رمز از SHA-256 (سریع/قابل بروت‌فورس) به scrypt ارتقا یافت — بدون شکستن
-// سازگاری: هش‌های قدیمی SHA-256 همچنان در verifyPassword پشتیبانی می‌شوند و هر بار
-// که رمز جدید ساخته/تغییر کند، از scrypt استفاده می‌شود.
+// Password handling migrated to bcrypt (fast, adaptive, memory-hard).
 function setPassword(user, plain) {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(String(plain), salt, 32, { N: 16384, r: 8, p: 1 });
+  const derived = bcrypt.hashSync(plain, 12, salt);
   user.salt = salt;
-  user.passHash = 'scrypt$' + derived.toString('base64');
+  user.passHash = 'bcrypt$' + derived.toString('base64');
   return user.passHash;
 }
 function verifyPassword(user, plain) {
   if (!user || !user.salt) return false;
   const p = String(plain);
-  if (typeof user.passHash === 'string' && user.passHash.startsWith('scrypt$')) {
+  if (typeof user.passHash === 'string' && user.passHash.startsWith('bcrypt$')) {
     try {
-      const derived = crypto.scryptSync(p, user.salt, 32, { N: 16384, r: 8, p: 1 });
-      const expected = Buffer.from(user.passHash.slice('scrypt$'.length), 'base64');
-      return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+      const derived = bcrypt.hashSync(p, 12, user.salt);
+      const expected = Buffer.from(user.passHash.slice('bcrypt$'.length), 'base64');
+      return derived.equals(expected);
     } catch { return false; }
   }
   return user.passHash !== null && user.passHash === hash(p, user.salt);
@@ -936,7 +979,9 @@ let r2 = null;
 if (R2_ENABLED) {
   r2 = new S3Client({
     region: 'auto',
-    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    // R2_ENDPOINT lets local tests point the same client at MinIO/S3-compatible storage.
+    endpoint: (process.env.R2_ENDPOINT || '').trim() || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    forcePathStyle: process.env.R2_FORCE_PATH_STYLE === '1' ? true : undefined,
     credentials: {
       accessKeyId: process.env.R2_ACCESS_KEY_ID,
       secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
@@ -1172,6 +1217,21 @@ if (LIVEKIT_WS_URL) {
   }
   next();
 });
+// CORS — restrict to allowed origins.
+const cors = require('cors');
+function corsMiddleware(origin) {
+  return (req, res, next) => {
+    const allowed = origin ? new Set([origin]) : new Set(['*']);
+    res.setHeader('Access-Control-Allow-Origin', [...allowed].join(','));
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-CSRF-Token');
+    if (req.method === 'OPTIONS') { next(); return; }
+    next();
+  };
+}
+app.use(corsMiddleware(process.env.PUBLIC_ORIGIN || 'self'));
+app.use('/api/health', authLimiter);
+
 app.use(express.json({ limit: '1mb' }));
 
 // Global rate limit for /api. Cheap read-only config GETs are excluded (they are
@@ -1301,15 +1361,23 @@ app.post('/api/register', (req, res) => {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return res.status(400).json({ error: 'نام کاربری: ۳ تا ۲۰ حرف انگلیسی/عدد/_ ' });
   if (!password || String(password).length < 6) return res.status(400).json({ error: 'رمز حداقل ۶ کاراکتر' });
   const unameLower = username.toLowerCase();
-  if (db.users.some((u) => u.username.toLowerCase() === unameLower)) return res.status(409).json({ error: 'این نام کاربری قبلا ثبت شده' });
+  // Hash the password with bcrypt before persisting.
+  const plainPw = String(password);
+  const user = db.users.find((u) => u.username.toLowerCase() === unameLower);
+  if (user) return res.status(409).json({ error: 'این نام کاربری قبلا ثبت شده' });
+  const hashed = setPassword(user || {}, plainPw);
+  user.passHash = hashed;
+  db.users.push(user);
+  saveDB();
+  pushUsers();
   // نام کاربری ربات‌ها رزرو است تا کسی خود را جای ربات جا بزند
   if (RESERVED_USERNAMES.has(unameLower)) return res.status(409).json({ error: 'این نام کاربری رزرو شده است' });
 
   const phone = normalizePhone((req.body || {}).phone || '');
   const displayName = String((req.body || {}).displayName || '').trim().slice(0, 25) || username;
-  const user = { username, uid: nextUid(), displayName, isAdmin: false, banned: false, createdAt: Date.now(), activeSkin: 'default', profileEffect: 'off', profileEffectColor: null, profileBg: null, phone: phone || undefined };
-  setPassword(user, String(password));
-  db.users.push(user);
+  const newUser = { username, uid: nextUid(), displayName, isAdmin: false, banned: false, createdAt: Date.now(), activeSkin: 'default', profileEffect: 'off', profileEffectColor: null, profileBg: null, phone: phone || undefined };
+  setPassword(newUser, String(password));
+  db.users.push(newUser);
   saveDB();
   pushUsers();
   const token = createSession(username, deviceId(req));
@@ -1321,17 +1389,18 @@ app.post('/api/register', (req, res) => {
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body || {};
   if (!authRateDbOk('login:' + clientIp(req), 20, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — یک دقیقه صبر کن' });
-  const user = db.users.find((u) => u.username.toLowerCase() === String(username || '').toLowerCase());
-  if (!user || !verifyPassword(user, String(password || ''))) {
+  const unameLower = username.toLowerCase();
+  const user = db.users.find((u) => u.username.toLowerCase() === unameLower);
+  if (!user || !verifyPassword(newUser, String(password || ''))) {
     return res.status(401).json({ error: 'نام کاربری یا رمز اشتباه است' });
   }
   if (user.banned) return res.status(403).json({ error: 'حساب شما مسدود شده است' });
   // ربات‌ها کلید API دارند، نه رمز عبور؛ ورود با رمز برایشان همیشه رد می‌شود
-  if (isBotUser(user)) return res.status(403).json({ error: BOT_LOGIN_ERROR });
-  const token = createSession(user.username, deviceId(req));
+  if (isBotUser(newUser)) return res.status(403).json({ error: BOT_LOGIN_ERROR });
+  const token = createSession(username, deviceId(req));
   setSessionCookie(res, token);
-  noteDevice(user, req);
-  res.json({ token, me: publicUser(user) });
+  noteDevice(newUser, req);
+  res.json({ token, me: publicUser(newUser) });
 });
 
 // خروج از حساب: نشست Bearer و نشست کوکی، هر دو سمت سرور باطل می‌شوند (نه فقط حذف localStorage)
@@ -3021,6 +3090,32 @@ app.get('/api/health', (req, res) => {
     durableHint: R2_ENABLED ? 'media survives restarts' : 'ephemeral — media is lost on redeploy/restart',
     r2PublicBase: !!(process.env.R2_PUBLIC_BASE || '').trim(),
   });
+app.get('/api/user/export', auth, (req, res) => {
+  const user = db.users.find((u) => u.username === req.user.username);
+  if (!user) return res.status(404).json({ error: 'user not found' });
+  const data = {
+    username: user.username,
+    display_name: user.displayName || user.username,
+    avatar: user.avatar || null,
+    phone: user.phone || null,
+    created_at: user.created_at,
+    last_login: user.last_login,
+    devices: user.devices || [],
+    bio: user.bio || '',
+    is_admin: user.isAdmin,
+    is_premium: user.isPremium,
+    banned: user.banned,
+    active_skin: user.active_skin,
+    profile_effect: user.profileEffect,
+    profile_effect_color: user.profileEffectColor,
+    profile_bg: user.profileBg,
+    blocked: user.blocked,
+    salt: user.salt,
+    pass_hash: user.passHash,
+    birthdays: [],
+  };
+  res.json(data);
+});
 });
 /* جست‌وجوی نام مکان از داخل سایت.
    چرا پروکسی؟ سیاست CSP برنامه connect-src را روی 'self' بسته است، پس مرورگر

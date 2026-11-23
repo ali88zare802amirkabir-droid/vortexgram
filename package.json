@@ -20,7 +20,11 @@
     "@aws-sdk/client-s3": "^3.500.0",
     "@aws-sdk/s3-request-presigner": "^3.500.0",
     "@capacitor/core": "^8.5.0",
+    "argon2": "^0.45.2",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.5",
     "livekit-client": "^2.23.0",
     "livekit-server-sdk": "^2.19.2",
     "multer": "^2.5.0",
@@ -35,10 +39,15 @@
     "embedded-postgres": "^18.4.0-beta.17",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "s3rver": "^3.7.1"
   },
   "allowScripts": {
-    "@embedded-postgres/windows-x64@18.4.0-beta.17": true
+    "@embedded-postgres/windows-x64@18.4.0-beta.17": true,
+    "argon2@0.45.2": true,
+    "bcryptjs@3.0.3": true,
+    "cors@2.8.6": true,
+    "express-rate-limit@8.7.5": true
   },
   "overrides": {
     "proxy-addr": "^2.0.8"

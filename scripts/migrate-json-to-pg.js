@@ -27,26 +27,34 @@ if (!apply) {
 }
 const url = String(process.env.DATABASE_URL || '').trim();
 if (!url) { console.error('[migrate] DATABASE_URL is required for --apply'); process.exit(1); }
-const { Pool } = require('pg');
-const pool = new Pool({ connectionString: url, ssl: /sslmode=disable/.test(url) ? undefined : { rejectUnauthorized: false } });
+const { poolFromEnv } = require('../server/db/connection');
+const pool = poolFromEnv(url);
 (async () => {
-  const report = { inserted: { users: 0, messages: 0 }, skipped: { users: 0, messages: 0 }, errors: [] };
+  const started = Date.now();
+  const report = { inserted: { conversations: 0, users: 0, messages: 0 }, skipped: { conversations: 0, users: 0, messages: 0 }, errors: [] };
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Conversations must exist first: messages.conversation_id is a FK.
+    for (const roomId of Object.keys(src.messages || {})) {
+      const type = /^group:/.test(roomId) ? 'group' : /^channel:/.test(roomId) ? 'channel' : 'dm';
+      const r = await client.query('INSERT INTO conversations (id, type) VALUES ($1,$2) ON CONFLICT (id) DO NOTHING', [roomId, type]);
+      r.rowCount ? report.inserted.conversations++ : report.skipped.conversations++;
+    }
     for (const u of (src.users || [])) {
       const r = await client.query('INSERT INTO users (username, display_name, created_at) VALUES ($1,$2,$3) ON CONFLICT (username) DO NOTHING', [u.username, u.displayName || u.username, u.createdAt || Date.now()]);
       r.rowCount ? report.inserted.users++ : report.skipped.users++;
     }
     for (const [roomId, msgs] of Object.entries(src.messages || {})) {
       for (const m of (Array.isArray(msgs) ? msgs : [])) {
-        const r = await client.query('INSERT INTO messages (id, conversation_id, sender_id, content, time) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING', [m.id, roomId, m.from || '', String(m.content || ''), m.time || Date.now()]);
+        const r = await client.query('INSERT INTO messages (id, conversation_id, sender_id, "from", content, time) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING', [m.id, roomId, m.from || '', m.from || 'unknown', String(m.content || ''), m.time || Date.now()]);
         r.rowCount ? report.inserted.messages++ : report.skipped.messages++;
       }
     }
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK'); report.errors.push(String(e.message)); }
   finally { client.release(); await pool.end(); }
+  report.ms = Date.now() - started;
   console.log('[migrate] report:', JSON.stringify(report));
   console.log('[migrate] source untouched:', fs.existsSync(DB_FILE));
   if (report.errors.length) process.exit(1);

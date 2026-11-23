@@ -17,13 +17,22 @@ function poolFromEnv(url) {
   const connectionString = url || process.env.DATABASE_URL;
   if (!connectionString) return null;
   const hadPlain = /(?:^|[?&])sslmode=disable/i.test(String(connectionString));
+  // Local Postgres (docker-compose / embedded binaries) does not speak TLS.
+  // Only opt remote hosts into SSL; otherwise migrations fail with
+  // "The server does not support SSL connections" on localhost.
+  let host = '';
+  try { host = new URL(connectionString).hostname; } catch {}
+  const isLocal = /^(localhost|127\.0\.0\.1|::1|\[::1\])$/i.test(host);
   const cfg = {
     connectionString: normalizeUrl(connectionString),
     max: 4,
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 30000,
+    // Windows Postgres defaults the client encoding to WIN1252, which rejects
+    // Persian text in migrations and user data. Force UTF-8 on every connection.
+    options: '-c client_encoding=UTF8',
   };
-  if (!hadPlain) cfg.ssl = { rejectUnauthorized: false };
+  if (!hadPlain && !isLocal) cfg.ssl = { rejectUnauthorized: false };
   const p = new Pool(cfg);
   p.on('error', (e) => console.error('DB pool error:', e.message));
   return p;
