@@ -801,11 +801,17 @@ function verifyPassword(user, plain) {
   if (typeof ph === 'string' && ph.startsWith('bcrypt$')) {
     try { return bcrypt.compareSync(p, ph.slice('bcrypt$'.length)); } catch { return false; }
   }
-  // Legacy SHA-256 hash: verify, then transparently upgrade to bcrypt.
-  if (user.salt && typeof ph === 'string' && ph === hash(p, user.salt)) {
-    setPassword(user, p);
-    try { saveDB(); } catch (e) {}
-    return true;
+  // Legacy SHA-256 hash: constant-time compare, then transparently upgrade.
+  if (user.salt && typeof ph === 'string' && /^[0-9a-f]{64}$/.test(ph)) {
+    try {
+      const a = Buffer.from(ph, 'hex');
+      const b = Buffer.from(hash(p, user.salt), 'hex');
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        setPassword(user, p);
+        try { saveDB(); } catch (e) {}
+        return true;
+      }
+    } catch (e) { return false; }
   }
   return false;
 }

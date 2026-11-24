@@ -46,11 +46,22 @@
 | `python scripts/check-public-encoding.py` | `Total issues: 0` |
 | `node --check server.js / public/app.js / public/design.js` | PASS |
 | `node node_modules/eslint/bin/eslint.js .` | ۰ خطا |
-| Service Worker | `vortex-v324`, `app.js?v=260`, `style.css?v=215`, `design.js?v=8` |
+| Service Worker | `vortex-v326`, `app.js?v=262`, `style.css?v=215`, `design.js?v=8` |
 
 ## تأییدنشده / صادقانه
 1. پرداخت واقعی اسکین موجود نیست و ساخته نشد (طبق دستور).
 2. Lighthouse در این محیط اجرا نشد — عددی ارائه نمیشود.
 3. `npm test` کامل سبز نشد (Postgres/AI/port conflicts در محیط) — تأییدنشده.
 4. تست bar RTL/LTR ترکیبی (متن فارسی + لینک لاتین درون همان previews) بهجز join-link پوشش داده نشد.
-5. pixel-diff تصویری با commit پایه انجام نشد؛ بهجای آن diff ساختاری markup/CSS اسکینها (۰ خطا) ارائه شد.
+5. pixel-diff تصویری با commit پایه انجام شد (ضمیمهٔ ۴.۵٫۱)؛ تفاوتها محدود به برچسب دکمهٔ اسکین پولیاند.
+
+---
+
+## ضمیمه ۴.۵٫۱
+
+- **قاعدهٔ اسکین/حالت (انتخاب ۱):** اسکین ذاتاً حالت خود را تعیین میکند و چیپهای حالت غیرفعال میشوند با توضیح «این اسکین حالت ثابت دارد». دلیل: اسکینها پالت + خانوادهٔ روشن/تاریکاند (میدنايت رز = dark، نور = day) و «پالت فقط» هویت اسکین را از بین میبرد. بازگشت به «پیشفرض» pref قبلی را احیا میکند (`vx_pref_before_skin`). تست: `node scripts/test-skin-mode-rule.js` → **23/23 PASS** (۴ pref × اسکین روشن/تاریک + عدم تأثیر چیپ غیرفعال + بازگشت pref).
+- **دکمهٔ پولی:** «خرید» → «بهزودی»؛ پیام: «درگاه خریدی وجود ندارد… با پشتیبانی تماس بگیرید». درگاه جعلی ساخته نشد.
+- **Pixel-diff فروشگاه (پایه 622c222):** 1440 → `changedPixels:2633, pct:0.203, bbox:[144,238,1411,839]`؛ 390 → `changedPixels:244, pct:0.074, bbox:[84,563,119,575]`. تفاوت دیدنی: برچسب دکمهٔ اسکینهای پولی («خرید»→«بهزودی»). رنگ پالت/new accent همان مقادیر قبل است (هیچ تغییری در SKINS/preview HTML نشد — `docs/skin-layout-diff.json` → ۰ خط).
+- **Security review:** `docs/security-review-password-migration.md` — مقایسهٔ زمان-ثابت هش قدیمی رفع شد؛ هش لاگ نمیشود؛ مهاجرت فقط پس از تأیید موفق؛ rate limit ورود فعال؛ هش بدون salt → «Needs Verification» (اجبار تغییر رمز پیشنهاد شد، پیاده نشد).
+- **اسکرینشاتها:** `screenshots/skin-mode-rule/{appearance-light-1440,appearance-dark-1440,appearance-dark-390,store-1440,store-390}.png`، `screenshots/pixel-{baseline,current}/store-{1440,390}.png`.
+- **چکها:** encoding ۰ · eslint ۰ · `node --check` PASS · SW `vortex-v326` / `app.js?v=262`.

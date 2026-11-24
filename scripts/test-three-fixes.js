@@ -66,7 +66,7 @@ async function clickSkin(p, id) { await p.evaluate(i => { const b = document.que
   await clickSkin(p1, 'dark-rose');
   const afterPay = await ev(p1, metrics);
   const toastText = await ev(p1, () => { const t = document.querySelector('#toast'); return t ? t.textContent.trim() : ''; });
-  rec('paid-unowned-not-applied', payBtn === 'خرید' && afterPay.theme === 'day' && /پولی.*خریداری نشده/.test(toastText), { payBtn, afterPay, toastText });
+  rec('paid-unowned-not-applied', payBtn === 'بهزودی' && afterPay.theme === 'day' && /پولی.*درگاه خریدی وجود ندارد/.test(toastText), { payBtn, afterPay, toastText });
   const apiDenied = await req('POST', '/api/skin', { skin: 'dark-rose' }, A.json.token);
   rec('paid-unowned-api-403', apiDenied.status === 403 && /پولی/.test(JSON.stringify(apiDenied.json)), { status: apiDenied.status, body: apiDenied.json });
   // paid owned on B
@@ -77,7 +77,8 @@ async function clickSkin(p, id) { await p.evaluate(i => { const b = document.que
   const owned = await ev(pb, metrics);
   rec('paid-owned-applied', owned.theme === 'dark' && owned.accent === 'pink' && owned.bg0 === ref['dark:pink'].bg0 && owned.bodyBg === ref['dark:pink'].bodyBg, owned);
   await pb.screenshot({ path: path.join(SHOTS, 'paid-owned.png'), animations: 'disabled' }).catch(() => {});
-  // pref switch
+  // pref switch (release skin mode lock first by returning to default)
+  await clickSkin(p1, 'default');
   await openAppearance(p1);
   await ev(p1, () => { const b = document.querySelector('[data-themepref="light"]'); if (b) b.click(); }); await p1.waitForTimeout(400);
   const prefLight = await ev(p1, metrics);
