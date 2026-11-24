@@ -774,7 +774,7 @@ function currentUser(req) {
   return (user && !user.banned) ? user : null;
 }
 function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = process.env.NODE_ENV === 'production' ? 'true' : 'false';
   res.setHeader('Set-Cookie', 'ft_sess=' + encodeURIComponent(token) + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + Math.floor(SESSION_TTL / 1000) + secure);
 }
 function clearSessionCookie(res) {
