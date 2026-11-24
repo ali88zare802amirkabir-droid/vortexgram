@@ -27,42 +27,32 @@ const log = require('./server/logger');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
-// Global rate limiter for all API endpoints.
+// Rate limiters (mounted after app is created, below).
 const globalRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 60,
+  max: Number(process.env.RATE_LIMIT_MAX || 60),
   standardHeaders: true,
   legacyHeaders: false,
 });
-app.use(helmet());
-
-app.use(globalRateLimiter);
-
-// Auth-specific rate limiting per route.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
-  keyGenerator: (req) => req.user ? req.user.username : 'anonymous',
-  handler: (req, res, next) => {
-    res.status(401).json({ error: 'unauthorized' });
-    next();
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX || 5),
+  keyGenerator: (req) => {
+    const who = (req.body && (req.body.username || req.body.phone)) || (req.user && req.user.username) || clientIp(req);
+    return String(who);
   },
+  handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
 });
-
-// Apply auth middleware globally.
-app.use((req, res, next) => {
-  if (!req.user) return next();
-  req.user = { username: req.user.username };
-  next();
-});
-
-// Explicit auth routes.
-app.use('/api/login', authLimiter);
-app.use('/api/register', authLimiter);
-app.use('/api/upload', authLimiter);
-app.use('/api/message', authLimiter);
-app.use('/api/calls', authLimiter);
-app.use('/api/send-dialog-v2', authLimiter);
+function mountSecurityMiddleware() {
+  app.use(helmet());
+  app.use(globalRateLimiter);
+  app.use('/api/login', authLimiter);
+  app.use('/api/register', authLimiter);
+  app.use('/api/upload', authLimiter);
+  app.use('/api/message', authLimiter);
+  app.use('/api/calls', authLimiter);
+  app.use('/api/send-dialog-v2', authLimiter);
+}
 
 process.on('uncaughtException', (e) => console.error('UNCAUGHT:', e));
 process.on('unhandledRejection', (e) => console.error('UNHANDLED:', e));
@@ -793,32 +783,31 @@ function noteDevice(user, req) {
   user.lastLogin = now;
   saveDB();
 }
+// Legacy hash helper (SHA-256) kept only to migrate old accounts on login.
 function hash(pw, salt) {
-  // Argon2id (bcrypt fallback for legacy SHA-256 support).
-  // argon2 uses its own cost parameter; here we default to 3 rounds via bcrypt-style
-  // by hashing with a random salt and storing as hex. For production, migrate to
-  // @argon2/lib or argon2's native API.
-  return bcrypt.hash(pw, 12).generateSalt();
+  return crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
 }
-// Password handling migrated to bcrypt (fast, adaptive, memory-hard).
+// Password hashing: bcryptjs (cost 12). The hash embeds its own random salt;
+// user.salt is retained only for legacy SHA-256 verification/migration.
 function setPassword(user, plain) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = bcrypt.hashSync(plain, 12, salt);
-  user.salt = salt;
-  user.passHash = 'bcrypt$' + derived.toString('base64');
+  user.salt = user.salt || crypto.randomBytes(16).toString('hex');
+  user.passHash = 'bcrypt$' + bcrypt.hashSync(String(plain), 12);
   return user.passHash;
 }
 function verifyPassword(user, plain) {
-  if (!user || !user.salt) return false;
+  if (!user) return false;
   const p = String(plain);
-  if (typeof user.passHash === 'string' && user.passHash.startsWith('bcrypt$')) {
-    try {
-      const derived = bcrypt.hashSync(p, 12, user.salt);
-      const expected = Buffer.from(user.passHash.slice('bcrypt$'.length), 'base64');
-      return derived.equals(expected);
-    } catch { return false; }
+  const ph = user.passHash;
+  if (typeof ph === 'string' && ph.startsWith('bcrypt$')) {
+    try { return bcrypt.compareSync(p, ph.slice('bcrypt$'.length)); } catch { return false; }
   }
-  return user.passHash !== null && user.passHash === hash(p, user.salt);
+  // Legacy SHA-256 hash: verify, then transparently upgrade to bcrypt.
+  if (user.salt && typeof ph === 'string' && ph === hash(p, user.salt)) {
+    setPassword(user, p);
+    try { saveDB(); } catch (e) {}
+    return true;
+  }
+  return false;
 }
 function normalizePhone(p) {
   p = String(p || '').replace(/[\s\-()]/g, '');
@@ -854,7 +843,7 @@ if (!key) { log.debug('sms', 'no provider configured, dev mode'); return { ok: t
   }
 }
 function publicUser(u) {
-  return { username: u.username, uid: (typeof u.uid === 'number' ? u.uid : null), displayName: u.displayName, isAdmin: !!u.isAdmin, banned: !!u.banned, avatar: u.avatar || null, bio: u.bio || '', birthday: u.birthday || '', emojiStatus: u.emojiStatus || '', isPremium: !!u.isPremium, phone: u.phone || null, activeSkin: u.activeSkin || 'default', profileEffect: u.profileEffect || 'off', profileEffectColor: u.profileEffectColor || null, profileBg: u.profileBg || null,     danger: !!u.danger,
+  return { username: u.username, uid: (typeof u.uid === 'number' ? u.uid : null), displayName: u.displayName, isAdmin: !!u.isAdmin, banned: !!u.banned, avatar: u.avatar || null, bio: u.bio || '', birthday: u.birthday || '', emojiStatus: u.emojiStatus || '', isPremium: !!u.isPremium, phone: u.phone || null, activeSkin: u.activeSkin || 'default', ownedSkins: Array.isArray(u.ownedSkins) ? u.ownedSkins : [], profileEffect: u.profileEffect || 'off', profileEffectColor: u.profileEffectColor || null, profileBg: u.profileBg || null,     danger: !!u.danger,
     restricted: !!u.restricted,
     // نشان ربات: کلاینت با آن برچسب «ربات/AI» را کنار نام نشان می‌دهد
     isBot: !!u.isBot,
@@ -1162,6 +1151,7 @@ function canInteract(aName, bName) {
 }
 
 const app = express();
+mountSecurityMiddleware();
 app.disable('x-powered-by');
 if (TRUST_PROXY !== '0') app.set('trust proxy', TRUST_PROXY === '1' ? 1 : TRUST_PROXY);
 app.use((req, res, next) => {
@@ -1361,49 +1351,37 @@ app.post('/api/register', (req, res) => {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username || '')) return res.status(400).json({ error: 'نام کاربری: ۳ تا ۲۰ حرف انگلیسی/عدد/_ ' });
   if (!password || String(password).length < 6) return res.status(400).json({ error: 'رمز حداقل ۶ کاراکتر' });
   const unameLower = username.toLowerCase();
-  // Hash the password with bcrypt before persisting.
-  const plainPw = String(password);
-  const user = db.users.find((u) => u.username.toLowerCase() === unameLower);
-  if (user) return res.status(409).json({ error: 'این نام کاربری قبلا ثبت شده' });
-  const hashed = setPassword(user || {}, plainPw);
-  user.passHash = hashed;
-  db.users.push(user);
-  saveDB();
-  pushUsers();
-  // نام کاربری ربات‌ها رزرو است تا کسی خود را جای ربات جا بزند
+  if (db.users.some((u) => u.username.toLowerCase() === unameLower)) return res.status(409).json({ error: 'این نام کاربری قبلا ثبت شده' });
   if (RESERVED_USERNAMES.has(unameLower)) return res.status(409).json({ error: 'این نام کاربری رزرو شده است' });
-
   const phone = normalizePhone((req.body || {}).phone || '');
   const displayName = String((req.body || {}).displayName || '').trim().slice(0, 25) || username;
-  const newUser = { username, uid: nextUid(), displayName, isAdmin: false, banned: false, createdAt: Date.now(), activeSkin: 'default', profileEffect: 'off', profileEffectColor: null, profileBg: null, phone: phone || undefined };
+  const newUser = { username, uid: nextUid(), displayName, isAdmin: false, banned: false, createdAt: Date.now(), activeSkin: 'default', ownedSkins: [], profileEffect: 'off', profileEffectColor: null, profileBg: null, phone: phone || undefined };
   setPassword(newUser, String(password));
   db.users.push(newUser);
   saveDB();
   pushUsers();
   const token = createSession(username, deviceId(req));
   setSessionCookie(res, token);
-  noteDevice(user, req);
-  res.json({ ok: true, token, me: publicUser(user) });
+  noteDevice(newUser, req);
+  res.json({ ok: true, token, me: publicUser(newUser) });
 });
 
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body || {};
   if (!authRateDbOk('login:' + clientIp(req), 20, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — یک دقیقه صبر کن' });
-  const unameLower = username.toLowerCase();
+  const unameLower = String(username || '').toLowerCase();
   const user = db.users.find((u) => u.username.toLowerCase() === unameLower);
-  if (!user || !verifyPassword(newUser, String(password || ''))) {
+  if (!user || !verifyPassword(user, String(password || ''))) {
     return res.status(401).json({ error: 'نام کاربری یا رمز اشتباه است' });
   }
   if (user.banned) return res.status(403).json({ error: 'حساب شما مسدود شده است' });
-  // ربات‌ها کلید API دارند، نه رمز عبور؛ ورود با رمز برایشان همیشه رد می‌شود
-  if (isBotUser(newUser)) return res.status(403).json({ error: BOT_LOGIN_ERROR });
-  const token = createSession(username, deviceId(req));
+  if (isBotUser(user)) return res.status(403).json({ error: BOT_LOGIN_ERROR });
+  const token = createSession(user.username, deviceId(req));
   setSessionCookie(res, token);
-  noteDevice(newUser, req);
-  res.json({ token, me: publicUser(newUser) });
+  noteDevice(user, req);
+  res.json({ token, me: publicUser(user) });
 });
 
-// خروج از حساب: نشست Bearer و نشست کوکی، هر دو سمت سرور باطل می‌شوند (نه فقط حذف localStorage)
 app.post('/api/logout', auth, (req, res) => {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
@@ -1525,7 +1503,7 @@ if (username) {
   const adminPhones = (process.env.ADMIN_PHONES || '').split(',').map(s => s.trim()).filter(Boolean);
   const isAdmin = adminPhones.includes(phone);
 
-  const user = { username, phone, displayName, salt: null, passHash: null, isAdmin, isPremium: isAdmin, banned: false, createdAt: Date.now(), avatar: null, bio: isAdmin ? 'ادمین سیستم' : '', activeSkin: 'default', profileEffect: 'off', profileEffectColor: null, profileBg: null };
+  const user = { username, phone, displayName, salt: null, passHash: null, isAdmin, isPremium: isAdmin, banned: false, createdAt: Date.now(), avatar: null, bio: isAdmin ? 'ادمین سیستم' : '', activeSkin: 'default', ownedSkins: [], profileEffect: 'off', profileEffectColor: null, profileBg: null };
   db.users.push(user);
   pendingCodes.delete(phone);
   saveDB();
@@ -2032,10 +2010,24 @@ app.post('/api/profile/devices/revoke-others', auth, (req, res) => {
   res.json({ ok: true, revoked });
 });
 
+// کاتالوگ سمت سرور: اسکینهای پولی و مالکیت واقعی.
+// هیچ درگاه پرداختی پیاده نشده؛ مالکیت فقط از طریق ownedSkins روی کاربر (دادهی تست/
+// ادمین) تأمین میشود و هرگز از localStorage کلاینت قابل جعل نیست.
+const PAID_SKINS = new Set(['dark-rose', 'matrix', 'synth', 'sunset', 'forest', 'light', 'premium-black']);
+const FREE_SKINS = new Set(['default', 'ios']);
+const VALID_SKINS = new Set([...PAID_SKINS, ...FREE_SKINS]);
+function skinOwnedBy(user, id) {
+  if (FREE_SKINS.has(id)) return true;
+  return Array.isArray(user.ownedSkins) && user.ownedSkins.includes(id);
+}
 // ذخیره تم/اسکین فعال کاربر (برای جلوه‌های پروفایل دیسکوردی)
 app.post('/api/skin', auth, (req, res) => {
-  const skin = String((req.body || {}).skin || '').trim().slice(0, 30);
-  req.user.activeSkin = skin || 'default';
+  const skin = String((req.body || {}).skin || '').trim().slice(0, 30) || 'default';
+  if (!VALID_SKINS.has(skin)) return res.status(400).json({ error: 'اسکین ناشناخته است' });
+  if (!skinOwnedBy(req.user, skin)) {
+    return res.status(403).json({ error: 'این اسکین پولی است و خریداری نشده است. لطفاً ابتدا مالکیت آن را تهیه کنید.' });
+  }
+  req.user.activeSkin = skin;
   saveDB();
   res.json({ ok: true, me: publicUser(req.user) });
 });

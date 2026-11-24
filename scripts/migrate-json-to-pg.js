@@ -42,7 +42,7 @@ const pool = poolFromEnv(url);
       r.rowCount ? report.inserted.conversations++ : report.skipped.conversations++;
     }
     for (const u of (src.users || [])) {
-      const r = await client.query('INSERT INTO users (username, display_name, created_at) VALUES ($1,$2,$3) ON CONFLICT (username) DO NOTHING', [u.username, u.displayName || u.username, u.createdAt || Date.now()]);
+      const r = await client.query('INSERT INTO users (username, display_name, created_at, owned_skins) VALUES ($1,$2,$3,$4) ON CONFLICT (username) DO NOTHING', [u.username, u.displayName || u.username, u.createdAt || Date.now(), JSON.stringify(Array.isArray(u.ownedSkins) ? u.ownedSkins : [])]);
       r.rowCount ? report.inserted.users++ : report.skipped.users++;
     }
     for (const [roomId, msgs] of Object.entries(src.messages || {})) {

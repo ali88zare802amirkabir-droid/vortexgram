@@ -2316,7 +2316,11 @@ function previewText(m) {
   if (m.kind === 'checklist') return '✅ چک‌لیست';
   if (m.kind === 'location') return '📍 ' + ((m.geo && m.geo.label) || (m.content || 'موقعیت')).slice(0, 50);
   if (m.kind === 'contact') return '👤 ' + (((m.contact && (m.contact.name || m.contact.username)) || m.content || 'مخاطب'));
-  return (m.content || '').slice(0, 60);
+  const text = String(m.content || '');
+  // لینکهای دعوت طولانی در پیشنمایش لیست چت، کد دعوت را از چپ میبریدند.
+  // نمایش برچسب کوتاه فارسی و جداسازی directional، هم خوانایی و هم ellipsis درست را حفظ میکند.
+  if (/\/join\//i.test(text)) return 'پیوند دعوت';
+  return text.slice(0, 60);
 }
 function msgSenderName(m) {
   if (!m) return '';
@@ -10836,6 +10840,12 @@ function renderAppearancePage(body) {
   h += setNavRow({ icon: 'paintbrush', title: 'اسکین‌ها و تم‌ها', value: getCatSubtitle('skins'), cat: 'skins' });
   h += '</div>';
 
+  h += setSectionTitle('حالت تم');
+  h += '<div class="settings-sec">';
+  h += '<div class="settings-row"><span>حالت نمایش</span>' + setChipRow('themepref', ['system', 'light', 'dark', 'schedule'], (D.pref || 'system'), x => ({ system: 'سیستم', light: 'روشن', dark: 'تیره', schedule: 'زمانبندی' }[x] || x)) + '</div>';
+  h += setHint('انتخاب صریح محلی بر مقدار سرور مقدم است؛ اسکین پولی فقط با مالکیت سرور اعمال میشود.');
+  h += '</div>';
+
   h += setSectionTitle('رنگ و شکل');
   h += '<div class="settings-sec">';
   h += '<div class="settings-row"><span>رنگ تأکید</span><div class="chip-row" id="app-accents">';
@@ -10851,6 +10861,14 @@ function renderAppearancePage(body) {
   body.innerHTML = h;
 
   body.querySelectorAll('[data-cat="skins"]').forEach(b => b.onclick = () => settingsNavigate('skins', null));
+  body.querySelectorAll('[data-themepref]').forEach(b => b.onclick = () => {
+    body.querySelectorAll('[data-themepref]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const D2 = window.VXDesign;
+    if (D2 && typeof D2.setPref === 'function') D2.setPref(b.dataset.themepref);
+    try { localStorage.setItem('vx_theme_pref', b.dataset.themepref); } catch (e) {}
+    S.set('appearance.theme', (D2 && D2.theme) || b.dataset.themepref); S.flush();
+  });
   body.querySelectorAll('[data-accent]').forEach(b => b.onclick = () => {
     body.querySelectorAll('[data-accent]').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
@@ -11248,6 +11266,26 @@ const SKINS = [
   { id: 'ios', name: 'آی‌او‌اس', price: 0, theme: 'day', accent: 'ios', mood: 'calm', desc: 'ظاهر مینیمال و تمیز آی‌او‌اس با شیشه‌مات' },
   { id: 'premium-black', name: 'ولولت', price: 1000000, theme: 'dark', accent: 'cyan', mood: 'scary', desc: 'فاخرترین تم — طلایی و سیاهی' }
 ];
+/* Skin apply: VXDesign is the authoritative theme writer. Setting vx_theme in
+   localStorage alone is ignored by its pref model, so call setTheme() explicitly.
+   Free skins apply instantly; paid skins require server-side ownership. */
+const PAID_SKIN_IDS = ['dark-rose', 'matrix', 'synth', 'sunset', 'forest', 'light', 'premium-black'];
+function skinIsOwned(s) { return (s && s.price > 0 && PAID_SKIN_IDS.includes(s.id)) ? !!(state.me && Array.isArray(state.me.ownedSkins) && state.me.ownedSkins.includes(s.id)) : true; }
+function skinPayMessage(s) { return 'این اسکین پولی است (' + (s ? s.price.toLocaleString('fa-IR') : '') + ' تومان) و خریداری نشده است. مالکیت اسکینهای پولی در سرور بررسی میشود.'; }
+function applySkinSelection(s) {
+  if (!s) return false;
+  if (!skinIsOwned(s)) { toast(skinPayMessage(s)); return false; }
+  try { localStorage.setItem('vx_mood', s.mood || ''); } catch (e) {}
+  const D = window.VXDesign;
+  // Explicit concrete theme -> sets pref (light/dark) and updates data-theme/tokens.
+  if (D && typeof D.setTheme === 'function') D.setTheme(s.theme, { source: 'user', reveal: true });
+  if (D && typeof D.setAccent === 'function') D.setAccent(s.accent, localStorage.getItem('vx_accent_custom') || '');
+  try { localStorage.setItem('vx_skin', s.id); } catch (e) {}
+  applyAppearance();
+  persistActiveSkin();
+  if (state.me) state.me.activeSkin = s.id;
+  return true;
+}
 const EFFECT_PALETTES = {
   red: '#ff3b5c', pink: '#ff5bd1', purple: '#a855f7', blue: '#3b82f6',
   cyan: '#22d3ee', green: '#22c55e', lime: '#a3e635', orange: '#fb923c',
@@ -11303,10 +11341,10 @@ function hexToRgb(h) { h = (h || '#3b82f6').replace('#', ''); if (h.length === 3
 function shade(hex, p) { const [r, g, b] = hexToRgb(hex); const f = (c) => Math.max(0, Math.min(255, Math.round(c + (p / 100) * 255))); return '#' + [f(r), f(g), f(b)].map((c) => c.toString(16).padStart(2, '0')).join(''); }
 function glow(hex, a) { const [r, g, b] = hexToRgb(hex); return 'rgba(' + r + ',' + g + ',' + b + ',' + (a == null ? .35 : a) + ')'; }
 function renderSkinsSub(body) {
-  // همه کاربران می‌توانند تم استفاده کنند
-  const allIds = SKINS.map((s) => s.id);
-  localStorage.setItem('vx_owned_skins', JSON.stringify(allIds));
-  const owned = allIds;
+  // مالکیت اسکینهای پولی را سرور تعیین میکند (state.me.ownedSkins)، نه localStorage.
+  // اسکینهای رایگان همیشه مجازاند.
+  const owned = (state.me && Array.isArray(state.me.ownedSkins)) ? state.me.ownedSkins.slice() : [];
+  try { localStorage.setItem('vx_owned_skins', JSON.stringify(owned)); } catch (e) {}
   const ACCENT_HEX = {
     blue: '#3390EC', cyan: '#22D3EE', green: '#10B981', pink: '#EC4899', purple: '#8B5CF6',
     orange: '#F97316', red: '#EF4444', ios: '#0A84FF', teal: '#14B8A6', amber: '#F59E0B',
@@ -11339,7 +11377,7 @@ function renderSkinsSub(body) {
   let t = '<div class="settings-sec"><h3>' + ic('paintbrush') + ' فروشگاه اسکین</h3><div class="skins-grid">';
   SKINS.forEach((s) => {
     const isOwned = owned.includes(s.id);
-    const isActive = localStorage.getItem('vx_theme') === s.theme && localStorage.getItem('vx_accent') === s.accent;
+    const isActive = skinIsOwned(s) && localStorage.getItem('vx_theme') === s.theme && localStorage.getItem('vx_accent') === s.accent;
     const actLabel = isActive ? 'فعال' : (isOwned ? 'اعمال' : 'خرید');
     t += '<div class="skin-card' + (isActive ? ' active' : '') + (isOwned ? ' owned' : '') + '" data-id="' + s.id + '">';
     t += '  <div class="skin-preview-frame">' + skinPreviewHTML(s) + '</div>';
@@ -11361,13 +11399,8 @@ function renderSkinsSub(body) {
       e.stopPropagation();
       const s = SKINS.find((x) => x.id === btn.dataset.id);
       if (!s) return;
-      try {
-        localStorage.setItem('vx_theme', s.theme);
-        localStorage.setItem('vx_accent', s.accent);
-        localStorage.setItem('vx_mood', s.mood || '');
-        applyAppearance();
-        toast('اسکین اعمال شد');
-      } catch (err) {}
+      if (!skinIsOwned(s)) { toast(skinPayMessage(s)); return; }
+      if (applySkinSelection(s)) toast('اسکین اعمال شد');
       const cur = document.querySelector('.settings-sub');
       if (cur && cur.parentElement) renderSettingsSub('skins', cur.parentElement);
       else renderSkinsSub(body);
@@ -11378,7 +11411,11 @@ function openSkinPreview(s) {
   if (document.getElementById('skin-preview-modal')) return;
   const prevTheme = localStorage.getItem('vx_theme');
   const prevAccent = localStorage.getItem('vx_accent');
-  localStorage.setItem('vx_theme', s.theme); localStorage.setItem('vx_accent', s.accent); applyAppearance();
+  const prevSkin = localStorage.getItem('vx_skin');
+  const D = window.VXDesign;
+  if (D && typeof D.setTheme === 'function') D.setTheme(s.theme, { source: 'user', reveal: true });
+  if (D && typeof D.setAccent === 'function') D.setAccent(s.accent, localStorage.getItem('vx_accent_custom') || '');
+  applyAppearance();
   const moodLabel = { scary: 'ترسناک', happy: 'شاد', sad: 'غم‌انگیز', calm: 'آرام' }[s.mood] || s.mood;
   const m = document.createElement('div'); m.id = 'skin-preview-modal'; m.className = 'skin-preview-modal';
   m.innerHTML =
@@ -11399,8 +11436,15 @@ function openSkinPreview(s) {
     '</div>';
   document.body.appendChild(m);
   const close = (apply) => {
-    if (!apply) { localStorage.setItem('vx_theme', prevTheme); localStorage.setItem('vx_accent', prevAccent); applyAppearance(); }
-    else { persistActiveSkin(); toast(s.name + ' اعمال شد'); }
+    if (!apply) {
+      if (D && typeof D.setTheme === 'function' && prevTheme) D.setTheme(prevTheme);
+      if (D && typeof D.setAccent === 'function' && prevAccent) D.setAccent(prevAccent, localStorage.getItem('vx_accent_custom') || '');
+      try { if (prevSkin) localStorage.setItem('vx_skin', prevSkin); else localStorage.removeItem('vx_skin'); } catch (e) {}
+      applyAppearance();
+    } else {
+      if (!skinIsOwned(s)) { toast(skinPayMessage(s)); close(false); return; }
+      if (applySkinSelection(s)) toast(s.name + ' اعمال شد');
+    }
     m.remove();
     if (state.me) { const pv = document.querySelector('.view-body.settings-sub'); if (pv) renderSettingsSub('skins', pv.parentElement); }
   };

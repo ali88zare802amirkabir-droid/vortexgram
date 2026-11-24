@@ -99,10 +99,10 @@
   function _prefersReducedMotion() {
     try { return state.reducedMotion || !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
-  function _canViewTransition() {
-    // Theme switching is intentionally instant now: the circular reveal ("ring") was
-    // expensive on low-end devices and showed on every refresh/theme change. No reveal,
-    // no glow — a single cheap repaint. Keep view-transition machinery dormant.
+  function _canViewTransition(opts) {
+    // Circular reveal is dormant by default (cheap repaint on every theme change).
+    // Explicit user actions that opt in (skin apply) re-enable the existing reveal.
+    if (opts && opts.reveal && document.startViewTransition && !_prefersReducedMotion()) return true;
     return false;
   }
   function _forceReflow() { try { void document.documentElement.offsetHeight; } catch (e) {} }
@@ -364,7 +364,7 @@
     // Atomic theme/appearance switch:
     // - prefers-reduced-motion or no View Transitions API: instant single-frame (no animation)
     // - View Transitions supported: circular reveal from origin (user/button) or cross-fade (system/auto)
-    var useVT = _canViewTransition();
+    var useVT = _canViewTransition(opts);
 
     if (useVT) {
       try {
@@ -610,13 +610,13 @@
     toggleGlass: function(){ return api.setGlass(!state.glass); },
     setPower: function(mode){ state.power = (mode==='full'||mode==='saver') ? mode : 'auto'; write(LS_POWER,state.power); write(LS_AUTO,state.power==='auto'?'1':'0'); apply(); api._emit('power',state.power); return state.power; },
 
-    setTheme: function(name){
+    setTheme: function(name, opts){
       name = migrateTheme(name);
       if (!(isDarkVariant(name) || isLightVariant(name))) return state.theme;
       state.theme = name;
       // explicit concrete selection => explicit pref (not system/schedule) unless schedule? keep schedule only if explicitly schedule
       if (isLightVariant(name)) state.pref = 'light'; else state.pref = 'dark';
-      persist(); bindSystemListener(); apply();
+      persist(); bindSystemListener(); apply(opts);
       api._emit('pref', state.pref); api._emit('theme', concreteTheme()); api._emit('themeAuto', api.themeAuto);
       return name;
     },
