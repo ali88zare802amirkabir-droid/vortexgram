@@ -22,7 +22,7 @@
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme-boot.js?v=2"></script>
   <link rel="stylesheet" href="font-face.css?v=1" />
-<link rel="stylesheet" href="style.css?v=215" />
+<link rel="stylesheet" href="style.css?v=216" />
 <link rel="stylesheet" href="telegram-tokens.css?v=8" />
 <link rel="stylesheet" href="design-system.css?v=19" />
   <link rel="stylesheet" href="tokens.css?v=8" />
@@ -357,7 +357,7 @@
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
 <script src="auth-neural.js?v=4"></script>
-<script src="app.js?v=262"></script>
+<script src="app.js?v=263"></script>
 <script src="group-settings.js?v=9"></script>
 <script src="tg/group-info.js?v=22"></script>
 <script src="tg/user-info.js?v=20"></script>
@@ -373,6 +373,7 @@
   <!-- ═══ incoming call overlay (Telegram style) ═══ -->
   <div id="call-incoming" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی ورودی">
     <div class="call-card call-incoming-card">
+      <div class="call-topbar"><span class="call-badge">✦ VORTEX CALL</span><span class="call-quality"><i></i><i></i><i></i> HD</span></div>
       <div class="call-avatar-wrap">
         <div class="call-avatar" id="call-incoming-avatar"></div>
         <div class="call-ripple"></div>
@@ -392,6 +393,7 @@
   <!-- ═══ outgoing call overlay (Telegram style) ═══ -->
   <div id="call-outgoing" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس صوتی خروجی">
     <div class="call-card call-outgoing-card">
+      <div class="call-topbar"><span class="call-badge">✦ VORTEX CALL</span><span class="call-quality"><i></i><i></i><i></i> HD</span></div>
       <div class="call-avatar-wrap">
         <div class="call-avatar" id="call-outgoing-avatar"></div>
         <div class="call-ripple"></div>
@@ -409,6 +411,7 @@
   <!-- ═══ active call overlay (Telegram style) ═══ -->
   <div id="call-active" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="تماس فعال">
     <div class="call-card call-active-card">
+      <div class="call-topbar"><span class="call-badge">✦ VORTEX CALL</span><span class="call-quality"><i></i><i></i><i></i> HD</span></div>
       <div class="call-header">
         <div class="call-timer" id="call-timer">00:00</div>
         <div class="call-speaking-indicator" id="call-speaking-indicator" aria-hidden="true">
@@ -419,11 +422,13 @@
       <div class="call-avatar-wrap">
         <div class="call-avatar" id="call-active-avatar"></div>
         <div class="call-speaking" id="call-active-speaking" aria-hidden="true"></div>
+        <div class="call-orbit" aria-hidden="true"></div>
       </div>
       <div class="call-info">
         <div class="call-name" id="call-active-name">در حال تماس…</div>
         <div class="call-sub" id="call-active-sub">تماس صوتی</div>
       </div>
+      <div class="call-wave" id="call-wave" aria-hidden="true"></div>
       <div class="call-actions call-actions-row">
         <button class="call-btn call-toggle-mic" id="call-toggle-mic" aria-label="میوت/بازnesty"><i data-lucide="mic" class="icon"></i><span>میوت</span></button>
         <button class="call-btn call-toggle-speaker" id="call-toggle-speaker" aria-label="بلندگو/بی‌صدا"><i data-lucide="speaker" class="icon"></i><span>بلندگو</span></button>

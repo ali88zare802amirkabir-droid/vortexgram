@@ -2950,3 +2950,95 @@ body.drag-sel #messages,body.drag-sel{user-select:none;-webkit-user-select:none;
 .sys-msg .icon { width: 13px; height: 13px; color: var(--accent-gold); }
 @media (prefers-reduced-motion: reduce) { .msg.pin-highlight > .bubble { animation: none; } }
 
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CALL SKIN v2 — aurora glass, orbit ring, live waveform, tactile controls
+   ═══════════════════════════════════════════════════════════════ */
+.call-overlay { background:
+  radial-gradient(680px 440px at 50% -8%, rgba(124,92,252,.26), transparent 62%),
+  radial-gradient(520px 380px at 12% 108%, rgba(0,212,255,.16), transparent 60%),
+  radial-gradient(420px 320px at 92% 90%, rgba(255,71,87,.10), transparent 60%),
+  rgba(4,4,8,.66) !important; }
+.call-overlay .call-card {
+  width: min(396px, 94vw) !important;
+  padding: 20px 22px 22px !important;
+  border-radius: 32px !important;
+  background: linear-gradient(164deg, rgba(30,25,52,.94), rgba(10,10,15,.96)) !important;
+  border: 1px solid rgba(160,142,255,.26) !important;
+  box-shadow: 0 40px 100px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.10), 0 0 46px rgba(124,92,252,.16) !important; }
+.call-overlay .call-card::before {
+  background: conic-gradient(from 0deg, transparent 0 58%, rgba(124,92,252,.42) 78%, rgba(0,212,255,.32) 92%, transparent 100%) !important;
+  opacity: .55 !important; filter: blur(22px) !important;
+  animation: vxCallSpin 10s linear infinite; }
+.call-overlay .call-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle at 50% 0%, rgba(255,255,255,.08), transparent 46%); opacity: .6; }
+.call-topbar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; margin-bottom: 6px; font-size: 9px; letter-spacing: .14em; color: #a9a6c7; }
+.call-badge { font-weight: 800; background: linear-gradient(90deg, #a98bff, #5ee7ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.call-quality { display: inline-flex; align-items: flex-end; gap: 2px; font-size: 9px; letter-spacing: 0; color: #c9c6dd; }
+.call-quality i { width: 3px; border-radius: 2px; background: var(--green, #00E676); display: block; }
+.call-quality i:nth-child(1) { height: 4px; } .call-quality i:nth-child(2) { height: 7px; } .call-quality i:nth-child(3) { height: 10px; }
+body .call-overlay .call-card .call-avatar-wrap { position: relative; z-index: 1; margin: 10px auto 6px !important; }
+body .call-overlay .call-card .call-avatar {
+  width: 112px !important; height: 112px !important; font-size: 40px !important;
+  background: linear-gradient(145deg, #7C5CFC, #00D4FF) !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  box-shadow: 0 0 0 6px rgba(124,92,252,.14), 0 0 0 15px rgba(0,212,255,.07), 0 22px 54px rgba(0,0,0,.55), inset 0 2px 12px rgba(255,255,255,.20) !important; }
+.call-ripple { position: absolute; inset: -10px; border-radius: 50%; border: 1px solid rgba(124,92,252,.55);
+  animation: vxCallPulse 2.6s ease-out infinite; pointer-events: none; }
+.call-orbit { position: absolute; inset: -20px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 68%, #7C5CFC 84%, #00D4FF 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: vxCallSpin 4s linear infinite; }
+.call-overlay .call-speaking { z-index: 2; }
+body .call-overlay .call-card .call-name {
+  position: relative; z-index: 1; font-size: 24px !important; font-weight: 800 !important;
+  letter-spacing: -.025em; text-shadow: 0 3px 24px rgba(124,92,252,.45) !important; }
+body .call-overlay .call-card .call-sub { position: relative; z-index: 1; color: #aeb0c8 !important; font-size: 12.5px !important; }
+body .call-overlay .call-card .call-timer {
+  background: rgba(124,92,252,.16) !important; border-color: rgba(169,139,255,.42) !important;
+  color: #ece7ff !important; box-shadow: inset 0 0 20px rgba(124,92,252,.22) !important;
+  letter-spacing: .06em; }
+.call-speaking-indicator { background: rgba(0,212,255,.10) !important; border: 1px solid rgba(0,212,255,.26) !important;
+  border-radius: 999px !important; padding: 4px 10px !important; color: #bdefff !important; font-size: 11px !important; }
+.speaking-dot { background: var(--cyan, #00D4FF) !important; box-shadow: 0 0 10px var(--cyan, #00D4FF) !important; }
+.call-wave { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  gap: 3px; height: 36px; width: 100%; margin: 8px 0 2px; }
+.call-wave i { width: 3px; min-height: 4px; border-radius: 3px;
+  background: linear-gradient(180deg, #00D4FF, #7C5CFC); opacity: .92;
+  animation: vxCallWave 1.05s ease-in-out infinite alternate; animation-delay: calc(var(--i) * 38ms); }
+.call-overlay .call-actions, .call-overlay .call-actions-row { position: relative; z-index: 1; margin-top: 18px !important; gap: 16px !important; }
+body .call-overlay .call-card .call-btn {
+  width: 60px !important; height: 60px !important;
+  background: rgba(255,255,255,.055) !important; border-color: rgba(255,255,255,.14) !important;
+  box-shadow: 6px 6px 18px rgba(0,0,0,.55), -3px -3px 12px rgba(255,255,255,.035) !important;
+  transition: transform .16s var(--ease), box-shadow .16s var(--ease) !important; }
+body .call-overlay .call-card .call-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+body .call-overlay .call-card .call-btn:active { transform: scale(.94);
+  box-shadow: inset 5px 5px 12px rgba(0,0,0,.65), inset -3px -3px 9px rgba(255,255,255,.05) !important; }
+body .call-overlay .call-card .call-btn.call-hangup, body .call-overlay .call-card .call-btn.call-decline {
+  background: linear-gradient(145deg, #ff6380, #e11d48) !important; border-color: rgba(255,120,140,.45) !important;
+  box-shadow: 0 14px 34px rgba(225,29,72,.42) !important; }
+body .call-overlay .call-card .call-btn.call-accept {
+  background: linear-gradient(145deg, #00E676, #00A85A) !important; color: #042516 !important;
+  box-shadow: 0 14px 34px rgba(0,230,118,.34) !important; }
+body .call-overlay .call-card .call-btn span { color: #d7d5e6 !important; font-size: 11px !important; font-weight: 700 !important; }
+.call-minibar {
+  background: linear-gradient(95deg, rgba(124,92,252,.20), rgba(0,212,255,.10)), rgba(12,12,18,.92) !important;
+  border-color: rgba(160,142,255,.34) !important;
+  box-shadow: 0 20px 56px rgba(0,0,0,.55), 0 0 26px rgba(124,92,252,.18) !important; }
+.call-minibar-avatar { box-shadow: 0 0 0 3px rgba(124,92,252,.28) !important; }
+.call-minibar-timer { color: #c9bdff !important; letter-spacing: .04em; }
+@keyframes vxCallSpin { to { transform: rotate(360deg); } }
+@keyframes vxCallPulse { 0% { transform: scale(.92); opacity: .9; } 100% { transform: scale(1.28); opacity: 0; } }
+@keyframes vxCallWave { from { height: 18%; } to { height: 96%; } }
+@media (max-width: 520px) {
+  .call-overlay .call-card { border-radius: 28px !important; padding: 18px 18px 20px !important; }
+  body .call-overlay .call-card .call-avatar { width: 104px !important; height: 104px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-card::before, .call-ripple, .call-orbit, .call-wave i { animation: none !important; }
+}

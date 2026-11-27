@@ -14356,3 +14356,18 @@ function stopCallRingtone(){try{if(_ringInterval){clearInterval(_ringInterval);_
     } catch(err) {}
   });
 })();
+
+/* CALL SKIN v2 — live waveform bars (visual only) */
+(function vxCallWaveInit(){
+  function fill(){
+    try {
+      const w = document.getElementById('call-wave');
+      if (w && !w.children.length) {
+        let h = '';
+        for (let i = 0; i < 28; i++) { const pct = 18 + Math.round(Math.abs(Math.sin(i * 0.62)) * 72); h += '<i style="--i:' + i + ';height:' + pct + '%"></i>'; }
+        w.innerHTML = h;
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
+})();
