@@ -3042,3 +3042,47 @@ body .call-overlay .call-card .call-btn span { color: #d7d5e6 !important; font-s
 @media (prefers-reduced-motion: reduce) {
   .call-card::before, .call-ripple, .call-orbit, .call-wave i { animation: none !important; }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ACTION SHEET FIX — future.css is not linked; the shared action sheet
+   must still be fixed to the viewport and above .tg-panel-new (z 1000).
+   ═══════════════════════════════════════════════════════════════ */
+.tg-sheet-scrim, .vx-sheet-scrim, .action-sheet-scrim {
+  position: fixed !important; inset: 0 !important;
+  z-index: 1500 !important; display: flex !important;
+  align-items: flex-end !important; justify-content: center !important;
+  background: rgba(2,6,12,.55) !important;
+  opacity: 0 !important; pointer-events: none !important;
+  transition: opacity 180ms var(--ease, ease) !important; }
+.tg-sheet-scrim.is-open, .vx-sheet-scrim.is-open, .action-sheet-scrim.is-open {
+  opacity: 1 !important; pointer-events: auto !important; }
+.tg-sheet-scrim .tg-sheet, .tg-sheet-scrim [role="dialog"],
+.vx-sheet-scrim .vx-sheet, .action-sheet-scrim .action-sheet-panel {
+  position: relative !important; z-index: 1501 !important;
+  width: min(560px, calc(100% - 16px)) !important;
+  max-height: min(80vh, 720px) !important; overflow-y: auto !important;
+  margin: 8px !important; padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(20,30,48,.985), rgba(13,20,33,.995)) !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(78,161,255,.04) inset !important;
+  color: #f3f7ff !important;
+  transform: translateY(10px) !important;
+  transition: transform 180ms var(--ease, ease) !important; }
+.tg-sheet-scrim.is-open .tg-sheet, .tg-sheet-scrim.is-open [role="dialog"],
+.vx-sheet-scrim.is-open .vx-sheet, .action-sheet-scrim.is-open .action-sheet-panel {
+  transform: translateY(0) !important; }
+.tg-sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.18); margin: 4px auto 10px; }
+.tg-sheet-title { padding: 4px 12px 10px; font-size: 15px; font-weight: 700; text-align: center; }
+.tg-sheet-item {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 12px; color: #f3f7ff; background: transparent;
+  border: 0; cursor: pointer; text-align: start; font-size: 14px; }
+.tg-sheet-item:hover { background: rgba(255,255,255,.06) !important; }
+.tg-sheet-item.is-danger { color: #ff6b7a !important; }
+.tg-sheet-item svg, .tg-sheet-item .icon { width: 22px; height: 22px; min-width: 22px; color: #aeb6cc; }
+.tg-sheet-item.is-danger svg, .tg-sheet-item.is-danger .icon { color: #ff6b7a !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tg-sheet-scrim, .tg-sheet-scrim .tg-sheet { transition: none !important; }
+}
