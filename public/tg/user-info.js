@@ -387,7 +387,7 @@
       }
       if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
-      if (act === 'edit') { if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
+      if (act === 'edit') { if (isSelf) { openProfileEditor(u); } else if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
       if (act === 'share') { await shareUser(username, u); return; }
@@ -592,7 +592,69 @@
   }
 
   // Export
-  window.VXUserInfo = { open: openUserInfo };
+    /* Telegram-style profile editor — real APIs only. */
+  async function openProfileEditor(u) {
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet';
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'ویرایش پروفایل');
+    var name = escT((u && u.displayName) || '');
+    var bio = escT((u && u.bio) || '');
+    var uname = escA((u && u.username) || '');
+    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>' +
+      '<div class="gm-section-title">ویرایش پروفایل</div>' +
+      '<div class="gm-field"><div class="gm-field-label">نام نمایشی (۲ تا ۲۵ کاراکتر)</div><input id="pf-name" class="gm-input" maxlength="25" value="' + name + '"></div>' +
+      '<div class="gm-field"><div class="gm-field-label">نام کاربری (اختیاری، a-z0-9_)</div><input id="pf-uname" class="gm-input" dir="ltr" maxlength="32" value="' + uname + '"></div>' +
+      '<div class="gm-field"><div class="gm-field-label">درباره (تا ۷۰ کاراکتر)</div><textarea id="pf-bio" class="gm-textarea" maxlength="70">' + bio + '</textarea></div>' +
+      '<div class="gm-field"><div class="gm-field-label">عکس پروفایل (jpg/png/webp تا ۵MB)</div><input id="pf-avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="عکس پروفایل"></div>' +
+      '<div class="gm-field" id="pf-error" style="color:#ff6b7a;font-size:12px"></div>' +
+      '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', function(e){
+      if (e.target === sheet) { close(); return; }
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'cancel') { close(); return; }
+      b.disabled = true; b.textContent = 'در حال ذخیره…';
+      (async function(){
+        var err = sheet.querySelector('#pf-error'); err.textContent = '';
+        var n = sheet.querySelector('#pf-name').value.trim();
+        var un = sheet.querySelector('#pf-uname').value.trim().replace(/^@/, '');
+        var ab = sheet.querySelector('#pf-bio').value.trim();
+        if (n.length < 2 || n.length > 25) throw new Error('نام نمایشی باید ۲ تا ۲۵ کاراکتر باشد');
+        if (ab.length > 70) throw new Error('متن درباره حداکثر ۷۰ کاراکتر است');
+        if (un && !/^[a-zA-Z0-9_]{3,32}$/.test(un)) throw new Error('نام کاربری فقط شامل حروف انگلیسی، عدد و _ است');
+        if (un && un !== (u && u.username)) {
+          var av = await fetch('/api/user/username-available?u=' + encodeURIComponent(un), { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var ad = await av.json().catch(function(){ return {}; });
+          if (!ad.available) throw new Error('این نام کاربری گرفته شده است');
+        }
+        var r = await fetch('/api/user/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ displayName: n, bio: ab }) });
+        var d = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(d.error || 'خطا در ذخیره');
+        if (un && un !== (u && u.username)) {
+          var ur = await fetch('/api/profile/username', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ username: un }) });
+          var ud = await ur.json().catch(function(){ return {}; });
+          if (!ur.ok) throw new Error(ud.error || 'خطا در نام کاربری');
+        }
+        var file = sheet.querySelector('#pf-avatar').files && sheet.querySelector('#pf-avatar').files[0];
+        if (file) {
+          var fd = new FormData(); fd.append('file', file);
+          var ar = await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) }, body: fd });
+          var ad2 = await ar.json().catch(function(){ return {}; });
+          if (!ar.ok) throw new Error(ad2.error || 'خطا در آپلود عکس');
+        }
+        if (getState() && getState().me) { getState().me.displayName = n; getState().me.bio = ab; }
+        toastMsg('پروفایل ذخیره شد'); close(); doClose();
+        if (window.VXUserInfo && window.VXUserInfo.open) window.VXUserInfo.open((u && u.username) || meName());
+      })().catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = 'ذخیره'; });
+    });
+  }
+
+window.VXUserInfo = { open: openUserInfo };
 
   // Hook openers
   if (typeof window.openProfile === 'function') {
