@@ -183,6 +183,18 @@
       var infoRows = '';
       if (info.description) infoRows += infoRowHTML('info', 'توضیحات', info.description, '', true);
       if (linkVal) infoRows += infoRowHTML('link', isCh ? 'لینک کانال' : 'لینک دعوت', linkVal, 'ltr', true);
+      /* channel-info-rows: Telegram-style channel facts, no fake actions */
+      if (isCh) {
+        var chRow = function(label, value) { return '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">' + escT(label) + '</div><div class="vx-info-value">' + escT(value) + '</div></div></div>'; };
+        infoRows += chRow('مشترکین', faNum(count));
+        infoRows += chRow('نوع کانال', info.visibility === 'public' ? 'عمومی' : 'خصوصی');
+        if (info.username) infoRows += chRow('نام کاربری', '@' + info.username);
+        infoRows += chRow('امضای پیامها', settings.signMessages ? 'روشن' : 'خاموش');
+        infoRows += chRow('محدود کردن ذخیره محتوا', settings.protectedContent || settings.restrictSaving ? 'روشن' : 'خاموش');
+        infoRows += chRow('گروه گفتگو', settings.discussionGroupId ? 'متصل' : 'متصل نیست');
+        infoRows += chRow('تاریخچه پستها', settings.historyVisible === false ? 'پنهان' : 'قابل مشاهده');
+        infoRows += chRow('ترجمه خودکار', settings.autoTranslate ? 'روشن' : 'خاموش');
+      }
       infoRows += '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
       if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
 
