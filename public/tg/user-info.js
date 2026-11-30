@@ -167,6 +167,7 @@
       if (!u && getState() && getState().users) {
         u = (getState() && getState().users).find(function(x){ return x.username === username; });
       }
+      if (u && u.isBot && window.VXBotInfo && window.VXBotInfo.open) { doClose(); window.VXBotInfo.open(username); return; }
       if (!u) {
         panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('user-x') + '<span>کاربر پیدا نشد</span></div></div>';
         reloadIcons(panel);

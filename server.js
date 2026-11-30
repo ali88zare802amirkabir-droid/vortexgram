@@ -173,7 +173,7 @@ if (LIVEKIT_WS_URL && !LIVEKIT_WS_URL.startsWith('ws://') && !LIVEKIT_WS_URL.sta
 }
 const LIVEKIT_ENABLED    = !!(LIVEKIT_API_KEY && LIVEKIT_API_SECRET && LIVEKIT_WS_URL);
 function botPublicUser() {
-  return publicUser({ username: BOT_USERNAME, uid: BOT_UID, displayName: BOT_NAME, isAdmin: false, banned: false });
+  return publicUser({ username: BOT_USERNAME, uid: BOT_UID, displayName: BOT_NAME, isAdmin: false, banned: false, isBot: true });
 }
 
 /* ---------- حساب‌های ربات (isBot) ---------- */
