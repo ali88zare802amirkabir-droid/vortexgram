@@ -169,12 +169,14 @@
         h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
+        if (S() && S().isStaff) h += '<button type="button" class="vx-action-card vx-action-primary" data-act="edit"><span class="vx-action-ic">' + I('pencil') + '</span><span class="vx-action-label">ویرایش</span></button>';
       } else {
         h += '<button type="button" class="vx-action-card" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="mute"><span class="vx-action-ic">' + I(isMutedRoom ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (isMutedRoom ? 'صدا دار' : 'بی‌صدا') + '</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="add-members"><span class="vx-action-ic">' + I('user-plus') + '</span><span class="vx-action-label">افزودن</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
+        if (S() && S().isStaff) h += '<button type="button" class="vx-action-card vx-action-primary" data-act="edit"><span class="vx-action-ic">' + I('pencil') + '</span><span class="vx-action-label">ویرایش</span></button>';
       }
       h += '</section>';
 
@@ -248,6 +250,7 @@
       if (act === 'add-members') { toastMsg('افزودن عضو'); return; }
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
       if (act === 'more') { await handleMore(rid, isCh, info); return; }
+      if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
       if (act === 'hero-av') { if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
       if (act === 'leave') { await handleLeave(gid, isCh); return; }
       if (act === 'delete') { await handleDelete(gid, isCh); return; }
