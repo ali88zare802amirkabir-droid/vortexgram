@@ -436,7 +436,7 @@
       + '<div class="vx-info-ic">' + I(icon) + '</div>'
       + '<div class="vx-info-main">'
       +   '<div class="vx-info-label">' + escT(label) + '</div>'
-      +   '<div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</div>'
+      +   '<div class="vx-info-value"><bdi' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</bdi></div>'
       + '</div>'
       + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
       + '</button>';
@@ -483,6 +483,12 @@
       btn.addEventListener('click', function(e){
         e.preventDefault();
         copyWithToast(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label'));
+        var flash = document.createElement('span');
+        flash.className = 'vx-copy-flash';
+        flash.setAttribute('aria-hidden', 'true');
+        flash.textContent = 'کپی شد';
+        btn.appendChild(flash);
+        setTimeout(function(){ flash.remove(); }, 950);
       });
     });
 
@@ -544,8 +550,8 @@
       var sw = tabBar.scrollWidth, cw = tabBar.clientWidth, sl = tabBar.scrollLeft;
       var max = sw - cw;
       if (max <= 1) {
-        tabBar.style.webkitMaskImage = 'none';
-        tabBar.style.maskImage = 'none';
+        tabBar.classList.remove('is-scrollable');
+
         setTabEdgeFades(tabBar, false, false);
         return;
       }
@@ -563,9 +569,9 @@
         fadeLeft = fromStart > 1 ? '24px' : '0px';
         fadeRight = fromEnd > 1 ? '24px' : '0px';
       }
-      var mask = 'linear-gradient(90deg, transparent 0, #000 ' + fadeLeft + ', #000 calc(100% - ' + fadeRight + '), transparent 100%)';
-      tabBar.style.webkitMaskImage = mask;
-      tabBar.style.maskImage = mask;
+      tabBar.classList.toggle('is-scrollable', true);
+
+
       setTabEdgeFades(tabBar, fadeLeft !== '0px', fadeRight !== '0px');
     }
 
