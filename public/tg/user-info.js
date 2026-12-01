@@ -141,6 +141,28 @@
     return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
   }
 
+  /* Local canvas sampling: dominant avatar tint drives the hero aura. */
+  function sampleAvatarColor(url, hero) {
+    if (!hero || !url) return;
+    try {
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 12;
+          var ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, 12, 12);
+          var px = ctx.getImageData(0, 0, 12, 12).data, r = 0, g = 0, b = 0, n = 0;
+          for (var i = 0; i < px.length; i += 4) {
+            if (px[i + 3] < 40) continue;
+            r += px[i]; g += px[i + 1]; b += px[i + 2]; n++;
+          }
+          if (n) hero.style.setProperty('--vx-hero-rgb', [Math.round(r/n), Math.round(g/n), Math.round(b/n)].join(', '));
+        } catch(e){}
+      };
+      img.src = url;
+    } catch(e){}
+  }
+
   async function openUserInfo(username) {
     if (!username) return;
     var me = getMe() || {};
@@ -212,6 +234,7 @@
         statusHtml = '<span>' + escT(ls ? ('آخرین بازدید: ' + ls) : 'آخرین بازدید: اخیراً') + '</span>';
       }
 
+       var topStatus = u.online ? 'آنلاین' : ('آخرین بازدید: ' + String(u.lastSeen || 'اخیراً'));
       // badges
       var badges = '';
       if (u.verified || u.isVerified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';
@@ -229,6 +252,7 @@
       h += '  <div class="vx-topbar-center">';
       h += '    <div class="vx-topbar-mini-av" style="background:' + (u.avatar ? 'transparent' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</div>';
       h += '    <span class="vx-topbar-title">' + escT(display) + '</span>';
+      h += '    <div class="vx-topbar-sub">' + escT(topStatus) + '</div>';
       h += '  </div>';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
       h += (!isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit-contact" aria-label="ویرایش مخاطب">' + I('pencil') + '</button>' : '');
@@ -238,6 +262,7 @@
       h += '<div class="vx-info-scroll tg-scroll">';
       // hero
       h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+      h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap">';
@@ -339,6 +364,8 @@
       h += '</div>'; // scroll
 
       panel.innerHTML = h;
+      var heroEl = panel.querySelector('.vx-hero');
+      if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
 
@@ -464,6 +491,8 @@
     scrollHandler = function(){
       var st = scrollEl.scrollTop || 0;
       panel.classList.toggle('is-scrolled', st > 24);
+      var ct = Math.max(0, Math.min(1, st / 140));
+      panel.style.setProperty('--vx-c', ct.toFixed(3));
       // avatar scale 112 -> 40
       var t = Math.max(0, Math.min(1, st / 140));
       var scale = 1 - (t * 0.643); // 1 -> ~0.357 gives 112 -> ~40

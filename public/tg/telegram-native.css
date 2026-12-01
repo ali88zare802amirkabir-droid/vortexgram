@@ -86,6 +86,72 @@
   .vx-info-panel .vx-copy-flash { animation-duration: 1ms; }
 }
 
+/* Phase 1 — live hero: brand tokens and a single authored motion moment. */
+.vx-info-panel {
+  --vx-purple: #7C5CFC;
+  --vx-cyan: #00D4FF;
+  --vx-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --vx-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+.vx-info-panel .vx-hero { position: relative; isolation: isolate; overflow: hidden; }
+.vx-info-panel .vx-hero-aura {
+  position: absolute; inset: -24% -12% 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 50% 32%, rgba(var(--vx-hero-rgb, 124, 92, 252), .36), transparent 64%);
+  filter: blur(38px) saturate(135%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+}
+.vx-info-panel .vx-hero-av,
+.vx-info-panel .vx-hero-av-ring,
+.vx-info-panel .vx-hero-av-core { width: 128px; height: 128px; }
+.vx-info-panel .vx-hero-av { filter: drop-shadow(0 0 18px rgba(var(--vx-hero-rgb, 124, 92, 252), .3)); }
+.vx-info-panel .vx-hero-av-ring { position: relative; padding: 3px; background: transparent; overflow: visible; }
+.vx-info-panel .vx-hero-av-ring::before {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; z-index: -1;
+  background: conic-gradient(from 0deg, var(--vx-purple), var(--vx-cyan), var(--vx-purple));
+  animation: vx-ring-spin 14s linear infinite;
+}
+@keyframes vx-ring-spin { to { transform: rotate(360deg); } }
+.vx-info-panel .vx-online-dot { animation: vx-online-pulse 2.2s ease-out infinite; }
+@keyframes vx-online-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, .45); }
+  70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0); }
+}
+.vx-info-panel .vx-badge {
+  position: relative; overflow: hidden; backdrop-filter: blur(10px) saturate(140%);
+  background: var(--surface-container-high); border-color: var(--border-soft);
+  box-shadow: 0 2px 10px rgba(var(--primary-rgb), .12);
+}
+.vx-info-panel .vx-badge::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .16) 50%, transparent 68%);
+  transform: translateX(120%); animation: vx-badge-shine 4s ease-in-out infinite;
+}
+@keyframes vx-badge-shine { 0%, 55% { transform: translateX(120%); } 85%, 100% { transform: translateX(-120%); } }
+.vx-info-panel .vx-topbar-center { flex-direction: column; gap: 0; min-width: 0; }
+.vx-info-panel .vx-topbar-mini-av { opacity: calc(.35 + var(--vx-c, 0) * .65); }
+.vx-info-panel .vx-topbar-sub {
+  font-size: 11px; line-height: 14px; color: var(--text-2);
+  max-height: calc(var(--vx-c, 0) * 14px); opacity: var(--vx-c, 0); overflow: hidden;
+  transition: opacity .18s linear;
+}
+.vx-info-panel .vx-hero-inner {
+  transform: translateY(calc(var(--vx-c, 0) * -16px)) scale(calc(1 - var(--vx-c, 0) * .05));
+  transform-origin: center top; will-change: transform;
+}
+@media (max-width: 500px) {
+  .vx-info-panel .vx-hero-av,
+  .vx-info-panel .vx-hero-av-ring,
+  .vx-info-panel .vx-hero-av-core { width: 112px; height: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-info-panel .vx-hero-av-ring::before,
+  .vx-info-panel .vx-badge::after,
+  .vx-info-panel .vx-online-dot { animation: none; }
+  .vx-info-panel .vx-hero-inner { transform: none; }
+}
+
 /* Profile QR is centered; the QR itself keeps its scannable light/dark contrast. */
 .vx-qr-box { display: flex; justify-content: center; align-items: center; padding: 16px; }
 .vx-qr-box svg { max-width: min(72vw, 260px); height: auto; border-radius: 8px; }
