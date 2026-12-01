@@ -14,6 +14,8 @@ add('docs/entity-redesign-plan.md');
 add('docs/group-management-phase.md');
 add('docs/cleanup-report.md');
 add('docs/telegram-reference-checklist.md');
+add('docs/visual-comparison-report.md');
+for (const f of ['shell-desktop.png','shell-mobile.png','user-info-desktop.png','user-info-mobile.png','group-info-desktop.png','group-info-mobile.png','channel-info-desktop.png','channel-info-mobile.png','bot-info-desktop.png','bot-info-mobile.png']) add('design-reference/original/'+f);
 for (const f of ['user', 'group', 'channel', 'bot']) {
   for (const v of ['desktop', 'mobile']) {
     for (const n of ['information', 'editing']) add(`artifacts/screenshots/${f}/${f}-${n}-${v}.png`);
