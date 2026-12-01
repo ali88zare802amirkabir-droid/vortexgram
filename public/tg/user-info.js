@@ -551,6 +551,14 @@
       if (act === 'hero-av') { await openAvatarViewer(username, isSelf, u.avatar); return; }
     };
 
+    // Light highlight follows the pointer on cards and rows.
+    panel.onpointermove = function(e){
+      var t = e.target.closest('.vx-card, .vx-info-row'); if (!t) return;
+      var r = t.getBoundingClientRect();
+      t.style.setProperty('--vx-px', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+      t.style.setProperty('--vx-py', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+    };
+
     // Notifications row: off opens the real mute sheet, on unmutes immediately.
     var muteToggle = panel.querySelector('[data-toggle="mute"]');
     if (muteToggle) muteToggle.addEventListener('change', async function(){
