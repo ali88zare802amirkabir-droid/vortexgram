@@ -13,6 +13,7 @@ add('artifacts/FINAL_REPORT.md');
 add('docs/entity-redesign-plan.md');
 add('docs/group-management-phase.md');
 add('docs/cleanup-report.md');
+add('docs/telegram-reference-checklist.md');
 for (const f of ['user', 'group', 'channel', 'bot']) {
   for (const v of ['desktop', 'mobile']) {
     for (const n of ['information', 'editing']) add(`artifacts/screenshots/${f}/${f}-${n}-${v}.png`);
