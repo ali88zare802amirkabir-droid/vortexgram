@@ -1,56 +1,69 @@
-# VortexGram — Telegram-accurate entity interfaces — Final report
+# VortexGram — Telegram-native entity interfaces — Final report
 
 Branch: `feature/telegram-info-edit` · Date: 2026-12-01
 
-## Completed interfaces
-1. User Information + User Editing (real APIs: display name, bio, username availability, avatar)
-2. Group Information + Group Editing (management panel, permissions, members, admins, invites, log)
-3. Channel Information + Channel Editing (channel-specific facts: subscribers, type, signing, protected content, discussion group, post history, auto-translation)
-4. Bot Information + Bot Editing (real `/api/user/vortex_bot` data; admin-only key rotate/revoke)
+## Direction change (this pass)
+The previous VortexGram-glass interpretation was rejected. The four entity interfaces were rebuilt against
+Telegram's flat material/light reference: solid `#ffffff` surfaces, `#f4f4f5` section gaps, `#e6e6e6` dividers,
+`#3390ec` accent, `#000000`/`#707579` text, 56px top bars and rows, 120px/100px avatars, 48px circular action
+buttons, 424px desktop side panels and full-screen/bottom-sheet mobile layouts. The surrounding messenger
+shell, Settings, theme engine, auth, chat list and unrelated features were not changed.
 
-## Telegram IA, VortexGram skin
-- Back arrow on the right (RTL), centered title, more menu on the left; Edit in header for self/staff/admin.
-- Hero avatar/name/status, action row, grouped info cards with separators, tabs, danger row, collapse-on-scroll.
-- Management rows: members, admins, permissions, invite links, recent actions — all wired to real components.
-- Visual system preserved: existing glass cards, Vazirmatn, `#0D0D0F/#111115`, violet/cyan accents, `#vxi-*` icons, 250ms transitions, RTL/LTR.
+## Interfaces rebuilt
+1. **User Information** — flat profile header, circular action row, grouped rows, tabs, collapse-on-scroll.
+2. **User Editing** — Telegram toolbar in a side panel (desktop) / bottom sheet (mobile); real display name,
+   username availability, bio and avatar APIs; inline validation and loading/error states.
+3. **Group Information** — group-specific rows and management entry points (members, admins, permissions,
+   invites, recent actions, media).
+4. **Group Editing** — group-only fields (group type, history, forum topics, welcome message, members,
+   community block) with flat rows and real save behavior.
+5. **Channel Information** — channel-only facts: subscribers, type, username, signatures, protected content,
+   discussion group, post history, auto-translation.
+6. **Channel Editing** — channel-only field set (`نوع کانال`, subscriber-facing history, signatures,
+   restricted saving, discussion group, post history, auto-translation); no group-only options.
+7. **Bot Information** — real `/api/user/vortex_bot` data; only supported actions; no fake commands.
+8. **Bot Editing** — admin-only sheet using real `/api/admin/bots/:username/rotate-key` and `/revoke-keys`.
 
-## Files modified (this branch)
-`public/tg/user-info.js`, `public/tg/group-info.js`, `public/tg/bot-info.js` (new), `public/components/GroupManagementPanel.js`, `server.js` (bot `isBot`), `public/index.html`, `public/sw.js`, plus docs and regression scripts.
+## Reference limitation (disclosed)
+External reference retrieval was unavailable: `webfetch` timed out, `websearch` errored, and
+`browser.tabs.open https://telegram.org/apps` returned `ERR_TUNNEL_CONNECTION_FAILED (-111)`. No Telegram
+Desktop/Android build is installed and `design-reference/` contained no screenshots. Therefore the rebuild
+used the documented Telegram UI constants recorded in `docs/telegram-reference-checklist.md` consistently
+for both platforms. Real reference screenshots can be placed in `design-reference/` for a later re-measure.
 
-## Files removed
-None. The three diagnostic scripts (`scripts/debug-sheet.js`, `scripts/repro-more-button.js`, `scripts/repro-three.js`) were kept per instruction. See `docs/cleanup-report.md`.
+## Files changed on this pass
+`public/tg/telegram-native.css` (new, scoped), `public/tg/user-info.js`, `public/tg/group-info.js`,
+`public/tg/bot-info.js`, `public/components/GroupManagementPanel.js`, `public/index.html`, `public/sw.js`,
+`docs/telegram-reference-checklist.md` (new), `scripts/test-telegram-native.js` (new),
+`scripts/capture-final-artifacts.js`.
 
-## Backend changes
-- `botPublicUser()` now exposes `isBot: true` so the client can route bot profiles to the bot panel. No new endpoints.
+No files deleted. The three diagnostic scripts were kept. `.gitignore` was not modified.
 
-## Security / authorization
-- All edits use existing authenticated endpoints; server-side permissions unchanged.
-- No unsafe innerHTML; all user-controlled values escaped with existing helpers.
-- Bot key actions are admin-only and confirmed server-side.
-- CSP unchanged (new files are external scripts/styles).
+## Backend / security
+No backend routes or database changes. All actions call existing authenticated endpoints; bot key actions are
+admin-gated server-side. Fake `community`/`appearance`/`discussion`/`subscribers` click handlers were removed;
+these are now static read-only rows. CSP, sanitization, auth and security tests unchanged.
 
-## Tests executed
-| Test | Result |
+## Verification
+| Check | Result |
 |---|---|
+| `scripts/test-telegram-native.js` (computed styles + dimensions, desktop & mobile) | **127/127 PASS** |
 | `scripts/test-profile-edit.js` | 8/8 PASS |
 | `scripts/test-entity-info.js` | 4/4 PASS |
 | `scripts/test-group-management.js` | 8/8 PASS |
 | `scripts/test-bot-info.js` | 4/4 PASS |
-| `node --test tests/security.test.js tests/ai.test.js` | 72/77 PASS (5 pre-existing env/spec failures) |
-| eslint / encoding / `node --check` | PASS / 0 / PASS |
+| eslint / encoding / `node --check` | 0 issues / 0 issues / PASS |
 
-## Known limitations
-- Split first/last name editing, bot commands/about API, invite-link expiry/usage limits, rich welcome editor, reaction picker, public-username validation, virtualized member list and full focus trap are unsupported by the current backend and were not faked.
-- Five security test failures are pre-existing/environmental (OTP env, shared rate-limit counters, landing inline script, restart rate-limit, privacy wording).
+Measured: panel `rgb(255,255,255)`, no `backdrop-filter`, no `box-shadow`, no gradient; top bar 56px;
+avatar 120px desktop / 100px mobile; accent `rgb(51,144,236)`; group and channel editing field sets differ.
 
 ## Screenshots
 16 real screenshots (8 views × desktop/mobile) in `artifacts/screenshots/{user,group,channel,bot,desktop,mobile}/`.
+Each was captured from the running app at 1440×900 and 390×844 and visually inspected; information and editing
+shots are distinct, and group/channel screens differ.
 
-## Delivered ZIP — verification
-Path: `artifacts/VortexGram_Telegram_Interface_Final.zip`
-- Format: ZIP with Deflate **level 9** (explicit `zlib.deflateRawSync({level: 9})`, see `scripts/build-final-zip.js`).
-- Size: ~1.67 MiB (exact byte count reported in the final delivery message, since it changes when this report is regenerated).
-- Entries: **20** = 16 PNG screenshots + `FINAL_REPORT.md` + 3 implementation docs.
-- Integrity: extraction test to a clean temp folder passed (20/20 files); every local header uses method 8; every entry re-inflated and CRC32 matched; no failures.
-- Excluded: `node_modules`, `.git`, `.env`/secrets, caches, temp DBs and source tree.
-- Note: screenshots and the ZIP are ignored by the repo’s pre-existing `.gitignore` (`screenshots/`, `*.zip`); they are present on disk and are not committed, and `.gitignore` was not modified.
+## Delivered ZIP
+`artifacts/VortexGram_Telegram_Interface_Final.zip` — Deflate level 9, 21 entries (16 PNGs + this report +
+`entity-redesign-plan.md`, `group-management-phase.md`, `cleanup-report.md`, `telegram-reference-checklist.md`).
+No `node_modules`, `.git`, `.env`, secrets, caches, temp DBs or source tree. Extraction and CRC checks passed.
+Screenshots and ZIP remain gitignored by pre-existing rules; they are delivered on disk without changing `.gitignore`.
