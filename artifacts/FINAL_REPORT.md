@@ -75,3 +75,11 @@ VortexGram identity is preserved and Telegram information hierarchy/interaction 
 `artifacts/VortexGram_Telegram_Interface_Final.zip` — Deflate level 9. Contains final verified screenshots,
 baseline comparison screenshots, final report, and implementation/comparison docs. No `node_modules`, `.git`,
 `.env`, secrets, caches, temp DBs, or source tree. Integrity verified after build.
+
+## Follow-up: user/contact panel completion
+The user/contact panel was completed with Telegram-style structure and VortexGram visuals only: real avatar
+gallery, mute presets, viewer-scoped contact fields with private note, birthday, real report/clear-history/
+share, tab counters and common groups, per-contact self-destruct timer, and a locally generated profile QR
+that was independently decoded back to the real profile URL. See `docs/user-info-backend-support.md` and
+`docs/user-info-completion-report.md` for the support matrix, commits and test results. Seven feature
+screenshot pairs (desktop/mobile) were added to the archive.
