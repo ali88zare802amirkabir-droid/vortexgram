@@ -130,6 +130,7 @@
       if (S()) { S().info = d.info; S().settings = d.settings || {}; S().isStaff = !!d.isStaff; S().isOwner = d.info && d.info.myRole === 'owner'; S().isChannel = d.info && (d.info.type || 'group') === 'channel'; }
       var info = d.info || {};
       var isCh = (info.type || (g && g.type) || 'group') === 'channel';
+      panel.dataset.entityType = isCh ? 'channel' : 'group';
       var settings = d.settings || {};
       var display = String(info.name || (g && g.name) || (isCh ? 'کانال' : 'گروه')).trim();
       var gcols = gradColors(display); var avGrad = gradOf(display); var init = initial(display);
