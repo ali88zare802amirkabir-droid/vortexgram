@@ -316,6 +316,7 @@
         danger += dangerRowHTML(hasContact ? 'user-minus' : 'user-plus', hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', hasContact ? 'remove-contact' : 'add-contact', false);
         danger += dangerRowHTML('ban', 'مسدود کردن', 'block', true);
         danger += dangerRowHTML('alert-triangle', 'گزارش', 'report', true);
+        danger += dangerRowHTML('x', 'پاک کردن تاریخچه', 'clear-history', false);
       }
       if (danger) h += '<section class="vx-card vx-danger-card" data-stagger="1">' + danger + '</section>';
 
@@ -470,8 +471,8 @@
       });
     });
 
-    // General actions
-    panel.addEventListener('click', async function(e){
+    // General actions — assign (not add) so reopening the reused panel never stacks listeners.
+    panel.onclick = async function(e){
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       // ignore if inside copy row (it has data-copy)
@@ -495,8 +496,9 @@
       if (act === 'remove-contact') { await handleRemoveContact(username); return; }
       if (act === 'block') { await handleBlock(username); return; }
       if (act === 'report') { await handleReport(username); return; }
+      if (act === 'clear-history') { await handleClearHistory(username); return; }
       if (act === 'hero-av') { await openAvatarViewer(username, isSelf, u.avatar); return; }
-    });
+    };
 
     // Notifications row: off opens the real mute sheet, on unmutes immediately.
     var muteToggle = panel.querySelector('[data-toggle="mute"]');
@@ -661,6 +663,7 @@
       items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: hasContact ? 'user-minus' : 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
     }
     items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
+      if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
     var meInfo = getMe() || {};
     if (!isSelf && meInfo.isAdmin) {
       items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
@@ -671,11 +674,12 @@
     }
     var v = await actionSheet({ title: 'بیشتر', items: items });
     if (!v) return;
-    if (v === 'share') await shareUser(username, u);
+    if (v === 'share') await shareContact(username, u);
     if (v === 'add-contact') await handleAddContact(username);
     if (v === 'remove-contact') await handleRemoveContact(username);
     if (v === 'block') await handleBlock(username);
     if (v === 'report') await handleReport(username);
+    if (v === 'clear-history') await handleClearHistory(username);
     if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
@@ -696,10 +700,40 @@
   async function handleReport(username) {
     var ok = confirmDialog ? await confirmDialog({ title: 'گزارش', text: 'این کاربر گزارش شود؟', ok: 'گزارش', cancel: 'انصراف', danger: true }) : window.confirm('این کاربر گزارش شود؟');
     if (!ok) return;
-    try { await fetch('/api/user/' + encodeURIComponent(username) + '/report', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('گزارش ثبت شد'); }
-    catch(e){ toastMsg('خطا در گزارش'); }
+    var reason = '';
+    if (typeof window.uPrompt === 'function') reason = (await window.uPrompt('دلیل گزارش', '', 'دلیل (اختیاری)')) || '';
+    try {
+      var r = await fetch('/api/user/' + encodeURIComponent(username) + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ reason: reason }) });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.error || 'خطا');
+      toastMsg('گزارش ثبت شد');
+    } catch(e){ toastMsg(e.message || 'خطا در گزارش'); }
   }
-
+  async function handleClearHistory(username) {
+    var ok = confirmDialog ? await confirmDialog({ title: 'پاک کردن تاریخچه', text: 'تاریخچه این گفتگو فقط برای شما پاک شود؟', ok: 'پاک کردن', cancel: 'انصراف', danger: true }) : window.confirm('تاریخچه پاک شود؟');
+    if (!ok) return;
+    try {
+      var r = await fetch('/api/user/' + encodeURIComponent(username) + '/clear-history', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.error || 'خطا');
+      var rid = dmRid(username), st0 = getState();
+      if (st0 && st0.rooms) delete st0.rooms[rid];
+      if (st0 && st0.chatState) delete st0.chatState[rid];
+      toastMsg('تاریخچه پاک شد'); doClose();
+    } catch(e){ toastMsg(e.message || 'خطا در پاک کردن تاریخچه'); }
+  }
+  async function shareContact(username, u) {
+    var name = (u && u.displayName) || username;
+    var phone = (u && u.phone) || '';
+    var card = 'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:' + name.replace(/[;,\\r\n]/g, ' ') + '\r\nN:;' + username.replace(/[;,\\r\n]/g, ' ') + ';;;\r\n'
+      + (phone ? 'TEL;TYPE=CELL:' + phone.replace(/[^0-9+]/g, '') + '\r\n' : '')
+      + 'URL:' + location.origin + '/user/' + encodeURIComponent(username) + '\r\nEND:VCARD';
+    // Always copy the real contact card; the native share sheet is an optional extra.
+    copyWithToast(card, 'کارت مخاطب');
+    if (navigator.share) {
+      try { await navigator.share({ title: name, text: card, url: location.origin + '/user/' + encodeURIComponent(username) }); } catch(e){}
+    }
+  }
   // Export
   
   /* Telegram-style mute sheet, backed by the real /api/chats/state endpoint. */

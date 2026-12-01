@@ -2793,8 +2793,35 @@ app.patch('/api/user/:username/contact-details', auth, (req, res) => {
   res.json({ ok: true, details: rec });
 });
 
-app.post('/api/user/:username/report', auth, (req, res) => { res.json({ ok: true, reported: true }); });
-app.post('/api/user/:username/clear-history', auth, (req, res) => { res.json({ ok: true }); });
+app.post('/api/user/:username/report', auth, (req, res) => {
+  if (!authRateOk('user-report:' + req.user.username, 12, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — کمی صبر کن' });
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!db.users.some(x => x.username === target)) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  if (target === req.user.username) return res.status(400).json({ error: 'نمی‌توانید خودتان را گزارش کنید' });
+  const reason = safeContactText((req.body || {}).reason, 240) || 'گزارش از طریق نمایه کاربر';
+  db.reports = db.reports || [];
+  db.reports.push({ id: crypto.randomUUID(), type: 'user', target, roomId: null, msgId: null, from: req.user.username, reason, time: Date.now() });
+  saveDB();
+  res.json({ ok: true, reported: true });
+});
+app.post('/api/user/:username/clear-history', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!db.users.some(x => x.username === target)) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  const roomId = 'dm:' + [req.user.username, target].sort().join('|');
+  if (!canAccess(roomId, req.user.username)) return res.json({ ok: true, cleared: 0 });
+  // Clear the viewer's own copy only: other participants keep their history.
+  let cleared = 0;
+  for (const m of (db.messages[roomId] || [])) {
+    if (!m || typeof m !== 'object') continue;
+    if (!Array.isArray(m.hiddenFor)) m.hiddenFor = [];
+    if (!m.hiddenFor.includes(req.user.username)) { m.hiddenFor.push(req.user.username); cleared++; }
+  }
+  const rs = readStateOf();
+  if (rs[roomId]) delete rs[roomId][req.user.username];
+  if (db.chatState && db.chatState[req.user.username]) delete db.chatState[req.user.username][roomId];
+  saveDB();
+  res.json({ ok: true, cleared });
+});
 app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
