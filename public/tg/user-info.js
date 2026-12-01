@@ -201,11 +201,12 @@
 
       // topbar (collapsing)
       h += '<div class="vx-info-topbar">';
-      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بستن">' + I(mobile() ? 'arrow-right' : 'x') + '</button>';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
       h += '  <div class="vx-topbar-center">';
       h += '    <div class="vx-topbar-mini-av" style="background:' + (u.avatar ? 'transparent' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</div>';
       h += '    <span class="vx-topbar-title">' + escT(display) + '</span>';
       h += '  </div>';
+      h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
@@ -230,7 +231,6 @@
       h += '<section class="vx-quick" data-stagger="1">';
       var actions = [];
       if (isSelf) {
-        actions.push({ act:'edit', icon:'pencil', label:'ویرایش' });
         actions.push({ act:'msg', icon:'message-circle', label:'پیام‌ها' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
         actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });

@@ -7,6 +7,7 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
   const A = await req('POST', '/api/register', { username: 'en' + Date.now().toString(36).slice(-5), password: 'Test12345!', displayName: 'آلیس' });
   const g = await req('POST', '/api/groups', { name: 'گروه اطلاعات', type: 'group' }, A.json.token);
   const ch = await req('POST', '/api/groups', { name: 'کانال اطلاعات', type: 'channel' }, A.json.token);
+  console.log('SETUP', JSON.stringify({ reg: A.status, g: g.status, gid: g.json && g.json.group && g.json.group.id, ch: ch.status, cid: ch.json && ch.json.group && ch.json.group.id }));
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'fa-IR' });
   await c.addInitScript(({ tok, me }) => { localStorage.setItem('ft_token', tok); localStorage.setItem('ft_me', JSON.stringify(me)); localStorage.setItem('ft_me_ts', String(Date.now())); localStorage.setItem('vx_pwa_dismissed', '1'); try { navigator.serviceWorker.register = () => Promise.reject(new Error('sw')); } catch (e) {} }, { tok: A.json.token, me: A.json.me });
@@ -14,9 +15,12 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
   await p.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1400);
   await p.waitForFunction(() => window.VXGroupSettings && typeof window.VXGroupSettings.openInfo === 'function', null, { timeout: 10000 }).catch(() => {});
   for (const [kind, id, expect] of [['group', g.json.group.id, 'گروه اطلاعات'], ['channel', ch.json.group.id, 'کانال اطلاعات']]) {
+    const svcErr = await p.evaluate(r => { window.VXGroupSettings._S.gid = r; return window.VXGroupSettings._svc.getInfo().then(() => 'ok').catch(e => e.message); }, id);
+    console.log('SVC', kind, svcErr);
     await p.evaluate(r => window.VXGroupSettings.openInfo(r), 'group:' + id); await p.waitForTimeout(800);
-    const m = await p.evaluate(() => { const panel = document.querySelector('.tg-panel-new'); if (!panel) return { open: false }; const t = panel.textContent; return { open: true, title: (panel.querySelector('.vx-hero-name')||{}).textContent, edit: !!panel.querySelector('.vx-action-card[data-act="edit"]'), labels: ['اعضا','ادمین ها','مجوزها','لینکهای دعوت','اقدامات اخیر'].filter(x => t.includes(x)) }; });
-    rec('info-' + kind, m.open && m.title === expect && m.edit, m);
+    const m = await p.evaluate(() => { const panel = document.querySelector('.tg-panel-new'); if (!panel) return { open: false }; const t = panel.textContent; return { open: true, title: (panel.querySelector('.vx-hero-name')||{}).textContent, edit: !!panel.querySelector('[data-act="edit"]'), labels: ['اعضا','ادمین ها','مجوزها','لینکهای دعوت','اقدامات اخیر'].filter(x => t.includes(x)), text: t.slice(0,200) }; });
+    const dbg = (await p.evaluate(() => (document.querySelector('.tg-panel-new')||{}).outerHTML||'')).slice(0,300);
+    rec('info-' + kind, m.open && m.title === expect && m.edit, Object.assign({}, m, { html: dbg }));
     await p.screenshot({ path: path.join(OUT, 'info-' + kind + '.png'), animations: 'disabled' }).catch(() => {});
     if (kind === 'channel') {
       const special = await p.evaluate(() => { const t = document.querySelector('.tg-panel-new').textContent; return ['امضای پیامها','محدود کردن ذخیره محتوا','گروه گفتگو','مشترکین','ترجمه خودکار'].filter(x => t.includes(x)); });

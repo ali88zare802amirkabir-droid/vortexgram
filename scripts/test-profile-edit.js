@@ -14,10 +14,10 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
     await p.waitForFunction(() => window.VXUserInfo && typeof window.VXUserInfo.open === 'function', null, { timeout: 10000 }).catch(() => {});
     await p.evaluate(u => window.VXUserInfo.open(u), A.json.me.username); await p.waitForTimeout(700);
     await p.screenshot({ path: path.join(OUT, 'user-info-' + tag + '.png'), animations: 'disabled' }).catch(() => {});
-    const hasEdit = await p.evaluate(() => !!document.querySelector('.vx-action-card[data-act="edit"]'));
+    const hasEdit = await p.evaluate(() => !!document.querySelector('[data-act="edit"]'));
     rec('profile-edit-button-' + tag, hasEdit, { hasEdit });
     if (!hasEdit) { await c.close(); continue; }
-    await p.click('.vx-action-card[data-act="edit"]'); await p.waitForTimeout(400);
+    await p.click('[data-act="edit"]'); await p.waitForTimeout(400);
     const opened = await p.evaluate(() => !!document.querySelector('.gm-sheet.is-open #pf-name'));
     rec('profile-editor-open-' + tag, opened, { opened });
     if (!opened) { await c.close(); continue; }

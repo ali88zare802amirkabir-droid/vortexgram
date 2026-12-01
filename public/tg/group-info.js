@@ -145,7 +145,7 @@
 
       var h = '';
       h += '<div class="vx-info-topbar">';
-      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بستن">' + I(mobile() ? 'arrow-right' : 'x') + '</button>';
+      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
       h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div><span class="vx-topbar-title">' + escT(display) + '</span></div>';
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
@@ -165,16 +165,11 @@
       if (isCh) {
         var subscribed = !!info.isMember || !!info.subscribed || info.myRole;
         h += '<button type="button" class="vx-action-card vx-action-primary" data-act="subscribe"><span class="vx-action-ic">' + I(subscribed ? 'check' : 'plus') + '</span><span class="vx-action-label">' + (subscribed ? 'عضو هستید' : 'عضویت') + '</span></button>';
-        h += '<button type="button" class="vx-action-card" data-act="mute"><span class="vx-action-ic">' + I(isMutedRoom ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (isMutedRoom ? 'صدا دار' : 'بی‌صدا') + '</span></button>';
-        h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
         if (S() && S().isStaff) h += '<button type="button" class="vx-action-card vx-action-primary" data-act="edit"><span class="vx-action-ic">' + I('pencil') + '</span><span class="vx-action-label">ویرایش</span></button>';
       } else {
         h += '<button type="button" class="vx-action-card" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button>';
-        h += '<button type="button" class="vx-action-card" data-act="mute"><span class="vx-action-ic">' + I(isMutedRoom ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (isMutedRoom ? 'صدا دار' : 'بی‌صدا') + '</span></button>';
-        h += '<button type="button" class="vx-action-card" data-act="add-members"><span class="vx-action-ic">' + I('user-plus') + '</span><span class="vx-action-label">افزودن</span></button>';
-        h += '<button type="button" class="vx-action-card" data-act="search"><span class="vx-action-ic">' + I('search') + '</span><span class="vx-action-label">جست‌وجو</span></button>';
         h += '<button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button>';
         if (S() && S().isStaff) h += '<button type="button" class="vx-action-card vx-action-primary" data-act="edit"><span class="vx-action-ic">' + I('pencil') + '</span><span class="vx-action-label">ویرایش</span></button>';
       }
@@ -197,6 +192,18 @@
       }
       infoRows += '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
       if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+      /* Telegram-style management entry points — all wired to real components */
+      var manage = '';
+      var mgRow = function(act, label, icon, badge) { return '<button type="button" class="vx-info-row" data-act="' + act + '"><div class="vx-info-ic">' + I(icon) + '</div><div class="vx-info-main"><div class="vx-info-label">' + label + '</div></div>' + (badge ? '<span class="gm-badge">' + badge + '</span>' : '') + '</button>'; };
+      manage += mgRow('manage-members', 'اعضا', 'user', faNum(count));
+      manage += mgRow('manage-media', 'رسانهها و فایلها', 'image', '');
+      if (S() && S().isStaff) {
+        manage += mgRow('manage-admins', 'ادمینها', 'crown', '');
+        manage += mgRow('manage-permissions', 'مجوزها', 'shield', '');
+        manage += mgRow('manage-invites', 'لینکهای دعوت', 'link', '');
+        manage += mgRow('manage-log', 'اقدامات اخیر', 'clock', '');
+      }
+      h += '<section class="vx-card vx-info-card" data-stagger="1">' + manage + '</section>';
 
       var tabs = isCh ? ['media','files','links','music','voice','gif'] : ['members','media','files','links','music','voice','gif'];
       var tabLabels = { members:'اعضا', media:'رسانه', files:'فایل‌ها', links:'پیوندها', music:'موسیقی', voice:'صدا', gif:'GIF' };
@@ -219,7 +226,7 @@
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
 
     } catch(e) {
-      panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
+      panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری: ' + escT(e && e.message) + '</span></div></div>';
       reloadIcons(panel);
     }
   }
@@ -263,6 +270,11 @@
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
       if (act === 'more') { await handleMore(rid, isCh, info); return; }
       if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
+      if (act === 'manage-members') { if (window.VXComponents && window.VXComponents.MemberList) { window.VXComponents.MemberList.open(gid); } else toastMsg('لیست اعضا در دسترس نیست'); return; }
+      if (act === 'manage-media') { var tb = panel.querySelector('.vx-tabs-sticky'); if (tb) tb.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+      if (act === 'manage-invites') { if (window.VXComponents && window.VXComponents.InviteLinkManager) window.VXComponents.InviteLinkManager.open(gid); return; }
+      if (act === 'manage-log') { if (window.VXComponents && window.VXComponents.AdminLog) window.VXComponents.AdminLog.open(gid); return; }
+      if (act === 'manage-admins' || act === 'manage-permissions') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group', act === 'manage-permissions' ? 'permissions' : 'admins'); } return; }
       if (act === 'hero-av') { if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
       if (act === 'leave') { await handleLeave(gid, isCh); return; }
       if (act === 'delete') { await handleDelete(gid, isCh); return; }

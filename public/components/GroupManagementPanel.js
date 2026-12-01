@@ -94,13 +94,15 @@
     }catch(e){ (Shared().toastMsg||alert)(e.message||'خطا در ذخیره'); }
   }
   function close(){ if(!panel)return; panel.classList.remove('is-open'); backdrop.classList.remove('is-open'); setTimeout(function(){ panel.remove(); backdrop.remove(); panel=null; backdrop=null; },250); }
-  /** @param {string} rid @param {'group'|'channel'} type */
-  async function open(rid,type){
+  /** @param {string} rid @param {'group'|'channel'} type @param {string} [sub] */
+  async function open(rid,type,sub){
     ensure(); currentRid=rid; currentGid=rid.replace(/^group:/,''); isChannel=type==='channel';
     panel.querySelector('.gm-topbar-title').textContent=isChannel?'ویرایش کانال':'ویرایش گروه';
     backdrop.classList.add('is-open'); panel.classList.add('is-open');
     var s=svc(currentGid);
-    try{ var d=await s.getInfo(); info=d.info||{}; settings=Object.assign({},d.settings||{}); if(!settings.reactions) settings.reactions={mode:'all',set:[]}; render(); }
+    try{ var d=await s.getInfo(); info=d.info||{}; settings=Object.assign({},d.settings||{}); if(!settings.reactions) settings.reactions={mode:'all',set:[]}; render();
+      if(sub){ var row=panel.querySelector('.gm-panel [data-act="'+sub+'"]')||panel.querySelector('[data-act="'+sub+'"]'); if(row) setTimeout(function(){ row.click(); },180); }
+    }
     catch(e){ panel.querySelector('#gm-body').innerHTML='<div class="gm-field" style="color:#ff6b7a">'+(e.message||'خطا')+'</div>'; }
   }
   C.GroupManagementPanel={open:open,close:close};
