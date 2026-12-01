@@ -82,9 +82,9 @@
     var bytes = utf8Bytes(String(text));
     var ver = 0;
     for (var v = 1; v <= 10; v++) {
-      var cap = CAP[v - 1];
+      var capCheck = CAP[v - 1];
       var need = 4 + (v < 10 ? 8 : 16) + bytes.length * 8;
-      if (need <= cap[1] * 8) { ver = v; break; }
+      if (need <= capCheck[1] * 8) { ver = v; break; }
     }
     if (!ver) throw new Error('QR payload too long');
     var cap = CAP[ver - 1];
@@ -155,9 +155,9 @@
     setFn(size - 8, 8, 1);
     if (ver >= 7) {
       for (var vr = 0; vr < 6; vr++) for (var vc = 0; vc < 3; vc++) {
-        var bit = (bchVersion(ver) >> (vr * 3 + vc)) & 1;
-        setFn(size - 11 + vc, vr, bit);
-        setFn(vr, size - 11 + vc, bit);
+        var vbit = (bchVersion(ver) >> (vr * 3 + vc)) & 1;
+        setFn(size - 11 + vc, vr, vbit);
+        setFn(vr, size - 11 + vc, vbit);
       }
     }
 

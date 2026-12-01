@@ -2796,7 +2796,7 @@ app.delete('/api/user/:username/contact', auth, (req, res) => {
   res.json({ ok: true, contacts: req.user.contacts });
 });
 function safeContactText(v, max) {
-  return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+  return String(v == null ? '' : v).split('').filter(function(ch){ return ch.charCodeAt(0) >= 32; }).join('').trim().slice(0, max);
 }
 app.get('/api/user/:username/contact-details', auth, (req, res) => {
   const target = String(req.params.username || '').replace(/^@/, '').trim();

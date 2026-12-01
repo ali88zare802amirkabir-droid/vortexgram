@@ -527,7 +527,6 @@
 
     // Tabs
     var tabBody = panel.querySelector('#vx-tab-body');
-    var tabBody = panel.querySelector('#vx-tab-body');
     var tabBar = panel.querySelector('.vx-tabs');
     var underline = panel.querySelector('.vx-tab-underline');
     function moveUnderline(activeTab, animate) {
