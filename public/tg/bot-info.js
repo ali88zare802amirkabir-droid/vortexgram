@@ -2,7 +2,7 @@
    Only backend-supported data and actions. No fake commands. */
 (function(){
   'use strict';
-  function state(){ return (typeof state !== 'undefined' && state) || window.state || {}; }
+  function getState(){ return (typeof window !== 'undefined' && window.state) || {}; }
   function token(){ try { return localStorage.getItem('ft_token') || ''; } catch(e){ return ''; } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function escA(s){ return esc(s).replace(/"/g,'&quot;'); }
@@ -14,7 +14,8 @@
     var d = await r.json().catch(function(){ return {}; });
     var u = d.u || d.user || (d.username ? d : null);
     if(!u){ toast('ربات یافت نشد'); return; }
-    var isAdmin = !!(state().me && state().me.isAdmin);
+    var meObj = getState().me || (function(){ try { return JSON.parse(localStorage.getItem('ft_me')||'{}'); } catch(e){ return {}; } })();
+    var isAdmin = !!meObj.isAdmin;
     var sheet = document.createElement('div');
     sheet.className = 'tg-panel-new is-open';
     sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">↩</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">✎</button>' : '') + '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">⋯</button></div>' +
@@ -34,7 +35,7 @@
       var b = e.target.closest('[data-act]'); if(!b) return;
       var act = b.dataset.act;
       if(act==='close'){ close(); return; }
-      if(act==='msg'){ close(); if(window.openDM) window.openDM(username); else if(window.openRoom) window.openRoom('dm:'+[username, state().me && state().me.username].sort().join('|')); return; }
+      if(act==='msg'){ close(); if(window.openDM) window.openDM(username); else if(window.openRoom) window.openRoom('dm:'+[username, getState().me && getState().me.username].sort().join('|')); return; }
       if(act==='share'){ var url=location.origin+'/user/'+encodeURIComponent(username); if(navigator.share) { try{ await navigator.share({title:u.displayName||username,url:url}); }catch(err){} } else if(navigator.clipboard){ navigator.clipboard.writeText(url); toast('کپی شد'); } return; }
       if(act==='avatar'){ if(u.avatar&&window.openViewer) window.openViewer(u.avatar,'image'); return; }
       if(act==='edit'){ if(!isAdmin){ toast('دسترسی ادمین لازم است'); return; } openBotEdit(username, sheet); return; }
