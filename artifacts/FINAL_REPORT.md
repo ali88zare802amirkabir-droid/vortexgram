@@ -45,3 +45,12 @@ None. The three diagnostic scripts (`scripts/debug-sheet.js`, `scripts/repro-mor
 
 ## Screenshots
 16 real screenshots (8 views × desktop/mobile) in `artifacts/screenshots/{user,group,channel,bot,desktop,mobile}/`.
+
+## Delivered ZIP — verification
+Path: `artifacts/VortexGram_Telegram_Interface_Final.zip`
+- Format: ZIP with Deflate **level 9** (explicit `zlib.deflateRawSync({level: 9})`, see `scripts/build-final-zip.js`).
+- Exact size: **1,745,974 bytes** (~1.66 MiB).
+- Entries: **20** = 16 PNG screenshots + `FINAL_REPORT.md` + 3 implementation docs.
+- Integrity: extraction test to a clean temp folder passed (20/20 files); every local header uses method 8; every entry re-inflated and CRC32 matched; no failures.
+- Excluded: `node_modules`, `.git`, `.env`/secrets, caches, temp DBs and source tree.
+- Note: screenshots and the ZIP are ignored by the repo’s pre-existing `.gitignore` (`screenshots/`, `*.zip`); they are present on disk and are not committed, and `.gitignore` was not modified.
