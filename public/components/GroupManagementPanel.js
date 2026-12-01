@@ -7,13 +7,13 @@
   function svc(gid){ var s=window.VXGroupSettings&&window.VXGroupSettings._svc; if(s&&window.VXGroupSettings._S) window.VXGroupSettings._S.gid=gid; return s; }
   function h(html){ var d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
   function icon(name){ return '<svg class="icon vx-ic" aria-hidden="true"><use href="#vxi-'+(name||'more-h')+'"></use></svg>'; }
-  function row(opts){ return '<div class="gm-row" data-act="'+opts.act+'"'+(opts.mod?' data-mod="'+opts.mod+'"':'')+'><div class="gm-row-main"><div class="gm-row-label">'+opts.label+(opts.badge?' <span class="gm-badge">'+opts.badge+'</span>':'')+'</div>'+(opts.sub?'<div class="gm-row-sub">'+opts.sub+'</div>':'')+'</div>'+(opts.right||'')+'</div>'; }
+  function row(opts){ var a=opts.static?'':' data-act="'+opts.act+'"'; return '<div class="gm-row"'+a+(opts.mod?' data-mod="'+opts.mod+'"':'')+'><div class="gm-row-main"><div class="gm-row-label">'+opts.label+(opts.badge?' <span class="gm-badge">'+opts.badge+'</span>':'')+'</div>'+(opts.sub?'<div class="gm-row-sub">'+opts.sub+'</div>':'')+'</div>'+(opts.right||'')+'</div>'; }
   function toggle(key,on){ return '<div class="gm-toggle'+(on?' on':'')+'" data-toggle="'+key+'" role="switch" aria-checked="'+(on?'true':'false')+'" tabindex="0"></div>'; }
 
   function ensure(){
     if(panel) return;
     backdrop=h('<div class="gm-backdrop"></div>');
-    panel=h('<div class="gm-panel" role="dialog" aria-modal="true" aria-label="مدیریت گروه"><div class="gm-topbar"><button class="gm-iconbtn" data-act="close" aria-label="بستن">'+icon('close')+'</button><div class="gm-topbar-title">ویرایش گروه</div><button class="gm-iconbtn" data-act="more" aria-label="بیشتر">'+icon('more-h')+'</button></div><div class="gm-scroll" id="gm-body"></div><div class="gm-footer"><button class="gm-btn" data-act="cancel">انصراف</button><button class="gm-btn primary" data-act="save">ذخیره</button></div></div>');
+    panel=h('<div class="gm-panel" role="dialog" aria-modal="true" aria-label="مدیریت گروه"><div class="gm-topbar"><button class="gm-iconbtn" data-act="close" aria-label="بازگشت">'+icon('back')+'</button><div class="gm-topbar-title">ویرایش گروه</div><button class="gm-iconbtn" data-act="more" aria-label="بیشتر">'+icon('more-h')+'</button></div><div class="gm-scroll" id="gm-body"></div><div class="gm-footer"><button class="gm-btn" data-act="cancel">انصراف</button><button class="gm-btn primary" data-act="save">ذخیره</button></div></div>');
     document.body.appendChild(backdrop); document.body.appendChild(panel);
     backdrop.addEventListener('click',close);
     panel.addEventListener('click',onClick);
@@ -33,29 +33,29 @@
     html+='<div class="gm-card"><div class="gm-field"><div class="gm-field-label">نام گروه</div><input class="gm-input" id="gm-name" maxlength="128" value="'+n.replace(/"/g,'&quot;')+'"><div class="gm-counter" id="gm-name-count">'+n.length+'/128</div></div>'+
       '<div class="gm-field"><div class="gm-field-label">توضیحات</div><textarea class="gm-textarea" id="gm-desc" placeholder="توضیاخت اختیاری">'+desc.replace(/</g,'&lt;')+'</textarea></div></div>';
     html+='<div class="gm-section-title">نوع و دسترسی</div><div class="gm-card">';
-    html+=row({act:'visibility',label:'نوع گروه',sub:(info.username?('@'+info.visibility+' · '+info.username):'خصوصی'),right:'<span class="gm-badge">'+(info.visibility==='public'?'عمومی':'خصوصی')+'</span>'});
-    html+=row({act:'history',label:'تاریخچه پیام برای اعضای جدید',sub:settings.historyVisible===false?'پنهان':'قابل مشاهده'});
-    html+=row({act:'topics',label:'تاپیکها (حالت انجمن)',right:toggle('topics',settings.topics!==false)});
-    html+=row({act:'appearance',label:'ظاهر',sub:'تم و رنگ'});
+    html+=row({act:'visibility',label:(isChannel?'نوع کانال':'نوع گروه'),sub:(info.username?('@'+info.visibility+' · '+info.username):'خصوصی'),right:'<span class="gm-badge">'+(info.visibility==='public'?'عمومی':'خصوصی')+'</span>'});
+    html+=row({act:'history',label:(isChannel?'تاریخچه پیام برای مشترکین جدید':'تاریخچه پیام برای اعضای جدید'),sub:settings.historyVisible===false?'پنهان':'قابل مشاهده'});
+    if(!isChannel) html+=row({act:'topics',label:'تاپیکها (حالت انجمن)',right:toggle('topics',settings.topics!==false)});
+    html+=row({act:'appearance',label:'ظاهر',sub:'تم و رنگ',static:true});
     html+='</div>';
     html+='<div class="gm-section-title">مجوزها و دسترسی</div><div class="gm-card">';
     html+=row({act:'reactions',label:'واکنشها',sub:((settings.reactions&&settings.reactions.mode)||'all')});
-    html+=row({act:'welcome',label:'پیام خوشآمد',right:toggle('welcome',!!settings.welcome)});
+    if(!isChannel) html+=row({act:'welcome',label:'پیام خوشآمد',right:toggle('welcome',!!settings.welcome)});
     html+=row({act:'permissions',label:'مجوزها',sub:'ماتریس مجوزها',badge:'14/15'});
     html+=row({act:'invites',label:'لینکهای دعوت',badge:String((settings.inviteLinks||[]).length||0)});
     html+=row({act:'admins',label:'ادمینها',badge:String((settings.admins||[]).length||0)});
-    html+=row({act:'members',label:'اعضا',badge:String(info.membersCount||0)});
+    if(!isChannel) html+=row({act:'members',label:'اعضا',badge:String(info.membersCount||0)});
     html+=row({act:'log',label:'اقدامات اخیر'});
     html+='</div>';
-    html+='<div class="gm-section-title">اجتماع</div><div class="gm-card">'+row({act:'community',label:'افزودن به اجتماع',sub:'گروه/کانال متصل'})+'</div>';
+    if(!isChannel) html+='<div class="gm-section-title">اجتماع</div><div class="gm-card">'+row({act:'community',label:'افزودن به اجتماع',sub:'گروه/کانال متصل',static:true})+'</div>';
     if(isChannel){
       html+='<div class="gm-section-title">تنظیمات کانال</div><div class="gm-card">';
       html+=row({act:'sign',label:'امضای پیامها',right:toggle('signMessages',!!settings.signMessages)});
       html+=row({act:'restrict',label:'محدود کردن ذخیره محتوا',right:toggle('restrictSaving',!!settings.restrictSaving)});
-      html+=row({act:'discussion',label:'گروه گفتگو',sub:settings.discussionGroupId?'متصل':'متصل نیست'});
-      html+=row({act:'postHistory',label:'تاریخچه پستها',sub:settings.postHistory==='hidden'?'پنهان':'قابل مشاهده'});
+      html+=row({act:'discussion',label:'گروه گفتگو',sub:settings.discussionGroupId?'متصل':'متصل نیست',static:true});
+      html+=row({act:'postHistory',label:'تاریخچه پستها',sub:settings.postHistory==='hidden'?'پنهان':'قابل مشاهده',static:true});
       html+=row({act:'translate',label:'ترجمه خودکار',right:toggle('autoTranslate',!!settings.autoTranslate)});
-      html+=row({act:'subscribers',label:'مشترکین',badge:String(info.subscribersCount||0)});
+      html+=row({act:'subscribers',label:'مشترکین',badge:String(info.subscribersCount||0),static:true});
       html+='</div>';
     }
     html+='<div id="gm-bots-host"></div>';
@@ -79,7 +79,6 @@
     if(act==='members'){ C.MemberList.open(currentGid); return; }
     if(act==='log'){ C.AdminLog.open(currentGid); return; }
     if(act==='delete'){ var ok=await C.confirmModal({title:isChannel?'حذف کانال':'حذف گروه',text:'این عمل قابل بازگشت نیست.',ok:'حذف',danger:true}); if(ok){ var s=svc(currentGid); if(s) await s.destroy(); (Shared().toastMsg||function(){})('حذف شد'); close(); } return; }
-    if(act==='community'||act==='discussion'||act==='appearance'||act==='subscribers'){ var tm=Shared().toastMsg||function(){}; tm(act==='community'?'اتصال اجتماع به زودی':'به زودی'); return; }
   }
 
   async function save(){
@@ -97,6 +96,7 @@
   /** @param {string} rid @param {'group'|'channel'} type @param {string} [sub] */
   async function open(rid,type,sub){
     ensure(); currentRid=rid; currentGid=rid.replace(/^group:/,''); isChannel=type==='channel';
+    panel.dataset.entityType = isChannel ? 'channel' : 'group';
     panel.querySelector('.gm-topbar-title').textContent=isChannel?'ویرایش کانال':'ویرایش گروه';
     backdrop.classList.add('is-open'); panel.classList.add('is-open');
     var s=svc(currentGid);
