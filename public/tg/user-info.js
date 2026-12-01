@@ -310,6 +310,7 @@
       h += '</div>'; // scroll
 
       panel.innerHTML = h;
+      var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
 
       // Wiring

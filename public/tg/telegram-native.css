@@ -186,6 +186,8 @@ body .vx-info-panel.is-scrolled .vx-info-topbar {
   -webkit-mask-image: none; mask-image: none;
 }
 .vx-info-panel .vx-tabs::-webkit-scrollbar { display: none; }
+.vx-info-panel .tg-scroll::-webkit-scrollbar-track { background: #f4f4f5 !important; }
+.vx-info-panel .tg-scroll::-webkit-scrollbar-thumb { background: #c7c7c7 !important; border: 0 !important; border-radius: 3px !important; }
 .vx-info-panel .vx-tab {
   position: relative;
   height: 48px; padding: 0 16px; flex: 0 0 auto;

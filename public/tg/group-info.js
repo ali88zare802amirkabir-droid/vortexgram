@@ -223,6 +223,7 @@
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
+      var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
 

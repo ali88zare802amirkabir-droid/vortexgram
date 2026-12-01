@@ -5,7 +5,7 @@ const DB=path.join(root,'.tmp-final-db.json'); const ART=path.join(root,'artifac
 for(const d of ['user','group','channel','bot','desktop','mobile']) fs.mkdirSync(path.join(ART,d),{recursive:true});
 function req(method,p,body,token){return new Promise((res,rej)=>{const d=body?JSON.stringify(body):null;const h={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})};const r=http.request({method,hostname:'127.0.0.1',port:PORT,path:p,headers:h},x=>{let b='';x.on('data',c=>b+=c);x.on('end',()=>{let j;try{j=JSON.parse(b)}catch{j=b}res({status:x.statusCode,json:j})})});r.on('error',rej);if(d)r.write(d);r.end()})}
 function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'development',DATABASE_URL:'',DB_FILE:DB,RATE_LIMIT_MAX:'10000000',AUTH_RATE_LIMIT_MAX:'10000000',ALLOW_DEV_OTP:'1'};const c=spawn(process.execPath,[path.join(root,'server.js')],{cwd:root,env,stdio:['ignore','pipe','pipe']});return new Promise((resolve,reject)=>{let a='';const t=setTimeout(()=>reject(new Error('boot timeout')),25000);c.stdout.on('data',d=>{a+=d.toString();if(a.includes('vortexgram on http://localhost:'+PORT)){clearTimeout(t);resolve(c)}});c.on('error',reject)})}
-async function shot(p,name,folder){const file=path.join(ART,folder,name+'.png');await p.screenshot({path:file,animations:'disabled'});const twin=path.join(ART,p.viewportSize().width<500?'mobile':'desktop',name+'.png');fs.copyFileSync(file,twin);console.log('SHOT',name,folder)}
+async function shot(p,name,folder){await p.evaluate(()=>{document.querySelectorAll('.vx-info-scroll,.gm-scroll,.gm-sheet-card').forEach(s=>{s.scrollTop=0});});const file=path.join(ART,folder,name+'.png');await p.screenshot({path:file,animations:'disabled'});const twin=path.join(ART,p.viewportSize().width<500?'mobile':'desktop',name+'.png');fs.copyFileSync(file,twin);console.log('SHOT',name,folder)}
 (async()=>{
   fs.rmSync(DB,{force:true}); fs.rmSync(DB.replace(/\.json$/,'.sessions.json'),{force:true});
   let child=await start();
@@ -34,10 +34,12 @@ async function shot(p,name,folder){const file=path.join(ART,folder,name+'.png');
     await shot(p,'group-information-'+tag,'group'); meta.push(['Group Information',tag]);
     await open(r=>window.VXComponents.GroupManagementPanel.open(r,'group'),'group:'+gid);
     await shot(p,'group-editing-'+tag,'group'); meta.push(['Group Editing',tag]);
+    await p.evaluate(()=>{if(window.VXComponents&&VXComponents.GroupManagementPanel) VXComponents.GroupManagementPanel.close(); document.querySelectorAll('.tg-panel-new,.tg-scrim-new').forEach(x=>x.remove());}); await p.waitForTimeout(400);
     await open(r=>window.VXGroupSettings.openInfo(r),'group:'+cid);
     await shot(p,'channel-information-'+tag,'channel'); meta.push(['Channel Information',tag]);
     await open(r=>window.VXComponents.GroupManagementPanel.open(r,'channel'),'group:'+cid);
     await shot(p,'channel-editing-'+tag,'channel'); meta.push(['Channel Editing',tag]);
+    await p.evaluate(()=>{if(window.VXComponents&&VXComponents.GroupManagementPanel) VXComponents.GroupManagementPanel.close();}); await p.waitForTimeout(350);
     await p.evaluate(()=>{if(window.VXComponents&&VXComponents.GroupManagementPanel) VXComponents.GroupManagementPanel.close(); document.querySelectorAll('.tg-panel-new,.tg-scrim-new').forEach(x=>x.remove()); var m=JSON.parse(localStorage.getItem('ft_me')||'{}'); m.isAdmin=true; localStorage.setItem('ft_me',JSON.stringify(m)); if(window.state&&window.state.me) window.state.me.isAdmin=true;}); await p.waitForTimeout(350);
     await open(()=>window.VXBotInfo.open('vortex_bot'));
     await shot(p,'bot-information-'+tag,'bot'); meta.push(['Bot Information',tag]);
