@@ -691,6 +691,7 @@
     items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
       if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
       if (!isSelf) items.push({ label: 'تایمر خودتخریبی', icon: 'clock', value: 'self-destruct' });
+      items.push({ label: 'QR پروفایل', icon: 'link', value: 'qr' });
     var meInfo = getMe() || {};
     if (!isSelf && meInfo.isAdmin) {
       items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
@@ -708,6 +709,7 @@
     if (v === 'report') await handleReport(username);
     if (v === 'clear-history') await handleClearHistory(username);
     if (v === 'self-destruct') await openSelfDestructSheet(username, sd);
+    if (v === 'qr') openQRSheet(username, u);
     if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
@@ -832,6 +834,35 @@
   }
 
 
+
+
+  /* Real profile QR — generated locally by VXQR from the real profile URL. */
+  function openQRSheet(username, u) {
+    var url = location.origin + '/user/' + encodeURIComponent(username);
+    var rendered;
+    try { rendered = window.VXQR.svg(url, { unit: 4, quiet: 4 }); }
+    catch(e){ toastMsg('خطا در ساخت QR'); return; }
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.setAttribute('aria-label','QR پروفایل');
+    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
+      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">QR پروفایل</div></div>'
+      + '<div class="gm-section-title">' + escT((u && u.displayName) || username) + '</div>'
+      + '<div class="vx-qr-box" data-qr>' + rendered.html + '</div>'
+      + '<div class="gm-field"><div class="gm-field-label">لینک پروفایل</div><div class="gm-row-sub" dir="ltr">' + escT(url) + '</div></div>'
+      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn primary" data-act="copy-qr">کپی لینک</button></div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', function(e){
+      if (e.target === sheet) { close(); return; }
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'cancel') { close(); return; }
+      if (b.dataset.act === 'copy-qr') copyWithToast(url, 'لینک پروفایل');
+    });
+  }
 
   function sdLabel(sec) {
     sec = Number(sec) || 0;

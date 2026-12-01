@@ -49,6 +49,10 @@
    itself remains VortexGram's existing 250ms transition in group-settings.css. */
 .vx-info-panel .vx-tabs-sticky { position: sticky; top: var(--tg-topbar-h, 56px); z-index: 3; }
 
+/* Profile QR is centered; the QR itself keeps its scannable light/dark contrast. */
+.vx-qr-box { display: flex; justify-content: center; align-items: center; padding: 16px; }
+.vx-qr-box svg { max-width: min(72vw, 260px); height: auto; border-radius: 8px; }
+
 /* Tab counters reuse existing Vortex chip tokens. */
 .vx-info-panel .vx-tab-count {
   display: inline-grid; place-items: center; min-width: 18px; height: 18px;
