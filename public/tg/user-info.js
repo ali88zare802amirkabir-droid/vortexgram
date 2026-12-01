@@ -474,7 +474,7 @@
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
       if (act === 'edit') { if (isSelf) { openProfileEditor(u); } else if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
-      if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
+      if (act === 'mute') { await openMuteSheet(username); return; }
       if (act === 'share') { await shareUser(username, u); return; }
       if (act === 'more') { await handleMore(u, isSelf, username); return; }
       if (act === 'add-contact') { await handleAddContact(username); return; }
@@ -484,7 +484,17 @@
       if (act === 'hero-av') { await openAvatarViewer(username, isSelf, u.avatar); return; }
     });
 
+    // Notifications row: off opens the real mute sheet, on unmutes immediately.
+    var muteToggle = panel.querySelector('[data-toggle="mute"]');
+    if (muteToggle) muteToggle.addEventListener('change', async function(){
+      if (muteToggle.checked) { try { await applyMute(dmRid(username), null, username); } catch(e){ toastMsg('خطا'); } }
+      else { muteToggle.checked = true; await openMuteSheet(username); }
+    });
+    var notifRow = panel.querySelector('.vx-info-row-toggle');
+    if (notifRow) notifRow.addEventListener('click', function(e){ if (!e.target.closest('.vx-toggle')) openMuteSheet(username); });
+
     // Tabs
+    var tabBody = panel.querySelector('#vx-tab-body');
     var tabBody = panel.querySelector('#vx-tab-body');
     var tabBar = panel.querySelector('.vx-tabs');
     var underline = panel.querySelector('.vx-tab-underline');
@@ -677,7 +687,75 @@
   }
 
   // Export
-    /* Telegram-style profile editor — real APIs only. */
+  
+  /* Telegram-style mute sheet, backed by the real /api/chats/state endpoint. */
+  function dmRid(username) { return 'dm:' + [meName(), username].sort().join('|'); }
+  function mutedNow(rid) {
+    var f = (getState() && getState().chatState && getState().chatState[rid]) || {};
+    if (typeof window.isChatMutedNow === 'function') return window.isChatMutedNow(f);
+    if (f.mutedUntil === 'forever') return true;
+    if (typeof f.mutedUntil === 'number' && f.mutedUntil > Date.now()) return true;
+    return !f.mutedUntil && f.muted === true;
+  }
+  async function applyMute(rid, until, username) {
+    var st = getState();
+    if (st && st.chatState) {
+      if (!st.chatState[rid]) st.chatState[rid] = {};
+      st.chatState[rid].muted = until !== null;
+      st.chatState[rid].mutedUntil = until;
+    }
+    var r = await fetch('/api/chats/state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ roomId: rid, muted: until !== null, mutedUntil: until }) });
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok) throw new Error(d.error || 'خطا در ذخیره تنظیم اعلان');
+    toastMsg(until === null ? 'اعلانفعال شد' : 'گفتگو بیصدا شد');
+    if (username) { doClose(); openUserInfo(username); }
+  }
+  async function openMuteSheet(username) {
+    var rid = dmRid(username);
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'تنظیم اعلانها');
+    var muted = mutedNow(rid);
+    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
+      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">اعلانها</div></div>'
+      + '<div class="gm-section-title">بیصدا کردن</div>'
+      + '<div class="gm-card">'
+      + '<button type="button" class="gm-row" data-mute="1h"><div class="gm-row-main"><div class="gm-row-label">برای ۱ ساعت</div></div></button>'
+      + '<button type="button" class="gm-row" data-mute="8h"><div class="gm-row-main"><div class="gm-row-label">برای ۸ ساعت</div></div></button>'
+      + '<button type="button" class="gm-row" data-mute="2d"><div class="gm-row-main"><div class="gm-row-label">برای ۲ روز</div></div></button>'
+      + '<button type="button" class="gm-row" data-mute="forever"><div class="gm-row-main"><div class="gm-row-label">همیشه</div></div></button>'
+      + '</div>'
+      + '<div class="gm-section-title">زمان دلخواه</div>'
+      + '<div class="gm-card"><div class="gm-field"><input type="datetime-local" id="mu-until" class="gm-input" aria-label="تا این زمان"></div><div class="gm-footer"><button type="button" class="gm-btn primary" data-mute="custom">بیصدا تا این زمان</button></div></div>'
+      + (muted ? '<div class="gm-section-title">فعالسازی</div><div class="gm-card"><button type="button" class="gm-row" data-mute="off"><div class="gm-row-main"><div class="gm-row-label">روشن کردن اعلانها</div></div></button></div>' : '')
+      + '</div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', async function(e){
+      if (e.target === sheet) { close(); return; }
+      var cancel = e.target.closest('[data-act="cancel"]'); if (cancel) { close(); return; }
+      var b = e.target.closest('[data-mute]'); if (!b) return;
+      var v = b.dataset.mute, until = 'forever';
+      if (v === '1h') until = Date.now() + 3600000;
+      else if (v === '8h') until = Date.now() + 8 * 3600000;
+      else if (v === '2d') until = Date.now() + 2 * 86400000;
+      else if (v === 'off') until = null;
+      else if (v === 'custom') {
+        var dv = sheet.querySelector('#mu-until').value;
+        var ts = dv ? new Date(dv).getTime() : NaN;
+        if (!Number.isFinite(ts) || ts <= Date.now()) { toastMsg('زمان معتبری انتخاب کنید'); return; }
+        until = ts;
+      }
+      b.disabled = true;
+      try { await applyMute(rid, until, username); close(); }
+      catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+    });
+  }
+
+  /* Telegram-style profile editor — real APIs only. */
   async function openProfileEditor(u) {
     var sheet = document.createElement('div');
     sheet.className = 'gm-sheet';
