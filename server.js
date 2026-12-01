@@ -2695,15 +2695,9 @@ app.get('/api/user/:username', auth, (req, res) => {
 });
 
 /* ---------- User profile settings (Phase 2) ---------- */
-app.get('/api/user/:username/media', auth, (req, res) => {
-  const target = String(req.params.username || '').replace(/^@/, '');
-  const viewer = req.user.username;
-  const kind = String(req.query.kind || 'media');
-  const limit = Math.max(1, Math.min(200, parseInt(req.query.limit, 10) || 60));
-  // Media is shown from the DM conversation between the viewer and the target.
-  // No access to the room ⇒ empty result (never leak another user's media).
+function dmMediaFor(viewer, target, kind, limit) {
   const roomId = 'dm:' + [viewer, target].sort().join('|');
-  if (!canAccess(roomId, viewer)) return res.json([]);
+  if (!canAccess(roomId, viewer)) return [];
   const all = db.messages[roomId] || [];
   const deletes = new Set(db.deletedMsgs || []);
   const items = [];
@@ -2720,17 +2714,53 @@ app.get('/api/user/:username/media', auth, (req, res) => {
     else if (kind === 'voice') ok = ['voice', 'video_message'].includes(k);
     else if (kind === 'gif') ok = k === 'gif';
     if (!ok) continue;
-    // Albums expand to their individual media items.
     if (k === 'album' && Array.isArray(m.album)) {
       m.album.forEach((u) => { if (typeof u === 'string' && items.length < limit) items.push({ id: m.id, kind: 'image', src: u, name: m.name || null, size: null, content: m.content || '', time: m.time || null, from: m.from || null, fromName: m.fromName || m.from || null }); });
       continue;
     }
     items.push({ id: m.id, kind: k, src: m.src || m.url || null, name: m.name || null, size: m.size || null, content: m.content || '', time: m.time || null, from: m.from || null, fromName: m.fromName || m.from || null, link: m.link || null });
   }
-  res.json(items); // array — matches the client's expectation
+  return items;
+}
+app.get('/api/user/:username/media', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '');
+  const kind = String(req.query.kind || 'media');
+  const limit = Math.max(1, Math.min(200, parseInt(req.query.limit, 10) || 60));
+  res.json(dmMediaFor(req.user.username, target, kind, limit));
+});
+// Real counters for the profile tabs — same privacy gate as the media list.
+app.get('/api/user/:username/media/counts', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '');
+  const kinds = ['media', 'files', 'links', 'music', 'voice', 'gif'];
+  const out = {};
+  for (const k of kinds) out[k] = dmMediaFor(req.user.username, target, k, Number.MAX_SAFE_INTEGER).length;
+  const me = db.users.find(u => u.username === req.user.username);
+  out.contacts = (me && Array.isArray(me.contacts)) ? me.contacts.length : 0;
+  const mine = new Set((db.groups || []).filter(g => Array.isArray(g.members) && g.members.some(m => m.username === req.user.username)).map(g => g.id));
+  out.groups = canSeeField(req.user.username, target, 'groups')
+    ? (db.groups || []).filter(g => mine.has(g.id) && Array.isArray(g.members) && g.members.some(m => m.username === target)).length
+    : 0;
+  res.json(out);
+});
+// Contacts tab: only the viewer's own address book is ever listed.
+app.get('/api/user/:username/contacts', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '');
+  if (target !== req.user.username) return res.json([]);
+  const me = db.users.find(u => u.username === req.user.username);
+  const out = (me && Array.isArray(me.contacts) ? me.contacts : []).map((name) => {
+    const u = db.users.find(x => x.username === name);
+    if (!u) return null;
+    return { username: u.username, displayName: u.displayName, avatar: canSeeField(req.user.username, u, 'profilePhoto') ? (u.avatar || null) : null, online: !!online.has(u.username) };
+  }).filter(Boolean);
+  res.json(out);
 });
 app.get('/api/user/:username/common-groups', auth, (req, res) => {
-  res.json({ groups: [] }); // TODO
+  const target = String(req.params.username || '').replace(/^@/, '');
+  if (!canSeeField(req.user.username, target, 'groups')) return res.json({ groups: [] });
+  const mine = new Set((db.groups || []).filter(g => Array.isArray(g.members) && g.members.some(m => m.username === req.user.username)).map(g => g.id));
+  const groups = (db.groups || []).filter(g => mine.has(g.id) && Array.isArray(g.members) && g.members.some(m => m.username === target))
+    .map(g => ({ id: g.id, name: g.name || g.title || 'گروه', type: g.type || 'group', avatar: g.avatar || null }));
+  res.json({ groups });
 });
 app.post('/api/user/:username/block', auth, (req, res) => {
   const target = String(req.params.username || '').replace('@', '');

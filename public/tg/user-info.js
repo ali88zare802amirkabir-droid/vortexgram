@@ -184,6 +184,12 @@
           if (cd0 && typeof cd0 === 'object') cd = cd0;
         } catch(e){}
       }
+      var counts = {};
+      try {
+        var cnr = await fetch('/api/user/' + encodeURIComponent(username) + '/media/counts', { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+        var cn = await cnr.json().catch(function(){ return {}; });
+        if (cn && typeof cn === 'object') counts = cn;
+      } catch(e){}
       var display = String(u.displayName || u.username || username || 'کاربر').trim() || 'کاربر';
       var uname = (u.username && String(u.username) !== 'undefined') ? String(u.username) : '';
       var gcols = gradColors(display);
@@ -290,19 +296,19 @@
 
       // tabs (sticky)
       var tabs = [];
-      if (isSelf) tabs.push({id:'contacts', label:'مخاطبین'});
-      tabs.push({id:'media', label:'رسانه'});
-      tabs.push({id:'files', label:'فایل‌ها'});
-      tabs.push({id:'links', label:'پیوندها'});
-      tabs.push({id:'music', label:'موسیقی'});
-      tabs.push({id:'voice', label:'صدا'});
-      tabs.push({id:'gif', label:'GIF'});
-      if (!isSelf) tabs.push({id:'groups', label:'گروه‌های مشترک'});
+      if (isSelf) tabs.push({id:'contacts', label:'مخاطبین', count:counts.contacts});
+      tabs.push({id:'media', label:'رسانه', count:counts.media});
+      tabs.push({id:'files', label:'فایل‌ها', count:counts.files});
+      tabs.push({id:'links', label:'پیوندها', count:counts.links});
+      tabs.push({id:'music', label:'موسیقی', count:counts.music});
+      tabs.push({id:'voice', label:'صدا', count:counts.voice});
+      tabs.push({id:'gif', label:'GIF', count:counts.gif});
+      if (!isSelf) tabs.push({id:'groups', label:'گروه‌های مشترک', count:counts.groups});
 
       h += '<div class="vx-tabs-sticky" data-stagger="1">';
       h += '  <div class="vx-tabs" role="tablist">';
       tabs.forEach(function(t, i){
-        h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t.id) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(t.label) + '</button>';
+        h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t.id) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(t.label) + (t.count ? ' <span class="vx-tab-count">' + escT(String(t.count)) + '</span>' : '') + '</button>';
       });
       h += '    <span class="vx-tab-underline" aria-hidden="true"></span>';
       h += '  </div>';
@@ -328,7 +334,7 @@
       reloadIcons(panel);
 
       // Wiring
-      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs, cd: cd });
+      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs, cd: cd, counts: counts });
 
     } catch(e) {
       panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
@@ -432,7 +438,7 @@
   }
 
   function wirePanel(panel, scrim, ctx) {
-    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs, cd = ctx.cd || {};
+    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs, cd = ctx.cd || {}, counts = ctx.counts || {};
 
     // Close
     scrim.onclick = doClose;
@@ -584,7 +590,17 @@
           html += '</div>';
           tabBody.innerHTML = html;
         } else if (kind === 'groups') {
-          tabBody.innerHTML = emptyState('groups');
+          var gr = await fetch('/api/user/' + encodeURIComponent(username) + '/common-groups', { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var gd = await gr.json().catch(function(){ return { groups: [] }; });
+          var gl = (gd && Array.isArray(gd.groups)) ? gd.groups : [];
+          if (!gl.length) { tabBody.innerHTML = emptyState('groups'); return; }
+          var gh = '<div class="vx-list">';
+          gl.forEach(function(g){
+            var gg = 'var(--av-grad-' + (nameHash(g.name || g.id) % 6) + ')';
+            gh += '<div class="vx-list-row"><div class="vx-list-av" style="background:' + (g.avatar ? 'transparent' : gg) + '">' + (g.avatar ? '<img src="' + escA(g.avatar) + '" alt="">' : escT(initial(g.name || 'G'))) + '</div><div class="vx-list-main"><div class="vx-list-title">' + escT(g.name || 'گروه') + '</div><div class="vx-list-sub">' + escT(g.type === 'channel' ? 'کانال' : 'گروه') + '</div></div></div>';
+          });
+          gh += '</div>';
+          tabBody.innerHTML = gh;
         } else {
           var mr = await fetch('/api/user/' + encodeURIComponent(username) + '/media?kind=' + encodeURIComponent(kind), { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
           var items = await mr.json().catch(function(){ return []; });

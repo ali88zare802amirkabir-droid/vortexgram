@@ -49,6 +49,14 @@
    itself remains VortexGram's existing 250ms transition in group-settings.css. */
 .vx-info-panel .vx-tabs-sticky { position: sticky; top: var(--tg-topbar-h, 56px); z-index: 3; }
 
+/* Tab counters reuse existing Vortex chip tokens. */
+.vx-info-panel .vx-tab-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px;
+  padding: 0 5px; border-radius: 999px; font-size: 11px;
+  background: var(--surface-container-high); color: var(--on-surface);
+  border: 1px solid var(--border-soft);
+}
+
 /* Full-screen profile-photo gallery — layout only, all colors from VortexGram tokens. */
 .viewer.vx-avatar-viewer img { width: min(80vw, 80vh); height: min(80vw, 80vh); object-fit: contain; }
 .viewer.vx-avatar-viewer .vx-av-nav {
