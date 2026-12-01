@@ -89,6 +89,7 @@
     if (!panel) {
       panel = document.createElement('aside');
       panel.className = 'tg-panel-new vx-info-panel';
+      panel.dataset.entityType = 'user';
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
       document.body.appendChild(panel);
@@ -603,6 +604,7 @@
     var bio = escT((u && u.bio) || '');
     var uname = escA((u && u.username) || '');
     sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>' +
+      '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">ویرایش پروفایل</div></div>' +
       '<div class="gm-section-title">ویرایش پروفایل</div>' +
       '<div class="gm-field"><div class="gm-field-label">نام نمایشی (۲ تا ۲۵ کاراکتر)</div><input id="pf-name" class="gm-input" maxlength="25" value="' + name + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">نام کاربری (اختیاری، a-z0-9_)</div><input id="pf-uname" class="gm-input" dir="ltr" maxlength="32" value="' + uname + '"></div>' +
