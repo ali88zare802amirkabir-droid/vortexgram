@@ -17,7 +17,8 @@
     'at-sign': 'vxi-at', 'phone': 'vxi-phone', 'info': 'vxi-bio',
     'message-circle': 'vxi-msg', 'video': 'vxi-video', 'pencil': 'vxi-edit', 'edit-3': 'vxi-edit',
     'user-plus': 'vxi-user-plus', 'user-minus': 'vxi-user-minus', 'search': 'vxi-search', 'share': 'vxi-share',
-    'link': 'vxi-link', 'x': 'vxi-close', 'arrow-right': 'vxi-back', 'copy': 'vxi-copy'
+    'link': 'vxi-link', 'x': 'vxi-close', 'arrow-right': 'vxi-back', 'copy': 'vxi-copy',
+    'cake': 'vxi-bio', 'lock': 'vxi-bio'
   };
   function I(n) {
     var id = VX_ICON_MAP[n || ''];
@@ -175,6 +176,14 @@
         return;
       }
 
+      var cd = { firstName: '', lastName: '', note: '', privateNote: '' };
+      if (!isSelf) {
+        try {
+          var cr = await fetch('/api/user/' + encodeURIComponent(username) + '/contact-details', { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var cd0 = await cr.json().catch(function(){ return {}; });
+          if (cd0 && typeof cd0 === 'object') cd = cd0;
+        } catch(e){}
+      }
       var display = String(u.displayName || u.username || username || 'کاربر').trim() || 'کاربر';
       var uname = (u.username && String(u.username) !== 'undefined') ? String(u.username) : '';
       var gcols = gradColors(display);
@@ -208,6 +217,7 @@
       h += '    <span class="vx-topbar-title">' + escT(display) + '</span>';
       h += '  </div>';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
+      h += (!isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit-contact" aria-label="ویرایش مخاطب">' + I('pencil') + '</button>' : '');
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
@@ -264,6 +274,9 @@
       if (u.bio) {
         infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
       }
+      if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), '', false);
+      if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
+      if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
       // notifications toggle row
       infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
         + '<div class="vx-info-ic">' + I('bell') + '</div>'
@@ -314,7 +327,7 @@
       reloadIcons(panel);
 
       // Wiring
-      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs });
+      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs, cd: cd });
 
     } catch(e) {
       panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
@@ -418,7 +431,7 @@
   }
 
   function wirePanel(panel, scrim, ctx) {
-    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs;
+    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs, cd = ctx.cd || {};
 
     // Close
     scrim.onclick = doClose;
@@ -472,6 +485,7 @@
       }
       if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
+      if (act === 'edit-contact') { await openContactEditor(u, cd, username); return; }
       if (act === 'edit') { if (isSelf) { openProfileEditor(u); } else if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { await openMuteSheet(username); return; }
@@ -755,6 +769,49 @@
     });
   }
 
+
+  /* Contact editor — real viewer-scoped server record, no fabricated fields. */
+  async function openContactEditor(u, cd, username) {
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.setAttribute('aria-label','ویرایش مخاطب');
+    var v = function(x){ return escT(x == null ? '' : x); };
+    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
+      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">ویرایش مخاطب</div></div>'
+      + '<div class="gm-section-title">' + v(u && u.displayName || username) + '</div>'
+      + '<div class="gm-field"><div class="gm-field-label">نام</div><input id="ct-first" class="gm-input" maxlength="40" value="' + v(cd.firstName) + '"></div>'
+      + '<div class="gm-field"><div class="gm-field-label">نام خانوادگی</div><input id="ct-last" class="gm-input" maxlength="40" value="' + v(cd.lastName) + '"></div>'
+      + '<div class="gm-field"><div class="gm-field-label">یادداشت</div><textarea id="ct-note" class="gm-textarea" maxlength="280">' + v(cd.note) + '</textarea></div>'
+      + '<div class="gm-field"><div class="gm-field-label">یادداشت خصوصی (فقط برای شما)</div><textarea id="ct-private" class="gm-textarea" maxlength="280">' + v(cd.privateNote) + '</textarea></div>'
+      + (u && u.birthday ? '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (از سرور)</div><div class="gm-row-sub">' + v(u.birthday) + '</div></div>' : '')
+      + '<div class="gm-field" id="ct-error" style="color:var(--danger);font-size:12px"></div>'
+      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', function(e){
+      if (e.target === sheet) { close(); return; }
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'cancel') { close(); return; }
+      b.disabled = true; b.textContent = 'در حال ذخیره…';
+      (async function(){
+        var err = sheet.querySelector('#ct-error'); err.textContent = '';
+        var body = {
+          firstName: sheet.querySelector('#ct-first').value,
+          lastName: sheet.querySelector('#ct-last').value,
+          note: sheet.querySelector('#ct-note').value,
+          privateNote: sheet.querySelector('#ct-private').value,
+        };
+        var r = await fetch('/api/user/' + encodeURIComponent(username) + '/contact-details', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify(body) });
+        var d = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(d.error || 'خطا در ذخیره');
+        toastMsg('اطلاعات مخاطب ذخیره شد'); close(); doClose(); openUserInfo(username);
+      })().catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = 'ذخیره'; });
+    });
+  }
+
   /* Telegram-style profile editor — real APIs only. */
   async function openProfileEditor(u) {
     var sheet = document.createElement('div');
@@ -770,6 +827,7 @@
       '<div class="gm-field"><div class="gm-field-label">نام نمایشی (۲ تا ۲۵ کاراکتر)</div><input id="pf-name" class="gm-input" maxlength="25" value="' + name + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">نام کاربری (اختیاری، a-z0-9_)</div><input id="pf-uname" class="gm-input" dir="ltr" maxlength="32" value="' + uname + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">درباره (تا ۷۰ کاراکتر)</div><textarea id="pf-bio" class="gm-textarea" maxlength="70">' + bio + '</textarea></div>' +
+      '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (YYYY-MM-DD، اختیاری)</div><input id="pf-bday" class="gm-input" dir="ltr" maxlength="10" value="' + escT((u && u.birthday) || '') + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">عکس پروفایل (jpg/png/webp تا ۵MB)</div><input id="pf-avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="عکس پروفایل"></div>' +
       '<div class="gm-field" id="pf-error" style="color:#ff6b7a;font-size:12px"></div>' +
       '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
@@ -804,6 +862,11 @@
           var ud = await ur.json().catch(function(){ return {}; });
           if (!ur.ok) throw new Error(ud.error || 'خطا در نام کاربری');
         }
+        var bday = sheet.querySelector('#pf-bday').value.trim();
+        if (bday && !/^\d{4}-\d{2}-\d{2}$/.test(bday)) throw new Error('تاریخ تولد باید YYYY-MM-DD باشد');
+        var br = await fetch('/api/profile/birthday', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ birthday: bday }) });
+        var bd = await br.json().catch(function(){ return {}; });
+        if (!br.ok) throw new Error(bd.error || 'خطا در تاریخ تولد');
         var file = sheet.querySelector('#pf-avatar').files && sheet.querySelector('#pf-avatar').files[0];
         if (file) {
           var fd = new FormData(); fd.append('file', file);

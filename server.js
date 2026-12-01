@@ -2765,6 +2765,34 @@ app.delete('/api/user/:username/contact', auth, (req, res) => {
   if (req.user.contacts.length !== before) saveDB();
   res.json({ ok: true, contacts: req.user.contacts });
 });
+function safeContactText(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+}
+app.get('/api/user/:username/contact-details', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!target) return res.status(400).json({ error: 'نام کاربری نامعتبر است' });
+  const all = (req.user.contactDetails && typeof req.user.contactDetails === 'object') ? req.user.contactDetails : {};
+  const rec = all[target] || {};
+  res.json({ firstName: rec.firstName || '', lastName: rec.lastName || '', note: rec.note || '', privateNote: rec.privateNote || '', updatedAt: rec.updatedAt || null });
+});
+app.patch('/api/user/:username/contact-details', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!target || target === req.user.username) return res.status(400).json({ error: 'نام کاربری نامعتبر است' });
+  if (!db.users.some(x => x.username === target)) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  const b = req.body || {};
+  const rec = {
+    firstName: safeContactText(b.firstName, 40),
+    lastName: safeContactText(b.lastName, 40),
+    note: safeContactText(b.note, 280),
+    privateNote: safeContactText(b.privateNote, 280),
+    updatedAt: Date.now(),
+  };
+  if (!req.user.contactDetails || typeof req.user.contactDetails !== 'object' || Array.isArray(req.user.contactDetails)) req.user.contactDetails = {};
+  req.user.contactDetails[target] = rec;
+  saveDB();
+  res.json({ ok: true, details: rec });
+});
+
 app.post('/api/user/:username/report', auth, (req, res) => { res.json({ ok: true, reported: true }); });
 app.post('/api/user/:username/clear-history', auth, (req, res) => { res.json({ ok: true }); });
 app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
