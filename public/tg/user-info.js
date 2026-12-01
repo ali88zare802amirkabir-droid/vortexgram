@@ -322,6 +322,85 @@
     }
   }
 
+
+  /* Full-screen profile-photo gallery. Reads ONLY real server-stored photos. */
+  async function openAvatarViewer(username, isSelf, currentUrl) {
+    try {
+      var ep = isSelf ? '/api/user/me/avatars' : '/api/user/' + encodeURIComponent(username) + '/avatars';
+      var r = await fetch(ep, { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+      var d = await r.json().catch(function(){ return {}; });
+      var gallery = Array.isArray(d.avatars) ? d.avatars.filter(Boolean) : [];
+      var cur = (d.current || currentUrl || '');
+      var view = [];
+      if (cur) view.push({ url: cur, gi: -1 });
+      gallery.forEach(function(u, i){ if (u !== cur) view.push({ url: u, gi: i }); });
+      if (!view.length) { toastMsg('عکس پروفایلی وجود ندارد'); return; }
+
+      var v = document.createElement('div');
+      v.className = 'viewer vx-avatar-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+      v.innerHTML = '<img src="' + escA(view[0].url) + '" alt="عکس پروفایل" draggable="false">'
+        + '<div class="v-close" role="button" tabindex="0" aria-label="بستن">' + I('x') + '</div>'
+        + '<div class="vx-av-count"></div>'
+        + '<button type="button" class="vx-av-nav vx-av-prev" aria-label="عکس قبلی">' + I('arrow-right') + '</button>'
+        + '<button type="button" class="vx-av-nav vx-av-next" aria-label="عکس بعدی">' + I('arrow-right') + '</button>'
+        + (isSelf ? '<div class="vx-av-tools"><button type="button" class="gm-btn primary" data-v="set">انتخاب به عنوان عکس پروفایل</button><button type="button" class="gm-btn" data-v="del">حذف عکس</button></div>' : '');
+      document.body.appendChild(v);
+      reloadIcons(v);
+      if (typeof window.vxOverlayOpen === 'function') window.vxOverlayOpen();
+
+      var i = 0, closed = false;
+      var img = v.querySelector('img'), cnt = v.querySelector('.vx-av-count');
+      var prev = v.querySelector('.vx-av-prev'), next = v.querySelector('.vx-av-next');
+      function paint() {
+        img.src = view[i].url;
+        cnt.textContent = (i + 1) + ' / ' + view.length;
+        prev.hidden = view.length < 2; next.hidden = view.length < 2;
+        var tool = v.querySelector('[data-v="set"]');
+        if (tool) tool.disabled = view[i].gi < 0;
+        var del = v.querySelector('[data-v="del"]');
+        if (del) del.disabled = view[i].gi < 0;
+        img.style.transform = '';
+      }
+      function cleanup() { document.removeEventListener('keydown', key); if (typeof window.vxOverlayClose === 'function') window.vxOverlayClose(); }
+      function close() { if (closed) return; closed = true; cleanup(); v.remove(); }
+      function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(1); else if (e.key === 'ArrowRight') step(-1); }
+      function step(d) { i = (i + d + view.length) % view.length; paint(); }
+      v._vxClose = close;
+      v.querySelector('.v-close').onclick = close;
+      v.onclick = function(e){ if (e.target === v) close(); };
+      prev.onclick = function(e){ e.stopPropagation(); step(-1); };
+      next.onclick = function(e){ e.stopPropagation(); step(1); };
+      document.addEventListener('keydown', key);
+      paint();
+
+      var setBtn = v.querySelector('[data-v="set"]');
+      if (setBtn) setBtn.onclick = async function(e){
+        e.stopPropagation();
+        if (view[i].gi < 0) return;
+        setBtn.disabled = true;
+        try {
+          var sr = await fetch('/api/user/me/avatars/select', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ url: view[i].url }) });
+          var sd = await sr.json().catch(function(){ return {}; });
+          if (!sr.ok) throw new Error(sd.error || 'خطا');
+          toastMsg('عکس پروفایل تنظیم شد'); close(); doClose(); openUserInfo(username);
+        } catch(err){ toastMsg(err.message || 'خطا'); setBtn.disabled = false; }
+      };
+      var delBtn = v.querySelector('[data-v="del"]');
+      if (delBtn) delBtn.onclick = async function(e){
+        e.stopPropagation();
+        if (view[i].gi < 0) return;
+        var ok = confirmDialog ? await confirmDialog({ title: 'حذف عکس', text: 'این عکس از گالری حذف شود؟', ok: 'حذف', cancel: 'انصراف', danger: true }) : window.confirm('این عکس حذف شود؟');
+        if (!ok) return;
+        try {
+          var dr = await fetch('/api/user/me/avatars/' + view[i].gi, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var dd = await dr.json().catch(function(){ return {}; });
+          if (!dr.ok) throw new Error(dd.error || 'خطا');
+          toastMsg('عکس حذف شد'); close(); doClose(); openUserInfo(username);
+        } catch(err){ toastMsg(err.message || 'خطا'); }
+      };
+    } catch(e) { toastMsg('خطا در بارگذاری عکسها'); }
+  }
+
   function infoRowHTML(icon, label, value, dir, copyable) {
     var val = String(value == null ? '' : value);
     return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '" data-stagger="1">'
@@ -344,6 +423,9 @@
     // Close
     scrim.onclick = doClose;
     panel.querySelectorAll('[data-act="close"]').forEach(function(btn){ btn.onclick = doClose; });
+
+    var miniAv = panel.querySelector('.vx-topbar-mini-av');
+    if (miniAv) miniAv.addEventListener('click', function(){ openAvatarViewer(username, isSelf, u.avatar); });
 
     // Scroll effects: collapsing header, avatar scale, parallax
     var scrollEl = panel.querySelector('.tg-scroll');
@@ -399,7 +481,7 @@
       if (act === 'remove-contact') { await handleRemoveContact(username); return; }
       if (act === 'block') { await handleBlock(username); return; }
       if (act === 'report') { await handleReport(username); return; }
-      if (act === 'hero-av') { if (u.avatar && window.openViewer) window.openViewer(u.avatar, 'image'); return; }
+      if (act === 'hero-av') { await openAvatarViewer(username, isSelf, u.avatar); return; }
     });
 
     // Tabs

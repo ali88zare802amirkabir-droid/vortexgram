@@ -2103,10 +2103,16 @@ app.post('/api/profile/avatar', auth, avatarUpload.single('file'), async (req, r
   flagSuspiciousUpload(req.user, req.file.path, req.file.filename, m, 'profile-avatar');
   incUploadDaily(req.user.username);
   const oldAvatar = req.user.avatar;
-  req.user.avatar = await durableUpload(req.file.path, req.file.filename, m);
+  const nextAvatar = await durableUpload(req.file.path, req.file.filename, m);
+  req.user.avatar = nextAvatar;
+  // Keep the replaced photo in the real gallery (full-screen viewer reads it).
+  if (oldAvatar && oldAvatar !== nextAvatar) {
+    if (!Array.isArray(req.user.avatarGallery)) req.user.avatarGallery = [];
+    req.user.avatarGallery = [oldAvatar, ...req.user.avatarGallery.filter(x => x && x !== oldAvatar && x !== nextAvatar)].slice(0, 12);
+  }
   if (R2_ENABLED) { try { fs.unlink(req.file.path, () => {}); } catch (e) {} }
   saveDB();
-  if (oldAvatar && oldAvatar !== req.user.avatar) removeAvatarFile(oldAvatar, req.user.username);
+  if (oldAvatar && oldAvatar !== nextAvatar) removeAvatarFile(oldAvatar, req.user.username);
   pushUsers();
   broadcastProfile(req.user.username);
   res.json({ ok: true, avatar: req.user.avatar, me: publicUser(req.user) });
@@ -2835,7 +2841,39 @@ app.get('/api/user/username-available', auth, (req, res) => {
   const taken = db.users.find(x => x.username === u);
   res.json({ available: !taken, username: u });
 });
-app.get('/api/user/me/avatars', auth, (req, res) => { res.json({ avatars: [] }); });
+app.get('/api/user/me/avatars', auth, (req, res) => {
+  res.json({ current: req.user.avatar || null, avatars: Array.isArray(req.user.avatarGallery) ? req.user.avatarGallery : [] });
+});
+app.post('/api/user/me/avatars/select', auth, (req, res) => {
+  const url = String((req.body || {}).url || '').trim();
+  const gallery = Array.isArray(req.user.avatarGallery) ? req.user.avatarGallery : [];
+  if (!url || !gallery.includes(url)) return res.status(400).json({ error: 'عکس انتخاب‌شده در گالری موجود نیست' });
+  req.user.avatar = url;
+  saveDB(); pushUsers(); broadcastProfile(req.user.username);
+  res.json({ ok: true, avatar: url, me: publicUser(req.user) });
+});
+app.delete('/api/user/me/avatars/:index', auth, (req, res) => {
+  const i = parseInt(req.params.index, 10);
+  const gallery = Array.isArray(req.user.avatarGallery) ? req.user.avatarGallery : [];
+  if (!Number.isInteger(i) || i < 0 || i >= gallery.length) return res.status(404).json({ error: 'عکس یافت نشد' });
+  const url = gallery[i];
+  gallery.splice(i, 1);
+  req.user.avatarGallery = gallery;
+  saveDB();
+  if (url !== req.user.avatar) removeAvatarFile(url, req.user.username);
+  res.json({ ok: true, avatars: gallery });
+});
+// Other users' photos obey the SAME server-side profile-photo privacy rule.
+app.get('/api/user/:username/avatars', auth, (req, res) => {
+  const uname = String(req.params.username || '').replace(/^@/, '');
+  const target = db.users.find(u => u.username === uname);
+  if (!target) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  if (!canSeeField(req.user.username, target, 'profilePhoto')) return res.json({ avatars: [], current: null });
+  const gallery = Array.isArray(target.avatarGallery) ? target.avatarGallery : [];
+  const current = target.avatar || null;
+  const avatars = (current ? [current] : []).concat(gallery.filter(x => x && x !== current)).slice(0, 13);
+  res.json({ avatars, current });
+});
 app.get('/api/user/privacy/:key', auth, (req, res) => {
   const k = req.params.key; const val = (req.user.privacy && req.user.privacy[k]) || 'everyone';
   res.json({ key: k, value: val });
