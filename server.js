@@ -2823,6 +2823,48 @@ app.patch('/api/user/:username/contact-details', auth, (req, res) => {
   res.json({ ok: true, details: rec });
 });
 
+const SELF_DESTRUCT_VALUES = new Set([0, 86400, 604800, 2592000]);
+function dmRoomFor(a, b) { return 'dm:' + [a, b].sort().join('|'); }
+function pruneSelfDestruct() {
+  let changed = false;
+  for (const u of (db.users || [])) {
+    const map = u.selfDestruct;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) continue;
+    for (const roomId of Object.keys(map)) {
+      const sec = Number(map[roomId]);
+      if (!SELF_DESTRUCT_VALUES.has(sec) || !sec) continue;
+      const cutoff = Date.now() - sec * 1000;
+      for (const m of (db.messages[roomId] || [])) {
+        if (!m || typeof m !== 'object' || !m.time || m.time >= cutoff) continue;
+        if (!Array.isArray(m.hiddenFor)) m.hiddenFor = [];
+        if (!m.hiddenFor.includes(u.username)) { m.hiddenFor.push(u.username); changed = true; }
+      }
+    }
+  }
+  if (changed) saveDB();
+}
+setInterval(pruneSelfDestruct, 60000).unref();
+app.get('/api/user/:username/self-destruct', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!db.users.some(x => x.username === target)) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  const map = (req.user.selfDestruct && typeof req.user.selfDestruct === 'object') ? req.user.selfDestruct : {};
+  res.json({ seconds: Number(map[dmRoomFor(req.user.username, target)]) || 0 });
+});
+app.post('/api/user/:username/self-destruct', auth, (req, res) => {
+  const target = String(req.params.username || '').replace(/^@/, '').trim();
+  if (!db.users.some(x => x.username === target)) return res.status(404).json({ error: 'کاربر یافت نشد' });
+  const raw = (req.body || {}).seconds;
+  const seconds = raw === 'off' || raw === 0 || raw === '0' ? 0 : Number(raw);
+  if (!SELF_DESTRUCT_VALUES.has(seconds)) return res.status(400).json({ error: 'مدت خودتخریبی نامعتبر است' });
+  if (!req.user.selfDestruct || typeof req.user.selfDestruct !== 'object' || Array.isArray(req.user.selfDestruct)) req.user.selfDestruct = {};
+  const rid = dmRoomFor(req.user.username, target);
+  if (seconds) req.user.selfDestruct[rid] = seconds;
+  else delete req.user.selfDestruct[rid];
+  saveDB();
+  pruneSelfDestruct();
+  res.json({ ok: true, seconds });
+});
+
 app.post('/api/user/:username/report', auth, (req, res) => {
   if (!authRateOk('user-report:' + req.user.username, 12, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — کمی صبر کن' });
   const target = String(req.params.username || '').replace(/^@/, '').trim();

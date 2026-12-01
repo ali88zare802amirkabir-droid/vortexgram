@@ -18,7 +18,7 @@
     'message-circle': 'vxi-msg', 'video': 'vxi-video', 'pencil': 'vxi-edit', 'edit-3': 'vxi-edit',
     'user-plus': 'vxi-user-plus', 'user-minus': 'vxi-user-minus', 'search': 'vxi-search', 'share': 'vxi-share',
     'link': 'vxi-link', 'x': 'vxi-close', 'arrow-right': 'vxi-back', 'copy': 'vxi-copy',
-    'cake': 'vxi-bio', 'lock': 'vxi-bio'
+    'cake': 'vxi-bio', 'lock': 'vxi-bio', 'clock': 'vxi-bio'
   };
   function I(n) {
     var id = VX_ICON_MAP[n || ''];
@@ -190,6 +190,14 @@
         var cn = await cnr.json().catch(function(){ return {}; });
         if (cn && typeof cn === 'object') counts = cn;
       } catch(e){}
+      var sdSeconds = 0;
+      if (!isSelf) {
+        try {
+          var sdr = await fetch('/api/user/' + encodeURIComponent(username) + '/self-destruct', { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+          var sdd = await sdr.json().catch(function(){ return {}; });
+          sdSeconds = Number(sdd.seconds) || 0;
+        } catch(e){}
+      }
       var display = String(u.displayName || u.username || username || 'کاربر').trim() || 'کاربر';
       var uname = (u.username && String(u.username) !== 'undefined') ? String(u.username) : '';
       var gcols = gradColors(display);
@@ -283,6 +291,7 @@
       if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), '', false);
       if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
       if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
+      if (!isSelf) infoRows += infoRowHTML('clock', 'تایمر خودتخریبی', sdLabel(sdSeconds), '', false);
       // notifications toggle row
       infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
         + '<div class="vx-info-ic">' + I('bell') + '</div>'
@@ -334,7 +343,7 @@
       reloadIcons(panel);
 
       // Wiring
-      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs, cd: cd, counts: counts });
+      wirePanel(panel, scrim, { username: username, isSelf: isSelf, u: u, tabs: tabs, cd: cd, counts: counts, sd: sdSeconds });
 
     } catch(e) {
       panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری</span></div></div>';
@@ -438,7 +447,7 @@
   }
 
   function wirePanel(panel, scrim, ctx) {
-    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs, cd = ctx.cd || {}, counts = ctx.counts || {};
+    var username = ctx.username, isSelf = ctx.isSelf, u = ctx.u, tabs = ctx.tabs, cd = ctx.cd || {}, counts = ctx.counts || {}, sd = ctx.sd || 0;
 
     // Close
     scrim.onclick = doClose;
@@ -497,12 +506,13 @@
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { await openMuteSheet(username); return; }
       if (act === 'share') { await shareUser(username, u); return; }
-      if (act === 'more') { await handleMore(u, isSelf, username); return; }
+      if (act === 'more') { await handleMore(u, isSelf, username, sd); return; }
       if (act === 'add-contact') { await handleAddContact(username); return; }
       if (act === 'remove-contact') { await handleRemoveContact(username); return; }
       if (act === 'block') { await handleBlock(username); return; }
       if (act === 'report') { await handleReport(username); return; }
       if (act === 'clear-history') { await handleClearHistory(username); return; }
+      if (act === 'self-destruct') { await openSelfDestructSheet(username, sd); return; }
       if (act === 'hero-av') { await openAvatarViewer(username, isSelf, u.avatar); return; }
     };
 
@@ -670,7 +680,7 @@
     copyWithToast(url, 'لینک');
   }
 
-  async function handleMore(u, isSelf, username) {
+  async function handleMore(u, isSelf, username, sd) {
     if (!actionSheet) return;
     var items = [];
     if (!isSelf) {
@@ -680,6 +690,7 @@
     }
     items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
       if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
+      if (!isSelf) items.push({ label: 'تایمر خودتخریبی', icon: 'clock', value: 'self-destruct' });
     var meInfo = getMe() || {};
     if (!isSelf && meInfo.isAdmin) {
       items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
@@ -696,6 +707,7 @@
     if (v === 'block') await handleBlock(username);
     if (v === 'report') await handleReport(username);
     if (v === 'clear-history') await handleClearHistory(username);
+    if (v === 'self-destruct') await openSelfDestructSheet(username, sd);
     if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
@@ -819,6 +831,42 @@
     });
   }
 
+
+
+  function sdLabel(sec) {
+    sec = Number(sec) || 0;
+    return sec === 86400 ? '۱ روز' : sec === 604800 ? '۱ هفته' : sec === 2592000 ? '۱ ماه' : 'خاموش';
+  }
+  async function openSelfDestructSheet(username, current) {
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.setAttribute('aria-label','تایمر خودتخریبی');
+    var opts = [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ];
+    var rows = opts.map(function(o){
+      return '<button type="button" class="gm-row" data-sd="' + o.s + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div>' + (Number(current)===o.s ? '<span class="gm-badge">فعال</span>' : '') + '</button>';
+    }).join('');
+    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
+      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">تایمر خودتخریبی</div></div>'
+      + '<div class="gm-section-title">پیامها به صورت خودکار پاک شوند</div><div class="gm-card">' + rows + '</div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', async function(e){
+      if (e.target === sheet) { close(); return; }
+      var c = e.target.closest('[data-act="cancel"]'); if (c) { close(); return; }
+      var b = e.target.closest('[data-sd]'); if (!b) return;
+      b.disabled = true;
+      try {
+        var r = await fetch('/api/user/' + encodeURIComponent(username) + '/self-destruct', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ seconds: Number(b.dataset.sd) }) });
+        var d = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(d.error || 'خطا');
+        toastMsg(d.seconds ? ('تایمر ' + sdLabel(d.seconds) + ' تنظیم شد') : 'تایمر خاموش شد');
+        close(); doClose(); openUserInfo(username);
+      } catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+    });
+  }
 
   /* Contact editor — real viewer-scoped server record, no fabricated fields. */
   async function openContactEditor(u, cd, username) {
