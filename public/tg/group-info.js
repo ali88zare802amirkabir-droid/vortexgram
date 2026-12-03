@@ -144,15 +144,35 @@
       if (info.verified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';
       if (info.restricted) badges += '<span class="vx-badge" style="color:var(--danger);background:rgba(255,107,107,0.12);border-color:rgba(255,107,107,0.25)">' + I('alert-triangle') + '<span>محدود</span></span>';
 
+  /* Local canvas tint sampling for the shared live hero. */
+  function sampleAvatarColor(url, hero) {
+    if (!hero || !url) return;
+    try {
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 12;
+          var ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, 12, 12);
+          var px = ctx.getImageData(0, 0, 12, 12).data, r = 0, g = 0, b = 0, n = 0;
+          for (var i = 0; i < px.length; i += 4) { if (px[i+3] < 40) continue; r += px[i]; g += px[i+1]; b += px[i+2]; n++; }
+          if (n) hero.style.setProperty('--vx-hero-rgb', [Math.round(r/n), Math.round(g/n), Math.round(b/n)].join(', '));
+        } catch(e){}
+      };
+      img.src = url;
+    } catch(e){}
+  }
       var h = '';
       h += '<div class="vx-info-topbar">';
       h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
       h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div><span class="vx-topbar-title">' + escT(display) + '</span></div>';
+      h += '    <div class="vx-topbar-sub">' + escT(subtitle) + '</div>';
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
-      h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+      h += '<section class="vx-hero" style="--vx-hero-aura:1; --vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+      h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core" style="background:' + (info.avatar?'var(--surface)':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</span></span></button></div>';
@@ -223,6 +243,7 @@
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
+      var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
@@ -245,6 +266,7 @@
     scrollHandler = function(){
       var st = scrollEl.scrollTop || 0;
       panel.classList.toggle('is-scrolled', st > 24);
+      var ct = Math.max(0, Math.min(1, (scrollEl.scrollTop || 0) / 140)); panel.style.setProperty('--vx-c', ct.toFixed(3));
       var t = Math.max(0, Math.min(1, st / 140));
       var scale = 1 - (t * 0.643);
       if (heroAv) heroAv.style.transform = 'translateY(' + (t * -10) + 'px) scale(' + scale + ')';
