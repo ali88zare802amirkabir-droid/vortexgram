@@ -41,15 +41,18 @@
     sheet.dataset.entityType = 'bot';
     sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button></div>' +
       '<div class="vx-info-scroll tg-scroll">' +
-      '<section class="vx-hero" style="--vx-cover-a:rgba(124,92,252,.42)"><div class="vx-hero-inner"><div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="avatar" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core">' + esc(String(u.displayName||username).charAt(0)) + '</span></span></button></div><h1 class="vx-hero-name">' + esc(u.displayName||username) + '</h1><div class="vx-hero-status">ربات · @' + esc(u.username||username) + '</div></div></section>' +
+      '<section class="vx-hero" style="--vx-cover-a:rgba(124,92,252,.42)"><div class="vx-hero-aura" aria-hidden="true"></div><div class="vx-hero-inner"><div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="avatar" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core">' + esc(String(u.displayName||username).charAt(0)) + '</span></span></button></div><h1 class="vx-hero-name">' + esc(u.displayName||username) + '</h1><div class="vx-hero-status">ربات · @' + esc(u.username||username) + '</div></div></section>' +
        '<div class="vx-hero-aura" aria-hidden="true"></div>' +
       '<section class="vx-quick"><button type="button" class="vx-action-card vx-action-primary" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button><button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button></section>' +
-      '<section class="vx-card vx-info-card">' +
+      '<div class="vx-sec-title" data-stagger="1">اطلاعات</div>' +
+       '<section class="vx-card vx-info-card">' +
       '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">درباره</div><div class="vx-info-value">' + esc(u.bio || 'ربات VortexGram') + '</div></div></div>' +
       '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">نام کاربری</div><div class="vx-info-value" dir="ltr">@' + esc(u.username||username) + '</div></div></div>' +
-      (isAdmin ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">مدیریت رباتها</div><div class="vx-info-value">دسترسی ادمین سایت</div></div></div>' : '') +
+      (u && u.privacy ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">حریم خصوصی</div><div class="vx-info-value">' + esc(u.privacy) + '</div></div></div>' : '') +
+       (isAdmin ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">مدیریت رباتها</div><div class="vx-info-value">دسترسی ادمین سایت</div></div></div>' : '') +
       '</section></div>';
     var heroEl = sheet.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
+     if (u.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(u.avatar).replace(/"/g, '%22') + '")');
     document.body.appendChild(sheet);
     var scrim = document.createElement('div'); scrim.className = 'tg-scrim-new is-open'; document.body.appendChild(scrim);
     function close(){ sheet.remove(); scrim.remove(); }

@@ -328,31 +328,32 @@
       if (uname) {
         infoRows += infoRowHTML('at-sign', 'نام کاربری', '@' + uname, 'ltr', true);
       }
+       infoRows += infoRowHTML('link', 'لینک پروفایل', location.origin + '/user/' + encodeURIComponent(username), 'ltr', true);
       if (u.bio) {
         infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
-        infoRows += infoRowHTML('link', 'لینک پروفایل', location.origin + '/user/' + encodeURIComponent(username), 'ltr', true);
       }
-      if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), '', false);
+      if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), 'ltr', false);
       if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
       if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
       if (!isSelf) infoRows += infoRowHTML('clock', 'تایمر خودتخریبی', sdLabel(sdSeconds), '', false);
-      if (!isSelf) {
-      var notifRow = '';
-      if (!isSelf) {
-        // notifications toggle row
-        notifRow = '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
-          + '<div class="vx-info-ic">' + I('bell') + '</div>'
-          + '<div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMuted ? 'بیصدا' : 'فعال') + '</div></div>'
-          + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
-          + '</div>';
-      }
+       var notifRow = '';
+       if (!isSelf) {
+         // notifications toggle row
+         notifRow = '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
+           + '<div class="vx-info-ic">' + I('bell') + '</div>'
+           + '<div class="vx-info-main"><div class="vx-info-label">اعلانها</div><div class="vx-info-value">' + (isMuted ? 'بیصدا' : 'فعال') + '</div></div>'
+           + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
+           + '</div>';
       }
 
+       h += '<div class="vx-sec-title" data-stagger="1">اطلاعات</div>';
       if (infoRows) {
         h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
       }
+       if (notifRow) h += '<div class="vx-sec-title" data-stagger="1">اعلانها</div>';
        if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
 
+       h += '<div class="vx-sec-title" data-stagger="1">رسانهها</div>';
       // tabs (sticky)
       var tabs = [];
       if (isSelf) tabs.push({id:'contacts', label:'مخاطبین', count:counts.contacts});
@@ -391,6 +392,7 @@
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
+        if (u.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(u.avatar).replace(/"/g, '%22') + '")');
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
 

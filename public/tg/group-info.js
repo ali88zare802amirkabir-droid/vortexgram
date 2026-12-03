@@ -203,6 +203,7 @@
       if (isCh) {
         var chRow = function(label, value) { return '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-label">' + escT(label) + '</div><div class="vx-info-value">' + escT(value) + '</div></div></div>'; };
         infoRows += chRow('مشترکین', faNum(count));
+         if (settings.reactions !== undefined) infoRows += chRow('ریاکشنها', settings.reactions ? 'روشن' : 'خاموش');
         infoRows += chRow('نوع کانال', info.visibility === 'public' ? 'عمومی' : 'خصوصی');
         if (info.username) infoRows += chRow('نام کاربری', '@' + info.username);
         infoRows += chRow('امضای پیامها', settings.signMessages ? 'روشن' : 'خاموش');
@@ -212,12 +213,18 @@
         infoRows += chRow('ترجمه خودکار', settings.autoTranslate ? 'روشن' : 'خاموش');
       }
       var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
+       h += '<div class="vx-sec-title" data-stagger="1">اطلاعات</div>';
 if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+       h += '<div class="vx-sec-title" data-stagger="1">اعلانها</div>';
 if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
       /* Telegram-style management entry points — all wired to real components */
       var manage = '';
       var mgRow = function(act, label, icon, badge) { return '<button type="button" class="vx-info-row" data-act="' + act + '"><div class="vx-info-ic">' + I(icon) + '</div><div class="vx-info-main"><div class="vx-info-label">' + label + '</div></div>' + (badge ? '<span class="gm-badge">' + badge + '</span>' : '') + '</button>'; };
-      manage += mgRow('manage-members', 'اعضا', 'user', faNum(count));
+       var memberStack = '';
+       if (Array.isArray(info.members) && info.members.length) {
+         memberStack = '<span class="vx-stack">' + info.members.slice(0, 3).map(function(m){ var n = String(m.displayName || m.username || 'U'); return '<i style="background:' + gradOf(n) + '">' + escT(initial(n)) + '</i>'; }).join('') + '</span>';
+       }
+      manage += mgRow('manage-members', 'اعضا', 'user', memberStack + faNum(count));
       manage += mgRow('manage-media', 'رسانهها و فایلها', 'image', '');
       if (S() && S().isStaff) {
         manage += mgRow('manage-admins', 'ادمینها', 'crown', '');
@@ -227,6 +234,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       }
       h += '<section class="vx-card vx-info-card" data-stagger="1">' + manage + '</section>';
 
+       h += '<div class="vx-sec-title" data-stagger="1">' + (isCh ? 'محتوا' : 'گفتگو') + '</div>';
       var tabs = isCh ? ['media','files','links','music','voice','gif'] : ['members','media','files','links','music','voice','gif'];
       var tabLabels = { members:'اعضا', media:'رسانه', files:'فایل‌ها', links:'پیوندها', music:'موسیقی', voice:'صدا', gif:'GIF' };
       h += '<div class="vx-tabs-sticky" data-stagger="1"><div class="vx-tabs" role="tablist">';
@@ -240,11 +248,13 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       } else {
         danger += '<button type="button" class="vx-danger-row is-danger" data-act="leave"><span class="vx-danger-ic">' + I('log-out') + '</span><span>' + (isCh ? 'ترک کانال' : 'ترک گروه') + '</span></button>';
       }
+       h += '<div class="vx-sec-title" data-stagger="1">اقدامات</div>';
       h += '<section class="vx-card vx-danger-card" data-stagger="1">' + danger + '</section>';
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
+       if (info.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(info.avatar).replace(/"/g, '%22') + '")');
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
