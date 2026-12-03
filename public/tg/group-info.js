@@ -171,9 +171,8 @@
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
-      h += '<section class="vx-hero" style="--vx-hero-aura:1; --vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
-      h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
-      h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
+       h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
+       h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core" style="background:' + (info.avatar?'var(--surface)':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</span></span></button></div>';
       h += '    <h1 class="vx-hero-name">' + escT(display) + '</h1>';
@@ -212,10 +211,8 @@
         infoRows += chRow('تاریخچه پستها', settings.historyVisible === false ? 'پنهان' : 'قابل مشاهده');
         infoRows += chRow('ترجمه خودکار', settings.autoTranslate ? 'روشن' : 'خاموش');
       }
-      var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
-       h += '<div class="vx-sec-title" data-stagger="1">اطلاعات</div>';
+      var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-value"><bdi>' + (isMutedRoom ? 'بیصدا' : 'فعال') + '</bdi></div><div class="vx-info-label">اعلانها</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
 if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
-       h += '<div class="vx-sec-title" data-stagger="1">اعلانها</div>';
 if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
       /* Telegram-style management entry points — all wired to real components */
       var manage = '';
@@ -234,7 +231,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       }
       h += '<section class="vx-card vx-info-card" data-stagger="1">' + manage + '</section>';
 
-       h += '<div class="vx-sec-title" data-stagger="1">' + (isCh ? 'محتوا' : 'گفتگو') + '</div>';
       var tabs = isCh ? ['media','files','links','music','voice','gif'] : ['members','media','files','links','music','voice','gif'];
       var tabLabels = { members:'اعضا', media:'رسانه', files:'فایل‌ها', links:'پیوندها', music:'موسیقی', voice:'صدا', gif:'GIF' };
       h += '<div class="vx-tabs-sticky" data-stagger="1"><div class="vx-tabs" role="tablist">';
@@ -248,7 +244,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       } else {
         danger += '<button type="button" class="vx-danger-row is-danger" data-act="leave"><span class="vx-danger-ic">' + I('log-out') + '</span><span>' + (isCh ? 'ترک کانال' : 'ترک گروه') + '</span></button>';
       }
-       h += '<div class="vx-sec-title" data-stagger="1">اقدامات</div>';
       h += '<section class="vx-card vx-danger-card" data-stagger="1">' + danger + '</section>';
       h += '<div class="vx-info-bottom-space"></div></div>';
 
@@ -272,7 +267,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
 
     var scrollEl = panel.querySelector('.tg-scroll');
     var heroAv = panel.querySelector('.vx-hero-av');
-    var heroCover = panel.querySelector('.vx-hero-cover');
+    var heroCover = null;
     cleanupScroll();
     scrollHandler = function(){
       var st = scrollEl.scrollTop || 0;

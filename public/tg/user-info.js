@@ -281,7 +281,6 @@
       // hero
       h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
       h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
-      h += '  <div class="vx-hero-cover" aria-hidden="true"></div>';
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap">';
       h += '      <button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر پروفایل">';
@@ -346,14 +345,11 @@
            + '</div>';
       }
 
-       h += '<div class="vx-sec-title" data-stagger="1">اطلاعات</div>';
       if (infoRows) {
         h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
       }
-       if (notifRow) h += '<div class="vx-sec-title" data-stagger="1">اعلانها</div>';
        if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
 
-       h += '<div class="vx-sec-title" data-stagger="1">رسانهها</div>';
       // tabs (sticky)
       var tabs = [];
       if (isSelf) tabs.push({id:'contacts', label:'مخاطبین', count:counts.contacts});
@@ -519,8 +515,8 @@
     return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '" data-stagger="1">'
       + '<div class="vx-info-ic">' + I(icon) + '</div>'
       + '<div class="vx-info-main">'
-      +   '<div class="vx-info-label">' + escT(label) + '</div>'
       +   '<div class="vx-info-value"><bdi' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</bdi></div>'
+      +   '<div class="vx-info-label">' + escT(label) + '</div>'
       + '</div>'
       + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
       + '</button>';
@@ -543,7 +539,7 @@
     // Scroll effects: collapsing header, avatar scale, parallax
     var scrollEl = panel.querySelector('.tg-scroll');
     var heroAv = panel.querySelector('.vx-hero-av');
-    var heroCover = panel.querySelector('.vx-hero-cover');
+    var heroCover = null;
     cleanupScroll();
     scrollHandler = function(){
       var st = scrollEl.scrollTop || 0;
