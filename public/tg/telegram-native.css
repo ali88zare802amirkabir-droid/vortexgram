@@ -86,6 +86,60 @@
   .vx-info-panel .vx-copy-flash { animation-duration: 1ms; }
 }
 
+/* Phase 3 — micro-interactions. Motion answers an action; reduced motion opts out. */
+.vx-info-panel .vx-topbar-btn,
+.vx-info-panel .vx-action-card,
+.gm-panel .gm-btn,
+.gm-sheet-card .gm-btn {
+  position: relative; overflow: hidden;
+  transition: transform 240ms var(--vx-ease-spring), box-shadow 180ms var(--vx-ease-out);
+}
+.vx-info-panel .vx-topbar-btn:active,
+.vx-info-panel .vx-action-card:active,
+.gm-panel .gm-btn:active,
+.gm-sheet-card .gm-btn:active { transform: scale(.94); }
+.vx-info-panel .vx-topbar-btn::after,
+.vx-info-panel .vx-action-card::after,
+.gm-panel .gm-btn::after,
+.gm-sheet-card .gm-btn::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--vx-px, 50%) var(--vx-py, 50%), rgba(var(--primary-rgb), .34), transparent 62%);
+  transition: opacity 160ms var(--vx-ease-out);
+}
+.vx-info-panel .vx-topbar-btn:active::after,
+.vx-info-panel .vx-action-card:active::after,
+.gm-panel .gm-btn:active::after,
+.gm-sheet-card .gm-btn:active::after { opacity: 1; }
+.vx-info-panel .vx-toggle input:checked + .vx-toggle-ui,
+.gm-panel .gm-toggle.on::after {
+  background: linear-gradient(135deg, var(--vx-purple), var(--vx-cyan));
+}
+.vx-info-panel .vx-toggle-ui { transition: inset-inline-start 220ms var(--vx-ease-spring), background 180ms linear; }
+.gm-sheet .gm-sheet-card {
+  opacity: 0; filter: blur(8px);
+  transform: translateY(18px) scale(.96);
+  transition: transform 320ms var(--vx-ease-spring), opacity 220ms var(--vx-ease-out), filter 220ms var(--vx-ease-out);
+}
+.gm-sheet.is-open .gm-sheet-card { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+.vx-info-panel .vx-skel-tile {
+  background-image: linear-gradient(100deg, var(--vx-glass-fill-soft) 20%, var(--vx-glass-fill-strong) 40%, var(--vx-glass-fill-soft) 60%);
+  background-size: 220% 100%;
+  animation: vx-shimmer 1.5s linear infinite;
+}
+@keyframes vx-shimmer { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vx-info-panel .vx-topbar-btn,
+  .vx-info-panel .vx-action-card,
+  .gm-panel .gm-btn,
+  .gm-sheet-card .gm-btn { transition: none !important; }
+  .vx-info-panel .vx-topbar-btn:active,
+  .vx-info-panel .vx-action-card:active,
+  .gm-panel .gm-btn:active,
+  .gm-sheet-card .gm-btn:active { transform: none; }
+  .gm-sheet .gm-sheet-card { transition: none !important; filter: none !important; transform: none !important; }
+  .vx-info-panel .vx-skel-tile { animation: none; }
+}
+
 /* Phase 2 — one token set for spacing, radius, elevation and light edges.
    Every value resolves back to the existing VortexGram design system. */
 .vx-info-panel, .gm-panel, .gm-sheet-card {

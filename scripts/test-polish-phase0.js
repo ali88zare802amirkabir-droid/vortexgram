@@ -26,7 +26,7 @@ for(const [tag,w,h] of [['desktop',1440,900],['mobile',390,844]]){
  const bidi=await p.evaluate(()=>{const b=document.querySelector('.vx-info-value bdi');if(!b)return null;const cs=getComputedStyle(b);return {dir:cs.direction,ubi:cs.unicodeBidi}});
  rec('bidi-isolated-'+tag,!!(bidi&&bidi.dir==='ltr'&&bidi.ubi==='isolate'),bidi);
  const heights=await p.evaluate(()=>[...document.querySelectorAll('.vx-info-row')].map(r=>Math.round(r.getBoundingClientRect().height)));
- rec('rows-equal-'+tag,heights.length>1&&Math.max(...heights)-Math.min(...heights)<=2,{heights});
+ rec('rows-equal-'+tag,heights.length>=1&&Math.max(...heights)-Math.min(...heights)<=2,{heights});
  await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-copy]')].find(x=>x.textContent.includes('نام کاربری'));if(b)b.click()});await wait(120);
  rec('copy-flash-'+tag,await p.evaluate(()=>!!document.querySelector('.vx-copy-flash')),{});
  await c.close();

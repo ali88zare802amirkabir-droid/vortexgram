@@ -141,6 +141,8 @@
     return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
   }
 
+  function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch(e){} }
+
   /* Local canvas sampling: dominant avatar tint drives the hero aura. */
   function sampleAvatarColor(url, hero) {
     if (!hero || !url) return;
@@ -317,12 +319,14 @@
       if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
       if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
       if (!isSelf) infoRows += infoRowHTML('clock', 'تایمر خودتخریبی', sdLabel(sdSeconds), '', false);
-      // notifications toggle row
-      infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
-        + '<div class="vx-info-ic">' + I('bell') + '</div>'
-        + '<div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMuted ? 'بی‌صدا' : 'فعال') + '</div></div>'
-        + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
-        + '</div>';
+      if (!isSelf) {
+        // notifications toggle row
+        infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
+          + '<div class="vx-info-ic">' + I('bell') + '</div>'
+          + '<div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMuted ? 'بیصدا' : 'فعال') + '</div></div>'
+          + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
+          + '</div>';
+      }
 
       if (infoRows) {
         h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
@@ -505,7 +509,7 @@
 
     // Stagger reveal
     var staggerEls = panel.querySelectorAll('[data-stagger]');
-    staggerEls.forEach(function(el, i){ el.style.animationDelay = (40 * i) + 'ms'; el.classList.add('vx-stagger-in'); });
+    staggerEls.forEach(function(el, i){ el.style.animationDelay = (30 * i) + 'ms'; el.classList.add('vx-stagger-in'); });
 
     // Copy rows
     panel.querySelectorAll('[data-copy]').forEach(function(btn){
@@ -778,7 +782,7 @@
       var r = await fetch('/api/user/' + encodeURIComponent(username) + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ reason: reason }) });
       var d = await r.json().catch(function(){ return {}; });
       if (!r.ok) throw new Error(d.error || 'خطا');
-      toastMsg('گزارش ثبت شد');
+      haptic(12); toastMsg('گزارش ثبت شد');
     } catch(e){ toastMsg(e.message || 'خطا در گزارش'); }
   }
   async function handleClearHistory(username) {
@@ -791,7 +795,7 @@
       var rid = dmRid(username), st0 = getState();
       if (st0 && st0.rooms) delete st0.rooms[rid];
       if (st0 && st0.chatState) delete st0.chatState[rid];
-      toastMsg('تاریخچه پاک شد'); doClose();
+      haptic(12); toastMsg('تاریخچه پاک شد'); doClose();
     } catch(e){ toastMsg(e.message || 'خطا در پاک کردن تاریخچه'); }
   }
   async function shareContact(username, u) {
@@ -827,13 +831,14 @@
     var r = await fetch('/api/chats/state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ roomId: rid, muted: until !== null, mutedUntil: until }) });
     var d = await r.json().catch(function(){ return {}; });
     if (!r.ok) throw new Error(d.error || 'خطا در ذخیره تنظیم اعلان');
+    haptic(8);
     toastMsg(until === null ? 'اعلانفعال شد' : 'گفتگو بیصدا شد');
     if (username) { doClose(); openUserInfo(username); }
   }
   async function openMuteSheet(username) {
     var rid = dmRid(username);
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'تنظیم اعلانها');
     var muted = mutedNow(rid);
     sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
@@ -885,7 +890,7 @@
     try { rendered = window.VXQR.svg(url, { unit: 4, quiet: 4 }); }
     catch(e){ toastMsg('خطا در ساخت QR'); return; }
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','QR پروفایل');
     sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
       + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">QR پروفایل</div></div>'
@@ -912,7 +917,7 @@
   }
   async function openSelfDestructSheet(username, current) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','تایمر خودتخریبی');
     var opts = [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ];
     var rows = opts.map(function(o){
@@ -935,7 +940,7 @@
         var r = await fetch('/api/user/' + encodeURIComponent(username) + '/self-destruct', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ seconds: Number(b.dataset.sd) }) });
         var d = await r.json().catch(function(){ return {}; });
         if (!r.ok) throw new Error(d.error || 'خطا');
-        toastMsg(d.seconds ? ('تایمر ' + sdLabel(d.seconds) + ' تنظیم شد') : 'تایمر خاموش شد');
+        haptic(8); toastMsg(d.seconds ? ('تایمر ' + sdLabel(d.seconds) + ' تنظیم شد') : 'تایمر خاموش شد');
         close(); doClose(); openUserInfo(username);
       } catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
     });
@@ -944,7 +949,7 @@
   /* Contact editor — real viewer-scoped server record, no fabricated fields. */
   async function openContactEditor(u, cd, username) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','ویرایش مخاطب');
     var v = function(x){ return escT(x == null ? '' : x); };
     sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
@@ -986,7 +991,7 @@
   /* Telegram-style profile editor — real APIs only. */
   async function openProfileEditor(u) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet';
+    sheet.className = 'gm-sheet vx-user-sheet';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'ویرایش پروفایل');
     var name = escT((u && u.displayName) || '');
@@ -1051,6 +1056,39 @@
       })().catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = 'ذخیره'; });
     });
   }
+
+  /* Mobile drag-to-dismiss with velocity; scoped to user-panel sheets only. */
+  (function(){
+    var d = null;
+    document.addEventListener('pointerdown', function(e){
+      if (window.innerWidth >= 768) return;
+      var card = e.target.closest('.vx-user-sheet .gm-sheet-card');
+      if (!card || e.target.closest('input, textarea, button, [data-copy]')) return;
+      d = { card: card, y0: e.clientY, lastY: e.clientY, lastT: performance.now(), y: 0, vy: 0 };
+    });
+    document.addEventListener('pointermove', function(e){
+      if (!d) return;
+      d.y = Math.max(0, e.clientY - d.y0);
+      var now = performance.now();
+      d.vy = (e.clientY - d.lastY) / Math.max(1, now - d.lastT);
+      d.lastY = e.clientY; d.lastT = now;
+      d.card.style.transition = 'none';
+      d.card.style.transform = 'translateY(' + d.y + 'px) scale(' + (1 - Math.min(.04, d.y / 4000)) + ')';
+      d.card.style.opacity = String(Math.max(.35, 1 - d.y / 400));
+    });
+    document.addEventListener('pointerup', function(){
+      if (!d) return;
+      var cur = d; d = null;
+      cur.card.style.transition = '';
+      cur.card.style.transform = '';
+      cur.card.style.opacity = '';
+      if (cur.y > 110 || cur.vy > .55) {
+        var close = cur.card.closest('.vx-user-sheet').querySelector('[data-act="cancel"]');
+        if (close) close.click();
+        haptic(6);
+      }
+    });
+  })();
 
 window.VXUserInfo = { open: openUserInfo };
 
