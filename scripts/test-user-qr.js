@@ -19,8 +19,8 @@ function decodeQR(html){
   const dim=+vb[1], unit=4, quiet=4, size=dim/unit-quiet*2, ver=(size-17)/4;
   if(!Number.isInteger(ver)||ver<1||ver>10) throw new Error('bad version '+ver);
   const grid=Array.from({length:size},()=>new Array(size).fill(0));
-  const re=/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" fill="([^"]+)"/g; let mt;
-  while((mt=re.exec(html))){const x=+mt[1],y=+mt[2],w=+mt[3],fill=mt[5];if(w===dim)continue;const rr=y/unit-quiet,cc=x/unit-quiet;if(rr>=0&&rr<size&&cc>=0&&cc<size)grid[rr][cc]=fill==='#0D0D0F'?1:0;}
+  const re=/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"(?: rx="[^"]*")? fill="([^"]+)"/g; let mt;
+  while((mt=re.exec(html))){const x=+mt[1],y=+mt[2],w=+mt[3],fill=mt[5];if(w===dim)continue;const rr=y/unit-quiet,cc=x/unit-quiet;if(rr>=0&&rr<size&&cc>=0&&cc<size&&fill!=='#ffffff')grid[rr][cc]=1;}
   // format info -> mask
   let fmt=0;
   for(let i=0;i<15;i++){let r,c;if(i<6){r=8;c=i}else if(i<8){r=8;c=i+1}else if(i===8){r=7;c=8}else{r=14-i;c=8}fmt|=grid[r][c]<<i;}
