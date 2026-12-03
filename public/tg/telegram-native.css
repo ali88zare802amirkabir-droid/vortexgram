@@ -148,6 +148,39 @@
   animation: vx-shimmer 1.5s linear infinite;
 }
 @keyframes vx-shimmer { to { background-position: -220% 0; } }
+/* Phase 7 — a11y + perf floor: focus, touch targets, transform-only shimmer, fallback. */
+.vx-info-panel .vx-topbar-btn,
+.vx-info-panel .vx-action-card,
+.vx-info-panel .vx-tab,
+.gm-panel .gm-iconbtn { min-width: 44px; min-height: 44px; }
+.vx-info-panel button:focus-visible,
+.vx-info-panel input:focus-visible,
+.vx-info-panel textarea:focus-visible,
+.gm-panel button:focus-visible,
+.gm-panel input:focus-visible,
+.gm-panel textarea:focus-visible,
+.gm-sheet-card button:focus-visible,
+.gm-sheet-card input:focus-visible,
+.gm-sheet-card textarea:focus-visible,
+.viewer button:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+.gm-panel .gm-btn, .gm-sheet-card .gm-btn { min-height: 44px; }
+.vx-info-panel .vx-skel-tile { background: var(--vx-glass-fill-soft); }
+.vx-info-panel .vx-skel-tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 25%, rgba(124, 92, 252, .22) 45%, rgba(0, 212, 255, .18) 55%, transparent 75%);
+  transform: translateX(-100%); animation: vx-shimmer-slide 1.5s linear infinite;
+}
+@keyframes vx-shimmer-slide { to { transform: translateX(100%); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vx-info-panel .vx-card { background: var(--vx-glass-fill-strong); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .vx-info-panel .vx-hero-aura { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-info-panel .vx-skel-tile::after { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .vx-info-panel .vx-topbar-btn,
   .vx-info-panel .vx-action-card,

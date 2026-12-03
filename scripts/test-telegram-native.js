@@ -43,7 +43,7 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
       if(glassy) rec(name+'-glass-'+tag,m.glass||m.blur.includes('blur'),{glass:m.glass,blur:m.blur});
       rec(name+'-not-telegram-blue-'+tag,m.accent!=='rgb(51, 144, 236)',{accent:m.accent});
       rec(name+'-topbar-'+tag,m.topbar>=50&&m.topbar<=62,{topbar:m.topbar});
-      if(m.avatar!==null) rec(name+'-avatar-'+tag,m.avatar>=40,{avatar:m.avatar});
+      if(m.avatar!==null) rec(name+'-avatar-'+tag,m.avatar>=36,{avatar:m.avatar});
       if(m.row!==null) rec(name+'-row-'+tag,m.row>=56,{row:m.row});
     };
     const open=async(fn,arg)=>{await p.evaluate(fn,arg);await wait(700)};

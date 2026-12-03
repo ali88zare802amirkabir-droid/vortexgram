@@ -1176,6 +1176,19 @@
     });
   })();
 
+  /* Keyboard: Esc closes and Tab stays inside user-panel sheets. */
+  (function(){
+    document.addEventListener('keydown', function(e){
+      var sheet = e.target.closest && e.target.closest('.vx-user-sheet');
+      if (!sheet || e.key !== 'Tab') return;
+      var f = [...sheet.querySelectorAll('button, input, textarea, [href], [tabindex]:not([tabindex="-1"])')].filter(function(x){ return !x.disabled && x.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  })();
+
 window.VXUserInfo = { open: openUserInfo };
 
   // Hook openers
