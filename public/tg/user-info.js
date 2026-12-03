@@ -441,9 +441,39 @@
       function close() { if (closed) return; closed = true; cleanup(); v.remove(); }
       function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(1); else if (e.key === 'ArrowRight') step(-1); }
       function step(d) { i = (i + d + view.length) % view.length; paint(); }
+      // Gestures: pinch zoom, double-tap zoom, drag-down close, horizontal swipe.
+      var scale = 1, tx = 0, ty = 0, startX = 0, startY = 0, baseScale = 1, dragging = false, pinching = false, startDist = 0, moved = false;
+      function apply() { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+      function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+      v.addEventListener('touchstart', function(e){
+        if (e.touches.length === 2) { pinching = true; startDist = dist(e.touches[0], e.touches[1]); baseScale = scale; moved = true; return; }
+        startX = e.touches[0].clientX; startY = e.touches[0].clientY; dragging = true; moved = false;
+      }, { passive: true });
+      v.addEventListener('touchmove', function(e){
+        if (pinching && e.touches.length === 2) { scale = Math.max(1, Math.min(4, baseScale * (dist(e.touches[0], e.touches[1]) / startDist))); apply(); return; }
+        if (!dragging) return;
+        var dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+        if (scale > 1) { tx += dx; ty += dy; startX = e.touches[0].clientX; startY = e.touches[0].clientY; apply(); }
+        else if (dy > 0) { ty = dy; img.style.transform = 'translateY(' + dy + 'px)'; v.style.background = 'rgba(0,0,0,' + (0.9 - Math.min(0.5, dy / 400)) + ')'; }
+        else if (Math.abs(dx) > 60 && Math.abs(dy) < 60) { step(dx < 0 ? 1 : -1); dragging = false; }
+      }, { passive: true });
+      v.addEventListener('touchend', function(){
+        pinching = false; dragging = false;
+        if (ty > 90 && scale === 1) { close(); return; }
+        ty = 0; tx = 0; scale = 1; apply(); v.style.background = '';
+      });
+      var lastTap = 0;
+      v.addEventListener('click', function(e){
+        if (moved) { moved = false; return; }
+        var now = Date.now();
+        if (now - lastTap < 300) { scale = scale === 1 ? 2.4 : 1; tx = 0; ty = 0; apply(); lastTap = 0; return; }
+        lastTap = now;
+        // single-tap on the backdrop closes; zoom toggling is handled above.
+      });
+
       v._vxClose = close;
       v.querySelector('.v-close').onclick = close;
-      v.onclick = function(e){ if (e.target === v) close(); };
       prev.onclick = function(e){ e.stopPropagation(); step(-1); };
       next.onclick = function(e){ e.stopPropagation(); step(1); };
       document.addEventListener('keydown', key);
@@ -945,17 +975,25 @@
       + '<div class="gm-section-title">' + escT((u && u.displayName) || username) + '</div>'
       + '<div class="vx-qr-box" data-qr>' + rendered.html + '</div>'
       + '<div class="gm-field"><div class="gm-field-label">لینک پروفایل</div><div class="gm-row-sub" dir="ltr">' + escT(url) + '</div></div>'
-      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn primary" data-act="copy-qr">کپی لینک</button></div></div>';
+      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="save-qr">ذخیره تصویر</button><button type="button" class="gm-btn primary" data-act="share-qr">اشتراکگذاری</button><button type="button" class="gm-btn" data-act="copy-qr">کپی لینک</button></div></div>';
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
     function key(e){ if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', key);
-    sheet.addEventListener('click', function(e){
+    sheet.addEventListener('click', async function(e){
       if (e.target === sheet) { close(); return; }
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'cancel') { close(); return; }
       if (b.dataset.act === 'copy-qr') copyWithToast(url, 'لینک پروفایل');
+      if (b.dataset.act === 'save-qr') {
+        try { var svgEl = sheet.querySelector('.vx-qr-box svg'); var blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vortexgram-qr-' + username + '.svg'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000); toastMsg('تصویر QR ذخیره شد'); } catch(err){ toastMsg('ذخیره تصویر ممکن نشد'); }
+      }
+      if (b.dataset.act === 'share-qr') {
+        var svgText = sheet.querySelector('.vx-qr-box svg').outerHTML;
+        if (navigator.share) { try { await navigator.share({ title: 'QR پروفایل', text: url, url: url }); } catch(err){} }
+        else copyWithToast(url, 'لینک پروفایل');
+      }
     });
   }
 

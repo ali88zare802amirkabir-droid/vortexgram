@@ -283,30 +283,30 @@
 }
 
 /* Full-screen profile-photo gallery — layout only, all colors from VortexGram tokens. */
-.viewer.vx-avatar-viewer img { width: min(80vw, 80vh); height: min(80vw, 80vh); object-fit: contain; }
-.viewer.vx-avatar-viewer .vx-av-nav {
+.vx-info-panel .vx-avatar-viewer img { width: min(80vw, 80vh); height: min(80vw, 80vh); object-fit: contain; }
+.vx-info-panel .vx-avatar-viewer .vx-av-nav {
   position: absolute; top: 50%; width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
   background: var(--surface-container-high); color: var(--on-surface);
   border: 1px solid var(--border); transform: translateY(-50%);
 }
-.viewer.vx-avatar-viewer .vx-av-prev { inset-inline-start: 16px; }
-.viewer.vx-avatar-viewer .vx-av-next { inset-inline-end: 16px; transform: translateY(-50%) scaleX(-1); }
-.viewer.vx-avatar-viewer .vx-av-nav[hidden] { display: none; }
-.viewer.vx-avatar-viewer .vx-av-count {
+.vx-info-panel .vx-avatar-viewer .vx-av-prev { inset-inline-start: 16px; }
+.vx-info-panel .vx-avatar-viewer .vx-av-next { inset-inline-end: 16px; transform: translateY(-50%) scaleX(-1); }
+.vx-info-panel .vx-avatar-viewer .vx-av-nav[hidden] { display: none; }
+.vx-info-panel .vx-avatar-viewer .vx-av-count {
   position: absolute; top: 18px; inset-inline-start: 18px;
   color: var(--on-surface); font-size: 14px; background: var(--surface-container-high);
   border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
 }
-.viewer.vx-avatar-viewer .vx-av-tools {
+.vx-info-panel .vx-avatar-viewer .vx-av-tools {
   position: absolute; bottom: 24px; inset-inline: 0; display: flex; justify-content: center; gap: 10px;
   padding: 0 16px;
 }
-.viewer.vx-avatar-viewer .vx-av-tools .gm-btn {
+.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn {
   background: var(--surface-container-high); color: var(--on-surface);
   border: 1px solid var(--border); border-radius: 12px; padding: 0 18px; height: 44px;
 }
-.viewer.vx-avatar-viewer .vx-av-tools .gm-btn.primary {
+.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn.primary {
   background: var(--primary-500); color: var(--on-primary, #fff); border-color: transparent;
 }
-.viewer.vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }
+.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }

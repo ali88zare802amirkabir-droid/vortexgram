@@ -241,11 +241,16 @@
     var unit = opts.unit || 4, quiet = opts.quiet == null ? 4 : opts.quiet;
     var dim = (qr.size + quiet * 2) * unit;
     var dark = opts.dark || '#0D0D0F', light = opts.light || '#ffffff';
+    var gradId = 'vxg' + Math.random().toString(36).slice(2, 8);
     var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + dim + '" height="' + dim + '" viewBox="0 0 ' + dim + ' ' + dim + '" role="img" aria-label="QR پروفایل">'];
-    parts.push('<rect width="' + dim + '" height="' + dim + '" fill="' + light + '"/>');
+    parts.push('<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset="1" stop-color="#00D4FF"/></linearGradient></defs>');
+    parts.push('<rect width="' + dim + '" height="' + dim + '" rx="' + (unit * 2) + '" fill="' + light + '"/>');
     for (var r = 0; r < qr.size; r++) for (var c = 0; c < qr.size; c++) {
-      if (qr.modules[r][c]) parts.push('<rect x="' + ((c + quiet) * unit) + '" y="' + ((r + quiet) * unit) + '" width="' + unit + '" height="' + unit + '" fill="' + dark + '"/>');
+      if (qr.modules[r][c]) parts.push('<rect x="' + ((c + quiet) * unit) + '" y="' + ((r + quiet) * unit) + '" width="' + unit + '" height="' + unit + '" rx="' + (unit * 0.28) + '" fill="url(#' + gradId + ')"/>');
     }
+    var cx = dim / 2, cs = unit * 3.4;
+    parts.push('<rect x="' + (cx - cs / 2) + '" y="' + (cx - cs / 2) + '" width="' + cs + '" height="' + cs + '" rx="' + (cs * 0.3) + '" fill="' + light + '" stroke="#7C5CFC" stroke-width="' + (unit * 0.5) + '"/>');
+    parts.push('<circle cx="' + cx + '" cy="' + cx + '" r="' + (cs * 0.22) + '" fill="#00D4FF"/>');
     parts.push('</svg>');
     return { html: parts.join(''), matrix: qr.modules, version: qr.version };
   }
