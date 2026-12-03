@@ -86,6 +86,27 @@
   .vx-info-panel .vx-copy-flash { animation-duration: 1ms; }
 }
 
+/* Phase 4 — sliding tab indicator, count-up chips, media grid blur-up, per-tab empty art. */
+.vx-info-panel .vx-tab-underline { height: 2px; background: linear-gradient(90deg, var(--vx-purple), var(--vx-cyan)); }
+.vx-info-panel .vx-tab-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; font-size: 11px; font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, rgba(124, 92, 252, .28), rgba(0, 212, 255, .22)) !important;
+  border: 1px solid rgba(var(--primary-rgb), .28); color: var(--text-1);
+}
+.vx-info-panel .vx-tab.active .vx-tab-count { box-shadow: 0 0 10px rgba(var(--primary-rgb), .25); }
+.vx-info-panel .vx-media-tile { border-radius: 12px; background: var(--vx-glass-fill-soft); }
+.vx-info-panel .vx-media-tile img {
+  opacity: 0; transform: scale(1.04);
+  transition: opacity 260ms var(--vx-ease-out), transform 320ms var(--vx-ease-out);
+}
+.vx-info-panel .vx-media-tile img.is-loaded { opacity: 1; transform: scale(1); }
+.vx-info-panel .vx-empty-ill { filter: drop-shadow(0 8px 18px rgba(var(--primary-rgb), .18)); }
+@media (prefers-reduced-motion: reduce) {
+  .vx-info-panel .vx-media-tile img { transition: none; transform: none; }
+  .vx-info-panel .vx-tab-count { box-shadow: none; }
+}
+
 /* Phase 3 — micro-interactions. Motion answers an action; reduced motion opts out. */
 .vx-info-panel .vx-topbar-btn,
 .vx-info-panel .vx-action-card,

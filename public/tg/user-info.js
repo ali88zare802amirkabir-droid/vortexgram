@@ -141,6 +141,22 @@
     return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
   }
 
+  function animateCount(el, to) {
+    var target = Number(to) || 0;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = String(target); return; }
+    var from = Number(el.dataset.v || 0) || 0;
+    if (from === target) { el.textContent = String(target); return; }
+    var t0 = performance.now(), dur = 420;
+    function step(now) {
+      var k = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      var v = Math.round(from + (target - from) * e);
+      el.textContent = String(v);
+      if (k < 1) requestAnimationFrame(step); else el.dataset.v = String(target);
+    }
+    requestAnimationFrame(step);
+  }
+
   function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch(e){} }
 
   /* Local canvas sampling: dominant avatar tint drives the hero aura. */
@@ -346,7 +362,7 @@
       h += '<div class="vx-tabs-sticky" data-stagger="1">';
       h += '  <div class="vx-tabs" role="tablist">';
       tabs.forEach(function(t, i){
-        h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t.id) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(t.label) + (t.count ? ' <span class="vx-tab-count">' + escT(String(t.count)) + '</span>' : '') + '</button>';
+        h += '<button type="button" class="vx-tab' + (i===0?' active':'') + '" data-tab="' + escA(t.id) + '" role="tab" aria-selected="' + (i===0?'true':'false') + '">' + escT(t.label) + (t.count != null ? ' <span class="vx-tab-count" data-count="' + escA(String(t.count)) + '">' + escT(String(t.count)) + '</span>' : '') + '</button>';
       });
       h += '    <span class="vx-tab-underline" aria-hidden="true"></span>';
       h += '  </div>';
@@ -665,7 +681,7 @@
             var grid = '<div class="vx-media-grid">';
             items.forEach(function(item){
               var src = item.src || item.url || '';
-              grid += '<button type="button" class="vx-media-tile" data-src="' + escA(src) + '"><img src="' + escA(src) + '" loading="lazy" alt=""></button>';
+              grid += '<button type="button" class="vx-media-tile" data-src="' + escA(src) + '"><img src="' + escA(src) + '" loading="lazy" alt="" onload="this.classList.add(&quot;is-loaded&quot;)"></button>';
             });
             grid += '</div>';
             tabBody.innerHTML = grid;
@@ -703,6 +719,37 @@
       tabBar.addEventListener('scroll', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); }, { passive: true });
       window.addEventListener('resize', function(){ moveUnderline(panel.querySelector('.vx-tab.active'), false); updateTabFades(); });
     }
+    // Horizontal swipe moves between tabs.
+    var tx0 = null, ty0 = null;
+    var tBodyEl = panel.querySelector('#vx-tab-body');
+    if (tBodyEl) {
+      tBodyEl.addEventListener('touchstart', function(e){ if (e.touches.length !== 1) return; tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
+      tBodyEl.addEventListener('touchend', function(e){
+        if (tx0 == null) return;
+        var dx = (e.changedTouches[0].clientX - tx0), dy = (e.changedTouches[0].clientY - (ty0 || 0));
+        tx0 = null; ty0 = null;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        var dir = getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1;
+        var step = (dx < 0 ? 1 : -1) * dir;
+        var btns = [...panel.querySelectorAll('.vx-tab')];
+        var idx = btns.indexOf(panel.querySelector('.vx-tab.active'));
+        var next = btns[idx + step];
+        if (next) next.click();
+      }, { passive: true });
+    }
+
+    // Long-press a media tile opens the real full-screen viewer.
+    var lpTimer = null;
+    if (tBodyEl) {
+      tBodyEl.addEventListener('pointerdown', function(e){
+        var tile = e.target.closest('.vx-media-tile'); if (!tile) return;
+        var src = tile.getAttribute('data-src'); if (!src) return;
+        lpTimer = setTimeout(function(){ if (window.openViewer) window.openViewer(src, 'image'); if (navigator.vibrate) try { navigator.vibrate(10); } catch(err){} }, 420);
+      });
+      ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ tBodyEl.addEventListener(ev, function(){ clearTimeout(lpTimer); lpTimer = null; }); });
+      tBodyEl.addEventListener('click', function(e){ var tile = e.target.closest('.vx-media-tile'); if (tile && window.openViewer) window.openViewer(tile.getAttribute('data-src'), 'image'); });
+    }
+
     // init underline and load first tab (after layout: double RAF)
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
@@ -712,6 +759,7 @@
         }
         moveUnderline(a, false);
         updateTabFades();
+        panel.querySelectorAll('.vx-tab-count[data-count]').forEach(function(c){ animateCount(c, c.getAttribute('data-count')); });
         if (a) loadTab(a.getAttribute('data-tab'));
       });
     });
