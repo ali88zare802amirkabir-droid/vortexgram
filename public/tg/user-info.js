@@ -330,23 +330,28 @@
       }
       if (u.bio) {
         infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
+        infoRows += infoRowHTML('link', 'لینک پروفایل', location.origin + '/user/' + encodeURIComponent(username), 'ltr', true);
       }
       if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), '', false);
       if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
       if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
       if (!isSelf) infoRows += infoRowHTML('clock', 'تایمر خودتخریبی', sdLabel(sdSeconds), '', false);
       if (!isSelf) {
+      var notifRow = '';
+      if (!isSelf) {
         // notifications toggle row
-        infoRows += '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
+        notifRow = '<div class="vx-info-row vx-info-row-toggle" data-stagger="1">'
           + '<div class="vx-info-ic">' + I('bell') + '</div>'
           + '<div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMuted ? 'بیصدا' : 'فعال') + '</div></div>'
           + '<label class="vx-toggle"><input type="checkbox"' + (isMuted ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label>'
           + '</div>';
       }
+      }
 
       if (infoRows) {
         h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
       }
+       if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
 
       // tabs (sticky)
       var tabs = [];

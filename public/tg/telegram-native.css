@@ -353,3 +353,31 @@
   background: var(--primary-500); color: var(--on-primary, #fff); border-color: transparent;
 }
 .vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Shape-only pass — Telegram proportions, existing Vortex visual system unchanged. */
+.vx-info-panel { width: 424px; max-width: 100vw; min-width: 0; }
+.vx-info-panel .vx-info-topbar { height: 56px; min-height: 56px; padding: 0 4px; }
+.vx-info-panel .vx-topbar-btn { width: 48px; height: 48px; }
+.vx-info-panel .vx-hero { padding: 16px 16px 20px; }
+.vx-info-panel .vx-hero-av { width: 128px; height: 128px; }
+.vx-info-panel .vx-hero-av-ring,
+.vx-info-panel .vx-hero-av-core { width: 100px; height: 100px; }
+.vx-info-panel .vx-hero-name { line-height: 1.3; margin: 0 0 4px; }
+.vx-info-panel .vx-hero-status { line-height: 1.3; }
+.vx-info-panel .vx-quick { display: flex; justify-content: space-around; gap: 8px; padding: 8px 12px 12px; }
+.vx-info-panel .vx-action-card { min-height: 72px; padding: 6px 2px; gap: 6px; }
+.vx-info-panel .vx-action-ic { width: 48px; height: 48px; border-radius: 50%; }
+.vx-info-panel .vx-card { margin: 0 12px 8px; border-radius: 14px; }
+.vx-info-panel .vx-info-row,
+.vx-info-panel .vx-danger-row { height: 56px; min-height: 56px; padding: 6px 16px; }
+.vx-info-panel .vx-info-label,
+.vx-info-panel .vx-info-value,
+.vx-info-panel .vx-danger-row span { line-height: 1.25; }
+.vx-info-panel .vx-tabs { height: 48px; }
+.vx-info-panel .vx-tab { min-height: 48px; }
+@media (max-width: 500px) {
+  .vx-info-panel { width: 100vw; max-width: 100vw; }
+  .vx-info-panel .vx-hero-av { width: 112px; height: 112px; }
+  .vx-info-panel .vx-hero-av-ring,
+  .vx-info-panel .vx-hero-av-core { width: 96px; height: 96px; }
+}

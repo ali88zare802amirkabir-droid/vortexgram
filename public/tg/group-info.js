@@ -211,8 +211,9 @@
         infoRows += chRow('تاریخچه پستها', settings.historyVisible === false ? 'پنهان' : 'قابل مشاهده');
         infoRows += chRow('ترجمه خودکار', settings.autoTranslate ? 'روشن' : 'خاموش');
       }
-      infoRows += '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
-      if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+      var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلان‌ها</div><div class="vx-info-value">' + (isMutedRoom ? 'بی‌صدا' : 'فعال') + '</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
+if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
+if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
       /* Telegram-style management entry points — all wired to real components */
       var manage = '';
       var mgRow = function(act, label, icon, badge) { return '<button type="button" class="vx-info-row" data-act="' + act + '"><div class="vx-info-ic">' + I(icon) + '</div><div class="vx-info-main"><div class="vx-info-label">' + label + '</div></div>' + (badge ? '<span class="gm-badge">' + badge + '</span>' : '') + '</button>'; };
