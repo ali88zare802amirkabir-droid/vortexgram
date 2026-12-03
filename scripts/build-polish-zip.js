@@ -17,10 +17,12 @@ for (const f of [
   'docs/polish-report.md','docs/user-info-backend-support.md','docs/user-info-completion-report.md',
   'docs/visual-comparison-report.md','docs/telegram-reference-checklist.md','artifacts/FINAL_REPORT.md'
 ]) add(f);
-for (const dir of ['artifacts/screenshots/polish','artifacts/screenshots/user','design-reference/original']) {
-  const p = path.join(root, dir);
-  if (fs.existsSync(p)) for (const f of fs.readdirSync(p).filter(x => x.endsWith('.png'))) add(dir + '/' + f);
+// Compact screenshots: one WebP per unique PNG, mapped by hash in map.json.
+add('artifacts/screenshots/optimized/map.json');
+for (const f of fs.readdirSync(path.join(root, 'artifacts', 'screenshots', 'optimized'))) {
+  if (f.endsWith('.webp')) add('artifacts/screenshots/optimized/' + f);
 }
+
 let table = null;
 function crc32(buf) {
   if (!table) { table = new Int32Array(256); for (let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);table[n]=c;} }

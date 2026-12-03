@@ -65,5 +65,7 @@ user info, more sheet, group info, group edit, channel info and bot info. Featur
   and is not part of the deliverable. No tracked project file was deleted.
 
 ## Deliverable
-`artifacts/VortexGram_Telegram_Interface_Final.zip` — Deflate level 9, includes the changed source files,
-tests, docs and screenshots; excludes `node_modules`, `.git`, `.env`, secrets, caches and temp DBs.
+`artifacts/VortexGram_Telegram_Interface_Final.zip` — Deflate level 9, **1,698,301 bytes**, 172 entries.
+Includes the changed source files, tests, docs and compact WebP screenshots (one per unique capture, desktop
+captures downscaled to 900px, mobile kept at 390px; `map.json` records the original hash mapping). Original
+PNG screenshots remain on disk. Excludes `node_modules`, `.git`, `.env`, secrets, caches and temp DBs.
