@@ -12,10 +12,12 @@ for (const f of [
   'public/tg/user-info.js','public/tg/group-info.js','public/tg/bot-info.js',
   'public/tg/telegram-native.css','public/qr.js','public/index.html','public/sw.js'
 ]) add(f);
-for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|capture-polish|test-telegram-native)/.test(x))) add('scripts/' + f);
+for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|capture-polish|capture-final-ui-audit|measure-final-ui|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
 for (const f of [
   'docs/polish-report.md','docs/user-info-backend-support.md','docs/user-info-completion-report.md',
-  'docs/visual-comparison-report.md','docs/telegram-reference-checklist.md','artifacts/FINAL_REPORT.md'
+  'docs/visual-comparison-report.md','docs/telegram-reference-checklist.md','docs/info-panel-spec.md',
+  'artifacts/FINAL_REPORT.md','artifacts/final-ui-measurements.json','artifacts/final-verification.log',
+  'artifacts/screenshots/final-ui-audit/manifest.json'
 ]) add(f);
 // Compact screenshots: one WebP per unique PNG, mapped by hash in map.json.
 add('artifacts/screenshots/optimized/map.json');

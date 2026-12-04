@@ -36,11 +36,13 @@ information architecture and interaction patterns.
 8. **Bot Editing** — admin-only real `/api/admin/bots/:username/rotate-key` and `/revoke-keys`.
 
 ## Reference / comparison evidence
-External Telegram reference sites were unavailable in this environment (`webfetch` timeout, `websearch` error,
-`browser.tabs.open` `ERR_TUNNEL_CONNECTION_FAILED`). Telegram UX was implemented from known structure and
-verified by visual inspection of the real app. Original VortexGram baseline screenshots were captured from
-commit `c00faa0` in an isolated worktree and included in `design-reference/original/`. See
-`docs/visual-comparison-report.md`.
+Reference availability is mixed: `telegram.org` was not reachable, but GitHub was reachable. Telegram Web A
+(`Ajaxy/telegram-tt`) was cloned and `telegramdesktop/tdesktop` `info.style` was fetched from raw GitHub.
+The attached Telegram screenshots were viewed in chat but not saved to disk. No pixel-perfect equivalence
+is claimed; geometry is reconstructed from the code references and attached screenshots, then measured in
+the real browser. Original VortexGram baseline screenshots were captured from commit `c00faa0` in an
+isolated worktree and are in `design-reference/original/`. See `docs/visual-comparison-report.md` and
+`docs/info-panel-spec.md`.
 
 ## Files changed in corrective pass
 - `public/tg/telegram-native.css` — rewritten to structure-only rules; no hard-coded Telegram colors/surfaces.
@@ -67,9 +69,19 @@ Measured: info panel background `rgb(15, 23, 48)` (not white), glass `blur(16px)
 `Vazirmatn`, no Telegram blue accent, topbar 56px, rows ≥56px, group/channel editing field sets distinct.
 
 ## Screenshots
-16 real screenshots (8 views × desktop/mobile) in `artifacts/screenshots/{user,group,channel,bot,desktop,mobile}/`,
-all unique by SHA256. Baseline original screenshots in `design-reference/original/`. Visual inspection confirms
-VortexGram identity is preserved and Telegram information hierarchy/interaction is recognizable.
+16 core real screenshots (8 views × desktop/mobile) are in `artifacts/screenshots/{user,group,channel,bot,desktop,mobile}/`,
+all unique by SHA256. The final audit adds `artifacts/screenshots/final-ui-audit/` with 60 real before/after
+screenshots (5 entities × 6 viewports) plus `manifest.json` with timestamps and SHA256. Baseline original
+screenshots are in `design-reference/original/`. Visual inspection confirms VortexGram identity is preserved
+and Telegram information hierarchy/interaction is recognizable.
+
+## Final verification audit
+`scripts/measure-final-ui.js` measures the rendered DOM for user, contact, group, channel and bot at six
+viewports (1440×900, 1366×768, 1024×768, 768×1024, 390×844, 360×800). It emits
+`artifacts/final-ui-measurements.json` with entity, viewport, element, expected, actual, difference and
+pass/fail for every measurement. Final run: **509/509 PASS**, 0 console errors. Measured backdrop-filter
+layers stayed at or below 4 per viewport; reduced-motion and RTL/LTR isolation checks passed. The measurement
+normalizes scroll position before measuring so every entity is compared from the same initial state.
 
 ## Delivered ZIP
 `artifacts/VortexGram_Telegram_Interface_Final.zip` — Deflate level 9. Contains final verified screenshots,

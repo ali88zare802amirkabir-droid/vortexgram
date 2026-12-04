@@ -254,7 +254,10 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
 
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
-      var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
+      panel.style.setProperty('--vx-c', '0');
+       var scTop = panel.querySelector('.vx-info-scroll'); var heroAvEl = panel.querySelector('.vx-hero-av');
+       if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; if (heroAvEl) heroAvEl.style.transform = 'none'; }); }
+       if (heroAvEl) heroAvEl.style.transform = 'none';
       reloadIcons(panel);
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
 

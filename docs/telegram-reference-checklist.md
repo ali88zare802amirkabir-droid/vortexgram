@@ -1,60 +1,67 @@
-# Telegram reference checklist (local reconstruction)
+# Telegram reference checklist — current reconciled state
 
-## Reference-source limitation
-External network access is unavailable in this environment:
-- `webfetch telegram.org` → timeout
-- `websearch` → tool error
-- `browser.tabs.open https://telegram.org/apps` → `ERR_TUNNEL_CONNECTION_FAILED (-111)`
+## Scope and authority
+This document describes **structure and geometry only**. Telegram is a structural and behavioral reference.
+VortexGram remains the visual authority: glass surfaces, `#7C5CFC`, `#00D4FF`, `#0D0D0F`, Vazirmatn,
+existing gradients, shadows, borders, radii and theme engine.
 
-No Telegram Desktop/Android build is installed and no reference images exist in `design-reference/`
-(its README explicitly asks for screenshots that were never supplied). Therefore this pass uses the
-publicly documented Telegram UI constants below, consistently for both platforms, instead of
-claiming to have downloaded screenshots. If real screenshots are supplied later, they can be placed
-in `design-reference/` and the checklist can be re-measured against them.
+The earlier version of this document described a rejected white/blue rebuild and told the implementation to
+delete VortexGram glass, gradients and shadows. Those instructions are obsolete and were never the accepted
+direction. They are removed here. Do not reintroduce them.
 
-## Reference version used consistently
-Telegram material/light UI (Desktop profile side panel + Android/Material list layout), flat surfaces,
-blue primary `#3390ec`, no glass, no gradients, no decorative shadows.
-
-## Tokens (the reference)
-| Token | Telegram Desktop | Telegram Android |
+## Reference sources, actual status
+| Source | Status | What it supplied |
 |---|---|---|
-| Surface | `#ffffff` | `#ffffff` |
-| Window/section background | `#f4f4f5` | `#f2f2f2` |
-| Divider | `#e6e6e6` (inset after icon/avatar) | `#e6e6e6` |
-| Primary text | `#000000` / `#1c1c1c` | `#000000` |
-| Secondary text | `#707579` | `#707579` |
-| Accent | `#3390ec` | `#3390ec` |
-| Danger | `#e5342e` | `#e5342e` |
-| Font | Segoe UI / Roboto, 14–16px | Roboto, 14–16sp |
-| Weights | 400 body, 500 title, 600 toolbar | 400/500 |
-| Top bar | 56px | 56dp |
-| Row height | 56px | 56dp |
-| Avatar | 96px final reference | 96dp measured from the attached Android screenshots; see `docs/info-panel-spec.md` |
-| Action button | 48px circle, 12px label | 48dp circle, 12sp label |
-| Panel width | 424px desktop | full screen |
-| Modal / sheet | centered 420px / bottom sheet 24px radius | bottom sheet |
-| Animation | 250ms slide, no bounce | 250ms slide-in |
+| `https://github.com/Ajaxy/telegram-tt` | Reachable through `webfetch`; shallow clone at `C:/Users/PC-ali/AppData/Local/Temp/opencode/telegram-tt` | Root font size, right-column variables, profile list hierarchy (`src/styles/_variables.scss`, `src/components/common/profile/ProfileInfo.module.scss`, `src/components/right/*`) |
+| `https://github.com/telegramdesktop/tdesktop` | Repository listing and `Telegram/SourceFiles/info/info.style` fetched at `C:/Users/PC-ali/AppData/Local/Temp/opencode/info.style` via raw GitHub | `infoTopBarHeight`, `infoLayerTopBarHeight`, `infoProfileLabeledPadding`, `infoMembersHeader`, `infoMediaSkip`, `infoBlockButtonSkip` |
+| `https://telegram.org/apps` | Not reachable in this environment (earlier `ERR_TUNNEL_CONNECTION_FAILED`) | No data |
+| Telegram screenshots attached by the user in chat | Viewed in the conversation; not saved to `design-reference/` | Mobile/desktop contact, group, channel, bot hierarchy and proportions; see `docs/info-panel-spec.md` |
+| `design-reference/out/*` | VortexGram captures, not Telegram references | Only VortexGram before states |
 
-## Previous implementation vs reference (before this pass)
-| Area | Previous VortexGram | Telegram reference | Status |
-|---|---|---|---|
-| Panel background | `rgba(255,255,255,.05)` glass over `#0D0D0F` | solid `#ffffff` | mismatch |
-| Purple gradient cover | `rgba(79,124,255,.62)` gradient | flat header, no gradient | mismatch |
-| Cards | glass blur, 16px radius, shadows | flat white blocks on `#f4f4f5`, 0–10px radius | mismatch |
-| Accent | `#7C5CFC` violet | `#3390ec` blue | mismatch |
-| Title | 20px, mixed weights | 20px/600 toolbar, 16/500 rows | mismatch |
-| Rows | 72px action cards, custom | 56px full-width rows | mismatch |
-| Dividers | soft glass border | `#e6e6e6` inset 16/72px | mismatch |
-| Tabs | glass pill cards | flat underline tabs | mismatch |
-| Group vs channel edit | one generic form with channel block | separate field sets | partially fixed |
-| Fake actions | `community`, `appearance`, `discussion`, `subscribers` toasted "به زودی" | must be real/static | mismatch |
+No Telegram screenshot file exists on disk. Any claim of pixel-perfect screenshot comparison is therefore
+**not** made. The accepted geometry is a documented reconstruction from the two code references plus the
+attached images, with the user's explicit geometry lock taking precedence.
 
-## Acceptance checks after rebuild
-Measured in-page with Playwright `getComputedStyle` and `boundingBox` at 1440×900 and 390×844:
-1. Panel background `rgb(255,255,255)`, color `rgb(0,0,0)`.
-2. No `backdrop-filter`, no `box-shadow`, no gradient on rows/buttons/inputs/tabs.
-3. Top bar = 56px; row = 56px; avatar = 96px; see `docs/info-panel-spec.md` for the per-element source table.
-4. Accent `#3390ec`; secondary text `#707579`; danger `#e5342e`.
-5. Group editing has no channel-only labels; channel editing has no group-only labels.
-6. Group/channel/bot/user information screenshots are pairwise different.
+## Geometry used by the implementation
+| Element | Accepted value | Source |
+|---|---|---|
+| Panel width | 424px desktop, 100vw mobile | User lock; upstream telegram-tt computes 408px (26.5rem - 1rem) |
+| Top bar | 56px | tdesktop `infoLayerTopBarHeight` line 244; user lock |
+| Row height | 56px | tdesktop `infoMembersHeader` line 597; user lock |
+| Avatar | 96px visual and hitbox | Attached screenshots; `docs/info-panel-spec.md` |
+| Action icon | 48px | User lock; tdesktop toggle 24px applies to info-row icons |
+| Info icon | 24px | tdesktop `infoToggle size: 24px` line 30 |
+| Value / label | 16px / 12px, value above label | Attached screenshots; `docs/info-panel-spec.md` |
+| Tab strip | 36px visual, 44px accessible target | Attached screenshots and accessibility requirement |
+| Media tile radius / gap | 10px / 2px | tdesktop `infoMediaSkip` line 656; attached screenshots |
+| Member row / avatar | 56px / 42px | tdesktop `infoPersonalChannelUserpic` and user lock |
+| Danger row | 56px | User lock |
+
+These values are verified by `scripts/measure-final-ui.js` against the rendered browser DOM, not by reading
+CSS text.
+
+## Visual identity (do not change)
+- Dark glass surfaces, blur and transparency remain.
+- Violet `#7C5CFC`, cyan `#00D4FF`, and existing gold accents remain.
+- Vazirmatn and the existing type scale remain.
+- Existing shadows, gradients and borders remain where they are part of the Vortex design system.
+- No `#ffffff` panel surface and no `#3390ec` Telegram blue are introduced.
+
+## Structural behaviors retained
+- Header back/edit/more actions.
+- Hero → actions → information → notifications → tabs → danger ordering.
+- Collapse-on-scroll and sticky tabs.
+- Distinct group/channel field sets; server-backed actions only.
+- Mobile full-screen panel; desktop 424px side panel.
+
+## Verification record
+- `scripts/measure-final-ui.js` measures 5 entities × 6 viewports and emits JSON plus a terminal table.
+- `artifacts/screenshots/final-ui-audit/` contains 60 real before/after screenshots and a manifest.
+- `docs/info-panel-spec.md` lists each accepted value with its file/line or screenshot source.
+- Tests are executed against the real project root, not the ZIP.
+
+## Limitations
+- Telegram screenshots were attached to the conversation but not saved to disk; no side-by-side composite
+  image was produced.
+- No claim of pixel-perfect equivalence is made. Only the documented geometry is asserted and measured.
+- Bot commands and other unsupported fields are not fabricated.

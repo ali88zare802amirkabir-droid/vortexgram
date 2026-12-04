@@ -393,7 +393,10 @@
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
-      var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
+      panel.style.setProperty('--vx-c', '0');
+       var scTop = panel.querySelector('.vx-info-scroll'); var heroAvEl = panel.querySelector('.vx-hero-av');
+       if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; if (heroAvEl) heroAvEl.style.transform = 'none'; }); }
+       if (heroAvEl) heroAvEl.style.transform = 'none';
       reloadIcons(panel);
 
       // Wiring
