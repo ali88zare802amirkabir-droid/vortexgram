@@ -10,7 +10,8 @@ function add(rel) {
 }
 for (const f of [
   'public/tg/user-info.js','public/tg/group-info.js','public/tg/bot-info.js',
-  'public/tg/telegram-native.css','public/tg/tg-geometry.css','public/qr.js','public/index.html','public/sw.js'
+  'public/tg/telegram-native.css','public/tg/tg-geometry.css','public/qr.js','public/index.html','public/sw.js',
+  'server.js'
 ]) add(f);
 for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|capture-polish|capture-final-ui-audit|capture-geometry-audit|capture-info-fixes|capture-group-fixes|measure-final-ui|measure-tg-geometry|build-geometry-comparisons|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
 for (const f of [
