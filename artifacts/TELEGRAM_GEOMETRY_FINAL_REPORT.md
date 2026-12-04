@@ -148,3 +148,8 @@ changed.
 
 Commit hash: `1fe8ea9` — `feat(ui): apply Telegram Desktop geometry language across VortexGram`.
 No push was performed.
+
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 603 entries, 24,511,482 bytes,
+Deflate level 9, CRC32/extraction OK, no `.env`, secrets, `node_modules`, `.git` or temp DB paths.
+It contains the changed source, the centralized geometry layer, all tests/tools, reference spec, final report,
+measurements, verification log, official Telegram reference and the full comparison tree.
