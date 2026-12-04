@@ -146,5 +146,5 @@ changed.
 
 ## 10. Git and deliverable
 
-Commit hash: _to be filled after commit_.
+Commit hash: `1fe8ea9` — `feat(ui): apply Telegram Desktop geometry language across VortexGram`.
 No push was performed.
