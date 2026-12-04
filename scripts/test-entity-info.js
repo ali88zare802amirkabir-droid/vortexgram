@@ -23,8 +23,8 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
     rec('info-' + kind, m.open && m.title === expect && m.edit, Object.assign({}, m, { html: dbg }));
     await p.screenshot({ path: path.join(OUT, 'info-' + kind + '.png'), animations: 'disabled' }).catch(() => {});
     if (kind === 'channel') {
-      const special = await p.evaluate(() => { const t = document.querySelector('.tg-panel-new').textContent; return ['امضای پیامها','محدود کردن ذخیره محتوا','گروه گفتگو','مشترکین','ترجمه خودکار'].filter(x => t.includes(x)); });
-      rec('channel-specific-rows', special.length >= 4, { special });
+      const special = await p.evaluate(() => { const t = document.querySelector('.tg-panel-new').textContent; return { kept: ['مشترکین','نوع کانال','لینک'].filter(x => t.includes(x)), removed: ['امضای پیامها','محدود کردن ذخیره محتوا','گروه گفتگو','ریاکشنها','تاریخچه پستها','ترجمه خودکار'].filter(x => t.includes(x)) }; });
+      rec('channel-specific-rows', special.kept.length >= 3 && special.removed.length === 0, special);
     }
   }
   rec('no-page-errors', errs.length === 0, { errs });

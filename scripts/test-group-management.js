@@ -16,10 +16,10 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
     await p.waitForFunction(() => typeof openRoom === 'function', null, { timeout: 10000 }).catch(() => {});
     await p.evaluate(r => openRoom(r), 'group:' + gid); await p.waitForTimeout(500);
     await p.click('#conv-name'); await p.waitForTimeout(700);
-    const hasEdit = await p.evaluate(() => !!document.querySelector('.vx-action-card[data-act="edit"]'));
+    const hasEdit = await p.evaluate(() => !!document.querySelector('.vx-info-topbar [data-act="edit"]'));
     rec('edit-button-' + tag, hasEdit, { hasEdit });
     if (!hasEdit) { await c.close(); continue; }
-    await p.click('.vx-action-card[data-act="edit"]'); await p.waitForTimeout(700);
+    await p.click('.vx-info-topbar [data-act="edit"]'); await p.waitForTimeout(700);
     const m = await p.evaluate(() => {
       const panel = document.querySelector('.gm-panel.is-open'); if (!panel) return { open: false };
       const name = panel.querySelector('#gm-name'); const sections = [...panel.querySelectorAll('.gm-section-title')].map(x => x.textContent.trim());

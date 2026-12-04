@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` — cache `vortex-v374`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=4`, `user-info.js?v=49`, `group-info.js?v=30`, `bot-info.js?v=7`.
+- `public/sw.js` - cache `vortex-v375`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=5`, `user-info.js?v=49`, `group-info.js?v=31`, `bot-info.js?v=7`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -165,6 +165,36 @@ clear message with a real «تلاش مجدد» button.
 
 Evidence: `artifacts/screenshots/info-fixes/` (desktop + mobile) and `capture-info-fixes.js`;
 machine-readable checks in `results.json` show all six behaviours passing with zero console errors.
+
+## 8c. Group/channel info corrections (user-requested)
+
+Applied to both groups and channels, with VortexGram surfaces unchanged:
+
+- Quick actions are now spaced in a CSS grid. The edit and «بیشتر» cards were removed from the quick row;
+  edit for staff moved to the topbar beside the three-dot button.
+- A non-owner group quick row now contains **خروج از گروه**; a channel member's row contains
+  **خروج از کانال** instead of «عضو هستید» (non-members still get «عضویت»). Both rows include a real mute
+  action, share, and a **مدیریت گروه/کانال** button for staff.
+- The three-dot button opens a compact anchored menu, not the full-width bottom sheet. It contains share,
+  search, add-to-folder (with a hover/tap submenu of the user's real folders), report, clear chat history,
+  and leave. Staff items are separated by a divider: auto-delete, add user, manage.
+- «دعوت» in the members tab now fetches the real invite link from `GET /api/groups/:id/invite` and copies or
+  shares it. The members row opens a **centered modal** with a search field and the member list.
+- For an owner, «خروج» opens a centered choice: delete the group/channel, or transfer ownership. Transfer
+  opens another centered modal with a member search; when no other admin exists it warns that the channel
+  will be deleted for every member and offers the real delete action.
+- Settings-only rows (reactions, signature, restricted saving, discussion group, post history, auto
+  translate) were removed from the channel info panel; the username row is now labeled «لینک».
+- The management drawer now uses the same 424px width, solid VortexGram surface and 56px topbar as the
+  info panel, so its appearance matches the group/channel information view.
+
+Real endpoints added: `POST /api/groups/:id/clear-history` (viewer-scoped) and
+`POST /api/groups/:id/report`. Auto-delete uses the existing account-level `/api/user/auto-delete`
+endpoint and is labeled as account-wide; there is no per-group TTL endpoint.
+
+Evidence: `artifacts/screenshots/group-fixes/` with owner/member × desktop/mobile captures and
+`results.json`. Two test selectors were updated to the new topbar edit button without weakening their
+assertions.
 
 ## 9. Limitations
 

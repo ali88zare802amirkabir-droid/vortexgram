@@ -2894,6 +2894,32 @@ app.post('/api/user/:username/clear-history', auth, (req, res) => {
   saveDB();
   res.json({ ok: true, cleared });
 });
+/* Viewer-scoped group/channel history clear and real report record. */
+app.post('/api/groups/:id/clear-history', auth, (req, res) => {
+  const g = findGroup(req.params.id);
+  const rid = 'group:' + (g ? g.id : String(req.params.id || ''));
+  if (!g || !canAccess(rid, req.user.username)) return res.json({ ok: true, cleared: 0 });
+  let cleared = 0;
+  for (const m of (db.messages[rid] || [])) {
+    if (!m || typeof m !== 'object') continue;
+    if (!Array.isArray(m.hiddenFor)) m.hiddenFor = [];
+    if (!m.hiddenFor.includes(req.user.username)) { m.hiddenFor.push(req.user.username); cleared++; }
+  }
+  const rs = readStateOf();
+  if (rs[rid]) delete rs[rid][req.user.username];
+  if (db.chatState && db.chatState[req.user.username]) delete db.chatState[req.user.username][rid];
+  saveDB();
+  res.json({ ok: true, cleared });
+});
+app.post('/api/groups/:id/report', auth, (req, res) => {
+  const g = findGroup(req.params.id);
+  if (!g || !canAccess('group:' + g.id, req.user.username)) return res.status(404).json({ error: 'گروه یافت نشد' });
+  const reason = safeContactText((req.body || {}).reason, 200);
+  if (!Array.isArray(db.reports)) db.reports = [];
+  db.reports.push({ type: 'group', target: g.id, from: req.user.username, reason, time: Date.now() });
+  saveDB();
+  res.json({ ok: true });
+});
 app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); });
 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
