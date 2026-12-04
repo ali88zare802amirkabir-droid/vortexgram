@@ -177,7 +177,8 @@ machine-readable checks in `results.json` show all six behaviours passing with z
 
 ## 10. Git and deliverable
 
-Commit hash: `1fe8ea9` — `feat(ui): apply Telegram Desktop geometry language across VortexGram`.
+Main geometry commit: `1fe8ea9` — `feat(ui): apply Telegram Desktop geometry language across VortexGram`.
+Final info-panel corrections: `24ffff8` — `fix(info): inline contact editor, compact more menu, centered dialog and resilient channel info`.
 No push was performed.
 
 Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 603 entries, ≈24.5 MB,
