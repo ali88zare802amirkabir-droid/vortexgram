@@ -10,15 +10,25 @@ function add(rel) {
 }
 for (const f of [
   'public/tg/user-info.js','public/tg/group-info.js','public/tg/bot-info.js',
-  'public/tg/telegram-native.css','public/qr.js','public/index.html','public/sw.js'
+  'public/tg/telegram-native.css','public/tg/tg-geometry.css','public/qr.js','public/index.html','public/sw.js'
 ]) add(f);
-for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|capture-polish|capture-final-ui-audit|measure-final-ui|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
+for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|capture-polish|capture-final-ui-audit|capture-geometry-audit|measure-final-ui|measure-tg-geometry|build-geometry-comparisons|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
 for (const f of [
   'docs/polish-report.md','docs/user-info-backend-support.md','docs/user-info-completion-report.md',
   'docs/visual-comparison-report.md','docs/telegram-reference-checklist.md','docs/info-panel-spec.md',
-  'artifacts/FINAL_REPORT.md','artifacts/final-ui-measurements.json','artifacts/final-verification.log',
-  'artifacts/screenshots/final-ui-audit/manifest.json'
+  'docs/telegram-desktop-geometry-spec.md',
+  'artifacts/FINAL_REPORT.md','artifacts/TELEGRAM_GEOMETRY_FINAL_REPORT.md',
+  'artifacts/final-ui-measurements.json','artifacts/tg-geometry-measurements.json',
+  'artifacts/final-verification.log','artifacts/screenshots/final-ui-audit/manifest.json',
+  'design-reference/telegram-official/td_laptop.png'
 ]) add(f);
+for (const dir of ['artifacts/telegram-geometry-comparison']) {
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const rel = path.relative(root, path.join(d, e.name)).replace(/\\/g, '/');
+    if (e.isDirectory()) walk(path.join(d, e.name)); else add(rel);
+  } };
+  walk(path.join(root, dir));
+}
 // Compact screenshots: one WebP per unique PNG, mapped by hash in map.json.
 add('artifacts/screenshots/optimized/map.json');
 for (const f of fs.readdirSync(path.join(root, 'artifacts', 'screenshots', 'optimized'))) {

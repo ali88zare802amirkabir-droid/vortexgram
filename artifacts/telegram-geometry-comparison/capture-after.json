@@ -1,0 +1,26 @@
+{
+  "phase": "after",
+  "generatedAt": "2026-12-04T14:31:38.079Z",
+  "viewports": [
+    "desktop",
+    "laptop",
+    "tablet",
+    "mobile"
+  ],
+  "areas": [
+    "application-shell",
+    "sidebar",
+    "conversation-list",
+    "chat-header",
+    "messages",
+    "composer",
+    "profile",
+    "group",
+    "channel",
+    "bot",
+    "settings",
+    "dialogs",
+    "mobile"
+  ],
+  "errors": []
+}

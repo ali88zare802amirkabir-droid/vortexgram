@@ -27,10 +27,14 @@ const suites=[
  'node scripts/test-sw-update.js',
  'node scripts/test-sw-version.js',
  'node scripts/measure-final-ui.js 3466',
+ 'node scripts/measure-tg-geometry.js 3467',
  'node node_modules/eslint/bin/eslint.js .',
  'node --check public/tg/user-info.js',
  'node --check public/tg/group-info.js',
  'node --check public/tg/bot-info.js',
+ 'node --check scripts/measure-final-ui.js',
+ 'node --check scripts/measure-tg-geometry.js',
+ 'node --check scripts/capture-geometry-audit.js',
  'python scripts/check-public-encoding.py'
 ];
 let lines=['FINAL VERIFICATION ' + new Date().toISOString(),''];

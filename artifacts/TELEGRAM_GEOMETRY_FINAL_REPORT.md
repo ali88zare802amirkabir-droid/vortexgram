@@ -1,0 +1,150 @@
+# VortexGram — Telegram Desktop geometry transformation — final report
+
+Branch: `feature/telegram-info-edit` · Date: 2026-12-04
+
+**Telegram = geometry, structure and behavior. VortexGram = visual identity.**
+No Telegram blue/white palette, no Segoe UI/Roboto substitution, no removal of VortexGram gradients, glass,
+message-bubble colors, dark/light themes or the existing theme engine was performed.
+
+## 1. Reference specification (created before implementation)
+
+`docs/telegram-desktop-geometry-spec.md` records the measured constants, source file and line for every
+value. Sources:
+
+- Official tdesktop source shallow-cloned at `C:/Users/PC-ali/AppData/Local/Temp/opencode/tdesktop`
+  (`dialogs/dialogs.style`, `window/window.style`, `ui/chat/chat.style`, `chat_helpers/chat_helpers.style`,
+  `info/info.style`, `boxes/boxes.style`, `settings/settings.style`).
+- Official rendered screenshot `https://desktop.telegram.org/img/td_laptop.png`, saved as
+  `design-reference/telegram-official/td_laptop.png` (840×487).
+- `desktop.telegram.org` and GitHub were reachable; `telegram.org/apps` was not.
+- No local Telegram Desktop build was available, so no interactive capture of the running application was
+  possible. Screenshot-derived values are marked approximate and never override source constants.
+
+## 2. Complete component inventory (audited)
+
+| Area | Responsible files | Geometry owner before | Geometry owner after |
+|---|---|---|---|
+| App shell / split panes | `index.html`, `style.css:237-238,1148-1184`, `shell.css:835-885`, `tokens.css:104-107` | `shell.css` grid + `--vx-list-w` | centralized `--tg-geo-*` bridge, same grid |
+| Navigation rail | `style.css:241-270`, `shell.css:50-51,272-303` | `--vx-rail-w:76px` | `--tg-geo-rail:72px` (source `windowFiltersWidth:72px`) |
+| Conversation list / folders | `shell.css:384-597`, `app.js:1970-2149,2427-2499` | row 64px, gap 13px, padding 9/11 | row 62px, gap 14px, padding 8/8 |
+| Chat header | `style.css:410-417`, `app.js:2824-2843` | content-driven ~60px | explicit 54px (`infoTopBarHeight` family) |
+| Messages / bubbles | `style.css:418-558`, `shell.css:943-972`, `app.js:3215-3341` | max-width 74%, padding 8/12, radius 18px | cap 430px, padding 11/8, radius 16px + 6px tail |
+| Composer | `index.html:298-320`, `style.css:588-595`, `shell.css:974-980` | content-driven ~54px | explicit 52px, 44px buttons |
+| Info panels | `group-settings.css`, `tg/telegram-native.css`, `tg/{user,group,bot}-info.js` | 424px panel, 56px topbar | retained user-locked values |
+| Settings | `style.css:815-823`, `shell.css:39-49,1104-1176`, `app.js:9440-9680` | `--set-row-h:46px` | 56px rows (source `infoMembersHeader`) |
+| Dialogs / menus / sheets | `style.css:335-350,1002-1039`, `design-system.css:475-492`, `components.css` | `--r-card:24px`, menu 12px | dialog 12px, menu 10px, sheet 16px; glass/colors untouched |
+| Mobile | `style.css:1130-1199`, `shell.css:311-361`, `tg/telegram-native.css:240-242` | shrunken desktop + 92% bubble | full-width panel, 44px touch targets, 86% bubble |
+
+`future.css`, `landing.css` and `legal.css` are not loaded by the application shell and were left alone.
+
+## 3. Original vs final measurements (rendered DOM)
+
+| Metric | Original VortexGram | Telegram source | Final VortexGram |
+|---|---|---|---|
+| Rail width | 76px | 72px | **72px** |
+| Chat-list width | 320px fixed / clamp 240–560 | ~280–320px (screenshot approximate) | **336px clamp 280–560** |
+| Chat row height | 64px | 62px | **62px** |
+| Chat avatar | 46px | 46px | **46px** |
+| Chat header height | ~60px content-driven | 54/56px | **54px** |
+| Message cap | 74% of pane | 430px | **min(430px, 82%)** |
+| Bubble padding | 8px 12px 7px | 11px 8px | **11px 8px** |
+| Bubble radius | 18px + 6px tail | 16px + tail | **16px + 6px tail** |
+| Composer height | ~54px content-driven | 44–46px buttons, compact field | **52px, 44px buttons** |
+| Info panel width | 424px | 392px desired (user lock 424) | **424px** |
+| Info topbar / row | 56px / 56px | 56px | **56px / 56px** |
+| Settings row | 46px | 56px | **56px** |
+| Dialog radius | 24px | `roundRadiusLarge` | **12px** |
+
+## 4. Final measurement results
+
+`scripts/measure-tg-geometry.js` measures the rendered browser DOM at
+1920×1080, 1600×900, 1440×900, 1366×768, 1024×768, 768×1024, 430×932, 390×844 and 360×800.
+
+```
+1920x1080 16 pass / 0 fail
+1600x900  16 pass / 0 fail
+1440x900  16 pass / 0 fail
+1366x768  16 pass / 0 fail
+1024x768  15 pass / 0 fail
+768x1024  13 pass / 0 fail
+430x932   11 pass / 0 fail
+390x844   11 pass / 0 fail
+360x800   11 pass / 0 fail
+TOTAL 125 PASS 125 FAIL 0 CONSOLE_ERRORS 0
+```
+
+Machine-readable output: `artifacts/tg-geometry-measurements.json` (entity, viewport, element, expected,
+actual, difference, pass/fail, tolerance). The previous info-panel audit remains green at 509/509 in
+`artifacts/final-ui-measurements.json`.
+
+## 5. Screenshots and comparisons
+
+`artifacts/telegram-geometry-comparison/` organized by `application-shell`, `sidebar`, `conversation-list`,
+`chat-header`, `messages`, `composer`, `profile`, `group`, `channel`, `bot`, `settings`, `dialogs`, `mobile`.
+
+- 160 real PNG captures (before + after, 13 areas × 4 viewports where applicable).
+- 29 side-by-side composites (`*-comparison.png`) with Telegram reference where available.
+- 29 amplified difference visualizations (`*-diff.png`).
+- Official Telegram reference crops exist for shell, sidebar, conversation list, chat header, messages and
+  composer; `MISSING.md` records the absence of verified references for the other seven areas.
+
+`before` is the current branch with the centralized geometry layer removed at request time via Playwright
+route interception; it is a real VortexGram capture, not a reconstructed mock.
+
+## 6. Functional regression
+
+Full log: `artifacts/final-verification.log`.
+
+- `test-telegram-native` 109/109
+- profile-edit 8/8 · entity-info 4/4 · group-management 8/8 · bot-info 4/4
+- user suites: avatar-gallery 16/16, mute 11/11, contact-details 11/11, actions 13/13, media-tabs 12/12,
+  self-destruct 12/12, qr 10/10
+- polish phases 0–7: 18/18, 16/16, 13/13, 14/14, 11/11, 12/12, 13/13, 10/10
+- `test-sw-update` 5/5 · `test-sw-version` 7/8 (only the pre-existing `update-message-present` case, whose
+  own note says `pwa.js` auto-reloads through `controllerchange`; deliberately unchanged)
+- geometry measurement 125/125 · info-panel measurement 509/509
+- ESLint 0 errors · encoding check 0 · `node --check` PASS for all touched JS
+
+No test was weakened, deleted or rewritten to obtain a green result. Sending, receiving, editing, deleting,
+replying, forwarding, reactions, attachments, media previews, search, chat switching, group/channel
+navigation, profile editing, settings, context menus, scroll and mobile interactions are covered by those
+suites.
+
+## 7. Performance observations
+
+- The centralized layer adds one stylesheet with geometry declarations only; no new filters, shadows or
+  animations were introduced.
+- Backdrop-filter layers inside info panels remain ≤4 at every measured viewport.
+- `prefers-reduced-motion` behavior from the existing stylesheets was preserved and re-measured.
+- No horizontal page overflow at any of the nine viewports.
+- Composer and chat-row heights are now explicit, reducing content-driven layout recalculation.
+
+## 8. Files changed
+
+- `public/tg/tg-geometry.css` — new centralized geometry layer.
+- `public/index.html` — loads the new stylesheet with `?v=1`.
+- `public/sw.js` — cache `vortex-v369`, new asset added to `SHELL`.
+- `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
+- `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
+  `scripts/build-geometry-comparisons.py`, `scripts/run-final-verification.js`.
+- `artifacts/TELEGRAM_GEOMETRY_FINAL_REPORT.md`, `artifacts/tg-geometry-measurements.json`,
+  `artifacts/final-verification.log`, `design-reference/telegram-official/td_laptop.png`,
+  `artifacts/telegram-geometry-comparison/**`.
+- `artifacts/final-ui-measurements.json` — regenerated by the verification runner.
+
+No backend API, authentication, OTP, registration, messaging security, database or theme-engine file was
+changed.
+
+## 9. Limitations
+
+- No running Telegram Desktop build was available; the official screenshot is the only rendered reference
+  and covers shell/list/header/messages/composer only.
+- Screenshot-derived values are approximations; source constants are authoritative.
+- No pixel-perfect equivalence is claimed. Structural and proportional fidelity is measured.
+- The single `test-sw-version` failure is a documented intentional behavior, not a regression.
+- `.agents/skills/frontend-design/` is a skill cache, not part of the deliverable.
+
+## 10. Git and deliverable
+
+Commit hash: _to be filled after commit_.
+No push was performed.

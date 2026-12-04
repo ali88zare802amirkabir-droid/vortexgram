@@ -1,0 +1,227 @@
+/* VortexGram — centralized Telegram Desktop GEOMETRY layer.
+   Only size, spacing, position and shape rules live here.
+   All colors, gradients, glass, shadows, themes and typeface families are untouched.
+   Values are measured from tdesktop style sources; see docs/telegram-desktop-geometry-spec.md. */
+
+:root {
+  --tg-geo-rail: 72px;
+  --tg-geo-rail-open: 232px;
+  --tg-geo-list: 336px;
+  --tg-geo-list-min: 280px;
+  --tg-geo-list-max: 560px;
+  --tg-geo-row: 62px;
+  --tg-geo-avatar: 46px;
+  --tg-geo-row-pad-x: 8px;
+  --tg-geo-row-gap: 14px;
+  --tg-geo-search: 38px;
+  --tg-geo-header: 54px;
+  --tg-geo-header-av: 36px;
+  --tg-geo-msg-max: 430px;
+  --tg-geo-msg-pad-y: 11px;
+  --tg-geo-msg-pad-x: 8px;
+  --tg-geo-msg-radius: 16px;
+  --tg-geo-msg-tail: 6px;
+  --tg-geo-compose: 52px;
+  --tg-geo-compose-btn: 44px;
+  --tg-geo-panel: 424px;
+  --tg-geo-info-topbar: 56px;
+  --tg-geo-info-row: 56px;
+  --tg-geo-media-gap: 2px;
+  --tg-geo-modal-radius: 12px;
+  --tg-geo-menu-radius: 10px;
+  --tg-geo-sheet-radius: 16px;
+  --tg-geo-settings-row: 56px;
+  --tg-geo-touch: 44px;
+
+  /* Bridge to the existing token system. These remain geometry-only tokens. */
+  --vx-rail-w: var(--tg-geo-rail);
+  --vx-rail-w-open: var(--tg-geo-rail-open);
+  --vx-list-w: var(--tg-geo-list);
+  --vx-list-w-min: var(--tg-geo-list-min);
+  --vx-list-w-max: var(--tg-geo-list-max);
+  --vx-r-bubble: var(--tg-geo-msg-radius);
+  --vx-r-bubble-tail: var(--tg-geo-msg-tail);
+  --r-card: var(--tg-geo-modal-radius);
+  --r-item: 12px;
+  --r-input: 10px;
+}
+
+/* ---------- Desktop shell ---------- */
+@media (min-width: 900px) {
+  #nav-sidebar {
+    width: var(--tg-geo-rail) !important;
+    min-width: var(--tg-geo-rail) !important;
+    padding: 12px 6px !important;
+  }
+  #nav-sidebar.expanded {
+    width: var(--tg-geo-rail-open) !important;
+    min-width: var(--tg-geo-rail-open) !important;
+  }
+  #nav-sidebar .nav-item {
+    min-height: 52px !important;
+    padding: 8px 6px !important;
+  }
+}
+
+/* ---------- Conversation list ---------- */
+#chat-list-column { min-width: 0; }
+.cl-head {
+  min-height: 54px !important;
+  padding: 8px 12px !important;
+  gap: 10px !important;
+}
+.cl-title { font-size: 15px !important; }
+.cl-head .icon-btn { width: 40px !important; height: 40px !important; }
+.cl-search { margin: 0 12px 6px !important; }
+.cl-search input {
+  height: var(--tg-geo-search) !important;
+  padding-block: 0 !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+}
+#cl-tabs { min-height: 36px !important; }
+.vx-folder { min-height: 34px !important; padding: 6px 10px 7px !important; }
+.chat-item { margin: 0 4px !important; }
+.chat-item .ci-surface {
+  min-height: var(--tg-geo-row) !important;
+  padding: 8px var(--tg-geo-row-pad-x) !important;
+  gap: var(--tg-geo-row-gap) !important;
+  border-radius: 10px !important;
+}
+.chat-item .av.md {
+  width: var(--tg-geo-avatar) !important;
+  height: var(--tg-geo-avatar) !important;
+}
+.ci-row1, .ci-row2 { height: 20px !important; line-height: 20px !important; }
+.ci-name { font-size: 14px !important; line-height: 20px !important; }
+.ci-last { font-size: 12.5px !important; line-height: 18px !important; }
+.ci-time { font-size: 11px !important; }
+.contact-item { min-height: var(--tg-geo-row) !important; }
+
+/* ---------- Chat header ---------- */
+.conv-head {
+  height: var(--tg-geo-header) !important;
+  min-height: var(--tg-geo-header) !important;
+  padding: 0 16px !important;
+  gap: 12px !important;
+}
+.conv-head .av {
+  width: var(--tg-geo-header-av) !important;
+  height: var(--tg-geo-header-av) !important;
+}
+.conv-head .nm { font-size: 15px !important; }
+.conv-head .sub { font-size: 12px !important; }
+.head-actions .icon-btn { width: 40px !important; height: 40px !important; }
+
+/* ---------- Message area ---------- */
+#messages {
+  padding: 12px 16px 8px !important;
+  gap: 2px !important;
+}
+.msg {
+  max-width: min(var(--tg-geo-msg-max), 82%) !important;
+  margin: 0 !important;
+}
+.msg.grp-first { margin-top: 8px !important; }
+.msg.grp-mid { margin-top: 2px !important; }
+.msg.grp-last { margin-bottom: 6px !important; }
+.msg.grp-only { margin-block: 6px !important; }
+.msg:not(:has(.media)) > .bubble {
+  padding: var(--tg-geo-msg-pad-y) var(--tg-geo-msg-pad-x) !important;
+}
+.bubble {
+  border-radius: var(--tg-geo-msg-radius) !important;
+}
+.msg:not(.mine):not(:has(.media)) > .bubble {
+  border-radius: var(--tg-geo-msg-tail) var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) !important;
+}
+.msg.mine:not(:has(.media)) > .bubble {
+  border-radius: var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) var(--tg-geo-msg-tail) var(--tg-geo-msg-radius) !important;
+}
+[dir="rtl"] .msg:not(.mine):not(:has(.media)) > .bubble {
+  border-radius: var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) var(--tg-geo-msg-tail) var(--tg-geo-msg-radius) !important;
+}
+[dir="rtl"] .msg.mine:not(:has(.media)) > .bubble {
+  border-radius: var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) var(--tg-geo-msg-radius) var(--tg-geo-msg-tail) !important;
+}
+.msg:has(.media) > .bubble { border-radius: var(--tg-geo-msg-radius) !important; }
+.msg-av { width: 30px !important; height: 30px !important; }
+.day-sep, .unread-sep { margin-block: 10px !important; }
+
+/* ---------- Composer ---------- */
+.composer {
+  height: var(--tg-geo-compose) !important;
+  padding: 4px 8px !important;
+  margin: 8px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+  gap: 4px !important;
+  border-radius: 12px !important;
+}
+.composer textarea {
+  min-height: 38px !important;
+  max-height: 160px !important;
+  padding: 8px 10px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+}
+.composer .tools button,
+.composer #composer-mic,
+.composer .send-btn {
+  width: var(--tg-geo-compose-btn) !important;
+  height: var(--tg-geo-compose-btn) !important;
+  flex: 0 0 var(--tg-geo-compose-btn) !important;
+}
+.composer .send-btn { border-radius: 50% !important; }
+
+/* ---------- Information panels and settings ---------- */
+.tg-panel-new, .vx-info-panel { width: var(--tg-geo-panel) !important; }
+.vx-info-topbar, .tg-panel-new .tg-topbar { height: var(--tg-geo-info-topbar) !important; }
+.tg-panel-new .tg-row, .vx-info-row {
+  min-height: var(--tg-geo-info-row) !important;
+  padding-block: 8px !important;
+}
+.tg-panel-new .tg-cell { min-height: var(--tg-geo-info-row) !important; }
+.vx-media-grid { gap: var(--tg-geo-media-gap) !important; }
+.settings-row { min-height: var(--tg-geo-settings-row) !important; }
+.settings-sec { padding: 8px 12px !important; }
+
+/* ---------- Dialogs, menus, sheets ---------- */
+.modal { border-radius: var(--tg-geo-modal-radius) !important; padding: 20px !important; width: min(420px, 92vw) !important; }
+.u-pop-box { border-radius: var(--tg-geo-modal-radius) !important; }
+.msg-ctx:not(.mobile) { border-radius: var(--tg-geo-menu-radius) !important; width: min(280px, calc(100vw - 16px)) !important; }
+.msg-ctx.mobile { border-radius: 14px 14px 0 0 !important; }
+.msg-sheet, .gm-sheet-card { border-radius: var(--tg-geo-sheet-radius) var(--tg-geo-sheet-radius) 0 0 !important; }
+.vx-palette-box { border-radius: var(--tg-geo-modal-radius) !important; }
+
+/* ---------- Tablet and mobile: intentional, not shrunken desktop ---------- */
+@media (max-width: 1024px) {
+  .msg { max-width: min(var(--tg-geo-msg-max), 84%) !important; }
+  #messages { padding-inline: 12px !important; }
+}
+@media (max-width: 719px) {
+  .conv-head {
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 8px !important;
+    gap: 8px !important;
+  }
+  .conv-head .av { width: 34px !important; height: 34px !important; }
+  .head-actions .icon-btn { width: var(--tg-geo-touch) !important; height: var(--tg-geo-touch) !important; }
+  #messages { padding: 10px 8px 8px !important; gap: 2px !important; }
+  .msg { max-width: 86% !important; }
+  .composer {
+    height: 48px !important;
+    margin: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+    padding: 4px 6px !important;
+  }
+  .composer textarea { min-height: 36px !important; padding: 7px 8px !important; }
+  .composer .tools button, .composer #composer-mic, .composer .send-btn {
+    width: var(--tg-geo-touch) !important;
+    height: var(--tg-geo-touch) !important;
+    flex-basis: var(--tg-geo-touch) !important;
+  }
+  .vx-info-panel { width: 100vw !important; }
+  .modal { width: min(420px, calc(100vw - 24px)) !important; }
+}
+@media (max-width: 360px) {
+  .msg { max-width: 90% !important; }
+}
