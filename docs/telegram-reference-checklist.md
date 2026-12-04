@@ -30,7 +30,7 @@ blue primary `#3390ec`, no glass, no gradients, no decorative shadows.
 | Weights | 400 body, 500 title, 600 toolbar | 400/500 |
 | Top bar | 56px | 56dp |
 | Row height | 56px | 56dp |
-| Avatar | 120px desktop / 100px mobile | 96–100dp |
+| Avatar | 96px final reference | 96dp measured from the attached Android screenshots; see `docs/info-panel-spec.md` |
 | Action button | 48px circle, 12px label | 48dp circle, 12sp label |
 | Panel width | 424px desktop | full screen |
 | Modal / sheet | centered 420px / bottom sheet 24px radius | bottom sheet |
@@ -54,7 +54,7 @@ blue primary `#3390ec`, no glass, no gradients, no decorative shadows.
 Measured in-page with Playwright `getComputedStyle` and `boundingBox` at 1440×900 and 390×844:
 1. Panel background `rgb(255,255,255)`, color `rgb(0,0,0)`.
 2. No `backdrop-filter`, no `box-shadow`, no gradient on rows/buttons/inputs/tabs.
-3. Top bar = 56px; row = 56px; avatar = 120px desktop / 100px mobile.
+3. Top bar = 56px; row = 56px; avatar = 96px; see `docs/info-panel-spec.md` for the per-element source table.
 4. Accent `#3390ec`; secondary text `#707579`; danger `#e5342e`.
 5. Group editing has no channel-only labels; channel editing has no group-only labels.
 6. Group/channel/bot/user information screenshots are pairwise different.

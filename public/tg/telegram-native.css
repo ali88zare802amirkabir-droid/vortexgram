@@ -1,18 +1,7 @@
-/* telegram-native.css — Telegram INFORMATION STRUCTURE, VortexGram VISUAL IDENTITY.
-   All colors, surfaces, glass, blur, shadows, typography, icons and motion come from
-   the existing VortexGram design system (group-settings.css, components.css, tokens.css).
-   This file contains only layout/interaction adjustments that Telegram's IA requires. */
+/* telegram-native.css — Telegram information structure, VortexGram visual identity.
+   Consolidated: one rule per concern, no duplicate generations, no new palette. */
 
-/* Telegram action row: evenly distributed circular/compact actions.
-   Visual treatment (glass cards, violet/cyan accents) is inherited unchanged. */
-.vx-info-panel .vx-quick {
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-}
-
-/* The edit sheets gained a Telegram-style toolbar. Size it with existing tokens only;
-   colors/background/blur are inherited from the VortexGram sheet component. */
+/* Edit sheets: Telegram toolbar and desktop side-panel placement. */
 .gm-sheet-card .gm-topbar {
   height: var(--tg-topbar-h, 56px);
   min-height: var(--tg-topbar-h, 56px);
@@ -28,11 +17,8 @@
   display: grid;
   place-items: center;
 }
-
-/* Telegram desktop presents editing as a side panel; mobile keeps the native sheet.
-   No color, radius, shadow or glass is defined here — the card keeps its VortexGram skin. */
 @media (min-width: 700px) {
-  .gm-sheet { display: flex !important; align-items: stretch !important; justify-content: flex-start !important; }
+  .gm-sheet { display: flex; align-items: stretch; justify-content: flex-start; }
   .gm-sheet-card {
     width: var(--tg-panel-w, 424px);
     max-width: var(--tg-panel-w, 424px);
@@ -45,35 +31,113 @@
   .gm-sheet-card .gm-footer { margin-top: auto; }
 }
 
-/* Telegram keeps the header fixed while lists scroll. The collapsing-header animation
-   itself remains VortexGram's existing 250ms transition in group-settings.css. */
-.vx-info-panel .vx-tabs-sticky { position: sticky; top: var(--tg-topbar-h, 56px); z-index: 3; }
+/* Panel geometry. */
+.vx-info-panel { width: 424px; max-width: 100vw; min-width: 0; }
+.vx-info-topbar { height: 56px; min-height: 56px; padding: 0 4px; }
+.vx-topbar-btn { width: 48px; height: 48px; min-width: 44px; min-height: 44px; }
+.vx-hero { padding: 16px 16px 20px; position: relative; overflow: hidden; }
+.vx-hero-cover, .vx-hero-aura { display: none; }
+.vx-hero-av, .vx-hero-av-ring, .vx-hero-av-core { width: 96px; height: 96px; }
+.vx-hero-av { flex: none; }
+.vx-hero-av-ring { position: relative; padding: 3px; overflow: visible; }
+.vx-hero-av-ring::before {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--vx-purple), var(--vx-cyan));
+  box-shadow: 0 0 16px rgba(var(--vx-hero-rgb, 124, 92, 252), .28);
+}
+.vx-hero-name { font-size: 16px; font-weight: 700; line-height: 22px; margin: 0 0 4px; }
+.vx-hero-status { font-size: 14px; line-height: 17px; }
+.vx-topbar-center { flex-direction: column; gap: 0; min-width: 0; }
+.vx-topbar-mini-av { opacity: calc(.35 + var(--vx-c, 0) * .65); }
+.vx-topbar-sub {
+  font-size: 11px; line-height: 14px; color: var(--text-2);
+  max-height: calc(var(--vx-c, 0) * 14px); opacity: var(--vx-c, 0);
+  overflow: hidden; transition: opacity 180ms var(--vx-ease-out);
+}
+.vx-hero-inner {
+  transform: translateY(calc(var(--vx-c, 0) * -16px)) scale(calc(1 - var(--vx-c, 0) * .05));
+  transform-origin: center top;
+}
 
-/* Phase 0 — tab strip: smooth horizontal scroll, edge fade, snap, no half-cut glyphs. */
-.vx-info-panel .vx-tabs {
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 24px;
+/* Action row: compact, one line, 48px icon. */
+.vx-quick { display: flex; justify-content: space-around; gap: 8px; padding: 8px 12px 12px; }
+.vx-action-card { min-height: 64px; padding: 4px 2px; gap: 4px; }
+.vx-action-card, .vx-tabs-sticky { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.vx-action-ic { width: 48px; height: 48px; border-radius: 50%; }
+.vx-action-label { white-space: nowrap; }
+
+/* Cards and information rows. */
+.vx-card { margin: 0 12px 16px; border-radius: 14px; position: relative; overflow: hidden; }
+.vx-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  background: var(--vx-edge); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.vx-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(240px circle at var(--vx-px, 50%) var(--vx-py, 50%), var(--vx-glow), transparent 62%);
+  opacity: 0; transition: opacity 180ms var(--vx-ease-out);
+}
+.vx-card:hover::after { opacity: 1; }
+.vx-info-row {
+  height: 56px; min-height: 56px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 6px 16px;
+  background-image: radial-gradient(240px circle at var(--vx-px, 50%) var(--vx-py, 50%), rgba(var(--primary-rgb), .10), transparent 62%);
+  background-repeat: no-repeat;
+}
+.vx-info-ic { width: 24px; height: 24px; flex: none; }
+.vx-info-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.vx-info-value, .vx-info-value bdi {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vx-info-value { font-size: 16px; font-weight: 600; line-height: 20px; }
+.vx-info-label { font-size: 12px; line-height: 15px; opacity: .62; }
+.vx-info-value bdi { unicode-bidi: isolate; }
+.vx-danger-row { height: 56px; min-height: 56px; }
+.vx-stack i { width: 42px; height: 42px; }
+
+/* Tabs: 36px visual strip with 44px accessible targets. */
+.vx-tabs-sticky { position: sticky; top: 56px; z-index: 3; }
+.vx-tabs {
+  height: 36px; min-height: 36px;
+  scroll-behavior: smooth; scroll-snap-type: x proximity; scroll-padding-inline: 24px;
   overscroll-behavior-inline: contain;
 }
-.vx-info-panel .vx-tab { scroll-snap-align: center; }
-.vx-info-panel .vx-tabs.is-scrollable {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--vx-fade, 24px), #000 calc(100% - var(--vx-fade, 24px)), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 var(--vx-fade, 24px), #000 calc(100% - var(--vx-fade, 24px)), transparent 100%);
+.vx-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
+.vx-tab { min-height: 44px; margin-block: -4px; scroll-snap-align: center; }
+.vx-tab-underline {
+  height: 2px;
+  background: linear-gradient(90deg, var(--vx-purple), var(--vx-cyan));
+  transition: transform 280ms cubic-bezier(.2, .8, .2, 1), width 280ms cubic-bezier(.2, .8, .2, 1);
+}
+.vx-tab-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; font-size: 11px; font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, rgba(124, 92, 252, .28), rgba(0, 212, 255, .22));
+  border: 1px solid rgba(var(--primary-rgb), .28); color: var(--text-1);
+}
+.vx-media-grid { gap: 2px; }
+.vx-media-tile { border-radius: 12px; }
+.vx-media-tile img {
+  border-radius: 10px; opacity: 0; transform: scale(1.04);
+  transition: opacity 260ms var(--vx-ease-out), transform 320ms var(--vx-ease-out);
+}
+.vx-media-tile img.is-loaded { opacity: 1; transform: scale(1); }
 
-/* Phase 0 — one row rhythm everywhere; LTR data isolated inside RTL rows. */
-.vx-info-panel .vx-info-row {
-  height: var(--vx-row-h, 56px);
-  box-sizing: border-box;
-}
-.vx-info-panel .vx-info-value bdi { unicode-bidi: isolate; }
-.vx-info-panel .vx-copy-flash {
+/* Compact visual feedback. */
+.vx-topbar-btn, .vx-action-card { position: relative; overflow: hidden; }
+.vx-topbar-btn, .vx-action-card, .gm-btn { transition: transform 120ms cubic-bezier(.2, .8, .2, 1); }
+.vx-topbar-btn:active, .vx-action-card:active, .gm-btn:active { transform: scale(.96); }
+.vx-copy-flash {
   position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%);
-  padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; pointer-events: none;
   background: var(--surface-container-high); color: var(--on-surface);
-  border: 1px solid var(--border-soft); pointer-events: none;
-  animation: vx-copy-flash 900ms var(--vx-ease-out, ease-out) forwards;
+  border: 1px solid var(--border-soft);
+  animation: vx-copy-flash 900ms var(--vx-ease-out) forwards;
 }
 @keyframes vx-copy-flash {
   0% { opacity: 0; transform: translateY(-40%); }
@@ -81,323 +145,99 @@
   75% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-60%); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .vx-info-panel .vx-tabs { scroll-behavior: auto; }
-  .vx-info-panel .vx-copy-flash { animation-duration: 1ms; }
-}
-
-/* Phase 4 — sliding tab indicator, count-up chips, media grid blur-up, per-tab empty art. */
-.vx-info-panel .vx-tab-underline { height: 2px; background: linear-gradient(90deg, var(--vx-purple), var(--vx-cyan)); }
-.vx-info-panel .vx-tab-count {
-  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 999px; font-size: 11px; font-variant-numeric: tabular-nums;
-  background: linear-gradient(135deg, rgba(124, 92, 252, .28), rgba(0, 212, 255, .22)) !important;
-  border: 1px solid rgba(var(--primary-rgb), .28); color: var(--text-1);
-}
-.vx-info-panel .vx-tab.active .vx-tab-count { box-shadow: 0 0 10px rgba(var(--primary-rgb), .25); }
-.vx-info-panel .vx-media-tile { border-radius: 12px; background: var(--vx-glass-fill-soft); }
-.vx-info-panel .vx-media-tile img {
-  opacity: 0; transform: scale(1.04);
-  transition: opacity 260ms var(--vx-ease-out), transform 320ms var(--vx-ease-out);
-}
-.vx-info-panel .vx-media-tile img.is-loaded { opacity: 1; transform: scale(1); }
-.vx-info-panel .vx-empty-ill { filter: drop-shadow(0 8px 18px rgba(var(--primary-rgb), .18)); }
-@media (prefers-reduced-motion: reduce) {
-  .vx-info-panel .vx-media-tile img { transition: none; transform: none; }
-  .vx-info-panel .vx-tab-count { box-shadow: none; }
-}
-
-/* Phase 3 — micro-interactions. Motion answers an action; reduced motion opts out. */
-.vx-info-panel .vx-topbar-btn,
-.vx-info-panel .vx-action-card,
-.gm-panel .gm-btn,
-.gm-sheet-card .gm-btn {
-  position: relative; overflow: hidden;
-  transition: transform 240ms var(--vx-ease-spring), box-shadow 180ms var(--vx-ease-out);
-}
-.vx-info-panel .vx-topbar-btn:active,
-.vx-info-panel .vx-action-card:active,
-.gm-panel .gm-btn:active,
-.gm-sheet-card .gm-btn:active { transform: scale(.94); }
-.vx-info-panel .vx-topbar-btn::after,
-.vx-info-panel .vx-action-card::after,
-.gm-panel .gm-btn::after,
-.gm-sheet-card .gm-btn::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle at var(--vx-px, 50%) var(--vx-py, 50%), rgba(var(--primary-rgb), .34), transparent 62%);
-  transition: opacity 160ms var(--vx-ease-out);
-}
-.vx-info-panel .vx-topbar-btn:active::after,
-.vx-info-panel .vx-action-card:active::after,
-.gm-panel .gm-btn:active::after,
-.gm-sheet-card .gm-btn:active::after { opacity: 1; }
-.vx-info-panel .vx-toggle input:checked + .vx-toggle-ui,
-.gm-panel .gm-toggle.on::after {
-  background: linear-gradient(135deg, var(--vx-purple), var(--vx-cyan));
-}
-.vx-info-panel .vx-toggle-ui { transition: inset-inline-start 220ms var(--vx-ease-spring), background 180ms linear; }
-.gm-sheet .gm-sheet-card {
-  opacity: 0; filter: blur(8px);
-  transform: translateY(18px) scale(.96);
-  transition: transform 320ms var(--vx-ease-spring), opacity 220ms var(--vx-ease-out), filter 220ms var(--vx-ease-out);
-}
-.gm-sheet.is-open .gm-sheet-card { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
-.vx-info-panel .vx-skel-tile {
-  background-image: linear-gradient(100deg, var(--vx-glass-fill-soft) 20%, var(--vx-glass-fill-strong) 40%, var(--vx-glass-fill-soft) 60%);
-  background-size: 220% 100%;
-  animation: vx-shimmer 1.5s linear infinite;
-}
-@keyframes vx-shimmer { to { background-position: -220% 0; } }
-/* Phase 7 — a11y + perf floor: focus, touch targets, transform-only shimmer, fallback. */
-.vx-info-panel .vx-topbar-btn,
-.vx-info-panel .vx-action-card,
-.vx-info-panel .vx-tab,
-.gm-panel .gm-iconbtn { min-width: 44px; min-height: 44px; }
-.vx-info-panel button:focus-visible,
-.vx-info-panel input:focus-visible,
-.vx-info-panel textarea:focus-visible,
-.gm-panel button:focus-visible,
-.gm-panel input:focus-visible,
-.gm-panel textarea:focus-visible,
-.gm-sheet-card button:focus-visible,
-.gm-sheet-card input:focus-visible,
-.gm-sheet-card textarea:focus-visible,
-.viewer button:focus-visible {
-  outline: 2px solid var(--primary-500);
-  outline-offset: 2px;
-}
-.gm-panel .gm-btn, .gm-sheet-card .gm-btn { min-height: 44px; }
-.vx-info-panel .vx-skel-tile { background: var(--vx-glass-fill-soft); }
-.vx-info-panel .vx-skel-tile::after {
+.vx-toggle input:checked + .vx-toggle-ui { background: linear-gradient(135deg, var(--vx-purple), var(--vx-cyan)); }
+.vx-toggle-ui { transition: inset-inline-start 220ms var(--vx-ease-spring); }
+.vx-skel-tile { position: relative; overflow: hidden; background: var(--vx-glass-fill-soft); }
+.vx-skel-tile::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(100deg, transparent 25%, rgba(124, 92, 252, .22) 45%, rgba(0, 212, 255, .18) 55%, transparent 75%);
   transform: translateX(-100%); animation: vx-shimmer-slide 1.5s linear infinite;
 }
 @keyframes vx-shimmer-slide { to { transform: translateX(100%); } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .vx-info-panel .vx-card { background: var(--vx-glass-fill-strong); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .vx-info-panel .vx-hero-aura { display: none; }
+.gm-sheet .gm-sheet-card {
+  opacity: 0; transform: translateY(18px) scale(.96);
+  transition: transform 250ms cubic-bezier(.2, .8, .2, 1), opacity 250ms cubic-bezier(.2, .8, .2, 1);
 }
-@media (prefers-reduced-motion: reduce) {
-  .vx-info-panel .vx-skel-tile::after { animation: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vx-info-panel .vx-topbar-btn,
-  .vx-info-panel .vx-action-card,
-  .gm-panel .gm-btn,
-  .gm-sheet-card .gm-btn { transition: none !important; }
-  .vx-info-panel .vx-topbar-btn:active,
-  .vx-info-panel .vx-action-card:active,
-  .gm-panel .gm-btn:active,
-  .gm-sheet-card .gm-btn:active { transform: none; }
-  .gm-sheet .gm-sheet-card { transition: none !important; filter: none !important; transform: none !important; }
-  .vx-info-panel .vx-skel-tile { animation: none; }
-}
+.gm-sheet.is-open .gm-sheet-card { opacity: 1; transform: translateY(0) scale(1); }
 
-/* Phase 2 — one token set for spacing, radius, elevation and light edges.
-   Every value resolves back to the existing VortexGram design system. */
+/* Shared scale and elevation tokens from the incumbent design system. */
 .vx-info-panel, .gm-panel, .gm-sheet-card {
-  --vx-space-1: 4px; --vx-space-2: 8px; --vx-space-3: 12px; --vx-space-4: 16px;
-  --vx-radius: 16px; --vx-radius-sm: 12px;
+  --vx-purple: #7C5CFC;
+  --vx-cyan: #00D4FF;
+  --vx-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --vx-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --vx-radius: 16px;
   --vx-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(var(--primary-rgb), .08);
   --vx-edge: linear-gradient(140deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .02) 42%, rgba(var(--primary-rgb), .18));
   --vx-glow: rgba(var(--primary-rgb), .16);
 }
 .vx-info-panel .vx-card {
-  position: relative;
   background: var(--vx-glass-fill);
   border: 1px solid var(--border-soft);
-  border-radius: var(--vx-radius);
   box-shadow: var(--vx-shadow);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
-  overflow: hidden;
 }
-.vx-info-panel .vx-card::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
-  background: var(--vx-edge); pointer-events: none; z-index: 1;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
-.vx-info-panel .vx-card::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(260px circle at var(--vx-px, 50%) var(--vx-py, 50%), var(--vx-glow), transparent 62%);
-  opacity: 0; transition: opacity .18s var(--vx-ease-out);
-}
-.vx-info-panel .vx-card:hover::after { opacity: 1; }
-.vx-info-panel .vx-info-row {
-  background-image: radial-gradient(240px circle at var(--vx-px, 50%) var(--vx-py, 50%), rgba(var(--primary-rgb), .10), transparent 62%);
-  background-repeat: no-repeat;
-  border-radius: var(--vx-radius-sm);
-}
-.vx-info-panel .vx-info-row:active {
-  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .25), 0 0 18px var(--vx-glow);
-}
-.vx-info-panel .vx-action-card:active .vx-action-ic {
-  box-shadow: 0 0 18px var(--vx-glow);
+.vx-info-panel .vx-info-topbar,
+.vx-info-panel.is-scrolled .vx-info-topbar,
+.vx-info-panel .vx-danger-card, .vx-info-panel .gm-card, .vx-info-panel .gm-card * {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-/* Phase 1 — live hero: brand tokens and a single authored motion moment. */
-.vx-info-panel {
-  --vx-purple: #7C5CFC;
-  --vx-cyan: #00D4FF;
-  --vx-ease-out: cubic-bezier(.22, 1, .36, 1);
-  --vx-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
-}
-.vx-info-panel .vx-hero { position: relative; isolation: isolate; overflow: hidden; }
-.vx-info-panel .vx-hero-aura {
-  position: absolute; inset: -24% -12% 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle at 50% 32%, rgba(var(--vx-hero-rgb, 124, 92, 252), .36), transparent 64%);
-  filter: blur(38px) saturate(135%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
-}
-.vx-info-panel .vx-hero-av,
-.vx-info-panel .vx-hero-av-ring,
-.vx-info-panel .vx-hero-av-core { width: 128px; height: 128px; }
-.vx-info-panel .vx-hero-av { filter: drop-shadow(0 0 18px rgba(var(--vx-hero-rgb, 124, 92, 252), .3)); }
-.vx-info-panel .vx-hero-av-ring { position: relative; padding: 3px; background: transparent; overflow: visible; }
-.vx-info-panel .vx-hero-av-ring::before {
-  content: ''; position: absolute; inset: -3px; border-radius: 50%; z-index: -1;
-  background: conic-gradient(from 0deg, var(--vx-purple), var(--vx-cyan), var(--vx-purple));
-  animation: vx-ring-spin 14s linear infinite;
-}
-@keyframes vx-ring-spin { to { transform: rotate(360deg); } }
-.vx-info-panel .vx-online-dot { animation: vx-online-pulse 2.2s ease-out infinite; }
-@keyframes vx-online-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, .45); }
-  70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0); }
-}
-.vx-info-panel .vx-badge {
-  position: relative; overflow: hidden; backdrop-filter: blur(10px) saturate(140%);
-  background: var(--surface-container-high); border-color: var(--border-soft);
-  box-shadow: 0 2px 10px rgba(var(--primary-rgb), .12);
-}
-.vx-info-panel .vx-badge::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .16) 50%, transparent 68%);
-  transform: translateX(120%); animation: vx-badge-shine 4s ease-in-out infinite;
-}
-@keyframes vx-badge-shine { 0%, 55% { transform: translateX(120%); } 85%, 100% { transform: translateX(-120%); } }
-.vx-info-panel .vx-topbar-center { flex-direction: column; gap: 0; min-width: 0; }
-.vx-info-panel .vx-topbar-mini-av { opacity: calc(.35 + var(--vx-c, 0) * .65); }
-.vx-info-panel .vx-topbar-sub {
-  font-size: 11px; line-height: 14px; color: var(--text-2);
-  max-height: calc(var(--vx-c, 0) * 14px); opacity: var(--vx-c, 0); overflow: hidden;
-  transition: opacity .18s linear;
-}
-.vx-info-panel .vx-hero-inner {
-  transform: translateY(calc(var(--vx-c, 0) * -16px)) scale(calc(1 - var(--vx-c, 0) * .05));
-  transform-origin: center top; will-change: transform;
-}
-@media (max-width: 500px) {
-  .vx-info-panel .vx-hero-av,
-  .vx-info-panel .vx-hero-av-ring,
-  .vx-info-panel .vx-hero-av-core { width: 112px; height: 112px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vx-info-panel .vx-hero-av-ring::before,
-  .vx-info-panel .vx-badge::after,
-  .vx-info-panel .vx-online-dot { animation: none; }
-  .vx-info-panel .vx-hero-inner { transform: none; }
-}
-
-/* Phase 6 — same finish for management rows and group/channel/bot panels. */
+/* Accessibility and weak-device fallback. */
 .gm-panel .gm-iconbtn, .gm-panel .gm-row-main .gm-badge {
   background: linear-gradient(135deg, rgba(124, 92, 252, .22), rgba(0, 212, 255, .18));
   border: 1px solid rgba(var(--primary-rgb), .24);
   border-radius: 10px;
 }
-.gm-panel .gm-row-label { letter-spacing: -.01em; }
-.gm-panel .gm-row:active { background-image: radial-gradient(240px circle at var(--vx-px, 50%) var(--vx-py, 50%), rgba(var(--primary-rgb), .12), transparent 62%); }
-@media (prefers-reduced-motion: reduce) { .gm-panel .gm-row:active { background-image: none; } }
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+.gm-btn { min-height: 44px; }
+.vx-tab, .vx-topbar-btn, .vx-action-card, .gm-iconbtn { min-width: 44px; min-height: 44px; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vx-info-panel .vx-card { background: var(--vx-glass-fill-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-tabs, .vx-copy-flash, .vx-skel-tile::after, .vx-tab-underline, .vx-media-tile img { transition: none; animation: none; }
+  .vx-info-panel .vx-info-topbar .vx-topbar-btn, .vx-info-panel .vx-action-card, .gm-btn,
+  .gm-sheet .gm-sheet-card { transition: none; animation: none; }
+  .vx-hero-inner, .vx-topbar-btn:active, .vx-action-card:active, .gm-btn:active { transform: none; }
+}
 
-/* Profile QR is centered; the QR itself keeps its scannable light/dark contrast. */
+/* QR and full-screen gallery. */
 .vx-qr-box { display: flex; justify-content: center; align-items: center; padding: 16px; }
 .vx-qr-box svg { max-width: min(72vw, 260px); height: auto; border-radius: 8px; }
-
-/* Tab counters reuse existing Vortex chip tokens. */
-.vx-info-panel .vx-tab-count {
-  display: inline-grid; place-items: center; min-width: 18px; height: 18px;
-  padding: 0 5px; border-radius: 999px; font-size: 11px;
-  background: var(--surface-container-high); color: var(--on-surface);
-  border: 1px solid var(--border-soft);
-}
-
-/* Full-screen profile-photo gallery — layout only, all colors from VortexGram tokens. */
-.vx-info-panel .vx-avatar-viewer img { width: min(80vw, 80vh); height: min(80vw, 80vh); object-fit: contain; }
-.vx-info-panel .vx-avatar-viewer .vx-av-nav {
+.vx-avatar-viewer img { width: min(80vw, 80vh); height: min(80vw, 80vh); object-fit: contain; }
+.vx-avatar-viewer .vx-av-nav {
   position: absolute; top: 50%; width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center; cursor: pointer;
+  display: grid; place-items: center; cursor: pointer; transform: translateY(-50%);
   background: var(--surface-container-high); color: var(--on-surface);
-  border: 1px solid var(--border); transform: translateY(-50%);
+  border: 1px solid var(--border);
 }
-.vx-info-panel .vx-avatar-viewer .vx-av-prev { inset-inline-start: 16px; }
-.vx-info-panel .vx-avatar-viewer .vx-av-next { inset-inline-end: 16px; transform: translateY(-50%) scaleX(-1); }
-.vx-info-panel .vx-avatar-viewer .vx-av-nav[hidden] { display: none; }
-.vx-info-panel .vx-avatar-viewer .vx-av-count {
+.vx-avatar-viewer .vx-av-prev { inset-inline-start: 16px; }
+.vx-avatar-viewer .vx-av-next { inset-inline-end: 16px; transform: translateY(-50%) scaleX(-1); }
+.vx-avatar-viewer .vx-av-nav[hidden] { display: none; }
+.vx-avatar-viewer .vx-av-count {
   position: absolute; top: 18px; inset-inline-start: 18px;
-  color: var(--on-surface); font-size: 14px; background: var(--surface-container-high);
-  border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
+  font-size: 14px; padding: 4px 12px; border-radius: 999px;
+  background: var(--surface-container-high); color: var(--on-surface); border: 1px solid var(--border);
 }
-.vx-info-panel .vx-avatar-viewer .vx-av-tools {
-  position: absolute; bottom: 24px; inset-inline: 0; display: flex; justify-content: center; gap: 10px;
-  padding: 0 16px;
+.vx-avatar-viewer .vx-av-tools {
+  position: absolute; bottom: 24px; inset-inline: 0; display: flex; justify-content: center; gap: 10px; padding: 0 16px;
 }
-.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn {
-  background: var(--surface-container-high); color: var(--on-surface);
-  border: 1px solid var(--border); border-radius: 12px; padding: 0 18px; height: 44px;
+.vx-avatar-viewer .vx-av-tools .gm-btn {
+  height: 44px; padding: 0 18px; border-radius: 12px;
+  background: var(--surface-container-high); color: var(--on-surface); border: 1px solid var(--border);
 }
-.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn.primary {
-  background: var(--primary-500); color: var(--on-primary, #fff); border-color: transparent;
+.vx-avatar-viewer .vx-av-tools .gm-btn.primary {
+  background: var(--primary-500); color: var(--on-primary); border-color: transparent;
 }
-.vx-info-panel .vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }
+.vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* Shape-only pass — Telegram proportions, existing Vortex visual system unchanged. */
-.vx-info-panel { width: 424px; max-width: 100vw; min-width: 0; }
-.vx-info-panel .vx-info-topbar { height: 56px; min-height: 56px; padding: 0 4px; }
-.vx-info-panel .vx-topbar-btn { width: 48px; height: 48px; }
-.vx-info-panel .vx-hero { padding: 16px 16px 20px; }
-.vx-info-panel .vx-hero-av { width: 128px; height: 128px; }
-.vx-info-panel .vx-hero-av-ring,
-.vx-info-panel .vx-hero-av-core { width: 100px; height: 100px; }
-.vx-info-panel .vx-hero-name { line-height: 1.3; margin: 0 0 4px; }
-.vx-info-panel .vx-hero-status { line-height: 1.3; }
-.vx-info-panel .vx-quick { display: flex; justify-content: space-around; gap: 8px; padding: 8px 12px 12px; }
-.vx-info-panel .vx-action-card { min-height: 72px; padding: 6px 2px; gap: 6px; }
-.vx-info-panel .vx-action-ic { width: 48px; height: 48px; border-radius: 50%; }
-.vx-info-panel .vx-card { margin: 0 12px 8px; border-radius: 14px; }
-.vx-info-panel .vx-info-row,
-.vx-info-panel .vx-danger-row { height: 56px; min-height: 56px; padding: 6px 16px; }
-.vx-info-panel .vx-info-label,
-.vx-info-panel .vx-info-value,
-.vx-info-panel .vx-danger-row span { line-height: 1.25; }
-.vx-info-panel .vx-tabs { height: 48px; }
-.vx-info-panel .vx-tab { min-height: 48px; }
 @media (max-width: 500px) {
   .vx-info-panel { width: 100vw; max-width: 100vw; }
-  .vx-info-panel .vx-hero-av { width: 112px; height: 112px; }
-  .vx-info-panel .vx-hero-av-ring,
-  .vx-info-panel .vx-hero-av-core { width: 96px; height: 96px; }
-}
-
-
-
-/* Geometry sourced from Telegram Web A / tdesktop info.style and attached screenshots. */
-.vx-info-panel .vx-hero-av-ring,
-.vx-info-panel .vx-hero-av-core { width: 96px; height: 96px; }
-.vx-info-panel .vx-hero-name { font-size: 16px; font-weight: 700; line-height: 1.375; margin: 0 0 4px; }
-.vx-info-panel .vx-hero-status { font-size: 14px; line-height: 1.25; }
-.vx-info-panel .vx-info-row { padding: 9px 30px 7px 79px; gap: 12px; }
-.vx-info-panel .vx-info-main { display: flex; flex-direction: column; gap: 2px; }
-.vx-info-panel .vx-info-value { font-size: 16px; font-weight: 600; line-height: 1.25; }
-.vx-info-panel .vx-info-label { font-size: 12px; line-height: 1.25; }
-.vx-info-panel .vx-info-ic { width: 24px; height: 24px; }
-.vx-info-panel .vx-stack i { width: 42px; height: 42px; }
-.vx-info-panel .vx-tabs { min-height: 36px; height: 36px; }
-.vx-info-panel .vx-media-tile img { border-radius: 10px; }
-@media (max-width: 500px) {
-  .vx-info-panel .vx-hero-av-ring,
-  .vx-info-panel .vx-hero-av-core { width: 96px; height: 96px; }
+  .vx-hero-av, .vx-hero-av-ring, .vx-hero-av-core { width: 96px; height: 96px; }
 }

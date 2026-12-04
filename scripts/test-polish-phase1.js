@@ -18,8 +18,8 @@ for(const [tag,w,h] of [['desktop',1440,900],['mobile',390,844]]){
  const hero=await p.evaluate(()=>{const h=document.querySelector('.vx-hero');const av=document.querySelector('.vx-hero-av');const ring=document.querySelector('.vx-hero-av-ring');return {rgb:h.style.getPropertyValue('--vx-hero-rgb'),aura:!!h.querySelector('.vx-hero-aura'),av:Math.round(av.getBoundingClientRect().width),ringAnim:getComputedStyle(ring,'::before').animationName,dot:getComputedStyle(document.querySelector('.vx-online-dot')||document.createElement('i')).animationName}});
  rec('hero-rgb-'+tag,!!hero.rgb,{rgb:hero.rgb});
  rec('hero-aura-'+tag,hero.aura,{});
- rec('avatar-size-'+tag,hero.av===(w<500?112:128),{av:hero.av});
- rec('ring-spin-'+tag,hero.ringAnim==='vx-ring-spin',{ringAnim:hero.ringAnim});
+ rec('avatar-size-'+tag,hero.av===96,{av:hero.av});
+ rec('ring-static-'+tag,hero.ringAnim==='none',{ringAnim:hero.ringAnim});
  const scrollInfo=await p.evaluate(()=>{var s=document.querySelector('.vx-info-scroll');if(!s)return {max:0};s.scrollTop=s.scrollHeight;return {max:s.scrollHeight-s.clientHeight,top:s.scrollTop}});
  console.log('[INFO] scrollable-'+tag,JSON.stringify({max:scrollInfo.max}));
  await wait(450);

@@ -20,13 +20,13 @@ for(const [tag,w,h] of [['desktop',1440,900],['mobile',390,844]]){
  for(const [name,rid] of [['group','group:'+gid],['channel','group:'+cid]]){
    await p.evaluate(r=>window.VXGroupInfo.open(r),rid);await wait(700);
    const st=await p.evaluate(()=>{const pn=document.querySelector('.tg-panel-new');const ring=document.querySelector('.vx-hero-av-ring');const card=document.querySelector('.vx-card');return {entity:pn.dataset.entityType,hero:pn.querySelector('.vx-hero').innerHTML.slice(0,120),rgb:pn.querySelector('.vx-hero').style.getPropertyValue('--vx-hero-rgb'),aura:!!pn.querySelector('.vx-hero-aura'),ring:getComputedStyle(ring,'::before').animationName,blur:getComputedStyle(card).backdropFilter,sub:!!pn.querySelector('.vx-topbar-sub')}});
-   rec(name+'-hero-'+tag,!!st.rgb&&st.aura&&st.ring==='vx-ring-spin'&&/blur/.test(st.blur)&&st.sub,st);
+   rec(name+'-hero-'+tag,!!st.rgb&&st.aura&&st.ring==='none'&&/blur/.test(st.blur)&&st.sub,st);
    await p.evaluate(()=>{document.querySelectorAll('.tg-panel-new,.tg-scrim-new').forEach(x=>x.remove())});await wait(250);
  }
  // bot
  await p.evaluate(()=>window.VXBotInfo.open('vortex_bot'));await wait(700);
  const bot=await p.evaluate(()=>{const v=document.querySelector('.tg-panel-new');return {aura:!!v.querySelector('.vx-hero-aura'),ring:getComputedStyle(v.querySelector('.vx-hero-av-ring'),'::before').animationName,blur:getComputedStyle(v.querySelector('.vx-card')).backdropFilter}});
- rec('bot-hero-'+tag,bot.aura&&bot.ring==='vx-ring-spin'&&/blur/.test(bot.blur),bot);
+ rec('bot-hero-'+tag,bot.aura&&bot.ring==='none'&&/blur/.test(bot.blur),bot);
  // management panel finish + distinct fields
  await p.evaluate(()=>{document.querySelectorAll('.tg-panel-new,.tg-scrim-new').forEach(x=>x.remove())});
  await p.evaluate(r=>window.VXComponents.GroupManagementPanel.open(r,'group'),'group:'+gid);await wait(600);

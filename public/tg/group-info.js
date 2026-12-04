@@ -51,7 +51,7 @@
     return hues[nameHash(name) % 6];
   }
 
-  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null;
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null;
   function cleanupScroll(){ if (scrollHandler && curPanel) { var sc = curPanel.querySelector('.tg-scroll'); if (sc) sc.removeEventListener('scroll', scrollHandler); } scrollHandler = null; }
   function doClose(){
     if (isClosing) return; isClosing = true; cleanupScroll();
@@ -59,7 +59,11 @@
     if (curScrim) curScrim.classList.remove('is-open');
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
-    setTimeout(function(){ isClosing=false; curPanel=null; curScrim=null; }, 320);
+    setTimeout(function(){
+      isClosing=false; curPanel=null; curScrim=null;
+      if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+      returnFocus = null;
+    }, 320);
   }
   function onEsc(e){ if (e.key==='Escape'){ e.preventDefault(); doClose(); } }
 
@@ -116,6 +120,7 @@
 
     if (S()) { S().gid = g ? g.id : gidFromRid; S().rid = rid; S().isChannel = g ? (g.type||'group') === 'channel' : false; }
 
+    returnFocus = document.activeElement;
     var refs = ensurePanel();
     var panel = refs.panel, scrim = refs.scrim;
     curPanel = panel; curScrim = scrim;
@@ -249,7 +254,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
 
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
-       if (info.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(info.avatar).replace(/"/g, '%22') + '")');
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
@@ -274,7 +278,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       panel.classList.toggle('is-scrolled', st > 24);
       var ct = Math.max(0, Math.min(1, (scrollEl.scrollTop || 0) / 140)); panel.style.setProperty('--vx-c', ct.toFixed(3));
       var t = Math.max(0, Math.min(1, st / 140));
-      var scale = 1 - (t * 0.643);
+      var scale = 1 - (t * 0.583);
       if (heroAv) heroAv.style.transform = 'translateY(' + (t * -10) + 'px) scale(' + scale + ')';
       if (heroCover) heroCover.style.transform = 'translateY(' + (st * 0.3) + 'px)';
     };

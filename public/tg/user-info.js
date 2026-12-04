@@ -62,7 +62,7 @@
     return hues[nameHash(name) % 6];
   }
 
-  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null;
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null;
   function cleanupScroll() {
     if (scrollHandler && curPanel) {
       var sc = curPanel.querySelector('.tg-scroll');
@@ -81,7 +81,11 @@
     if (curScrim) curScrim.classList.remove('is-open');
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
-    setTimeout(function(){ isClosing = false; curPanel = null; curScrim = null; }, 320);
+    setTimeout(function(){
+      isClosing = false; curPanel = null; curScrim = null;
+      if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+      returnFocus = null;
+    }, 320);
   }
   function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); doClose(); } }
 
@@ -185,6 +189,7 @@
     if (!username) return;
     var me = getMe() || {};
     var isSelf = me.username === username;
+    returnFocus = document.activeElement;
     var refs = ensurePanel();
     var panel = refs.panel, scrim = refs.scrim;
     curPanel = panel; curScrim = scrim;
@@ -388,7 +393,6 @@
       panel.innerHTML = h;
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
-        if (u.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(u.avatar).replace(/"/g, '%22') + '")');
       var scTop = panel.querySelector('.vx-info-scroll'); if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; }); }
       reloadIcons(panel);
 
@@ -548,7 +552,7 @@
       panel.style.setProperty('--vx-c', ct.toFixed(3));
       // avatar scale 112 -> 40
       var t = Math.max(0, Math.min(1, st / 140));
-      var scale = 1 - (t * 0.643); // 1 -> ~0.357 gives 112 -> ~40
+      var scale = 1 - (t * 0.583); // 96px avatar collapses to ~40px
       var ty = t * -10;
       if (heroAv) heroAv.style.transform = 'translateY(' + ty + 'px) scale(' + scale + ')';
       // parallax cover 0.3

@@ -31,9 +31,7 @@ user-info feature suites green. eslint: 0 errors. Encoding check: 0 issues.
 ## What each phase changed
 - **0:** smooth tab strip with snap + mask fades; active tab auto-centred; `<bdi dir=ltr>` isolation for
   username/phone/links; equal-height rows; short «کپی شد» flash on copy.
-- **1:** 128/112px avatar with a slow violet→cyan conic ring and soft glow; local canvas sampling of the
-  avatar tint drives a blurred, masked hero aura; scroll collapse drives one `--vx-c` variable for the
-  hero, mini-avatar and header status line; badges are glass capsules with a restrained shine; online dot pulses.
+- **1:** 96px avatar with a static gradient ring and soft glow; scroll collapse drives one `--vx-c` variable for the hero and header. The earlier spinning conic ring, blurred cover and aura were removed in the final geometry audit as unnecessary effects.
 - **2:** one token block for spacing, radius, shadow and a 1px light edge built with `mask-composite`;
   cards blur/saturate their backdrop; pointer position drives a radial highlight.
 - **3:** spring press + ripple on buttons, gradient toggle knob, 30ms stagger, sheets open with

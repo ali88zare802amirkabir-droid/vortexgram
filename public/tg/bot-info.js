@@ -19,6 +19,7 @@
     var stored = (function(){ try { return JSON.parse(localStorage.getItem('ft_me')||'{}'); } catch(e){ return {}; } })();
     var isAdmin = !!(meObj.isAdmin || stored.isAdmin);
     var sheet = document.createElement('div');
+    var returnFocus = document.activeElement;
   /* Local canvas tint sampling for the shared live hero. */
   function sampleAvatarColor(url, hero) {
     if (!hero || !url) return;
@@ -50,10 +51,9 @@
        (isAdmin ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-value"><bdi>دسترسی ادمین سایت</bdi></div><div class="vx-info-label">مدیریت رباتها</div></div></div>' : '') +
       '</section></div>';
     var heroEl = sheet.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
-     if (u.avatar) heroEl.style.setProperty('--vx-hero-src', 'url("' + String(u.avatar).replace(/"/g, '%22') + '")');
     document.body.appendChild(sheet);
     var scrim = document.createElement('div'); scrim.className = 'tg-scrim-new is-open'; document.body.appendChild(scrim);
-    function close(){ sheet.remove(); scrim.remove(); }
+    function close(){ sheet.remove(); scrim.remove(); if (returnFocus && document.contains(returnFocus)) returnFocus.focus(); }
     scrim.onclick = close;
     sheet.addEventListener('click', async function(e){
       var b = e.target.closest('[data-act]'); if(!b) return;
