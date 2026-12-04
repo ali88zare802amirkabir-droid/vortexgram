@@ -123,10 +123,15 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` — cache `vortex-v369`, new asset added to `SHELL`.
+- `public/sw.js` — cache `vortex-v374`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=4`, `user-info.js?v=49`, `group-info.js?v=30`, `bot-info.js?v=7`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
-  `scripts/build-geometry-comparisons.py`, `scripts/run-final-verification.js`.
+  `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
+  `scripts/run-final-verification.js`.
+- `public/tg/user-info.js`, `public/tg/bot-info.js`, `public/tg/group-info.js` — panel behavior corrections.
+- Five user-feature test files were updated to target the new compact menu and inline editor selectors;
+  every original assertion (persistence, privacy, decoding, reporting, sharing, timers) was retained.
 - `artifacts/TELEGRAM_GEOMETRY_FINAL_REPORT.md`, `artifacts/tg-geometry-measurements.json`,
   `artifacts/final-verification.log`, `design-reference/telegram-official/td_laptop.png`,
   `artifacts/telegram-geometry-comparison/**`.
@@ -134,6 +139,32 @@ suites.
 
 No backend API, authentication, OTP, registration, messaging security, database or theme-engine file was
 changed.
+
+## 8b. Post-review info-panel corrections (user-requested)
+
+Six issues reported from the live app were fixed without changing the messenger's visual identity:
+
+1. **Contact editor** no longer opens as a bottom sheet. It now renders inside the user information panel
+   (`.vx-inline-edit`) with the same topbar/save pattern as the group and channel editor, using VortexGram's
+   existing field and card styling. `public/tg/user-info.js`, `public/tg/tg-geometry.css`.
+2. **More menu** is now a compact 208px menu anchored beside the topbar three-dot button, replacing the
+   full-width bottom action sheet. `openMoreMenu()` in `public/tg/user-info.js`.
+3. **Add to contacts** now works end-to-end: the real `PATCH /api/user/:username/contact` result is
+   synchronized into both the app state and the cached profile, the panel refreshes, and the danger row
+   changes to «حذف از مخاطبین». Verified in Playwright at desktop and mobile sizes.
+4. **Clear history** now uses a centered modal dialog (`.tg-dialog-scrim` grid with `place-items:center`)
+   instead of a bottom sheet; measured dialog origin 540,369 at 1440×900 and 16,341 at 390×844.
+5. **"بیشتر" quick action card** was removed from the user panel's action row; the topbar three-dot button
+   is now the single entry point.
+6. **Bot quick actions** use a stable 2-column CSS grid and the user panel uses 5 columns on desktop / 3
+   on mobile, instead of the previous uneven flex distribution.
+
+The channel/group information panel now also keeps a local cached copy of its last successful response. On
+a transient `Failed to fetch` it renders that data instead of an error, and if no cache exists it shows a
+clear message with a real «تلاش مجدد» button.
+
+Evidence: `artifacts/screenshots/info-fixes/` (desktop + mobile) and `capture-info-fixes.js`;
+machine-readable checks in `results.json` show all six behaviours passing with zero console errors.
 
 ## 9. Limitations
 

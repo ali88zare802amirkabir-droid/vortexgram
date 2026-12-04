@@ -130,8 +130,11 @@
     panel.classList.add('is-open'); panel.style.transform = 'none';
     scrim.classList.add('is-open'); document.body.classList.add('tg-open');
 
+    var fallback = null;
+    try { if (window.localStorage) fallback = JSON.parse(localStorage.getItem('vx_group_info_' + gidFromRid) || 'null'); } catch(e){ fallback = null; }
     try {
-      var d = await svc().getInfo();
+      var d = await svc().getInfo();      try { if (fallback && window.localStorage) localStorage.setItem('vx_group_info_' + gidFromRid, JSON.stringify({ info: d.info, settings: d.settings, isStaff: d.isStaff })); } catch(e){}
+
       if (S()) { S().info = d.info; S().settings = d.settings || {}; S().isStaff = !!d.isStaff; S().isOwner = d.info && d.info.myRole === 'owner'; S().isChannel = d.info && (d.info.type || 'group') === 'channel'; }
       var info = d.info || {};
       var isCh = (info.type || (g && g.type) || 'group') === 'channel';
@@ -262,8 +265,22 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       wirePanel(panel, scrim, { rid: rid, isCh: isCh, info: info, tabs: tabs, gid: gidFromRid, isStaff: S() ? !!S().isStaff : false, isOwner: S() ? !!S().isOwner : false });
 
     } catch(e) {
-      panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>خطا در بارگذاری: ' + escT(e && e.message) + '</span></div></div>';
-      reloadIcons(panel);
+      if (fallback && fallback.info) {
+        info = fallback.info || {};
+        isCh = (info.type || (g && g.type) || 'group') === 'channel';
+        panel.dataset.entityType = isCh ? 'channel' : 'group';
+        settings = fallback.settings || {};
+        display = String(info.name || (g && g.name) || (isCh ? 'کانال' : 'گروه')).trim();
+        gcols = gradColors(display); avGrad = gradOf(display); init = initial(display);
+        count = info.memberCount || (info.members && info.members.length) || 0;
+        subtitle = isCh ? (faNum(count) + ' مشترک') : (faNum(count) + ' عضو');
+      } else {
+        panel.innerHTML = '<div class="vx-info-scroll tg-scroll"><div class="tg-empty">' + I('alert-triangle') + '<span>اطلاعات بارگذاری نشد. اتصال را بررسی کنید.</span><button type="button" class="vx-retry" data-retry>تلاش مجدد</button></div></div>';
+        var retry = panel.querySelector('[data-retry]');
+        if (retry) retry.onclick = function(){ document.removeEventListener('keydown', onEsc); openGroupInfo(rid); };
+        reloadIcons(panel);
+        return;
+      }
     }
   }
 

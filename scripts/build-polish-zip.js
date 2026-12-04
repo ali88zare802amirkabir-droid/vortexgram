@@ -20,9 +20,10 @@ for (const f of [
   'artifacts/FINAL_REPORT.md','artifacts/TELEGRAM_GEOMETRY_FINAL_REPORT.md',
   'artifacts/final-ui-measurements.json','artifacts/tg-geometry-measurements.json',
   'artifacts/final-verification.log','artifacts/screenshots/final-ui-audit/manifest.json',
+  'artifacts/screenshots/info-fixes/results.json',
   'design-reference/telegram-official/td_laptop.png'
 ]) add(f);
-for (const dir of ['artifacts/telegram-geometry-comparison']) {
+for (const dir of ['artifacts/telegram-geometry-comparison','artifacts/screenshots/info-fixes']) {
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const rel = path.relative(root, path.join(d, e.name)).replace(/\\/g, '/');
     if (e.isDirectory()) walk(path.join(d, e.name)); else add(rel);

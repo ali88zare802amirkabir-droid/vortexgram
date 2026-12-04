@@ -29,12 +29,12 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     const hasBtn=await p.evaluate(()=>!!document.querySelector('.tg-panel-new [data-act="edit-contact"]'));
     rec('contact-edit-button-'+tag,hasBtn,{});
     await p.evaluate(()=>{var b=document.querySelector('.tg-panel-new [data-act="edit-contact"]');if(b)b.click()}); await wait(450);
-    await p.fill('.gm-sheet #ct-first','تارا');
-    await p.fill('.gm-sheet #ct-last','عزیزی');
-    await p.fill('.gm-sheet #ct-note','همکار پروژه');
-    await p.fill('.gm-sheet #ct-private','یادداشت محرمانه من');
+    await p.fill('.vx-inline-edit #ct-first','تارا');
+    await p.fill('.vx-inline-edit #ct-last','عزیزی');
+    await p.fill('.vx-inline-edit #ct-note','همکار پروژه');
+    await p.fill('.vx-inline-edit #ct-private','یادداشت محرمانه من');
     await p.screenshot({path:path.join(OUT,'contact-editor-'+tag+'.png')});
-    await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-act="save"]');if(b)b.click()}); await wait(900);
+    await p.evaluate(()=>{var b=document.querySelector('.vx-inline-edit [data-edit="save"]');if(b)b.click()}); await wait(900);
     const got=await req('GET','/api/user/'+bn+'/contact-details',null,at);
     rec('contact-details-saved-'+tag,got.status===200&&got.json.firstName==='تارا'&&got.json.privateNote==='یادداشت محرمانه من',{got:got.json});
     const leaked=await req('GET','/api/user/'+bn+'/contact-details',null,bt);
@@ -44,6 +44,7 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     // self birthday through the real profile editor
     await p.evaluate(()=>{document.querySelectorAll('.gm-sheet').forEach(x=>x.remove())});
     await p.evaluate(u=>window.VXUserInfo.open(u),an); await wait(600);
+
     await p.evaluate(()=>{var b=document.querySelector('.tg-panel-new [data-act="edit"]');if(b)b.click()}); await wait(400);
     await p.fill('.gm-sheet #pf-bday','1988-02-03');
     await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-act="save"]');if(b)b.click()}); await wait(900);

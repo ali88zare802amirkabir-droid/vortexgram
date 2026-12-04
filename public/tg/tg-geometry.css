@@ -184,6 +184,42 @@
 .settings-row { min-height: var(--tg-geo-settings-row) !important; }
 .settings-sec { padding: 8px 12px !important; }
 
+/* ---------- Compact more menu, inline editor, centered dialog ---------- */
+.vx-quick { display: grid !important; grid-template-columns: repeat(var(--vx-quick-cols, 5), minmax(0, 1fr)) !important; justify-content: stretch !important; }
+.vx-more-menu {
+  position: fixed; z-index: 1200; min-width: 208px; max-width: min(280px, calc(100vw - 16px));
+  padding: 6px; border-radius: var(--tg-geo-menu-radius);
+  background: var(--surface-container-high, var(--surface)); border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease;
+}
+.vx-more-menu.is-open { opacity: 1; transform: none; }
+.vx-more-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+  padding: 8px 10px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--on-surface); font: inherit; font-size: 13px; text-align: start; cursor: pointer;
+}
+.vx-more-item:hover, .vx-more-item:focus-visible { background: var(--surface-container-highest); outline: none; }
+.vx-more-item .icon { width: 20px; height: 20px; flex: 0 0 20px; }
+.vx-more-item.is-danger { color: var(--danger); }
+.vx-inline-edit { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--surface-solid, var(--bg-1, var(--surface-container))); opacity: 0; transition: opacity .16s ease; }
+.vx-inline-edit.is-open { opacity: 1; }
+.vx-inline-edit-topbar { min-height: var(--tg-geo-info-topbar); display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.vx-inline-edit-title { flex: 1; font-weight: 700; font-size: 15px; }
+.vx-inline-edit-save { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--primary); color: var(--on-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.vx-inline-edit-body { flex: 1; overflow-y: auto; padding: 16px; }
+.vx-inline-edit-error:empty { display: none; }
+.tg-dialog-scrim { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 16px; background: rgba(var(--black-rgb), .5); opacity: 0; transition: opacity .16s ease; }
+.tg-dialog-scrim.is-open { opacity: 1; }
+.tg-dialog {
+  width: min(360px, calc(100vw - 32px)); border-radius: var(--tg-geo-modal-radius);
+  background: var(--surface-container); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  overflow: hidden; transform: scale(.96); transition: transform .16s ease;
+}
+.tg-dialog-scrim.is-open .tg-dialog { transform: none; }
+.tg-dialog-body { padding: 20px 20px 12px; font-size: 14px; line-height: 1.6; }
+.tg-dialog-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.tg-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px 16px; }
+
 /* ---------- Dialogs, menus, sheets ---------- */
 .modal { border-radius: var(--tg-geo-modal-radius) !important; padding: 20px !important; width: min(420px, 92vw) !important; }
 .u-pop-box { border-radius: var(--tg-geo-modal-radius) !important; }
@@ -225,3 +261,5 @@
 @media (max-width: 360px) {
   .msg { max-width: 90% !important; }
 }
+
+.vx-retry { min-height: 40px; padding: 0 16px; margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 13px; cursor: pointer; }

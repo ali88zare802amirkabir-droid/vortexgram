@@ -41,10 +41,10 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(600);
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(400);
     await p.screenshot({path:path.join(OUT,'contact-actions-'+tag+'.png')});
-    const sheetItems=await p.evaluate(()=>[...document.querySelectorAll('.tg-sheet-item')].map(x=>x.textContent.trim()));
+    const sheetItems=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].map(x=>x.textContent.trim()));
     rec('more-actions-'+tag,sheetItems.some(x=>x.includes('پاک کردن تاریخچه'))&&sheetItems.some(x=>x.includes('گزارش')),{sheetItems});
-    const reportIdx=await p.evaluate(()=>[...document.querySelectorAll('.tg-sheet-item')].findIndex(x=>x.textContent.includes('گزارش')));
-    await p.evaluate(i=>{var b=document.querySelectorAll('.tg-sheet-item')[i];if(b)b.click()},reportIdx); await wait(350);
+    const reportIdx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('گزارش')));
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},reportIdx); await wait(350);
     await p.evaluate(()=>{var b=document.querySelector('.tg-dialog-scrim [data-d="1"]');if(b)b.click()}); await wait(350);
     if(await p.evaluate(()=>!!document.querySelector('.u-pop [data-k="inp"]'))){ await p.fill('.u-pop [data-k="inp"]','رفتار نامناسب'); await p.evaluate(()=>{var b=document.querySelector('.u-pop [data-k="1"]');if(b)b.click()}); }
     await wait(700);
@@ -53,8 +53,8 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     // share contact: vCard copied to clipboard
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(600);
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(350);
-    const shareIdx=await p.evaluate(()=>[...document.querySelectorAll('.tg-sheet-item')].findIndex(x=>x.textContent.includes('اشتراک')));
-    await p.evaluate(i=>{var b=document.querySelectorAll('.tg-sheet-item')[i];if(b)b.click()},shareIdx); await wait(600);
+    const shareIdx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('اشتراک')));
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},shareIdx); await wait(600);
     const clip=await p.evaluate(()=>navigator.clipboard.readText().catch(()=>''));
     rec('share-vcard-'+tag,clip.includes('BEGIN:VCARD')&&clip.includes(bn),{clip:clip.slice(0,80)});
     await c.close();

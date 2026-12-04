@@ -305,8 +305,7 @@
       if (isSelf) {
         actions.push({ act:'msg', icon:'message-circle', label:'پیام‌ها' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
-        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
-        actions.push({ act:'more', icon:'more-horizontal', label:'بیشتر' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
       } else {
         actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
@@ -316,8 +315,7 @@
         if (meNow.isAdmin) {
           actions.push({ act:'impersonate', icon:'log-in', label:'ورود به حساب' });
         }
-        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
-        actions.push({ act:'more', icon:'more-horizontal', label:'بیشتر' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
       }
       actions.forEach(function(a){
         h += '<button type="button" class="vx-action-card" data-act="' + escA(a.act) + '"><span class="vx-action-ic">' + I(a.icon) + '</span><span class="vx-action-label">' + escT(a.label) + '</span></button>';
@@ -391,6 +389,7 @@
       h += '</div>'; // scroll
 
       panel.innerHTML = h;
+      var quickEl = panel.querySelector('.vx-quick'); if (quickEl) quickEl.style.setProperty('--vx-quick-cols', String(Math.min(actions.length, mobile() ? 3 : 5)));
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
       panel.style.setProperty('--vx-c', '0');
@@ -814,27 +813,27 @@
     copyWithToast(url, 'لینک');
   }
 
-  async function handleMore(u, isSelf, username, sd) {
-    if (!actionSheet) return;
+  function moreItems(u, isSelf, username, sd) {
     var items = [];
     if (!isSelf) {
       var me = getMe() || {};
       var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
       items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: hasContact ? 'user-minus' : 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
     }
-    items.push({ label: 'اشتراک‌گذاری', icon: 'share', value: 'share' });
-      if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
-      if (!isSelf) items.push({ label: 'تایمر خودتخریبی', icon: 'clock', value: 'self-destruct' });
-      items.push({ label: 'QR پروفایل', icon: 'link', value: 'qr' });
+    items.push({ label: 'اشتراک گذاری', icon: 'share', value: 'share' });
+    if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
+    if (!isSelf) items.push({ label: 'تایمر خودتخریبی', icon: 'clock', value: 'self-destruct' });
+    items.push({ label: 'QR پروفایل', icon: 'link', value: 'qr' });
     var meInfo = getMe() || {};
-    if (!isSelf && meInfo.isAdmin) {
-      items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
-    }
+    if (!isSelf && meInfo.isAdmin) items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
     if (!isSelf && !meInfo.isAdmin) {
       items.push({ label: 'مسدود کردن', icon: 'ban', value: 'block', danger: true });
       items.push({ label: 'گزارش', icon: 'alert-triangle', value: 'report', danger: true });
     }
-    var v = await actionSheet({ title: 'بیشتر', items: items });
+    return items;
+  }
+
+  async function runMoreAction(v, u, isSelf, username, sd) {
     if (!v) return;
     if (v === 'share') await shareContact(username, u);
     if (v === 'add-contact') await handleAddContact(username);
@@ -847,13 +846,72 @@
     if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
+  function openMoreMenu(anchor, u, isSelf, username, sd) {
+    document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
+    var items = moreItems(u, isSelf, username, sd);
+    var menu = document.createElement('div');
+    menu.className = 'vx-more-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'بیشتر');
+    menu.innerHTML = items.map(function(it, i){
+      return '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + I(it.icon) + '<span>' + escT(it.label) + '</span></button>';
+    }).join('');
+    document.body.appendChild(menu);
+    requestAnimationFrame(function(){ menu.classList.add('is-open'); });
+    var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, right: 8, bottom: 56, top: 56 };
+    var w = menu.offsetWidth, h = menu.offsetHeight;
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
+    function outside(e){ if (!menu.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
+    document.addEventListener('keydown', key);
+    menu.addEventListener('click', function(e){
+      var b = e.target.closest('[data-mi]'); if (!b) return;
+      var it = items[+b.dataset.mi];
+      close();
+      runMoreAction(it.value, u, isSelf, username, sd);
+    });
+  }
+
+  async function handleMore(u, isSelf, username, sd) {
+    var anchor = document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
+    openMoreMenu(anchor, u, isSelf, username, sd);
+  }
+
+  function syncContactsLocal(list) {
+    if (!Array.isArray(list)) return;
+    var st = getState();
+    if (st && st.me) st.me.contacts = list.slice();
+    try {
+      var raw = localStorage.getItem('ft_me');
+      if (raw) { var m = JSON.parse(raw); m.contacts = list.slice(); localStorage.setItem('ft_me', JSON.stringify(m)); }
+    } catch(e){}
+    if (typeof window.refreshContacts === 'function') { try { window.refreshContacts(); } catch(e){} }
+  }
   async function handleAddContact(username) {
-    try { await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('به مخاطبین افزوده شد'); }
-    catch(e){ toastMsg('خطا در افزودن'); }
+    try {
+      var r = await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.error || 'خطا');
+      syncContactsLocal(d.contacts);
+      haptic(8); toastMsg('به مخاطبین افزوده شد');
+      doClose(); openUserInfo(username);
+    } catch(e){ toastMsg(e.message || 'خطا در افزودن'); }
   }
   async function handleRemoveContact(username) {
-    try { await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); toastMsg('از مخاطبین حذف شد'); }
-    catch(e){ toastMsg('خطا در حذف'); }
+    try {
+      var r = await fetch('/api/user/' + encodeURIComponent(username) + '/contact', { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.error || 'خطا');
+      syncContactsLocal(d.contacts);
+      haptic(8); toastMsg('از مخاطبین حذف شد');
+      doClose(); openUserInfo(username);
+    } catch(e){ toastMsg(e.message || 'خطا در حذف'); }
   }
   async function handleBlock(username) {
     var ok = confirmDialog ? await confirmDialog({ title: 'مسدود کردن', text: 'این کاربر مسدود شود؟', ok: 'مسدود کردن', cancel: 'انصراف', danger: true }) : window.confirm('این کاربر مسدود شود؟');
@@ -1043,44 +1101,59 @@
   }
 
   /* Contact editor — real viewer-scoped server record, no fabricated fields. */
+  /* Contact editor lives inside the info panel, like the group/channel editor.
+     It reuses the messenger's own field and card styling; no bottom sheet. */
   async function openContactEditor(u, cd, username) {
-    var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
-    sheet.setAttribute('aria-label','ویرایش مخاطب');
+    var panel = document.querySelector('.tg-panel-new.vx-info-panel') || document.querySelector('.vx-info-panel');
+    if (!panel) return;
+    var existing = panel.querySelector('.vx-inline-edit'); if (existing) existing.remove();
+    var view = document.createElement('div');
+    view.className = 'vx-inline-edit';
     var v = function(x){ return escT(x == null ? '' : x); };
-    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
-      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">ویرایش مخاطب</div></div>'
-      + '<div class="gm-section-title">' + v(u && u.displayName || username) + '</div>'
-      + '<div class="gm-field"><div class="gm-field-label">نام</div><input id="ct-first" class="gm-input" maxlength="40" value="' + v(cd.firstName) + '"></div>'
-      + '<div class="gm-field"><div class="gm-field-label">نام خانوادگی</div><input id="ct-last" class="gm-input" maxlength="40" value="' + v(cd.lastName) + '"></div>'
-      + '<div class="gm-field"><div class="gm-field-label">یادداشت</div><textarea id="ct-note" class="gm-textarea" maxlength="280">' + v(cd.note) + '</textarea></div>'
-      + '<div class="gm-field"><div class="gm-field-label">یادداشت خصوصی (فقط برای شما)</div><textarea id="ct-private" class="gm-textarea" maxlength="280">' + v(cd.privateNote) + '</textarea></div>'
-      + (u && u.birthday ? '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (از سرور)</div><div class="gm-row-sub">' + v(u.birthday) + '</div></div>' : '')
-      + '<div class="gm-field" id="ct-error" style="color:var(--danger);font-size:12px"></div>'
-      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
-    document.body.appendChild(sheet);
-    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
-    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    view.innerHTML =
+      '<div class="vx-inline-edit-topbar">' +
+        '<button type="button" class="vx-topbar-btn" data-edit="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button>' +
+        '<div class="vx-inline-edit-title">ویرایش مخاطب</div>' +
+        '<button type="button" class="vx-inline-edit-save" data-edit="save">ذخیره</button>' +
+      '</div>' +
+      '<div class="vx-inline-edit-body">' +
+        '<div class="gm-section-title">' + v((u && u.displayName) || username) + '</div>' +
+        '<div class="gm-field"><div class="gm-field-label">نام</div><input id="ct-first" class="gm-input" maxlength="40" value="' + v(cd.firstName) + '"></div>' +
+        '<div class="gm-field"><div class="gm-field-label">نام خانوادگی</div><input id="ct-last" class="gm-input" maxlength="40" value="' + v(cd.lastName) + '"></div>' +
+        '<div class="gm-field"><div class="gm-field-label">یادداشت</div><textarea id="ct-note" class="gm-textarea" maxlength="280">' + v(cd.note) + '</textarea></div>' +
+        '<div class="gm-field"><div class="gm-field-label">یادداشت خصوصی (فقط برای شما)</div><textarea id="ct-private" class="gm-textarea" maxlength="280">' + v(cd.privateNote) + '</textarea></div>' +
+        (u && u.birthday ? '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (از سرور)</div><div class="gm-row-sub">' + v(u.birthday) + '</div></div>' : '') +
+        '<div class="gm-field vx-inline-edit-error" id="ct-error" role="alert"></div>' +
+      '</div>';
+    panel.appendChild(view);
+    requestAnimationFrame(function(){ view.classList.add('is-open'); });
+    function close(){ view.classList.remove('is-open'); setTimeout(function(){ view.remove(); }, 160); document.removeEventListener('keydown', key); }
     function key(e){ if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', key);
-    sheet.addEventListener('click', function(e){
-      if (e.target === sheet) { close(); return; }
-      var b = e.target.closest('[data-act]'); if (!b) return;
-      if (b.dataset.act === 'cancel') { close(); return; }
-      b.disabled = true; b.textContent = 'در حال ذخیره…';
-      (async function(){
-        var err = sheet.querySelector('#ct-error'); err.textContent = '';
-        var body = {
-          firstName: sheet.querySelector('#ct-first').value,
-          lastName: sheet.querySelector('#ct-last').value,
-          note: sheet.querySelector('#ct-note').value,
-          privateNote: sheet.querySelector('#ct-private').value,
-        };
-        var r = await fetch('/api/user/' + encodeURIComponent(username) + '/contact-details', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify(body) });
-        var d = await r.json().catch(function(){ return {}; });
-        if (!r.ok) throw new Error(d.error || 'خطا در ذخیره');
-        toastMsg('اطلاعات مخاطب ذخیره شد'); close(); doClose(); openUserInfo(username);
-      })().catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = 'ذخیره'; });
+    var first = view.querySelector('#ct-first'); if (first) setTimeout(function(){ first.focus(); }, 60);
+    view.addEventListener('click', function(e){
+      var b = e.target.closest('[data-edit]'); if (!b) return;
+      if (b.dataset.edit === 'cancel') { close(); return; }
+      b.disabled = true;
+      var old = b.textContent; b.textContent = 'در حال ذخیره…';
+      var err = view.querySelector('#ct-error'); err.textContent = '';
+      var body = {
+        firstName: view.querySelector('#ct-first').value,
+        lastName: view.querySelector('#ct-last').value,
+        note: view.querySelector('#ct-note').value,
+        privateNote: view.querySelector('#ct-private').value
+      };
+      fetch('/api/user/' + encodeURIComponent(username) + '/contact-details', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) },
+        body: JSON.stringify(body)
+      }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, d: d }; }); })
+        .then(function(res){
+          if (!res.ok) throw new Error(res.d.error || 'خطا در ذخیره');
+          haptic(8); toastMsg('اطلاعات مخاطب ذخیره شد');
+          close(); doClose(); openUserInfo(username);
+        })
+        .catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = old; });
     });
   }
 

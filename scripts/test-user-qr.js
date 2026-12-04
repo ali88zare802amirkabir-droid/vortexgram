@@ -72,9 +72,9 @@ function decodeQR(html){
     rec('vxqr-loaded-'+tag,await p.evaluate(()=>!!(window.VXQR&&window.VXQR.svg)),{});
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(400);
-    const idx=await p.evaluate(()=>[...document.querySelectorAll('.tg-sheet-item')].findIndex(x=>x.textContent.includes('QR')));
+    const idx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('QR')));
     rec('qr-more-item-'+tag,idx>=0,{idx});
-    await p.evaluate(i=>{var b=document.querySelectorAll('.tg-sheet-item')[i];if(b)b.click()},idx); await wait(500);
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},idx); await wait(500);
     const svg=await p.evaluate(()=>{var s=document.querySelector('.gm-sheet .vx-qr-box svg');return s?s.outerHTML:''});
     rec('qr-svg-rendered-'+tag,!!svg,{len:svg.length});
     if(svg){ let decoded='';try{decoded=decodeQR(svg)}catch(e){decoded='ERR:'+e.message}
