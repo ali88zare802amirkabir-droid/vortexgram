@@ -266,6 +266,7 @@ Final info-panel corrections: `24ffff8` — `fix(info): inline contact editor, c
 Final group/channel corrections: `a2eea58` — `fix(group): align info and management panels, anchored menus and real group actions`.
 Final quick-row refinement: `12d86bb` — `refine(info): trim quick rows, anchored group menu and scroll-aware avatar`.
 Final menu/topbar polish: `a539e0d` — `polish(group): final menu, folder dropdown, glass topbar and blur budget`.
+Final per-panel pass: `2a36155` — `final(info): per-panel menus, contact actions, bot groups and channel labels`.
 No push was performed.
 
 Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 603 entries, ≈24.5 MB,
