@@ -9,7 +9,7 @@
   function open(gid){
     var s=svc(gid); if(!s){ (window.VXShared.toastMsg||alert)('سرویس گروه در دسترس نیست'); return Promise.resolve(); }
     return new Promise(function(resolve){
-      var sheet=document.createElement('div'); sheet.className='gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اقدامات اخیر');
+      var sheet=document.createElement('div'); sheet.className='gm-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اقدامات اخیر');
       sheet.innerHTML='<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div><div class="gm-section-title">اقدامات اخیر</div>'+
         '<div class="gm-chips" id="gm-log-filter"><button class="gm-chip on" data-f="all">همه</button><button class="gm-chip" data-f="member">اعضا</button><button class="gm-chip" data-f="settings">تنظیمات</button><button class="gm-chip" data-f="pin">پیامها</button></div>'+
         '<div class="gm-search"><input id="gm-log-q" placeholder="فیلتر بر اساس ادمین" aria-label="فیلتر ادمین"></div><div id="gm-log"></div>'+

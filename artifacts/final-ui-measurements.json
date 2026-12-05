@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T09:43:05.824Z",
+  "generatedAt": "2026-12-05T13:55:34.506Z",
   "viewportCount": 6,
   "entities": [
     "user",
@@ -3373,10 +3373,10 @@
       "element": ".vx-info-scroll",
       "metric": "verticalScrollable",
       "expected": ">=0",
-      "actual": true,
+      "actual": false,
       "diff": 1,
       "pass": true,
-      "note": "true"
+      "note": "false"
     },
     {
       "entity": "channel",

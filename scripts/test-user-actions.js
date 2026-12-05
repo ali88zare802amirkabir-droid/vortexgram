@@ -42,9 +42,9 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(400);
     await p.screenshot({path:path.join(OUT,'contact-actions-'+tag+'.png')});
     const sheetItems=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].map(x=>x.textContent.trim()));
-    rec('more-actions-'+tag,sheetItems.some(x=>x.includes('پاک کردن تاریخچه'))&&sheetItems.some(x=>x.includes('گزارش')),{sheetItems});
-    const reportIdx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('گزارش')));
-    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},reportIdx); await wait(350);
+    rec('more-actions-'+tag,sheetItems.some(x=>x.includes('حذف خودکار'))&&sheetItems.some(x=>x.includes('پاک کردن تاریخچه چت'))&&sheetItems.some(x=>x.includes('حذف چت')),{sheetItems});
+    const reportIdx=await p.evaluate(()=>[...document.querySelectorAll('.vx-danger-row')].findIndex(x=>x.textContent.includes('گزارش')));
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-danger-row')[i];if(b)b.click()},reportIdx); await wait(350);
     await p.evaluate(()=>{var b=document.querySelector('.tg-dialog-scrim [data-d="1"]');if(b)b.click()}); await wait(350);
     if(await p.evaluate(()=>!!document.querySelector('.u-pop [data-k="inp"]'))){ await p.fill('.u-pop [data-k="inp"]','رفتار نامناسب'); await p.evaluate(()=>{var b=document.querySelector('.u-pop [data-k="1"]');if(b)b.click()}); }
     await wait(700);

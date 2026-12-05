@@ -312,3 +312,7 @@
 }
 
 .vx-retry { min-height: 40px; padding: 0 16px; margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 13px; cursor: pointer; }
+
+/* Admin log and similar detail sheets open centered with the messenger surface. */
+.gm-sheet-centered { align-items: center !important; }
+.gm-sheet-centered .gm-sheet-card { width: min(520px, calc(100vw - 32px)); max-height: min(78vh, 680px); border-radius: 18px !important; background: var(--surface-solid, var(--bg-1, var(--surface-container))) !important; border: 1px solid var(--border-soft) !important; box-shadow: var(--shadow-lg) !important; }

@@ -279,6 +279,8 @@
       h += '  </div>';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
       h += (!isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit-contact" aria-label="ویرایش مخاطب">' + I('pencil') + '</button>' : '');
+       h += (!isSelf && (getMe() && getMe().isAdmin) ? '  <button type="button" class="vx-topbar-btn" data-act="impersonate" aria-label="ورود به حساب">' + I('log-in') + '</button>' : '');
+       h += '  <button type="button" class="vx-topbar-btn" data-act="qr" aria-label="QR پروفایل">' + I('link') + '</button>';
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
@@ -310,6 +312,7 @@
         actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
         actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بیصدا' });
+        actions.push({ act: 'more', icon: 'more-horizontal', label: 'بیشتر' });
       }
       actions.forEach(function(a){
         h += '<button type="button" class="vx-action-card" data-act="' + escA(a.act) + '"><span class="vx-action-ic">' + I(a.icon) + '</span><span class="vx-action-label">' + escT(a.label) + '</span></button>';
@@ -331,7 +334,6 @@
       if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), 'ltr', false);
       if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
       if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
-      if (!isSelf) infoRows += infoRowHTML('clock', 'تایمر خودتخریبی', sdLabel(sdSeconds), '', false);
        var notifRow = '';
        if (!isSelf) {
          // notifications toggle row
@@ -372,7 +374,8 @@
       var danger = '';
       if (!isSelf) {
         var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
-        danger += dangerRowHTML(hasContact ? 'user-minus' : 'user-plus', hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', hasContact ? 'remove-contact' : 'add-contact', false);
+        danger += hasContact ? dangerRowHTML('pencil', 'ویرایش کاربر', 'edit-contact', false) : dangerRowHTML('user-plus', 'افزودن به مخاطبین', 'add-contact', false);
+        danger += dangerRowHTML('share', 'اشتراک گذاری مخاطب', 'share', false);
         danger += dangerRowHTML('ban', 'مسدود کردن', 'block', true);
         danger += dangerRowHTML('alert-triangle', 'گزارش', 'report', true);
         danger += dangerRowHTML('x', 'پاک کردن تاریخچه', 'clear-history', false);
@@ -591,10 +594,12 @@
       if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
       if (act === 'edit-contact') { await openContactEditor(u, cd, username); return; }
+       if (act === 'edit-contact') { await openContactEditor(u, cd, username); return; }
       if (act === 'edit') { if (isSelf) { openProfileEditor(u); } else if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { await openMuteSheet(username); return; }
       if (act === 'share') { await shareUser(username, u); return; }
+       if (act === 'qr') { openQRSheet(username, u); return; }
       if (act === 'more') { await handleMore(u, isSelf, username, sd); return; }
       if (act === 'add-contact') { await handleAddContact(username); return; }
       if (act === 'remove-contact') { await handleRemoveContact(username); return; }
@@ -809,27 +814,21 @@
   }
 
   function moreItems(u, isSelf, username, sd) {
-    var items = [];
-    if (!isSelf) {
-      var me = getMe() || {};
-      var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
-      items.push({ label: hasContact ? 'حذف از مخاطبین' : 'افزودن به مخاطبین', icon: hasContact ? 'user-minus' : 'user-plus', value: hasContact ? 'remove-contact' : 'add-contact' });
-    }
-    items.push({ label: 'اشتراک گذاری', icon: 'share', value: 'share' });
-    if (!isSelf) items.push({ label: 'پاک کردن تاریخچه', icon: 'x', value: 'clear-history' });
-    if (!isSelf) items.push({ label: 'تایمر خودتخریبی', icon: 'clock', value: 'self-destruct' });
-    items.push({ label: 'QR پروفایل', icon: 'link', value: 'qr' });
-    var meInfo = getMe() || {};
-    if (!isSelf && meInfo.isAdmin) items.push({ label: 'ورود به حساب کاربر', icon: 'log-in', value: 'impersonate' });
-    if (!isSelf && !meInfo.isAdmin) {
-      items.push({ label: 'مسدود کردن', icon: 'ban', value: 'block', danger: true });
-      items.push({ label: 'گزارش', icon: 'alert-triangle', value: 'report', danger: true });
-    }
-    return items;
+    return [
+      { label: 'حذف خودکار', icon: 'clock', value: 'auto-delete' },
+      { sep: true },
+      { label: 'اشتراک گذاری مخاطب', icon: 'share', value: 'share' },
+      { label: 'پاک کردن تاریخچه چت', icon: 'x', value: 'clear-history' },
+      { label: 'اضافه کردن به پوشه', icon: 'folder', value: 'add-folder', caret: true, children: true },
+      { label: 'حذف چت', icon: 'trash-2', value: 'delete-chat', danger: true }
+    ];
   }
 
   async function runMoreAction(v, u, isSelf, username, sd) {
     if (!v) return;
+    if (v === 'auto-delete') { openUserAutoDeleteSheet(username, sd); return; }
+    if (v === 'add-folder') return;
+    if (v === 'delete-chat') { await deleteChat(username); return; }
     if (v === 'share') await shareContact(username, u);
     if (v === 'add-contact') await handleAddContact(username);
     if (v === 'remove-contact') await handleRemoveContact(username);
@@ -841,36 +840,69 @@
     if (v === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); }
   }
 
+  function userFolderKey(){ return 'vxFolders:' + ((getMe() && getMe().username) || 'anon'); }
+  function readUserFolders(){ try { var raw = localStorage.getItem(userFolderKey()); var a = raw ? JSON.parse(raw) : []; return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function toggleUserFolder(rid, folder){ var l = readUserFolders(); var f = l.find(function(x){ return x.id === folder.id; }); if (!f) return; if (!Array.isArray(f.chats)) f.chats = []; var i = f.chats.indexOf(rid); if (i >= 0) f.chats.splice(i, 1); else f.chats.push(rid); try { localStorage.setItem(userFolderKey(), JSON.stringify(l)); } catch(e){} var st = getState(); if (st) st.userFolders = l; if (typeof buildChatList === 'function') { try { buildChatList(); } catch(e){} } toastMsg(i >= 0 ? 'از پوشه حذف شد' : 'به پوشه اضافه شد'); }
+  async function deleteChat(username){
+    var ok = confirmDialog ? await confirmDialog({ title: 'حذف چت', text: ' این چت فقط برای شما حذف میشود؟', ok: 'حذف چت', cancel: 'انصراف', danger: true }) : window.confirm('چت حذف شود؟');
+    if (!ok) return;
+    try { var rid = dmRid(username); var r = await fetch('/api/chats/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ roomId: rid }) }); var d = await r.json().catch(function(){ return {}; }); if (!r.ok) throw new Error(d.error || 'خطا'); toastMsg('چت حذف شد'); doClose(); } catch(e){ toastMsg(e.message || 'خطا'); }
+  }
+  function openUserAutoDeleteSheet(username, sd){
+    var body = '<div class="tg-modal-note">حذف خودکار پیامها برای تمام چتهای حساب شماست.</div>' +
+      '<div class="gm-card"><button type="button" class="vx-more-item" data-days="0">خاموش</button>' +
+      '<button type="button" class="vx-more-item" data-days="1">پس از ۱ روز</button>' +
+      '<button type="button" class="vx-more-item" data-days="7">پس از ۱ هفته</button>' +
+      '<button type="button" class="vx-more-item" data-days="30">پس از ۱ ماه</button></div>' +
+      '<div class="gm-section-title">تایمر خودتخریبی مخاطب</div><div class="gm-card">' +
+      [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ].map(function(o){ return '<button type="button" class="vx-more-item" data-sd="'+o.s+'">'+o.l+'</button>'; }).join('') + '</div>';
+    var m = centeredUserModal('حذف خودکار پیامها', body, function(scrim, close){
+      scrim.querySelectorAll('[data-sd]').forEach(function(b){ b.onclick = function(){ close(); openSelfDestructSheet(username, sd); }; });
+      scrim.querySelectorAll('[data-days]').forEach(function(b){ b.onclick = async function(){
+        try { var r = await fetch('/api/user/auto-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ days: Number(b.dataset.days) }) }); if (!r.ok) throw new Error('خطا'); toastMsg('تنظیم شد'); close(); } catch(e){ toastMsg(e.message || 'خطا'); }
+      }; });
+    });
+  }
+  function centeredUserModal(title, body, onMount){
+    var scrim = document.createElement('div'); scrim.className = 'tg-dialog-scrim';
+    scrim.innerHTML = '<div class="tg-dialog" role="dialog" aria-modal="true"><div class="tg-dialog-body"><div class="tg-dialog-title">' + escT(title) + '</div>' + body + '</div><div class="tg-dialog-actions"><button type="button" class="tg-btn" data-x="1">بستن</button></div></div>';
+    document.body.appendChild(scrim); requestAnimationFrame(function(){ scrim.classList.add('is-open'); });
+    function close(){ scrim.classList.remove('is-open'); setTimeout(function(){ scrim.remove(); }, 180); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key); scrim.onclick = function(e){ if (e.target === scrim) close(); };
+    scrim.querySelector('[data-x]').onclick = close;
+    if (onMount) onMount(scrim, close);
+  }
   function openMoreMenu(anchor, u, isSelf, username, sd) {
     document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
     var items = moreItems(u, isSelf, username, sd);
+    var rid = dmRid(username);
     var menu = document.createElement('div');
-    menu.className = 'vx-more-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'بیشتر');
+    menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
-      return '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + I(it.icon) + '<span>' + escT(it.label) + '</span></button>';
+      if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
+      var kids = it.children ? '<div class="vx-more-children">' + (readUserFolders().length ? readUserFolders().map(function(f, j){ return '<button type="button" class="vx-more-child" data-folder="' + escA(f.id) + '">' + escT(f.name) + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>پوشهای ساخته نشده است</button>') + '</div>' : '';
+      return '<div class="vx-more-group"><button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + I(it.icon) + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
     }).join('');
     document.body.appendChild(menu);
     requestAnimationFrame(function(){ menu.classList.add('is-open'); });
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, right: 8, bottom: 56, top: 56 };
     var w = menu.offsetWidth, h = menu.offsetHeight;
     var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    var top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-    menu.style.left = left + 'px';
-    menu.style.top = top + 'px';
+    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
     function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
     function outside(e){ if (!menu.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }
     function key(e){ if (e.key === 'Escape') close(); }
     setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
     document.addEventListener('keydown', key);
     menu.addEventListener('click', function(e){
-      var b = e.target.closest('[data-mi]'); if (!b) return;
-      var it = items[+b.dataset.mi];
-      close();
-      runMoreAction(it.value, u, isSelf, username, sd);
+      var f = e.target.closest('[data-folder]'); if (f) { var fo = readUserFolders().find(function(x){ return x.id === f.dataset.folder; }); close(); if (fo) toggleUserFolder(rid, fo); return; }
+      var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi];
+      if (it.children) { var g = b.parentElement; var open = g.classList.toggle('is-expanded'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
+      close(); runMoreAction(it.value, u, isSelf, username, sd);
     });
+    menu.addEventListener('pointerover', function(e){ var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi]; if (it.children) b.parentElement.classList.add('is-expanded'); }, true);
   }
 
   async function handleMore(u, isSelf, username, sd) {

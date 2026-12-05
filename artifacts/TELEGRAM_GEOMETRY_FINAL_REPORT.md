@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v380`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=9`, `user-info.js?v=51`, `group-info.js?v=34`, `bot-info.js?v=9`.
+- `public/sw.js` - cache `vortex-v381`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=10`, `user-info.js?v=52`, `group-info.js?v=35`, `bot-info.js?v=10`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -229,6 +229,26 @@ with «ورود به حساب کاربر» inside the topbar menu. All verificat
 Live browser check: group quick = «بیصدا، مدیریت گروه، خروج از گروه، بیشتر»; menu = حذف خودکار — divider —
 اضافه کردن عضو — پاک کردن تاریخچه گروه — اضافه کردن به پوشه (caret + folder list) — خروج از گروه; topbar radius
 20px with blur(18px); both avatar and member count hidden after scrolling. All suites remain green.
+
+## 8f. Final per-panel menu pass
+
+- User quick row now includes a «بیشتر» button. Its menu contains exactly: حذف خودکار — separator —
+  اشتراک گذاری مخاطب — پاک کردن تاریخچه چت — اضافه کردن به پوشه (caret + folder list) — حذف چت.
+- When the other user is already a contact, the danger row «افزودن به مخاطبین» is replaced with
+  «ویرایش کاربر», and a separate «اشتراک گذاری مخاطب» row was added.
+- The per-contact self-destruct row was removed from the info card; the timer remains available inside
+  the «حذف خودکار» dialog so the real endpoint is still reachable. QR moved to a dedicated topbar button.
+- Bot quick row now includes «بیشتر» with one item: «اضافه کردن به گروه ها یا کانال ها», listing only
+  groups/channels where the current user is owner or admin. It calls the real add-member endpoint.
+- Channel more menu labels clear history correctly for channels and shows it only to the owner or an admin
+  with change-info permission.
+- «رسانهها و فایلها» and «لینکهای دعوت» rows were removed from the info card; they remain in the media
+  tabs and settings.
+- Admin log now opens as a centered dialog with the messenger surface instead of a bottom-adjacent sheet.
+- Hero avatar now has enough top padding to sit clear of the floating rounded glass topbar.
+
+All verification suites remain green (509/509 info measurements, 125/125 geometry, all feature suites,
+ESLint 0).
 
 ## 9. Limitations
 

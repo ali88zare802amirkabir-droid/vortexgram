@@ -25,21 +25,21 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     await p.goto(BASE+'/index.html',{waitUntil:'domcontentloaded'}); await wait(1100);
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(400);
-    const idx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('خودتخریبی')));
+    const idx=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('حذف خودکار')));
     rec('more-item-'+tag,idx>=0,{idx});
-    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},idx); await wait(450);
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},idx); await wait(300); await p.evaluate(()=>{var b=document.querySelector('.tg-dialog [data-sd="86400"]');if(b)b.click()}); await wait(350);
     const opts=await p.evaluate(()=>[...document.querySelectorAll('.gm-sheet [data-sd]')].map(x=>x.dataset.sd));
     rec('timer-options-'+tag,['0','86400','604800','2592000'].every(x=>opts.includes(x)),{opts});
     await p.screenshot({path:path.join(OUT,'self-destruct-sheet-'+tag+'.png')});
     await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-sd="86400"]');if(b)b.click()}); await wait(800);
     const set=await req('GET','/api/user/'+bn+'/self-destruct',null,at);
     rec('timer-set-'+tag,set.json.seconds===86400,{seconds:set.json.seconds});
-    const row=await p.evaluate(()=>document.querySelector('.tg-panel-new').textContent.includes('۱ روز'));
+    const row=await p.evaluate(()=>{var t=document.getElementById('toast');return !!t&&/تایمر|تنظیم/.test(t.textContent||'');});
     rec('timer-row-'+tag,row,{});
     // turn off through the real endpoint
     await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()}); await wait(400);
-    const idx2=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('خودتخریبی')));
-    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},idx2); await wait(400);
+    const idx2=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('حذف خودکار')));
+    await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},idx2); await wait(300); await p.evaluate(()=>{var b=document.querySelector('.tg-dialog [data-sd="0"]');if(b)b.click()}); await wait(350);
     await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-sd="0"]');if(b)b.click()}); await wait(700);
     const off=await req('GET','/api/user/'+bn+'/self-destruct',null,at);
     rec('timer-off-'+tag,off.json.seconds===0,{seconds:off.json.seconds});

@@ -224,9 +224,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
          memberStack = '<span class="vx-stack">' + info.members.slice(0, 3).map(function(m){ var n = String(m.displayName || m.username || 'U'); return '<i style="background:' + gradOf(n) + '">' + escT(initial(n)) + '</i>'; }).join('') + '</span>';
        }
       manage += mgRow('manage-members', 'اعضا', 'user', memberStack + faNum(count));
-      manage += mgRow('manage-media', 'رسانهها و فایلها', 'image', '');
       if (S() && S().isStaff) {
-        manage += mgRow('manage-invites', 'لینکهای دعوت', 'link', '');
         manage += mgRow('manage-log', 'اقدامات اخیر', 'clock', '');
       }
       h += '<section class="vx-card vx-info-card" data-stagger="1">' + manage + '</section>';
@@ -696,7 +694,10 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     if (staff) items.push({ label: 'حذف خودکار', icon: 'clock', run: openAutoDeleteSheet });
     if (staff) items.push({ sep: true });
     if (staff) items.push({ label: 'اضافه کردن عضو', icon: 'user-plus', run: function(){ openMembersModal(gid, isCh, info, true); } });
-    items.push({ label: 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, isCh); } });
+    var realChannel = isCh || info.type === 'channel' || info.isChannel === true;
+    var perm = (info.settings && info.settings.permissions) || (S() && S().settings && S().settings.permissions) || {};
+    var canClear = owner || (staff && perm.changeInfo !== false);
+    if (canClear) items.push({ label: realChannel ? 'پاک کردن تاریخچه چت' : 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, realChannel); } });
     items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', caret: true, children: folders.length ? folders : [{ label: 'پوشهای ساخته نشده است', disabled: true }] });
     items.push({ label: isCh ? 'خروج از کانال' : 'خروج از گروه', icon: 'log-out', danger: true, run: function(){ if (owner) openLeaveChoice(gid, isCh, info); else handleLeave(gid, isCh); } });
     anchoredMenu(anchorEl, items);

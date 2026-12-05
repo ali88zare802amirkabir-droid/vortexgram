@@ -43,7 +43,7 @@
     sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button></div>' +
       '<div class="vx-info-scroll tg-scroll">' +
       '<section class="vx-hero" style="--vx-cover-a:rgba(124,92,252,.42)"><div class="vx-hero-aura" aria-hidden="true"></div><div class="vx-hero-inner"><div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="avatar" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core">' + esc(String(u.displayName||username).charAt(0)) + '</span></span></button></div><h1 class="vx-hero-name">' + esc(u.displayName||username) + '</h1><div class="vx-hero-status">ربات · @' + esc(u.username||username) + '</div></div></section>' +
-      '<section class="vx-quick" style="--vx-quick-cols:2"><button type="button" class="vx-action-card vx-action-primary" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button><button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button></section>' +
+      '<section class="vx-quick" style="--vx-quick-cols:2"><button type="button" class="vx-action-card vx-action-primary" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button><button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button><button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button></section>' +
        '<section class="vx-card vx-info-card">' +
       '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-value"><bdi>' + esc(u.bio || 'ربات VortexGram') + '</bdi></div><div class="vx-info-label">درباره</div></div></div>' +
       '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-value"><bdi dir="ltr">@' + esc(u.username||username) + '</bdi></div><div class="vx-info-label">نام کاربری</div></div></div>' +
@@ -64,7 +64,7 @@
       if(act==='share'){ var url=location.origin+'/user/'+encodeURIComponent(username); if(navigator.share) { try{ await navigator.share({title:u.displayName||username,url:url}); }catch(err){} } else if(navigator.clipboard){ navigator.clipboard.writeText(url); toast('کپی شد'); } return; }
       if(act==='avatar'){ if(u.avatar&&window.openViewer) window.openViewer(u.avatar,'image'); return; }
       if(act==='edit'){ if(!isAdmin){ toast('دسترسی ادمین لازم است'); return; } openBotEdit(username, sheet); return; }
-      if(act==='more'){ toast('اقدام دیگری برای این ربات موجود نیست'); return; }
+      if(act==='more'){ openBotGroupMenu(username, b); return; }
     });
   }
   /* Admin-only bot management — only endpoints that exist. */
@@ -105,5 +105,34 @@
     });
   }
 
+  function botEligibleGroups(){
+    var st = typeof state !== 'undefined' && state ? state : window.state || {};
+    var me = (st.me && st.me.username) || (function(){ try { return JSON.parse(localStorage.getItem('ft_me')||'{}').username||''; } catch(e){ return ''; } })();
+    return ((st.groups)||[]).filter(function(g){
+      if (g.owner === me) return true;
+      var m = (g.members||[]).find(function(x){ return x.username === me; });
+      return !!(m && (m.role === 'owner' || m.role === 'admin'));
+    });
+  }
+  function openBotGroupMenu(botUsername, anchor){
+    document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
+    var groups = botEligibleGroups();
+    var menu = document.createElement('div'); menu.className = 'vx-more-menu'; menu.setAttribute('role','menu');
+    menu.innerHTML = '<div class="vx-more-group"><button type="button" class="vx-more-item" data-root="1">' + I('user-plus') + '<span>اضافه کردن به گروه ها یا کانال ها</span><span class="vx-more-caret">⌄</span></button>' +
+      '<div class="vx-more-children">' + (groups.length ? groups.map(function(g,i){ return '<button type="button" class="vx-more-child" data-gi="' + i + '">' + esc(g.name || 'گروه') + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>گروه یا کانالی با دسترسی شما یافت نشد</button>') + '</div></div>';
+    document.body.appendChild(menu); requestAnimationFrame(function(){ menu.classList.add('is-open'); });
+    var r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6); menu.style.top = top + 'px';
+    function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); },140); document.removeEventListener('pointerdown',outside,true); }
+    function outside(e){ if(!menu.contains(e.target)&&!anchor.contains(e.target)) close(); }
+    setTimeout(function(){ document.addEventListener('pointerdown',outside,true); },0);
+    menu.querySelector('[data-root]').onclick = function(){ this.parentElement.classList.toggle('is-expanded'); };
+    menu.addEventListener('pointerover', function(e){ if(e.target.closest('[data-root]')) menu.querySelector('.vx-more-group').classList.add('is-expanded'); }, true);
+    menu.querySelectorAll('[data-gi]').forEach(function(b){ b.onclick = async function(){
+      var g = groups[+b.dataset.gi]; if(!g) return; b.disabled = true;
+      try { var r = await fetch('/api/groups/' + encodeURIComponent(g.id) + '/members', { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ username: botUsername }) }); var d = await r.json().catch(function(){return{};}); if(!r.ok) throw new Error(d.error||'خطا'); toast('ربات اضافه شد'); close(); } catch(e){ toast(e.message||'خطا'); b.disabled = false; }
+    }; });
+  }
   window.VXBotInfo = { open: openBot };
 })();

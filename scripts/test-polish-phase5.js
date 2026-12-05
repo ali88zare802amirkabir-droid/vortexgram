@@ -56,7 +56,7 @@ for(const [tag,w,h] of [['desktop',1440,900],['mobile',390,844]]){
  // QR
  await p.evaluate(()=>{document.querySelectorAll('.tg-sheet-scrim').forEach(x=>x.remove());var b=document.querySelector('.tg-panel-new [data-act="more"]');if(b)b.click()});await wait(350);
  const qi=await p.evaluate(()=>[...document.querySelectorAll('.vx-more-item')].findIndex(x=>x.textContent.includes('QR')));
- await p.evaluate(i=>{var b=document.querySelectorAll('.vx-more-item')[i];if(b)b.click()},qi);await wait(500);
+ await p.evaluate(i=>{var b=document.querySelector('.vx-info-topbar [data-act="qr"]');if(b)b.click()},qi);await wait(500);
  const svg=await p.evaluate(()=>{var s=document.querySelector('.gm-sheet .vx-qr-box svg');return s?s.outerHTML:''});
  const grad=await p.evaluate(()=>{var s=document.querySelector('.gm-sheet .vx-qr-box svg');return s?s.innerHTML.includes('linearGradient'):false});
  rec('qr-gradient-'+tag,grad,{});
