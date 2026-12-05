@@ -287,6 +287,7 @@ Final quick-row refinement: `12d86bb` — `refine(info): trim quick rows, anchor
 Final menu/topbar polish: `a539e0d` — `polish(group): final menu, folder dropdown, glass topbar and blur budget`.
 Final per-panel pass: `2a36155` — `final(info): per-panel menus, contact actions, bot groups and channel labels`.
 Final menu/video pass: `f12e8c6` — `final(menu): bottom-right user menu, topbar cleanup and video viewer polish`.
+Final alignment pass: `a82e286` — `fix(menu): anchor user menu beside button and clear hero avatar`.
 No push was performed.
 
 Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 603 entries, ≈24.5 MB,
