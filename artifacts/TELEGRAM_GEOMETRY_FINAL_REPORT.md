@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v375`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=5`, `user-info.js?v=49`, `group-info.js?v=31`, `bot-info.js?v=7`.
+- `public/sw.js` - cache `vortex-v376`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=6`, `user-info.js?v=50`, `group-info.js?v=32`, `bot-info.js?v=7`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -195,6 +195,22 @@ endpoint and is labeled as account-wide; there is no per-group TTL endpoint.
 Evidence: `artifacts/screenshots/group-fixes/` with owner/member × desktop/mobile captures and
 `results.json`. Two test selectors were updated to the new topbar edit button without weakening their
 assertions.
+
+## 8d. Final quick-row refinements
+
+- Group quick row: «پیام» and «اشتراک» were removed. Remaining actions are mute, manage (staff) and a new
+  «بیشتر» button that opens the same compact anchored menu as the topbar three-dot button.
+- Group «بیشتر» menu order is: حذف خودکار — separator — اشتراک گذاری — جستجو — اضافه کردن عضو —
+  مدیریت گروه — پاک کردن تاریخچه گروه — اضافه کردن به پوشه — خروج از گروه. The separator isolates the
+  auto-delete item as requested.
+- Info-panel topbar mini avatar is now hidden while the panel is scrolled (`.is-scrolled`), so it no
+  longer remains visible over scrolled content.
+- User quick row: «ویدیو» was removed, and the admin-only «ورود به حساب» action was moved into the topbar
+  «بیشتر» menu. Its real `enterAsUser` behavior is unchanged.
+
+Verified in the live browser: group quick = «بیصدا، مدیریت گروه، بیشتر»; menu items and separator present;
+mini avatar visibility changes from visible to hidden after scrolling; user quick = «پیام، تماس، بیصدا»
+with «ورود به حساب کاربر» inside the topbar menu. All verification suites remain green.
 
 ## 9. Limitations
 

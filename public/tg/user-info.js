@@ -309,13 +309,7 @@
       } else {
         actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
-        actions.push({ act:'video', icon:'video', label:'ویدیو' });
-        // Admin moderation: jump directly into the user's account (security review of user behavior).
-        var meNow = getMe() || {};
-        if (meNow.isAdmin) {
-          actions.push({ act:'impersonate', icon:'log-in', label:'ورود به حساب' });
-        }
-        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بیصدا' });
       }
       actions.forEach(function(a){
         h += '<button type="button" class="vx-action-card" data-act="' + escA(a.act) + '"><span class="vx-action-ic">' + I(a.icon) + '</span><span class="vx-action-label">' + escT(a.label) + '</span></button>';

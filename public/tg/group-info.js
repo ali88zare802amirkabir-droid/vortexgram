@@ -195,12 +195,11 @@
       var subscribed = !!info.isMember || !!info.subscribed || info.myRole;
       if (isCh) {
         h += subscribed ? quickBtn('leave', 'خروج از کانال', 'log-out') : quickBtn('subscribe', 'عضویت', 'plus', true);
-      } else {
-        h += quickBtn('msg', 'پیام', 'message-circle', true);
       }
       h += quickBtn('mute', isMutedRoom ? 'اعلان روشن' : 'بیصدا', isMutedRoom ? 'bell' : 'bell-off');
-      h += quickBtn('share', 'اشتراک', 'share');
+      if (isCh) h += quickBtn('share', 'اشتراک', 'share');
       if (S() && S().isStaff) h += quickBtn('manage', isCh ? 'مدیریت کانال' : 'مدیریت گروه', 'settings');
+      h += quickBtn('more', 'بیشتر', 'more-horizontal');
       h += '</section>';
 
       var infoRows = '';
@@ -325,7 +324,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       if (act === 'search') { toastMsg('جست‌وجو'); return; }
       if (act === 'add-members') { toastMsg('افزودن عضو'); return; }
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
-      if (act === 'more') { await handleMore(rid, isCh, info); return; }
+      if (act === 'more') { await handleMore(rid, isCh, info, btn); return; }
       if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
        if (act === 'manage-members') { openMembersModal(gid, isCh, info, false); return; }
       if (act === 'manage-media') { var tb = panel.querySelector('.vx-tabs-sticky'); if (tb) tb.scrollIntoView({behavior:'smooth',block:'start'}); return; }
@@ -682,24 +681,20 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     }});
   }
 
-  async function handleMore(rid, isCh, info){
+  async function handleMore(rid, isCh, info, anchorBtn){
     var gid = String(rid).replace(/^group:/, '');
     var staff = !!(S() && S().isStaff), owner = !!(S() && S().isOwner);
-    var anchorEl = document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
-    var items = [
-      { label: 'اشتراک گذاری', icon: 'share', run: function(){ var l = info.inviteLink || (info.username ? location.origin + '/@' + info.username : ''); copyWithToast(l || location.href, 'لینک'); } },
-      { label: 'جستجو', icon: 'search', run: function(){ openSearchModal(gid, isCh, info); } },
-      { label: 'اضافه کردن به پوشه', icon: 'folder', hover: function(b){ openFolderMenu(b, rid); }, run: function(b){ openFolderMenu(b, rid); } },
-      { label: 'گزارش', icon: 'report', run: function(){ reportGroup(gid, isCh); } },
-      { label: 'پاک کردن تاریخچه چت', icon: 'x', run: function(){ clearGroupHistory(gid, isCh); } },
-      { label: isCh ? 'خروج از کانال' : 'خروج از گروه', icon: 'log-out', danger: true, run: function(){ if (owner) openLeaveChoice(gid, isCh, info); else handleLeave(gid, isCh); } }
-    ];
-    if (staff) {
-      items.push({ sep: true });
-      items.push({ label: 'حذف خودکار پیامها', icon: 'clock', run: openAutoDeleteSheet });
-      items.push({ label: 'اضافه کردن کاربر', icon: 'user-plus', run: function(){ openMembersModal(gid, isCh, info, true); } });
-      items.push({ label: isCh ? 'مدیریت کانال' : 'مدیریت گروه', icon: 'settings', run: function(){ doClose(); if (V() && V().open) V().open(rid, isCh ? 'channel' : 'group'); } });
-    }
+    var anchorEl = anchorBtn || document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
+    var items = [];
+    if (staff) items.push({ label: 'حذف خودکار', icon: 'clock', run: openAutoDeleteSheet });
+    if (staff) items.push({ sep: true });
+    items.push({ label: 'اشتراک گذاری', icon: 'share', run: function(){ var l = info.inviteLink || (info.username ? location.origin + '/@' + info.username : ''); copyWithToast(l || location.href, 'لینک'); } });
+    items.push({ label: 'جستجو', icon: 'search', run: function(){ openSearchModal(gid, isCh, info); } });
+    if (staff) items.push({ label: 'اضافه کردن عضو', icon: 'user-plus', run: function(){ openMembersModal(gid, isCh, info, true); } });
+    if (staff) items.push({ label: isCh ? 'مدیریت کانال' : 'مدیریت گروه', icon: 'settings', run: function(){ doClose(); if (V() && V().open) V().open(rid, isCh ? 'channel' : 'group'); } });
+    items.push({ label: isCh ? 'پاک کردن تاریخچه چت' : 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, isCh); } });
+    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', hover: function(b){ openFolderMenu(b, rid); }, run: function(b){ openFolderMenu(b, rid); } });
+    items.push({ label: isCh ? 'خروج از کانال' : 'خروج از گروه', icon: 'log-out', danger: true, run: function(){ if (owner) openLeaveChoice(gid, isCh, info); else handleLeave(gid, isCh); } });
     anchoredMenu(anchorEl, items);
   }
 
