@@ -313,6 +313,30 @@
 
 .vx-retry { min-height: 40px; padding: 0 16px; margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 13px; cursor: pointer; }
 
+/* Menus opened from the user panel sit at the bottom-right corner. */
+.vx-more-menu-bottom { left: auto !important; top: auto !important; right: 16px !important; bottom: 16px !important; }
+.vx-info-panel .vx-topbar-mini-av { display: none !important; }
+
+/* Video viewer: tidy, branded, Vortex-gram surfaces only. */
+.vxp { background: var(--media-bg) !important; }
+.vxp-stage { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--surface-container-high) 55%, transparent), var(--media-bg)) !important; }
+.vxp-top { top: 12px !important; inset-inline: 12px !important; padding: 8px 10px !important; border-radius: 16px !important; background: color-mix(in srgb, var(--surface-container-high) 82%, transparent) !important; border: 1px solid var(--border-soft) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.vxp-name { font-size: 14px !important; font-weight: 600 !important; }
+.vxp-hint { display: none !important; }
+.vxp-big { width: 72px !important; height: 72px !important; background: linear-gradient(135deg, var(--primary-400, #5B86FF), var(--primary-600, #2F54EB)) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.22) !important; box-shadow: 0 12px 30px rgba(var(--primary-rgb), .35) !important; }
+.vxp-big .icon { width: 32px; height: 32px; }
+.vxp-bar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 18px 18px 0 0 !important; border-top: 1px solid var(--border-soft) !important; background: color-mix(in srgb, var(--surface-container-high) 88%, transparent) !important; -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important; }
+.vxp-line { gap: 10px !important; }
+.vxp-cur, .vxp-dur { min-width: 44px !important; font-size: 12px !important; }
+.vxp-prog { height: 28px !important; }
+.vxp-prog::before, .vxp-buf, .vxp-fill { height: 6px !important; border-radius: 999px !important; }
+.vxp-fill i { width: 14px !important; height: 14px !important; }
+.vxp-acts { justify-content: center !important; gap: 6px !important; margin-top: 8px !important; padding-bottom: 2px !important; }
+.vxp-ib { width: 44px !important; height: 44px !important; min-width: 44px !important; border-radius: 12px !important; display: grid !important; place-items: center !important; background: color-mix(in srgb, var(--surface-container-high) 70%, transparent) !important; border: 1px solid var(--border) !important; color: var(--on-surface) !important; cursor: pointer !important; }
+.vxp-ib .icon { width: 20px; height: 20px; }
+.vxp-rate { font-size: 13px !important; font-weight: 700 !important; }
+.vxp-pop { border-radius: 14px !important; padding: 8px !important; bottom: 120px !important; }
+
 /* Admin log and similar detail sheets open centered with the messenger surface. */
 .gm-sheet-centered { align-items: center !important; }
 .gm-sheet-centered .gm-sheet-card { width: min(520px, calc(100vw - 32px)); max-height: min(78vh, 680px); border-radius: 18px !important; background: var(--surface-solid, var(--bg-1, var(--surface-container))) !important; border: 1px solid var(--border-soft) !important; box-shadow: var(--shadow-lg) !important; }

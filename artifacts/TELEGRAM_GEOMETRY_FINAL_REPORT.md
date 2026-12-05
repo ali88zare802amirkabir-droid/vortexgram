@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v381`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=10`, `user-info.js?v=52`, `group-info.js?v=35`, `bot-info.js?v=10`.
+- `public/sw.js` - cache `vortex-v384`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=11`, `user-info.js?v=55`, `group-info.js?v=35`, `bot-info.js?v=10`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -249,6 +249,17 @@ Live browser check: group quick = «بیصدا، مدیریت گروه، خرو�
 
 All verification suites remain green (509/509 info measurements, 125/125 geometry, all feature suites,
 ESLint 0).
+
+## 8g. Menu placement and video viewer
+
+- The user-panel more menu now opens at the bottom-right corner instead of under the button.
+- QR profile, edit contact and admin impersonation were moved from topbar buttons into that more menu.
+- The topbar mini avatar is hidden in the user panel so it no longer overlaps the floating glass topbar.
+- The video viewer was restyled with the messenger tokens: centered glass title bar, a branded 72px play
+  button, a compact glass control bar, 44px rounded icon buttons, a clean progress rail, and no oversized
+  gesture hint.
+
+All verification suites remain green.
 
 ## 9. Limitations
 

@@ -26,9 +26,10 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     const p=await c.newPage(); p.on('pageerror',e=>errors.push(tag+': '+e.message));
     await p.goto(BASE+'/index.html',{waitUntil:'domcontentloaded'}); await wait(1100);
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
-    const hasBtn=await p.evaluate(()=>!!document.querySelector('.tg-panel-new [data-act="edit-contact"]'));
+    const hasBtn=await p.evaluate(()=>!!document.querySelector('.vx-info-topbar [data-act="more"]'));
     rec('contact-edit-button-'+tag,hasBtn,{});
-    await p.evaluate(()=>{var b=document.querySelector('.tg-panel-new [data-act="edit-contact"]');if(b)b.click()}); await wait(450);
+    await p.evaluate(()=>{var b=document.querySelector('.vx-info-topbar [data-act="more"]');if(b)b.click()}); await wait(450);
+    await p.evaluate(()=>{var b=[...document.querySelectorAll('.vx-more-item')].find(x=>x.textContent.includes('ویرایش مخاطب'));if(b)b.click()}); await wait(350);
     await p.fill('.vx-inline-edit #ct-first','تارا');
     await p.fill('.vx-inline-edit #ct-last','عزیزی');
     await p.fill('.vx-inline-edit #ct-note','همکار پروژه');

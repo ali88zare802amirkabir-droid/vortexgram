@@ -278,9 +278,6 @@
       h += '    <div class="vx-topbar-sub">' + escT(topStatus) + '</div>';
       h += '  </div>';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
-      h += (!isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit-contact" aria-label="ویرایش مخاطب">' + I('pencil') + '</button>' : '');
-       h += (!isSelf && (getMe() && getMe().isAdmin) ? '  <button type="button" class="vx-topbar-btn" data-act="impersonate" aria-label="ورود به حساب">' + I('log-in') + '</button>' : '');
-       h += '  <button type="button" class="vx-topbar-btn" data-act="qr" aria-label="QR پروفایل">' + I('link') + '</button>';
       h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
@@ -307,7 +304,7 @@
       if (isSelf) {
         actions.push({ act:'msg', icon:'message-circle', label:'پیام‌ها' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
-        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
+        actions.push({ act:'mute', icon: isMuted ? 'bell' : 'bell-off', label: isMuted ? 'صدا دار' : 'بی‌صدا' });
       } else {
         actions.push({ act:'msg', icon:'message-circle', label:'پیام' });
         actions.push({ act:'call', icon:'phone', label:'تماس' });
@@ -814,18 +811,24 @@
   }
 
   function moreItems(u, isSelf, username, sd) {
-    return [
-      { label: 'حذف خودکار', icon: 'clock', value: 'auto-delete' },
-      { sep: true },
-      { label: 'اشتراک گذاری مخاطب', icon: 'share', value: 'share' },
-      { label: 'پاک کردن تاریخچه چت', icon: 'x', value: 'clear-history' },
-      { label: 'اضافه کردن به پوشه', icon: 'folder', value: 'add-folder', caret: true, children: true },
-      { label: 'حذف چت', icon: 'trash-2', value: 'delete-chat', danger: true }
-    ];
+    var items = [];
+    if (!isSelf) items.push({ label: 'ویرایش مخاطب', icon: 'pencil', value: 'edit-contact' });
+    items.push({ label: 'QR پروفایل', icon: 'link', value: 'qr' });
+    var me = getMe() || {};
+    if (!isSelf && me.isAdmin) items.push({ label: 'ورود به حساب', icon: 'log-in', value: 'impersonate' });
+    items.push({ sep: true });
+    items.push({ label: 'حذف خودکار', icon: 'clock', value: 'auto-delete' });
+    items.push({ sep: true });
+    items.push({ label: 'اشتراک گذاری مخاطب', icon: 'share', value: 'share' });
+    items.push({ label: 'پاک کردن تاریخچه چت', icon: 'x', value: 'clear-history' });
+    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', value: 'add-folder', caret: true, children: true });
+    items.push({ label: 'حذف چت', icon: 'trash-2', value: 'delete-chat', danger: true });
+    return items;
   }
 
   async function runMoreAction(v, u, isSelf, username, sd) {
     if (!v) return;
+    if (v === 'edit-contact') { var cr = await fetch('/api/user/' + encodeURIComponent(username) + '/contact-details', { headers: { 'Authorization': 'Bearer ' + getToken() } }); var cd0 = await cr.json().catch(function(){ return {}; }); await openContactEditor(u, cd0, username); return; }
     if (v === 'auto-delete') { openUserAutoDeleteSheet(username, sd); return; }
     if (v === 'add-folder') return;
     if (v === 'delete-chat') { await deleteChat(username); return; }
@@ -878,7 +881,7 @@
     var items = moreItems(u, isSelf, username, sd);
     var rid = dmRid(username);
     var menu = document.createElement('div');
-    menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
+    menu.className = 'vx-more-menu vx-more-menu-bottom'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
       if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
       var kids = it.children ? '<div class="vx-more-children">' + (readUserFolders().length ? readUserFolders().map(function(f, j){ return '<button type="button" class="vx-more-child" data-folder="' + escA(f.id) + '">' + escT(f.name) + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>پوشهای ساخته نشده است</button>') + '</div>' : '';
