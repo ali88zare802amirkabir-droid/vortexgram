@@ -545,10 +545,11 @@
     scrollHandler = function(){
       var st = scrollEl.scrollTop || 0;
       panel.classList.toggle('is-scrolled', st > 24);
-      var ct = Math.max(0, Math.min(1, st / 140));
+      var maxScroll = Math.max(1, (scrollEl.scrollHeight || 0) - (scrollEl.clientHeight || 0));
+      var ct = Math.max(0, Math.min(1, st / maxScroll));
       panel.style.setProperty('--vx-c', ct.toFixed(3));
       // avatar scale 112 -> 40
-      var t = Math.max(0, Math.min(1, st / 140));
+      var t = ct;
       var scale = 1 - (t * 0.583); // 96px avatar collapses to ~40px
       var ty = t * -10;
       if (heroAv) heroAv.style.transform = 'translateY(' + ty + 'px) scale(' + scale + ')';
@@ -881,7 +882,7 @@
     var items = moreItems(u, isSelf, username, sd);
     var rid = dmRid(username);
     var menu = document.createElement('div');
-    menu.className = 'vx-more-menu vx-more-menu-bottom'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
+    menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
       if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
       var kids = it.children ? '<div class="vx-more-children">' + (readUserFolders().length ? readUserFolders().map(function(f, j){ return '<button type="button" class="vx-more-child" data-folder="' + escA(f.id) + '">' + escT(f.name) + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>پوشهای ساخته نشده است</button>') + '</div>' : '';
@@ -891,8 +892,8 @@
     requestAnimationFrame(function(){ menu.classList.add('is-open'); });
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, right: 8, bottom: 56, top: 56 };
     var w = menu.offsetWidth, h = menu.offsetHeight;
-    var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+    var top = r.bottom + 18; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 18);
     menu.style.left = left + 'px'; menu.style.top = top + 'px';
     function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
     function outside(e){ if (!menu.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }

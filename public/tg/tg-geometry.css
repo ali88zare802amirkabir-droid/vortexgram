@@ -315,6 +315,7 @@
 
 /* Menus opened from the user panel sit at the bottom-right corner. */
 .vx-more-menu-bottom { left: auto !important; top: auto !important; right: 16px !important; bottom: 16px !important; }
+.vx-info-panel .vx-hero { padding-top: 84px !important; }
 .vx-info-panel .vx-topbar-mini-av { display: none !important; }
 
 /* Video viewer: tidy, branded, Vortex-gram surfaces only. */

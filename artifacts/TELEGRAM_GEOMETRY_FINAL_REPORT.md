@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v384`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=11`, `user-info.js?v=55`, `group-info.js?v=35`, `bot-info.js?v=10`.
+- `public/sw.js` - cache `vortex-v386`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=12`, `user-info.js?v=57`, `group-info.js?v=35`, `bot-info.js?v=10`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -260,6 +260,14 @@ ESLint 0).
   gesture hint.
 
 All verification suites remain green.
+
+## 8h. Final menu alignment
+
+- The user more menu is anchored next to the three-dot button and slightly lower, not pinned to the
+  viewport corner.
+- Hero top padding keeps the profile avatar fully clear of the floating rounded topbar.
+- Collapse progress is normalized against the actual scrollable height, so the topbar and avatar react
+  correctly even on short panels.
 
 ## 9. Limitations
 
