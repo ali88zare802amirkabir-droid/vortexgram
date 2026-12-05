@@ -199,6 +199,7 @@
       h += quickBtn('mute', isMutedRoom ? 'اعلان روشن' : 'بیصدا', isMutedRoom ? 'bell' : 'bell-off');
       if (isCh) h += quickBtn('share', 'اشتراک', 'share');
       if (S() && S().isStaff) h += quickBtn('manage', isCh ? 'مدیریت کانال' : 'مدیریت گروه', 'settings');
+      if (!isCh) h += quickBtn('leave', 'خروج از گروه', 'log-out');
       h += quickBtn('more', 'بیشتر', 'more-horizontal');
       h += '</section>';
 
@@ -225,8 +226,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       manage += mgRow('manage-members', 'اعضا', 'user', memberStack + faNum(count));
       manage += mgRow('manage-media', 'رسانهها و فایلها', 'image', '');
       if (S() && S().isStaff) {
-        manage += mgRow('manage-admins', 'ادمینها', 'crown', '');
-        manage += mgRow('manage-permissions', 'مجوزها', 'shield', '');
         manage += mgRow('manage-invites', 'لینکهای دعوت', 'link', '');
         manage += mgRow('manage-log', 'اقدامات اخیر', 'clock', '');
       }
@@ -249,6 +248,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
+      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
       var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
       panel.style.setProperty('--vx-c', '0');
        var scTop = panel.querySelector('.vx-info-scroll'); var heroAvEl = panel.querySelector('.vx-hero-av');
@@ -515,7 +515,9 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
       if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
-      return '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + (it.icon ? I(it.icon) : '<span class="vx-more-spacer"></span>') + '<span>' + escT(it.label) + '</span>' + (it.hint ? '<small>' + escT(it.hint) + '</small>' : '') + '</button>';
+      var kids = it.children ? '<div class="vx-more-children">' + it.children.map(function(c, j){ return '<button type="button" class="vx-more-child" data-parent="' + i + '" data-ci="' + j + '"' + (c.disabled ? ' disabled' : '') + '>' + escT(c.label) + '</button>'; }).join('') + '</div>' : '';
+      return '<div class="vx-more-group">' +
+        '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + (it.icon ? I(it.icon) : '<span class="vx-more-spacer"></span>') + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
     }).join('');
     document.body.appendChild(menu);
     requestAnimationFrame(function(){ menu.classList.add('is-open'); });
@@ -531,14 +533,18 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
     document.addEventListener('keydown', key);
     menu.addEventListener('click', function(e){
+      var child = e.target.closest('[data-ci]');
+      if (child) { var p = items[+child.dataset.parent]; var c = p && p.children && p.children[+child.dataset.ci]; close(); if (c && c.run) c.run(child); return; }
       var b = e.target.closest('[data-mi]'); if (!b) return;
       var it = items[+b.dataset.mi];
+      if (it.children) { var g = b.parentElement; var open = g.classList.toggle('is-expanded'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
       close();
       if (it.run) it.run(b);
     });
-    menu.addEventListener('pointerenter', function(e){
+    menu.addEventListener('pointerover', function(e){
       var b = e.target.closest('[data-mi]'); if (!b) return;
       var it = items[+b.dataset.mi];
+      if (it.children) b.parentElement.classList.add('is-expanded');
       if (it.hover) it.hover(b);
     }, true);
     return menu;
@@ -685,15 +691,13 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     var gid = String(rid).replace(/^group:/, '');
     var staff = !!(S() && S().isStaff), owner = !!(S() && S().isOwner);
     var anchorEl = anchorBtn || document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
+    var folders = readFolders().map(function(f){ return { label: f.name, icon: 'folder', run: function(){ var l = readFolders(); var t = l.find(function(x){ return x.id === f.id; }); if (!t) return; if (!Array.isArray(t.chats)) t.chats = []; var i = t.chats.indexOf(rid); if (i >= 0) t.chats.splice(i, 1); else t.chats.push(rid); writeFolders(l); toastMsg(i >= 0 ? 'از پوشه حذف شد' : 'به پوشه اضافه شد'); } }; });
     var items = [];
     if (staff) items.push({ label: 'حذف خودکار', icon: 'clock', run: openAutoDeleteSheet });
     if (staff) items.push({ sep: true });
-    items.push({ label: 'اشتراک گذاری', icon: 'share', run: function(){ var l = info.inviteLink || (info.username ? location.origin + '/@' + info.username : ''); copyWithToast(l || location.href, 'لینک'); } });
-    items.push({ label: 'جستجو', icon: 'search', run: function(){ openSearchModal(gid, isCh, info); } });
     if (staff) items.push({ label: 'اضافه کردن عضو', icon: 'user-plus', run: function(){ openMembersModal(gid, isCh, info, true); } });
-    if (staff) items.push({ label: isCh ? 'مدیریت کانال' : 'مدیریت گروه', icon: 'settings', run: function(){ doClose(); if (V() && V().open) V().open(rid, isCh ? 'channel' : 'group'); } });
-    items.push({ label: isCh ? 'پاک کردن تاریخچه چت' : 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, isCh); } });
-    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', hover: function(b){ openFolderMenu(b, rid); }, run: function(b){ openFolderMenu(b, rid); } });
+    items.push({ label: 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, isCh); } });
+    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', caret: true, children: folders.length ? folders : [{ label: 'پوشهای ساخته نشده است', disabled: true }] });
     items.push({ label: isCh ? 'خروج از کانال' : 'خروج از گروه', icon: 'log-out', danger: true, run: function(){ if (owner) openLeaveChoice(gid, isCh, info); else handleLeave(gid, isCh); } });
     anchoredMenu(anchorEl, items);
   }

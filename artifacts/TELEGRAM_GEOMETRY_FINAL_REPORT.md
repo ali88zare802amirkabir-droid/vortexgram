@@ -123,8 +123,8 @@ suites.
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
 - `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v376`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=6`, `user-info.js?v=50`, `group-info.js?v=32`, `bot-info.js?v=7`.
+- `public/sw.js` - cache `vortex-v380`, new asset added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=9`, `user-info.js?v=51`, `group-info.js?v=34`, `bot-info.js?v=9`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -211,6 +211,24 @@ assertions.
 Verified in the live browser: group quick = «بیصدا، مدیریت گروه، بیشتر»; menu items and separator present;
 mini avatar visibility changes from visible to hidden after scrolling; user quick = «پیام، تماس، بیصدا»
 with «ورود به حساب کاربر» inside the topbar menu. All verification suites remain green.
+
+## 8e. Last menu and topbar polish
+
+- Removed «جستجو» from the group more menu.
+- «اضافه کردن به پوشه» now has a caret/chevron and expands an inline dropdown listing every user-created
+  folder; choosing one toggles that group/channel in the folder and refreshes the chat list.
+- Added a dedicated «خروج از گروه» button to the group quick row.
+- Removed «ادمینها» and «مجوزها» rows from the info panel; they remain in the group/channel settings panel.
+- The info topbar is now rounded (20px), glassy (18px blur), subtly bordered and slightly more opaque.
+- Member count and mini avatar both disappear while the info pane is scrolled.
+- «اشتراک گذاری» and «مدیریت گروه» were removed from the more menu (they remain available via the topbar
+  edit button and the info card).
+- The first info card in each panel keeps the Vortex glass blur; all other cards and the sticky tab strip use
+  the solid surface so the active backdrop-filter layer count stays at or below four.
+
+Live browser check: group quick = «بیصدا، مدیریت گروه، خروج از گروه، بیشتر»; menu = حذف خودکار — divider —
+اضافه کردن عضو — پاک کردن تاریخچه گروه — اضافه کردن به پوشه (caret + folder list) — خروج از گروه; topbar radius
+20px with blur(18px); both avatar and member count hidden after scrolling. All suites remain green.
 
 ## 9. Limitations
 

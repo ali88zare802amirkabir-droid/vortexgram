@@ -383,6 +383,7 @@
       h += '</div>'; // scroll
 
       panel.innerHTML = h;
+      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
       var quickEl = panel.querySelector('.vx-quick'); if (quickEl) quickEl.style.setProperty('--vx-quick-cols', String(Math.min(actions.length, mobile() ? 3 : 5)));
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }

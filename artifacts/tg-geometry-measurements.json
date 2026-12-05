@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T04:21:27.496Z",
+  "generatedAt": "2026-12-05T09:43:47.744Z",
   "viewports": [
     "1920x1080",
     "1600x900",
@@ -210,8 +210,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -402,8 +402,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -594,8 +594,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -786,8 +786,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -978,8 +978,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -1134,8 +1134,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -1266,8 +1266,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -1398,8 +1398,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0
@@ -1530,8 +1530,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 1,
-      "diff": -3,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": "",
       "tolerance": 0

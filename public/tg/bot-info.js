@@ -50,6 +50,7 @@
       (u && u.privacy ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-value"><bdi>' + esc(u.privacy) + '</bdi></div><div class="vx-info-label">حریم خصوصی</div></div></div>' : '') +
        (isAdmin ? '<div class="vx-info-row"><div class="vx-info-main"><div class="vx-info-value"><bdi>دسترسی ادمین سایت</bdi></div><div class="vx-info-label">مدیریت رباتها</div></div></div>' : '') +
       '</section></div>';
+    var firstInfoCardEl = sheet.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
     var heroEl = sheet.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
     document.body.appendChild(sheet);
     var scrim = document.createElement('div'); scrim.className = 'tg-scrim-new is-open'; document.body.appendChild(scrim);
