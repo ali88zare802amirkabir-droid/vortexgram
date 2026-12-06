@@ -616,6 +616,15 @@ function fmt(t) {
   if (d.toDateString() === y.toDateString()) return 'دیروز ' + hh + ':' + mm;
   return d.toLocaleDateString('fa-IR') + ' ' + hh + ':' + mm;
 }
+/* تاریخ کامل برای هدر نمایشگر رسانه — مثل تلگرام: «۶ آذر ۱۴۰۵، ۱۴:۳۰» */
+function fmtViewerDate(t) {
+  if (!t) return '';
+  const d = new Date(t);
+  try {
+    return d.toLocaleDateString('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' })
+      + '، ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  } catch (e) { return fmt(t); }
+}
 function api(path, opts = {}) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
   if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
@@ -3456,6 +3465,328 @@ function contactEl(m) {
   applyIcons(d);
   return d;
 }
+/* ═══════════════ پخش‌کنندهٔ موسیقی اختصاصی ═══════════════
+   یک پخش‌کنندهٔ واحد برای همهٔ فایل‌های صوتی گفتگو: نوار چسبیده زیر
+   هدر گفتگو + صفحهٔ تمام‌قد با کاور چرخان، صف پخش، تصادفی و تکرار. */
+const VXM = { audio: null, queue: [], index: -1, track: null, shuffle: false, repeat: 'off', cards: new Set(), plate: null, full: null, built: false, lastPlaying: null, lastKey: '' };
+function vxmFmt(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+}
+function vxmTrackFromMsg(m) {
+  const u = (m && (m.src || m.url)) || '';
+  if (!u) return null;
+  return {
+    url: u,
+    name: m.name || 'فایل صوتی',
+    artist: msgSenderName(m) || '',
+    duration: (typeof m.duration === 'number' && isFinite(m.duration) && m.duration > 0) ? m.duration : 0,
+    msgId: m.id,
+    roomId: m.roomId || state.room,
+    time: m.time || 0
+  };
+}
+function vxmQueueFor(m) {
+  try {
+    const rid = m.roomId || state.room;
+    const arr = (rid && state.rooms[rid] && state.rooms[rid].messages) || [];
+    return arr.filter((x) => x && x.kind === 'audio' && (x.src || x.url)).map(vxmTrackFromMsg).filter(Boolean);
+  } catch (e) { return []; }
+}
+function vxmSeekRatio(e, el) {
+  const r = el.getBoundingClientRect();
+  let p = (e.clientX - r.left) / Math.max(1, r.width);
+  try { if (getComputedStyle(el).direction === 'rtl') p = 1 - p; } catch (err) {}
+  return Math.max(0, Math.min(1, p));
+}
+function vxmEnsure() {
+  if (VXM.built) return;
+  VXM.built = true;
+  const a = new Audio();
+  a.preload = 'metadata';
+  VXM.audio = a;
+  try { a.volume = Math.max(0, Math.min(1, parseFloat(localStorage.getItem('vx_music_volume') || '1') || 1)); } catch (e) {}
+  a.addEventListener('play', () => {
+    if (window._cva && window._cva !== a) { try { window._cva.pause(); } catch (e) {} }
+    window._cva = a;
+    vxmPaint();
+  });
+  a.addEventListener('pause', () => vxmPaint());
+  a.addEventListener('timeupdate', () => vxmPaint());
+  a.addEventListener('loadedmetadata', () => vxmPaint(true));
+  a.addEventListener('volumechange', () => {
+    try { localStorage.setItem('vx_music_volume', String(a.volume)); } catch (e) {}
+    vxmPaint();
+  });
+  a.addEventListener('ended', () => {
+    if (VXM.repeat === 'one') { try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; }
+    if (VXM.index < VXM.queue.length - 1) vxmStep(1);
+    else if (VXM.repeat === 'all' && VXM.queue.length) vxmPlayAt(0);
+    else vxmPaint(true);
+  });
+  a.addEventListener('error', () => { if (VXM.track) toast('پخش این فایل صوتی ممکن نیست'); vxmPaint(true); });
+
+  const plate = document.createElement('div');
+  plate.id = 'vx-music-plate';
+  plate.className = 'vxm-plate hidden';
+  plate.setAttribute('role', 'region');
+  plate.setAttribute('aria-label', 'پخش‌کنندهٔ موسیقی');
+  plate.innerHTML = '<button type="button" class="vxm-cover" data-vxm="expand" aria-label="باز کردن پخش‌کننده">' + ic('music') + '</button>'
+    + '<button type="button" class="vxm-meta" data-vxm="expand"><span class="vxm-title"></span><span class="vxm-artist"></span></button>'
+    + '<div class="vxm-ctrls">'
+    +   '<button type="button" class="vxm-ib" data-vxm="prev" aria-label="قبلی">' + ic('skip-back') + '</button>'
+    +   '<button type="button" class="vxm-ib vxm-play" data-vxm="toggle" aria-label="پخش/توقف">' + ic('play') + '</button>'
+    +   '<button type="button" class="vxm-ib" data-vxm="next" aria-label="بعدی">' + ic('skip-forward') + '</button>'
+    +   '<button type="button" class="vxm-ib vxm-close" data-vxm="close" aria-label="بستن">' + ic('x') + '</button>'
+    + '</div>'
+    + '<div class="vxm-line" data-vxm-seek><div class="vxm-fill"></div></div>';
+  VXM.plate = plate;
+
+  const full = document.createElement('div');
+  full.id = 'vx-music-full';
+  full.className = 'vxm-full hidden';
+  full.setAttribute('role', 'dialog');
+  full.setAttribute('aria-modal', 'true');
+  full.setAttribute('aria-label', 'پخش‌کنندهٔ موسیقی');
+  full.innerHTML = '<div class="vxm-aurora" aria-hidden="true"></div>'
+    + '<div class="vxm-full-head">'
+    +   '<button type="button" class="vxm-ib" data-vxm="collapse" aria-label="بستن">' + ic('chevron-down') + '</button>'
+    +   '<div class="vxm-full-head-txt"><span>در حال پخش</span><small class="vxm-full-from"></small></div>'
+    +   '<button type="button" class="vxm-ib" data-vxm="close" aria-label="بستن">' + ic('x') + '</button>'
+    + '</div>'
+    + '<div class="vxm-full-body">'
+    +   '<div class="vxm-disc"><div class="vxm-disc-cover">' + ic('music') + '</div></div>'
+    +   '<div class="vxm-full-info"><div class="vxm-full-title"></div><div class="vxm-full-artist"></div></div>'
+    +   '<div class="vxm-seek"><input type="range" min="0" max="1000" value="0" step="1" aria-label="نوار پیشرفت"></div>'
+    +   '<div class="vxm-times"><span class="vxm-cur">0:00</span><span class="vxm-dur">0:00</span></div>'
+    +   '<div class="vxm-full-controls">'
+    +     '<button type="button" class="vxm-ib" data-vxm="shuffle" aria-label="تصادفی">' + ic('shuffle') + '</button>'
+    +     '<button type="button" class="vxm-ib big" data-vxm="prev" aria-label="قبلی">' + ic('skip-back') + '</button>'
+    +     '<button type="button" class="vxm-play-big" data-vxm="toggle" aria-label="پخش/توقف">' + ic('play') + '</button>'
+    +     '<button type="button" class="vxm-ib big" data-vxm="next" aria-label="بعدی">' + ic('skip-forward') + '</button>'
+    +     '<button type="button" class="vxm-ib" data-vxm="repeat" aria-label="تکرار">' + ic('repeat') + '</button>'
+    +   '</div>'
+    +   '<div class="vxm-volume">' + ic('volume-2') + '<input type="range" min="0" max="100" value="100" step="1" aria-label="صدا"></div>'
+    +   '<div class="vxm-queue"><div class="vxm-queue-title">صف پخش</div><div class="vxm-queue-list"></div></div>'
+    + '</div>';
+  VXM.full = full;
+
+  function act(e) {
+    const b = e.target.closest('[data-vxm]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const what = b.dataset.vxm;
+    if (what === 'toggle') vxmToggle();
+    else if (what === 'prev') vxmStep(-1);
+    else if (what === 'next') vxmStep(1);
+    else if (what === 'close') vxmClose();
+    else if (what === 'expand') vxmOpenFull();
+    else if (what === 'collapse') vxmCloseFull();
+    else if (what === 'shuffle') { VXM.shuffle = !VXM.shuffle; vxmPaint(true); }
+    else if (what === 'repeat') { VXM.repeat = VXM.repeat === 'off' ? 'all' : (VXM.repeat === 'all' ? 'one' : 'off'); vxmPaint(true); }
+  }
+  plate.addEventListener('click', act);
+  full.addEventListener('click', act);
+  full.addEventListener('click', (e) => {
+    if (e.target === full || (e.target.classList && e.target.classList.contains('vxm-aurora'))) vxmCloseFull();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && VXM.full && !VXM.full.classList.contains('hidden')) vxmCloseFull();
+  });
+
+  const line = plate.querySelector('.vxm-line');
+  let seeking = false;
+  const seekAt = (e) => {
+    if (!a || !isFinite(a.duration) || !a.duration) return;
+    a.currentTime = Math.max(0, Math.min(a.duration, vxmSeekRatio(e, line) * a.duration));
+    vxmPaint(true);
+  };
+  line.addEventListener('pointerdown', (e) => { seeking = true; try { line.setPointerCapture(e.pointerId); } catch (err) {} seekAt(e); });
+  line.addEventListener('pointermove', (e) => { if (seeking) seekAt(e); });
+  line.addEventListener('pointerup', () => { seeking = false; });
+  line.addEventListener('pointercancel', () => { seeking = false; });
+
+  const range = full.querySelector('.vxm-seek input');
+  range.addEventListener('input', () => {
+    if (a && isFinite(a.duration) && a.duration > 0) a.currentTime = (Number(range.value) / 1000) * a.duration;
+  });
+  const vol = full.querySelector('.vxm-volume input');
+  vol.addEventListener('input', () => { if (a) a.volume = Math.max(0, Math.min(1, Number(vol.value) / 100)); });
+  full.querySelector('.vxm-queue-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qidx]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    vxmPlayAt(Number(b.dataset.qidx));
+  });
+
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', () => { if (VXM.audio) VXM.audio.play().catch(() => {}); });
+      navigator.mediaSession.setActionHandler('pause', () => { if (VXM.audio) VXM.audio.pause(); });
+      navigator.mediaSession.setActionHandler('previoustrack', () => vxmStep(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => vxmStep(1));
+      navigator.mediaSession.setActionHandler('seekto', (d) => { if (VXM.audio && d && d.seekTime != null) VXM.audio.currentTime = d.seekTime; });
+    } catch (e) {}
+  }
+
+  const conv = document.getElementById('conv-main');
+  if (conv) {
+    const head = conv.querySelector('.conv-head');
+    if (head && head.parentNode === conv) conv.insertBefore(plate, head.nextSibling);
+    else conv.insertBefore(plate, conv.firstChild);
+  } else {
+    document.body.appendChild(plate);
+  }
+  document.body.appendChild(full);
+  applyIcons(plate);
+  applyIcons(full);
+}
+function vxmRenderQueue() {
+  const full = VXM.full;
+  if (!full) return;
+  const list = full.querySelector('.vxm-queue-list');
+  if (!list) return;
+  if (!VXM.queue.length) { list.innerHTML = '<div class="vxm-qempty">صف پخش خالی است</div>'; return; }
+  list.innerHTML = VXM.queue.map((t, i) => '<button type="button" class="vxm-qitem' + (i === VXM.index ? ' active' : '') + '" data-qidx="' + i + '">'
+    + '<span class="vxm-qcover">' + ic('music') + '</span>'
+    + '<span class="vxm-qmeta"><b>' + esc(t.name || '') + '</b><small>' + esc(t.artist || '') + '</small></span>'
+    + '<span class="vxm-qdur">' + vxmFmt(t.duration) + '</span></button>').join('');
+  applyIcons(list);
+}
+function vxmPaint(force) {
+  const a = VXM.audio;
+  if (!a) return;
+  const plate = VXM.plate, full = VXM.full;
+  if (!plate || !full) return;
+  document.body.classList.toggle('vxm-active', !plate.classList.contains('hidden'));
+  const t = VXM.track;
+  const dur = (isFinite(a.duration) && a.duration > 0) ? a.duration : ((t && t.duration) || 0);
+  const cur = a.currentTime || 0;
+  const pct = dur ? Math.max(0, Math.min(100, cur / dur * 100)) : 0;
+  const playing = !a.paused;
+  const key = t ? (t.roomId + ':' + t.msgId + ':' + t.url) : '';
+  if (force || key !== VXM.lastKey) {
+    VXM.lastKey = key;
+    plate.querySelector('.vxm-title').textContent = t ? t.name : '';
+    plate.querySelector('.vxm-artist').textContent = t ? (t.artist || '') : '';
+    full.querySelector('.vxm-full-title').textContent = t ? t.name : '';
+    full.querySelector('.vxm-full-artist').textContent = t ? (t.artist || '') : '';
+    full.querySelector('.vxm-full-from').textContent = t ? (t.artist || '') : '';
+    vxmRenderQueue();
+  }
+  if (force || playing !== VXM.lastPlaying) {
+    VXM.lastPlaying = playing;
+    plate.classList.toggle('is-playing', playing);
+    full.classList.toggle('is-playing', playing);
+    const icn = playing ? 'pause' : 'play';
+    const pb = plate.querySelector('.vxm-play');
+    if (pb) { pb.innerHTML = ic(icn); applyIcons(pb); }
+    const fb = full.querySelector('.vxm-play-big');
+    if (fb) { fb.innerHTML = ic(icn); applyIcons(fb); }
+    const sh = full.querySelector('[data-vxm="shuffle"]');
+    if (sh) sh.classList.toggle('on', VXM.shuffle);
+    const rp = full.querySelector('[data-vxm="repeat"]');
+    if (rp) { rp.classList.toggle('on', VXM.repeat !== 'off'); rp.classList.toggle('one', VXM.repeat === 'one'); }
+  }
+  plate.querySelector('.vxm-fill').style.width = pct + '%';
+  const curEl = full.querySelector('.vxm-cur');
+  const durEl = full.querySelector('.vxm-dur');
+  if (curEl) curEl.textContent = vxmFmt(cur);
+  if (durEl) durEl.textContent = vxmFmt(dur);
+  const range = full.querySelector('.vxm-seek input');
+  if (range && document.activeElement !== range) range.value = String(Math.round(pct * 10));
+  const vol = full.querySelector('.vxm-volume input');
+  if (vol && document.activeElement !== vol) vol.value = String(Math.round((a.volume || 0) * 100));
+  if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && dur) {
+    try { navigator.mediaSession.setPositionState({ duration: dur, playbackRate: a.playbackRate || 1, position: Math.min(dur, cur) }); } catch (e) {}
+  }
+  VXM.cards.forEach((fn) => { try { fn(); } catch (e) {} });
+}
+function vxmMediaSession(t) {
+  if (!('mediaSession' in navigator) || !t) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.name, artist: t.artist || 'VortexGram', album: 'VortexGram' });
+  } catch (e) {}
+}
+function vxmPlayAt(i, q) {
+  vxmEnsure();
+  if (q) VXM.queue = q;
+  if (!VXM.queue.length) return;
+  i = Math.max(0, Math.min(i, VXM.queue.length - 1));
+  VXM.index = i;
+  const t = VXM.queue[i];
+  VXM.track = t;
+  const a = VXM.audio;
+  try { a.src = t.url; a.load(); } catch (e) {}
+  a.play().catch(() => toast('پخش این فایل صوتی ممکن نیست'));
+  VXM.plate.classList.remove('hidden');
+  vxmPaint(true);
+  vxmMediaSession(t);
+}
+function vxmPlayMessage(m) {
+  const track = vxmTrackFromMsg(m);
+  if (!track) { toast('فایل صوتی در دسترس نیست'); return; }
+  const q = vxmQueueFor(m);
+  let i = q.findIndex((x) => x.msgId === track.msgId && x.url === track.url);
+  if (i < 0) { q.push(track); i = q.length - 1; }
+  vxmPlayAt(i, q);
+}
+function vxmStep(step) {
+  if (!VXM.queue.length) return;
+  let i = VXM.index;
+  if (step > 0 && VXM.shuffle && VXM.queue.length > 1) {
+    let n = i;
+    while (n === i) n = Math.floor(Math.random() * VXM.queue.length);
+    vxmPlayAt(n);
+    return;
+  }
+  i += step;
+  if (i < 0) i = (VXM.repeat === 'all') ? VXM.queue.length - 1 : 0;
+  if (i >= VXM.queue.length) i = (VXM.repeat === 'all') ? 0 : VXM.queue.length - 1;
+  if (i === VXM.index) { vxmPaint(true); return; }
+  vxmPlayAt(i);
+}
+function vxmToggle() {
+  vxmEnsure();
+  const a = VXM.audio;
+  if (!a) return;
+  if (!a.src) {
+    if (VXM.queue.length) vxmPlayAt(Math.max(0, VXM.index));
+    return;
+  }
+  if (a.paused) a.play().catch(() => toast('پخش این فایل صوتی ممکن نیست'));
+  else a.pause();
+}
+function vxmOpenFull() {
+  vxmEnsure();
+  if (!VXM.full) return;
+  VXM.full.classList.remove('hidden');
+  requestAnimationFrame(() => { VXM.full.classList.add('is-open'); });
+  document.body.classList.add('vxm-lock');
+  vxmPaint(true);
+}
+function vxmCloseFull() {
+  if (!VXM.full) return;
+  VXM.full.classList.remove('is-open');
+  document.body.classList.remove('vxm-lock');
+  setTimeout(() => { if (VXM.full && !VXM.full.classList.contains('is-open')) VXM.full.classList.add('hidden'); }, 220);
+}
+function vxmClose() {
+  const a = VXM.audio;
+  if (a) {
+    try { a.pause(); } catch (e) {}
+    try { a.removeAttribute('src'); a.load(); } catch (e) {}
+  }
+  VXM.track = null;
+  VXM.index = -1;
+  VXM.lastKey = '';
+  if (VXM.plate) VXM.plate.classList.add('hidden');
+  vxmCloseFull();
+  vxmPaint(true);
+}
 function audioEl(m) {
   const u = m.src || m.url || '';
   const d = document.createElement('div');
@@ -3464,36 +3795,38 @@ function audioEl(m) {
   const dur = (typeof m.duration === 'number' && isFinite(m.duration) && m.duration > 0) ? fmtDur(Math.round(m.duration)) : (m.size ? fmtBytes(m.size) : '');
   d.innerHTML = '<button class="audio-play" type="button" aria-label="پخش">' + ic('play') + '</button>'
     + '<div class="audio-meta"><div class="audio-title">' + title + '</div><div class="audio-sub">' + esc(dur) + '</div></div>'
-    + '<audio preload="none"></audio>';
+    + '<button class="audio-open" type="button" aria-label="باز کردن پخش‌کننده">' + ic('list-music') + '</button>';
   const btn = d.querySelector('.audio-play');
-  const aud = d.querySelector('audio');
   const sub = d.querySelector('.audio-sub');
-  let loaded = false;
-  const setBtn = (name, label) => { if (btn) { btn.innerHTML = ic(name); btn.setAttribute('aria-label', label); } };
-  const fmtTime = (s) => fmtDur(Math.max(0, Math.floor(s || 0)));
   const baseSub = dur;
+  const isActive = () => !!(VXM.track && VXM.track.msgId === m.id && VXM.track.url === u);
+  const setBtn = (name, label) => { if (btn) { btn.innerHTML = ic(name); btn.setAttribute('aria-label', label); applyIcons(btn); } };
+  const paint = () => {
+    if (!d.isConnected) { VXM.cards.delete(paint); return; }
+    if (!isActive()) { setBtn('play', 'پخش'); if (baseSub) sub.textContent = baseSub; return; }
+    const a = VXM.audio;
+    const playing = a && !a.paused;
+    setBtn(playing ? 'pause' : 'play', playing ? 'مکث' : 'پخش');
+    if (a && isFinite(a.duration) && a.duration > 0) sub.textContent = fmtDur(a.currentTime) + ' / ' + fmtDur(a.duration);
+    else if (baseSub) sub.textContent = baseSub;
+  };
   btn.onclick = (e) => {
     e.stopPropagation();
-    if (!loaded) { aud.src = u; loaded = true; }
-    if (aud.paused) {
-      if (window._cva && window._cva !== aud) { try { window._cva.pause(); } catch (e2) {} }
-      aud.play().then(() => { window._cva = aud; setBtn('pause', 'مکث'); }).catch(() => {});
-    } else {
-      aud.pause();
-      setBtn('play', 'پخش');
+    if (isActive() && VXM.audio) {
+      if (VXM.audio.paused) VXM.audio.play().catch(() => {});
+      else VXM.audio.pause();
+      return;
     }
+    vxmPlayMessage(m);
   };
-  aud.addEventListener('timeupdate', () => {
-    if (!isFinite(aud.duration)) return;
-    sub.textContent = fmtTime(aud.currentTime) + ' / ' + fmtTime(aud.duration);
-  });
-  aud.addEventListener('loadedmetadata', () => {
-    if (isFinite(aud.duration)) sub.textContent = fmtTime(0) + ' / ' + fmtTime(aud.duration);
-  });
-  aud.addEventListener('ended', () => { setBtn('play', 'پخش'); aud.currentTime = 0; sub.textContent = baseSub || (isFinite(aud.duration) ? fmtTime(aud.duration) : ''); if (window._cva === aud) window._cva = null; });
-  aud.addEventListener('pause', () => { if (aud.currentTime < (aud.duration || 0)) setBtn('play', 'پخش'); });
-  aud.addEventListener('error', () => { sub.textContent = 'خطا در پخش'; });
+  d.querySelector('.audio-open').onclick = (e) => {
+    e.stopPropagation();
+    if (!isActive()) vxmPlayMessage(m);
+    vxmOpenFull();
+  };
+  VXM.cards.add(paint);
   applyIcons(d);
+  paint();
   return d;
 }
 function _wrapSpoiler(m, el) {
@@ -7737,16 +8070,70 @@ async function editReceivedImage(url, name) {
      • نوار پیشرفت، زمان، سرعت پخش، صدا، تصویر‌در‌تصویر، چرخش،
        تمام‌صفحه، دانلود، ویرایش و تبدیل به GIF                        */
 const VXP_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-function vxpMediaItems() { try { const r = state.rooms[state.room]; if (!r || !r.messages) return []; const items = []; for (const m of r.messages) { if (m && (m.kind === 'image' || m.kind === 'gif' || m.kind === 'video')) { const url = m.url || m.src; if (url) items.push({ kind: m.kind === 'video' ? 'video' : 'image', url: url, time: m.time || 0 }); } } items.sort((a, b) => (a.time || 0) - (b.time || 0)); return items; } catch (e) { return []; } }
+function vxpMediaItems() { try { const r = state.rooms[state.room]; if (!r || !r.messages) return []; const items = []; for (const m of r.messages) { if (m && (m.kind === 'image' || m.kind === 'gif' || m.kind === 'video')) { const url = m.url || m.src; if (url) items.push({ kind: m.kind === 'video' ? 'video' : 'image', url: url, time: m.time || 0, sender: msgSenderName(m), date: fmtViewerDate(m.time), caption: m.content || '', msgId: m.id }); } } items.sort((a, b) => (a.time || 0) - (b.time || 0)); return items; } catch (e) { return []; } }
 function vxpMediaIndex(url) { const items = vxpMediaItems(); if (!url) return -1; let i = items.findIndex((it) => it.url === url); if (i < 0) { try { const u = new URL(url, location.href).pathname; i = items.findIndex((it) => { try { return new URL(it.url, location.href).pathname === u; } catch (e) { return false; } }); } catch (e) {} } return i; }
-function vxpOpenMedia(it) { if (!it) return; if (it.kind === 'video') openVideoPlayer(it.url, it.url); else openViewer(it.url, 'image', it.url); }
+function vxpOpenMedia(it) { if (!it) return; if (it.kind === 'video') openVideoPlayer(it.url, it.url, it); else openViewer(it.url, 'image', it.url, it); }
 function vxpGo(curEl, currentUrl, step) { const items = vxpMediaItems(); const i = vxpMediaIndex(currentUrl); if (i < 0) return; const j = i + step; if (j < 0 || j >= items.length) return; if (curEl && curEl._vxClose) curEl._vxClose(); vxpOpenMedia(items[j]); }
 function vxpFmt(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
 }
-function openVideoPlayer(src, origUrl) {
+/* متادیتای پیامِ صاحب یک رسانه در گفتگوی فعلی — نام فرستنده، تاریخ کامل و کپشن. */
+function mediaMetaFor(url) {
+  try {
+    const r = state.rooms[state.room];
+    if (!r || !r.messages || !url) return {};
+    const norm = (u) => { try { return new URL(u, location.href).pathname; } catch (e) { return u; } };
+    const target = norm(url);
+    for (const m of r.messages) {
+      if (!m) continue;
+      const urls = m.kind === 'album' ? (m.album || m.urls || []) : [m.url || m.src];
+      if (urls.some((u) => u && norm(u) === target)) {
+        const su = (state.users || []).find((x) => x && x.username === m.from);
+        return { sender: msgSenderName(m), date: fmtViewerDate(m.time), caption: m.content || '', msgId: m.id, time: m.time || 0, roomId: m.roomId || state.room, avatar: (su && su.avatar) || '' };
+      }
+    }
+  } catch (e) {}
+  return {};
+}
+/* آلبوم عکس‌های همین گفتگو برای ورق‌زدن در نمایشگر — مثل تلگرام. */
+function chatImageItems() {
+  try {
+    const r = state.rooms[state.room];
+    if (!r || !r.messages) return [];
+    const norm = (u) => { try { return new URL(u, location.href).pathname; } catch (e) { return u; } };
+    const seen = new Set();
+    const items = [];
+    for (const m of r.messages) {
+      if (!m || m.kind === 'video') continue;
+      const urls = m.kind === 'album' ? (m.album || m.urls || []) : ((m.kind === 'image' || m.kind === 'gif') ? [m.url || m.src] : []);
+      const su = (state.users || []).find((x) => x && x.username === m.from);
+      const sender = msgSenderName(m);
+      const avatar = (su && su.avatar) || '';
+      urls.forEach((u, i) => {
+        if (!u) return;
+        const key = norm(u);
+        if (seen.has(key)) return;
+        seen.add(key);
+        items.push({
+          url: u,
+          src: u,
+          name: m.name || 'تصویر',
+          caption: m.content || '',
+          sender: sender,
+          date: fmtViewerDate(m.time),
+          time: m.time || 0,
+          msgId: m.id,
+          avatar: avatar
+        });
+      });
+    }
+    items.sort((a, b) => (a.time || 0) - (b.time || 0));
+    return items;
+  } catch (e) { return []; }
+}
+function openVideoPlayer(src, origUrl, meta) {
   const real = origUrl || src;
   let name = 'video.mp4';
   try { const p = decodeURIComponent(new URL(real, location.href).pathname.split('/').pop() || ''); if (p) name = p; } catch (e) {}
@@ -7757,8 +8144,8 @@ function openVideoPlayer(src, origUrl) {
     +   '<video playsinline preload="metadata"></video>'
     +   '<div class="vxp-top">'
     +     '<button type="button" class="vxp-ib" data-a="close" title="بستن" aria-label="بستن">' + ic('x') + '</button>'
-    +     '<span class="vxp-name" title="' + esc(name) + '"></span>'
-    +     '<button type="button" class="vxp-ib" data-a="rot" title="چرخش ۹۰ درجه" aria-label="چرخش">' + ic('rotate-cw') + '</button>'
+    +     '<div class="vxp-who"><span class="vxp-name"></span><span class="vxp-date"></span></div>'
+    +     '<button type="button" class="vxp-ib" data-a="more" title="بیشتر" aria-label="بیشتر">' + ic('more-horizontal') + '</button>'
     +   '</div>'
     +   '<div class="vxp-hud" hidden>'
     +     '<div class="vxp-hud-dir"></div>'
@@ -7767,28 +8154,36 @@ function openVideoPlayer(src, origUrl) {
     +   '</div>'
     +   '<button type="button" class="vxp-big" data-a="pp" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
     +   '<div class="vxp-hint">نگه‌داشتن سمت راست: افزایش سرعت • کشیدن بالا/پایین: تنظیم سرعت • سمت چپ: عقب‌بردن</div>'
+    +   '<div class="vxp-bar">'
+    +     '<div class="vxp-line">'
+    +       '<button type="button" class="vxp-ib" data-a="pp2" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
+    +       '<span class="vxp-cur">0:00</span>'
+    +       '<div class="vxp-prog" role="slider" tabindex="0" aria-label="نوار پیشرفت"><div class="vxp-buf"></div><div class="vxp-fill"><i></i></div></div>'
+    +       '<span class="vxp-dur">0:00</span>'
+    +     '</div>'
+    +     '<div class="vxp-acts">'
+    +       '<button type="button" class="vxp-ib" data-a="b10" title="۱۰ ثانیه عقب" aria-label="ده ثانیه عقب">' + ic('rewind') + '</button>'
+    +       '<button type="button" class="vxp-ib" data-a="f10" title="۱۰ ثانیه جلو" aria-label="ده ثانیه جلو">' + ic('fast-forward') + '</button>'
+    +       '<button type="button" class="vxp-ib vxp-rate" data-a="rate" title="سرعت پخش">1x</button>'
+    +       '<button type="button" class="vxp-ib" data-a="mute" title="صدا" aria-label="صدا">' + ic('volume-2') + '</button>'
+    +       '<button type="button" class="vxp-ib" data-a="dl" title="دانلود" aria-label="دانلود">' + ic('download') + '</button>'
+    +       '<button type="button" class="vxp-ib" data-a="fs" title="تمام‌صفحه" aria-label="تمام‌صفحه">' + ic('maximize') + '</button>'
+    +     '</div>'
+    +   '</div>'
     + '</div>'
-    + '<div class="vxp-bar">'
-    +   '<div class="vxp-line">'
-    +     '<button type="button" class="vxp-ib" data-a="pp2" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
-    +     '<span class="vxp-cur">0:00</span>'
-    +     '<div class="vxp-prog" role="slider" tabindex="0" aria-label="نوار پیشرفت"><div class="vxp-buf"></div><div class="vxp-fill"><i></i></div></div>'
-    +     '<span class="vxp-dur">0:00</span>'
-    +   '</div>'
-    +   '<div class="vxp-acts">'
-    +     '<button type="button" class="vxp-ib" data-a="b10" title="۱۰ ثانیه عقب" aria-label="ده ثانیه عقب">' + ic('rewind') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="f10" title="۱۰ ثانیه جلو" aria-label="ده ثانیه جلو">' + ic('fast-forward') + '</button>'
-    +     '<button type="button" class="vxp-ib vxp-rate" data-a="rate" title="سرعت پخش">1x</button>'
-    +     '<button type="button" class="vxp-ib" data-a="mute" title="صدا" aria-label="صدا">' + ic('volume-2') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="pip" title="تصویر در تصویر" aria-label="تصویر در تصویر">' + ic('picture-in-picture-2') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="fs" title="تمام‌صفحه" aria-label="تمام‌صفحه">' + ic('maximize') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="dl" title="دانلود" aria-label="دانلود">' + ic('download') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="edit" title="ویرایش ویدیو" aria-label="ویرایش ویدیو">' + ic('edit-3') + '</button>'
-    +     '<button type="button" class="vxp-ib" data-a="gif" title="تبدیل به GIF" aria-label="تبدیل به GIF">' + ic('image') + '</button>'
-    +   '</div>'
+    + '<div class="vxp-menu" hidden>'
+    +   '<button type="button" data-m="rot">' + ic('rotate-cw') + '<span>چرخش ۹۰ درجه</span></button>'
+    +   '<button type="button" data-m="pip">' + ic('picture-in-picture-2') + '<span>تصویر در تصویر</span></button>'
+    +   '<button type="button" data-m="share">' + ic('share-2') + '<span>اشتراک‌گذاری</span></button>'
+    +   '<button type="button" data-m="loop">' + ic('repeat') + '<span>تکرار ویدیو</span></button>'
+    +   '<button type="button" data-m="edit">' + ic('edit-3') + '<span>ویرایش ویدیو</span></button>'
+    +   '<button type="button" data-m="gif">' + ic('image') + '<span>تبدیل به GIF</span></button>'
     + '</div>';
   document.body.appendChild(v);
-  v.querySelector('.vxp-name').textContent = name;
+  const metaInfo = meta || mediaMetaFor(real) || {};
+  v.querySelector('.vxp-name').textContent = metaInfo.sender || name;
+  v.querySelector('.vxp-name').title = name;
+  v.querySelector('.vxp-date').textContent = metaInfo.date || '';
   const vd = v.querySelector('video');
   vd.src = src;
   // Restore persisted volume/mute/speed (best-effort, no crash on storage errors).
@@ -7824,6 +8219,7 @@ function openVideoPlayer(src, origUrl) {
     const icn = vd.paused ? 'play' : 'pause';
     btnPP.innerHTML = ic(icn); btnPP2.innerHTML = ic(icn);
     applyIcons(btnPP); applyIcons(btnPP2);
+    v.classList.toggle('vxp-playing', !vd.paused);
   }
   function setRate(r) {
     vd.playbackRate = r;
@@ -7850,19 +8246,46 @@ function openVideoPlayer(src, origUrl) {
   $('[data-a="b10"]').onclick = () => seekTo(vd.currentTime - 10);
   $('[data-a="f10"]').onclick = () => seekTo(vd.currentTime + 10);
   btnMute.onclick = () => { vd.muted = !vd.muted; if (!vd.muted && vd.volume === 0) vd.volume = 1; };
-  $('[data-a="pip"]').onclick = () => {
-    try {
-      if (document.pictureInPictureElement) document.exitPictureInPicture();
-      else if (vd.requestPictureInPicture) vd.requestPictureInPicture().catch(() => toast('تصویر در تصویر در این مرورگر ممکن نیست'));
-      else toast('تصویر در تصویر پشتیبانی نمی‌شود');
-    } catch (e) { toast('تصویر در تصویر پشتیبانی نمی‌شود'); }
+  const menu = $('.vxp-menu'), moreBtn = $('[data-a="more"]');
+  const closeMenu = () => { if (menu) menu.hidden = true; };
+  if (moreBtn) moreBtn.onclick = (e) => { e.stopPropagation(); if (menu) menu.hidden = !menu.hidden; };
+  let loopOn = false;
+  if (menu) menu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    e.stopPropagation();
+    const what = b.dataset.m;
+    closeMenu();
+    if (what === 'pip') {
+      try {
+        if (document.pictureInPictureElement) document.exitPictureInPicture();
+        else if (vd.requestPictureInPicture) vd.requestPictureInPicture().catch(() => toast('تصویر در تصویر در این مرورگر ممکن نیست'));
+        else toast('تصویر در تصویر پشتیبانی نمی‌شود');
+      } catch (err) { toast('تصویر در تصویر پشتیبانی نمی‌شود'); }
+    } else if (what === 'rot') {
+      const deg = (((v.dataset.deg | 0) + 90) % 360);
+      v.dataset.deg = deg;
+      vd.style.transform = 'rotate(' + deg + 'deg)';
+      v.classList.toggle('vxp-rot90', deg === 90 || deg === 270);
+    } else if (what === 'share') {
+      if (navigator.share) navigator.share({ title: name, url: real }).catch(() => {});
+      else toast('اشتراک‌گذاری پشتیبانی نمی‌شود');
+    } else if (what === 'loop') {
+      loopOn = !loopOn;
+      vd.loop = loopOn;
+      toast(loopOn ? 'تکرار روشن شد' : 'تکرار خاموش شد');
+    } else if (what === 'edit') {
+      close(); openVideoEditor(real);
+    } else if (what === 'gif') {
+      close(); openGifConverter(real);
+    }
+  });
+  const onDocDown = (e) => {
+    if (!menu || menu.hidden) return;
+    if (menu.contains(e.target) || (moreBtn && moreBtn.contains(e.target))) return;
+    closeMenu();
   };
-  $('[data-a="rot"]').onclick = () => {
-    const deg = (((v.dataset.deg | 0) + 90) % 360);
-    v.dataset.deg = deg;
-    vd.style.transform = 'rotate(' + deg + 'deg)';
-    v.classList.toggle('vxp-rot90', deg === 90 || deg === 270);
-  };
+  document.addEventListener('pointerdown', onDocDown, true);
   const fsIcon = () => { const full = document.fullscreenElement === v || document.fullscreenElement === vd; btnFs.innerHTML = ic(full ? 'minimize' : 'maximize'); applyIcons(btnFs); };
   btnFs.onclick = () => {
     try {
@@ -7872,45 +8295,14 @@ function openVideoPlayer(src, origUrl) {
     } catch (e) { toast('تمام‌صفحه ممکن نیست'); }
   };
   document.addEventListener('fullscreenchange', fsIcon);
-  /* Keyboard shortcuts */
-  const onKeyVxp = (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    switch (e.key.toLowerCase()) {
-      case ' ': case 'k': e.preventDefault(); toggle(); break;
-      case 'j': seekTo(vd.currentTime - 10); break;
-      case 'l': seekTo(vd.currentTime + 10); break;
-      case 'arrowleft': seekTo(vd.currentTime - 5); break;
-      case 'arrowright': seekTo(vd.currentTime + 5); break;
-      case 'arrowup': vd.volume = Math.min(1, vd.volume + 0.1); break;
-      case 'arrowdown': vd.volume = Math.max(0, vd.volume - 0.1); break;
-      case 'f': btnFs.click(); break;
-      case 'm': btnMute.click(); break;
-      case 'escape': close(); break;
-    }
-  };
-  document.addEventListener('keydown', onKeyVxp);
   $('[data-a="dl"]').onclick = () => { const a = document.createElement('a'); a.href = real; a.download = name; a.click(); };
-  $('[data-a="edit"]').onclick = () => { close(); openVideoEditor(real); };
-  $('[data-a="gif"]').onclick = () => { close(); openGifConverter(real); };
-  /* Share button */
-  const shareBtn = document.createElement('button');
-  shareBtn.type = 'button'; shareBtn.className = 'vxp-ib'; shareBtn.title = 'اشتراک‌گذاری'; shareBtn.setAttribute('aria-label', 'اشتراک‌گذاری');
-  shareBtn.innerHTML = ic('share-2');
-  shareBtn.onclick = () => { if (navigator.share) { navigator.share({ title: name, url: real }).catch(() => {}); } else toast('اشتراک‌گذاری پشتیبانی نمی‌شود'); };
-  const actsEl = $('.vxp-acts'); if (actsEl) { actsEl.appendChild(shareBtn); applyIcons(shareBtn); }
-  /* Loop toggle */
-  const loopBtn = document.createElement('button');
-  loopBtn.type = 'button'; loopBtn.className = 'vxp-ib'; loopBtn.title = 'تکرار'; loopBtn.setAttribute('aria-label', 'تکرار');
-  loopBtn.innerHTML = ic('repeat');
-  let loopOn = false;
-  loopBtn.onclick = () => { loopOn = !loopOn; vd.loop = loopOn; loopBtn.style.color = loopOn ? 'var(--primary)' : ''; toast(loopOn ? 'تکرار روشن شد' : 'تکرار خاموش شد'); };
-  if (actsEl) { actsEl.appendChild(loopBtn); applyIcons(loopBtn); }
-  /* Caption display */
-  const captionEl = document.createElement('div');
-  captionEl.className = 'vxp-caption';
-  captionEl.style.cssText = 'position:absolute;bottom:60px;left:0;right:0;text-align:center;color:var(--on-surface);font-size:13px;padding:8px 16px;background:linear-gradient(0deg,rgba(var(--black-rgb),.6),transparent);z-index:var(--z-local-4);';
-  if (opts && opts.caption) captionEl.textContent = opts.caption;
-  stage.appendChild(captionEl);
+  /* Caption display — Telegram keeps it just above the controls. */
+  if (metaInfo.caption) {
+    const captionEl = document.createElement('div');
+    captionEl.className = 'vxp-caption';
+    captionEl.textContent = metaInfo.caption;
+    stage.appendChild(captionEl);
+  }
 
   /* ---------- منوی سرعت ---------- */
   let pop = null;
@@ -7951,13 +8343,24 @@ function openVideoPlayer(src, origUrl) {
 
   /* ---------- نگه‌داشتن چپ/راست = جست‌وجو؛ بالا/پایین = سرعت ---------- */
   const HOLD_MS = 180;
-  let hold = null, scrub = null, scrubRaf = 0, wasPlaying = false, tapMoved = false;
+  let hold = null, scrub = null, scrubRaf = 0, wasPlaying = false, tapMoved = false, vxpGesture = false;
+  let pendingTap = null;
+  const clearPendingTap = () => { if (pendingTap) { clearTimeout(pendingTap.timer); pendingTap = null; } };
+  function tapHud(side) {
+    hud.hidden = false;
+    hudDir.innerHTML = ic(side < 0 ? 'rewind' : 'fast-forward') + '<span>' + (side < 0 ? '۱۰ ثانیه عقب' : '۱۰ ثانیه جلو') + '</span>';
+    hudRate.textContent = '10s';
+    hudTime.textContent = vxpFmt(vd.currentTime);
+    clearTimeout(hud._tapTimer);
+    hud._tapTimer = setTimeout(() => { hud.hidden = true; }, 700);
+  }
   const zoneOf = (x) => (x < stage.getBoundingClientRect().width / 2 ? -1 : 1);
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest('button, .vxp-prog, .vxp-pop')) return;
     closePop();
     const dir = zoneOf(e.clientX);
+    const isTouch = e.pointerType === 'touch';
     tapMoved = false;
     hold = setTimeout(() => {
       hold = null;
@@ -7969,11 +8372,32 @@ function openVideoPlayer(src, origUrl) {
       if (hold && (Math.abs(dxm) > 8 || Math.abs(dym) > 8)) { clearTimeout(hold); hold = null; }
       if (!scrub && Math.abs(dxm) > 70 && Math.abs(dym) < 40) { tapMoved = true; vxpGo(v, real, dxm < 0 ? 1 : -1); }
     };
-    const up = () => {
+    const up = (ev) => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', up);
-      if (hold) { clearTimeout(hold); hold = null; if (!tapMoved) toggle(); }
+      if (hold) {
+        clearTimeout(hold); hold = null;
+        if (!tapMoved) {
+          /* A tap on the left/right third waits one beat: a second tap there
+             seeks ±10s (Telegram mobile), otherwise it toggles playback. */
+          const x = (ev && typeof ev.clientX === 'number') ? ev.clientX : e.clientX;
+          const r = stage.getBoundingClientRect();
+          const rel = x - r.left;
+          const side = isTouch ? (rel < r.width / 3 ? -1 : (rel > r.width * 2 / 3 ? 1 : 0)) : 0;
+          if (side && pendingTap && pendingTap.side === side && Date.now() - pendingTap.t < 340) {
+            clearPendingTap();
+            seekTo(vd.currentTime + side * 10);
+            tapHud(side);
+          } else if (side) {
+            clearPendingTap();
+            pendingTap = { side: side, t: Date.now(), timer: setTimeout(() => { pendingTap = null; toggle(); }, 320) };
+          } else {
+            clearPendingTap();
+            toggle();
+          }
+        }
+      }
       if (scrub) endScrub();
     };
     document.addEventListener('pointermove', move);
@@ -7981,6 +8405,8 @@ function openVideoPlayer(src, origUrl) {
     document.addEventListener('pointercancel', up);
   }
   function startScrub(dir, y0) {
+    clearPendingTap();
+    vxpGesture = true;
     wasPlaying = !vd.paused;
     if (dir > 0) {
       scrub = { dir: dir, y0: y0, rate: 2, from: vd.currentTime, t: 0, mode: 'boost', prevRate: vd.playbackRate };
@@ -8066,6 +8492,7 @@ function openVideoPlayer(src, origUrl) {
     else if (k === 'f' || k === 'F') { btnFs.click(); }
     else if (k === 'j' || k === 'J') { seekTo(vd.currentTime - 10); }
     else if (k === 'l' || k === 'L') { seekTo(vd.currentTime + 10); }
+    else if (k === 'Escape' || k === 'Esc') { if (menu && !menu.hidden) closeMenu(); else close(); }
   };
   document.addEventListener('keydown', onKey);
 
@@ -8075,76 +8502,40 @@ function openVideoPlayer(src, origUrl) {
     if (closed) return;
     closed = true;
     clearTimeout(hintTimer);
+    clearPendingTap();
     if (scrubRaf) cancelAnimationFrame(scrubRaf);
     closePop();
+    closeMenu();
     try { vd.pause(); } catch (e) {}
-    document.removeEventListener('keydown', onKeyVxp);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('fullscreenchange', fsIcon);
+    document.removeEventListener('pointerdown', onDocDown, true);
     if (document.fullscreenElement === v) { try { document.exitFullscreen(); } catch (e) {} }
     v.remove();
     vxOverlayClose();
   }
   v._vxClose = close;
   $('[data-a="close"]').onclick = close;
-  v.onclick = (e) => { if (e.target === v || e.target === stage) toggle(); };
   setRate(1);
   setFill();
   paintPP();
   vd.play().catch(() => {});
-  /* Auto-hide controls */
-  let hideTimer = null;
-  const barEl = $('.vxp-bar');
-  const topEl = $('.vxp-top');
-  const bigBtn = $('.vxp-big');
-  stage.addEventListener('pointermove', showControls);
-  stage.addEventListener('touchstart', showControls, { passive: true });
-  showControls();
-  /* Double-tap to seek ±10s */
-  let lastTapTime = 0, lastTapX = 0;
-  stage.addEventListener('touchend', (e) => {
-    if (e.changedTouches.length !== 1) return;
-    const now = Date.now();
-    const x = e.changedTouches[0].clientX;
-    if (now - lastTapTime < 300 && Math.abs(x - lastTapX) < 10) {
-      const rect = stage.getBoundingClientRect();
-      if (x < rect.width / 2) seekTo(vd.currentTime - 10);
-      else seekTo(vd.currentTime + 10);
-      hud.hidden = false;
-      hudDir.innerHTML = ic(x < rect.width / 2 ? 'rewind' : 'fast-forward') + ' 10s';
-      hudTime.textContent = vxpFmt(vd.currentTime);
-      setTimeout(() => { hud.hidden = true; }, 600);
-      lastTapTime = 0;
-    } else {
-      lastTapTime = now;
-      lastTapX = x;
-    }
-  });
+  /* Auto-hide is wired after the showControls() definition below; calling it
+     earlier would hit idleTimer's temporal dead zone. */
   /* Swipe down to close */
   let swipeStartY = 0, swiping = false;
   stage.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) { swipeStartY = e.touches[0].clientY; swiping = true; }
+    if (e.target.closest && e.target.closest('button, .vxp-prog, .vxp-pop')) return;
+    if (e.touches.length === 1) { swipeStartY = e.touches[0].clientY; swiping = true; vxpGesture = false; }
   }, { passive: true });
   stage.addEventListener('touchend', (e) => {
     if (!swiping) return;
     swiping = false;
+    if (vxpGesture) { vxpGesture = false; return; }
     const dy = e.changedTouches[0].clientY - swipeStartY;
     if (dy > 120) close();
   });
-  /* Long-press for 2x speed */
-  let longPressTimer = null;
-  stage.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) return;
-    longPressTimer = setTimeout(() => {
-      vd.playbackRate = 2;
-      hud.hidden = false;
-      hudRate.textContent = '2x';
-      hudDir.innerHTML = ic('fast-forward') + ' 2x';
-      setTimeout(() => { hud.hidden = true; vd.playbackRate = 1; setRate(1); }, 1500);
-    }, 500);
-  }, { passive: true });
-  stage.addEventListener('touchend', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } });
-  stage.addEventListener('touchmove', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } });
+  /* Long-press for 2x speed is handled by hold-to-boost above; no extra timer. */
   /* Error retry */
   vd.addEventListener('error', () => {
     toast('پخش این ویدیو ممکن نیست');
@@ -8161,22 +8552,6 @@ function openVideoPlayer(src, origUrl) {
   ['mousemove','pointerdown','touchstart','keydown'].forEach((ev) => v.addEventListener(ev, showControls, { passive: true }));
   vd.addEventListener('play', showControls); vd.addEventListener('pause', () => { v.classList.remove('vxp-idle'); clearTimeout(idleTimer); });
   showControls();
-  /* ---------- Mobile double-tap on edges: +/- 10s ---------- */
-  let lastTapEdge = 0, lastTapSide = 0;
-  stage.addEventListener('touchend', (e) => {
-    if (e.changedTouches.length !== 1) return;
-    if (e.target.closest && e.target.closest('button, .vxp-prog, .vxp-pop')) return;
-    const rect = stage.getBoundingClientRect();
-    const x = e.changedTouches[0].clientX - rect.left;
-    const side = x < rect.width / 3 ? -1 : (x > rect.width * 2 / 3 ? 1 : 0);
-    if (side === 0) return;
-    const now = Date.now();
-    if (now - lastTapEdge < 320 && lastTapSide === side) {
-      seekTo(vd.currentTime + side * 10);
-      const hud = v.querySelector('.vxp-hud'); if (hud) { hud.hidden = false; setTimeout(() => { hud.hidden = true; }, 600); }
-      lastTapEdge = 0; lastTapSide = 0;
-    } else { lastTapEdge = now; lastTapSide = side; }
-  }, { passive: true });
   return v;
 }
 
@@ -12979,24 +13354,28 @@ function openLightbox(items, startIndex, opts) {
   v.innerHTML = ''
     + '<div class="lightbox-header">'
     + '  <button class="lb-close" aria-label="بستن">' + ic('x') + '</button>'
-    + '  <div><div class="lb-sender">' + esc(opts.sender || '') + '</div><div class="lb-date">' + esc(opts.date || '') + '</div></div>'
+    + '  <div class="lb-who"><span class="lb-av" aria-hidden="true"></span><div class="lb-who-txt"><div class="lb-sender">' + esc(opts.sender || '') + '</div><div class="lb-date">' + esc(opts.date || '') + '</div></div></div>'
     + '  <span class="lb-counter">' + (idx + 1) + ' / ' + items.length + '</span>'
+    + '  <div class="lb-head-actions">'
+    + '    <button data-act="download" aria-label="دانلود">' + ic('download') + '</button>'
+    + '    <button data-act="share" aria-label="اشتراک‌گذاری">' + ic('share-2') + '</button>'
+    + '  </div>'
     + '</div>'
     + '<div class="lightbox-stage">'
     + '  <div class="lightbox-placeholder"></div>'
     + '  <img class="lightbox-img" draggable="false" alt="">'
     + '</div>'
-    + '<div class="lightbox-caption"></div>'
-    + '<div class="lightbox-thumbs"></div>'
-    + '<div class="lightbox-actions">'
-    + '  <button data-act="download" aria-label="دانلود">' + ic('download') + '</button>'
-    + '  <button data-act="copy" aria-label="کپی">' + ic('copy') + '</button>'
-    + '  <button data-act="share" aria-label="اشتراک‌گذاری">' + ic('share-2') + '</button>'
-    + '  <button data-act="reply" aria-label="پاسخ">' + ic('corner-down-left') + '</button>'
-    + '  <button data-act="forward" aria-label="هدایت">' + ic('forward') + '</button>'
-    + '  <button data-act="show-in-chat" aria-label="نمایش در گفتگو">' + ic('message-square') + '</button>'
-    + '  <button data-act="edit" aria-label="ویرایش">' + ic('edit-2') + '</button>'
-    + '  <button data-act="delete" class="danger" aria-label="حذف">' + ic('trash-2') + '</button>'
+    + '<div class="lightbox-bottom">'
+    + '  <div class="lightbox-caption" hidden></div>'
+    + '  <div class="lightbox-thumbs"></div>'
+    + '  <div class="lightbox-actions">'
+    + '    <button data-act="reply" aria-label="پاسخ">' + ic('corner-down-left') + '</button>'
+    + '    <button data-act="forward" aria-label="هدایت">' + ic('forward') + '</button>'
+    + '    <button data-act="show-in-chat" aria-label="نمایش در گفتگو">' + ic('message-square') + '</button>'
+    + '    <button data-act="copy" aria-label="کپی">' + ic('copy') + '</button>'
+    + '    <button data-act="edit" aria-label="ویرایش">' + ic('edit-2') + '</button>'
+    + '    <button data-act="delete" class="danger" aria-label="حذف">' + ic('trash-2') + '</button>'
+    + '  </div>'
     + '</div>';
   document.body.appendChild(v); luc(); applyIcons(v);
   vxOverlayOpen();
@@ -13024,10 +13403,22 @@ function openLightbox(items, startIndex, opts) {
     scale = 1; tx = 0; ty = 0; applyTransform();
   }
 
+  function mediaSrcFor(u) {
+    if (!u) return Promise.resolve('');
+    const cached = __memCache.get(u);
+    if (cached) return Promise.resolve(cached);
+    if (u.indexOf('/uploads/') === 0) {
+      return vxIdbGet(u).then((b) => { try { return b ? URL.createObjectURL(b) : u; } catch (e) { return u; } }).catch(() => u);
+    }
+    return Promise.resolve(u);
+  }
+
+  let loadSeq = 0;
   function loadItem(i) {
     idx = i;
     const item = items[idx];
     if (!item) return;
+    const seq = ++loadSeq;
     resetZoom();
     img.style.opacity = '0';
     placeholder.style.opacity = '.6';
@@ -13047,20 +13438,61 @@ function openLightbox(items, startIndex, opts) {
       const broken = stage.querySelector('.lightbox-broken');
       if (broken) broken.remove();
     };
-    img.src = src;
-    counter.textContent = faDigits(idx + 1) + ' / ' + faDigits(items.length);
-    caption.textContent = item.caption || item.name || '';
-    /* update thumbs */
-    thumbs.querySelectorAll('.lightbox-thumb').forEach((t, ti) => t.classList.toggle('active', ti === idx));
-    const activeThumb = thumbs.querySelector('.lightbox-thumb.active');
-    if (activeThumb) activeThumb.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    mediaSrcFor(src).then((realSrc) => {
+      if (seq !== loadSeq) return;
+      img.style.display = '';
+      img.src = realSrc;
+    });
+    counter.textContent = faDigits(idx + 1) + ' از ' + faDigits(items.length);
+    counter.hidden = items.length < 2;
+    /* caption — only when the message really has one */
+    const capText = item.caption || '';
+    caption.textContent = capText;
+    caption.hidden = !capText;
+    v.classList.toggle('has-caption', !!capText);
+    /* album thumbs — only for a real album (same message, multiple photos) */
+    const group = items.filter((it) => it.msgId != null && it.msgId === item.msgId);
+    const hasThumbs = group.length > 1 && items.length > 1;
+    thumbs.hidden = !hasThumbs;
+    v.classList.toggle('has-thumbs', hasThumbs);
+    if (hasThumbs) {
+      const groupKey = String(item.msgId);
+      if (thumbs.dataset.group !== groupKey) {
+        thumbs.dataset.group = groupKey;
+        thumbs.innerHTML = group.map((it) => {
+          const gi = items.indexOf(it);
+          return '<button class="lightbox-thumb' + (gi === idx ? ' active' : '') + '" data-idx="' + gi + '"><img src="' + esc(it.thumb || it.url || it.src || '') + '" alt="" loading="lazy"></button>';
+        }).join('');
+        thumbs.querySelectorAll('.lightbox-thumb').forEach((t) => {
+          t.onclick = (e) => { e.stopPropagation(); loadItem(Number(t.dataset.idx)); };
+        });
+      }
+      thumbs.querySelectorAll('.lightbox-thumb').forEach((t, ti) => t.classList.toggle('active', Number(t.dataset.idx) === idx));
+      const activeThumb = thumbs.querySelector('.lightbox-thumb.active');
+      if (activeThumb) activeThumb.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    } else {
+      thumbs.innerHTML = '';
+      thumbs.dataset.group = '';
+    }
     /* preload neighbors */
     preloadNeighbors(idx);
-    /* update header date if provided */
+    /* header: sender avatar + full date */
     const dateEl = v.querySelector('.lb-date');
-    if (dateEl && item.date) dateEl.textContent = item.date;
     const senderEl = v.querySelector('.lb-sender');
-    if (senderEl && item.sender) senderEl.textContent = item.sender;
+    const senderName = item.sender || opts.sender || '';
+    if (dateEl) dateEl.textContent = item.date || opts.date || '';
+    if (senderEl) senderEl.textContent = senderName;
+    const av = v.querySelector('.lb-av');
+    if (av) {
+      av.textContent = senderName ? senderName.trim().charAt(0) : '';
+      if (item.avatar) {
+        av.style.backgroundImage = 'url("' + String(item.avatar).replace(/"/g, '%22') + '")';
+        av.classList.add('has-img');
+      } else {
+        av.style.backgroundImage = '';
+        av.classList.remove('has-img');
+      }
+    }
   }
 
   function preloadNeighbors(i) {
@@ -13074,13 +13506,8 @@ function openLightbox(items, startIndex, opts) {
     }
   }
 
-  /* Build thumbnails */
-  thumbs.innerHTML = items.map((it, i) => '<button class="lightbox-thumb' + (i === idx ? ' active' : '') + '" data-idx="' + i + '"><img src="' + esc(it.thumb || it.url || it.src || '') + '" alt="" loading="lazy"></button>').join('');
-  thumbs.querySelectorAll('.lightbox-thumb').forEach((t) => {
-    t.onclick = (e) => { e.stopPropagation(); loadItem(Number(t.dataset.idx)); };
-  });
+  /* Thumbnails are built per album inside loadItem(); nothing global here. */
 
-  /* Navigation */
   function go(delta) {
     const ni = idx + delta;
     if (ni < 0 || ni >= items.length) return;
@@ -13095,6 +13522,9 @@ function openLightbox(items, startIndex, opts) {
     if (closed) return; closed = true;
     if (inertia.raf) cancelAnimationFrame(inertia.raf);
     document.body.style.overflow = prevOverflow;
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('mousemove', onWinMove);
+    window.removeEventListener('mouseup', onWinUp);
     v.remove(); vxOverlayClose(); _lb = null;
   };
   v._vxClose = close;
@@ -13186,19 +13616,7 @@ function openLightbox(items, startIndex, opts) {
       isDragging = false;
       img.classList.remove('dragging');
       lastPinchDist = 0;
-      /* swipe detection */
-      if (Math.abs(tx) > 80 && scale <= 1.05) {
-        go(tx < 0 ? 1 : -1);
-        resetZoom();
-      } else if (ty > 100 && scale <= 1.05) {
-        close();
-      }
-      /* inertia */
-      if (scale > 1.05) {
-        /* apply inertia for panning */
-      } else {
-        resetZoom();
-      }
+      if (scale <= 1.05) resetZoom();
     }
   });
 
@@ -13211,15 +13629,17 @@ function openLightbox(items, startIndex, opts) {
     dragTx = tx; dragTy = ty;
     img.classList.add('dragging');
   });
-  window.addEventListener('mousemove', (e) => {
+  function onWinMove(e) {
     if (!isDragging) return;
     tx = dragTx + (e.clientX - dragStartX);
     ty = dragTy + (e.clientY - dragStartY);
     applyTransform();
-  });
-  window.addEventListener('mouseup', () => {
+  }
+  function onWinUp() {
     if (isDragging) { isDragging = false; img.classList.remove('dragging'); }
-  });
+  }
+  window.addEventListener('mousemove', onWinMove);
+  window.addEventListener('mouseup', onWinUp);
 
   /* Swipe for navigation (horizontal) and close (vertical) */
   let swipeStartX = 0, swipeStartY = 0, swiping = false;
@@ -13244,22 +13664,73 @@ function openLightbox(items, startIndex, opts) {
     }
   });
 
-  /* Actions */
-  v.querySelector('[data-act="download"]').onclick = (e) => { e.stopPropagation(); const a = document.createElement('a'); a.href = img.src; a.download = items[idx].name || 'image'; a.click(); };
-  v.querySelector('[data-act="copy"]').onclick = (e) => { e.stopPropagation(); if (navigator.clipboard && navigator.clipboard.write) { fetch(img.src).then(r => r.blob()).then(b => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => toast('کپی انجام نشد')); } else toast('کپی در دسترس نیست'); };
-  v.querySelector('[data-act="share"]').onclick = (e) => { e.stopPropagation(); if (navigator.share) { navigator.share({ title: items[idx].name || '', url: img.src }).catch(() => {}); } else toast('اشتراک‌گذاری پشتیبانی نمی‌شود'); };
-  v.querySelector('[data-act="reply"]').onclick = (e) => { e.stopPropagation(); close(); /* trigger reply in chat */ };
-  v.querySelector('[data-act="forward"]').onclick = (e) => { e.stopPropagation(); close(); };
-  v.querySelector('[data-act="show-in-chat"]').onclick = (e) => { e.stopPropagation(); close(); };
-  v.querySelector('[data-act="edit"]').onclick = (e) => { e.stopPropagation(); /* edit/draw */ };
-  v.querySelector('[data-act="delete"]').onclick = (e) => { e.stopPropagation(); if (confirm('حذف شود؟')) { close(); } };
+  /* Actions — Telegram media viewer: reply, forward, show in chat, copy, edit, delete */
+  const act = (name) => v.querySelector('[data-act="' + name + '"]');
+  const itemMsg = () => {
+    try {
+      const it = items[idx] || {};
+      const r = state.rooms[state.room];
+      return ((r && r.messages) || []).find((m) => m && m.id === it.msgId) || null;
+    } catch (e) { return null; }
+  };
+  act('download').onclick = (e) => {
+    e.stopPropagation();
+    const it = items[idx] || {};
+    const a = document.createElement('a');
+    a.href = it.url || img.src;
+    a.download = it.name || 'image';
+    a.click();
+  };
+  act('copy').onclick = (e) => {
+    e.stopPropagation();
+    if (navigator.clipboard && navigator.clipboard.write) {
+      fetch(img.src).then((r) => r.blob()).then((b) => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => toast('کپی انجام نشد'));
+    } else toast('کپی در دسترس نیست');
+  };
+  act('share').onclick = (e) => {
+    e.stopPropagation();
+    const it = items[idx] || {};
+    if (navigator.share) navigator.share({ title: it.name || '', url: it.url || img.src }).catch(() => {});
+    else toast('اشتراک‌گذاری پشتیبانی نمی‌شود');
+  };
+  act('reply').onclick = (e) => {
+    e.stopPropagation();
+    const mm = itemMsg();
+    if (!mm) { toast('پیام در دسترس نیست'); return; }
+    close();
+    setReply(mm);
+    const inp = $('composer-input'); if (inp) { try { inp.focus(); } catch (err) {} }
+  };
+  act('forward').onclick = (e) => {
+    e.stopPropagation();
+    const mm = itemMsg();
+    if (!mm) { toast('پیام در دسترس نیست'); return; }
+    close();
+    openForward(mm.id);
+  };
+  act('show-in-chat').onclick = (e) => {
+    e.stopPropagation();
+    const mm = itemMsg();
+    if (!mm) { toast('پیام در دسترس نیست'); return; }
+    close();
+    jumpToMsg(mm.id);
+  };
+  act('edit').onclick = (e) => {
+    e.stopPropagation();
+    const it = items[idx] || {};
+    close();
+    editReceivedImage(it.url || img.src, it.name || 'image.jpg');
+  };
+  act('delete').onclick = async (e) => {
+    e.stopPropagation();
+    const mm = itemMsg();
+    if (!mm) { toast('پیام در دسترس نیست'); return; }
+    close();
+    const scope = await askDeleteScope('حذف تصویر؟');
+    if (scope) sendDeleteMsg(mm.id, scope.forEveryone);
+  };
 
   /* Cleanup */
-  const cleanup = () => {
-    document.removeEventListener('keydown', onKey);
-    window.removeEventListener('mousemove', () => {});
-    window.removeEventListener('mouseup', () => {});
-  };
   v._vxClose = close;
 
   /* Initial load */
@@ -13270,11 +13741,32 @@ function openLightbox(items, startIndex, opts) {
 }
 
 /* Override openViewer for images to use lightbox */
-function openViewer(src, kind, origUrl) {
-  if (kind === 'video') return openViewerBase(src, kind, origUrl);
-  /* Collect media items from current chat if possible */
-  const items = [{ url: src, src: origUrl || src, name: 'تصویر' }];
-  return openLightbox(items, 0, {});
+function openViewer(src, kind, origUrl, meta) {
+  if (kind === 'video') return openVideoPlayer(src, origUrl, meta || mediaMetaFor(origUrl || src));
+  const target = origUrl || src;
+  const metaInfo = meta || mediaMetaFor(target);
+  let items = [];
+  try { items = chatImageItems(); } catch (e) { items = []; }
+  const norm = (u) => { try { return new URL(u, location.href).pathname; } catch (e) { return u; } };
+  const key = norm(target);
+  let idx = items.findIndex((it) => norm(it.url) === key);
+  if (idx < 0) {
+    items = [{
+      url: src || target,
+      src: target,
+      name: metaInfo.name || 'تصویر',
+      caption: metaInfo.caption || '',
+      sender: metaInfo.sender || '',
+      date: metaInfo.date || '',
+      avatar: metaInfo.avatar || '',
+      msgId: metaInfo.msgId
+    }];
+    idx = 0;
+  } else if (items[idx] && !items[idx].avatar && metaInfo.avatar) {
+    items[idx].avatar = metaInfo.avatar;
+  }
+  const current = items[idx] || {};
+  return openLightbox(items, idx, { sender: current.sender || metaInfo.sender || '', date: current.date || metaInfo.date || '' });
 }
 /* openVideoTools — Telegram-style "Send media" sheet for a single video. */
 function openVideoTools(file, opts) {

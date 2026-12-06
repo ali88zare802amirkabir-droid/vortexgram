@@ -18,8 +18,8 @@
   place-items: center;
 }
 @media (min-width: 700px) {
-  .gm-sheet { display: flex; align-items: stretch; justify-content: flex-start; }
-  .gm-sheet-card {
+  .gm-sheet:not(.gm-sheet-centered) { display: flex; align-items: stretch; justify-content: flex-start; }
+  .gm-sheet:not(.gm-sheet-centered) .gm-sheet-card {
     width: var(--tg-panel-w, 424px);
     max-width: var(--tg-panel-w, 424px);
     height: 100dvh;
@@ -28,7 +28,7 @@
     display: flex;
     flex-direction: column;
   }
-  .gm-sheet-card .gm-footer { margin-top: auto; }
+  .gm-sheet:not(.gm-sheet-centered) .gm-sheet-card .gm-footer { margin-top: auto; }
 }
 
 /* Panel geometry. */

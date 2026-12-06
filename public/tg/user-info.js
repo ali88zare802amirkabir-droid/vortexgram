@@ -1013,45 +1013,68 @@
   async function openMuteSheet(username) {
     var rid = dmRid(username);
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
-    sheet.setAttribute('aria-label', 'تنظیم اعلانها');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'تنظیم اعلان‌ها');
     var muted = mutedNow(rid);
-    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
-      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">اعلانها</div></div>'
-      + '<div class="gm-section-title">بیصدا کردن</div>'
-      + '<div class="gm-card">'
-      + '<button type="button" class="gm-row" data-mute="1h"><div class="gm-row-main"><div class="gm-row-label">برای ۱ ساعت</div></div></button>'
-      + '<button type="button" class="gm-row" data-mute="8h"><div class="gm-row-main"><div class="gm-row-label">برای ۸ ساعت</div></div></button>'
-      + '<button type="button" class="gm-row" data-mute="2d"><div class="gm-row-main"><div class="gm-row-label">برای ۲ روز</div></div></button>'
-      + '<button type="button" class="gm-row" data-mute="forever"><div class="gm-row-main"><div class="gm-row-label">همیشه</div></div></button>'
-      + '</div>'
-      + '<div class="gm-section-title">زمان دلخواه</div>'
-      + '<div class="gm-card"><div class="gm-field"><input type="datetime-local" id="mu-until" class="gm-input" aria-label="تا این زمان"></div><div class="gm-footer"><button type="button" class="gm-btn primary" data-mute="custom">بیصدا تا این زمان</button></div></div>'
-      + (muted ? '<div class="gm-section-title">فعالسازی</div><div class="gm-card"><button type="button" class="gm-row" data-mute="off"><div class="gm-row-main"><div class="gm-row-label">روشن کردن اعلانها</div></div></button></div>' : '')
+    var opts = [
+      { v: '1h', l: 'برای ۱ ساعت' },
+      { v: '4h', l: 'برای ۴ ساعت' },
+      { v: '8h', l: 'برای ۸ ساعت' },
+      { v: '1d', l: 'برای ۱ روز' },
+      { v: '3d', l: 'برای ۳ روز' },
+      { v: 'forever', l: 'همیشه' }
+    ];
+    var rows = opts.map(function(o){
+      return '<label class="vx-mute-opt"><input type="radio" name="vx-mute-until" value="' + o.v + '"' + (o.v === 'forever' ? ' checked' : '') + '>'
+        + '<span class="vx-mute-opt-label">' + o.l + '</span><span class="vx-mute-opt-dot" aria-hidden="true"></span></label>';
+    }).join('');
+    sheet.innerHTML = '<div class="gm-sheet-card">'
+      + '<div class="gm-topbar"><div class="gm-topbar-title">اعلان‌ها</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
+      + (muted ? '<button type="button" class="vx-mute-unmute" data-mute="off">' + I('bell') + '<span>روشن کردن اعلان‌ها</span></button>' : '')
+      + '<div class="vx-mute-list" role="radiogroup" aria-label="مدت بی‌صدا کردن">' + rows + '</div>'
+      + '<div class="vx-mute-custom"><div class="vx-mute-custom-title">زمان دلخواه</div><div class="vx-mute-custom-row"><input type="datetime-local" id="mu-until" class="gm-input" aria-label="تا این زمان"><button type="button" class="gm-btn" data-mute="custom">بی‌صدا</button></div></div>'
+      + '<div class="gm-footer"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="apply">بی‌صدا کردن</button></div>'
       + '</div>';
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
-    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 200); document.removeEventListener('keydown', key); }
     function key(e){ if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', key);
+    function untilFor(v) {
+      if (v === '1h') return Date.now() + 3600000;
+      if (v === '4h') return Date.now() + 4 * 3600000;
+      if (v === '8h') return Date.now() + 8 * 3600000;
+      if (v === '1d') return Date.now() + 86400000;
+      if (v === '3d') return Date.now() + 3 * 86400000;
+      if (v === 'off') return null;
+      return 'forever';
+    }
+    async function run(v, btn) {
+      if (btn) btn.disabled = true;
+      try { await applyMute(rid, untilFor(v), username); close(); }
+      catch(err){ toastMsg(err.message || 'خطا'); if (btn) btn.disabled = false; }
+    }
     sheet.addEventListener('click', async function(e){
       if (e.target === sheet) { close(); return; }
-      var cancel = e.target.closest('[data-act="cancel"]'); if (cancel) { close(); return; }
+      if (e.target.closest('[data-act="cancel"]')) { close(); return; }
+      var apply = e.target.closest('[data-act="apply"]');
+      if (apply) {
+        var sel = sheet.querySelector('input[name="vx-mute-until"]:checked');
+        await run(sel ? sel.value : 'forever', apply);
+        return;
+      }
       var b = e.target.closest('[data-mute]'); if (!b) return;
-      var v = b.dataset.mute, until = 'forever';
-      if (v === '1h') until = Date.now() + 3600000;
-      else if (v === '8h') until = Date.now() + 8 * 3600000;
-      else if (v === '2d') until = Date.now() + 2 * 86400000;
-      else if (v === 'off') until = null;
-      else if (v === 'custom') {
+      if (b.dataset.mute === 'custom') {
         var dv = sheet.querySelector('#mu-until').value;
         var ts = dv ? new Date(dv).getTime() : NaN;
         if (!Number.isFinite(ts) || ts <= Date.now()) { toastMsg('زمان معتبری انتخاب کنید'); return; }
-        until = ts;
+        if (b.disabled) return;
+        b.disabled = true;
+        try { await applyMute(rid, ts, username); close(); }
+        catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+        return;
       }
-      b.disabled = true;
-      try { await applyMute(rid, until, username); close(); }
-      catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+      await run(b.dataset.mute, b);
     });
   }
 
@@ -1065,10 +1088,10 @@
     try { rendered = window.VXQR.svg(url, { unit: 4, quiet: 4 }); }
     catch(e){ toastMsg('خطا در ساخت QR'); return; }
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','QR پروفایل');
-    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
-      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">QR پروفایل</div></div>'
+    sheet.innerHTML = '<div class="gm-sheet-card">'
+      + '<div class="gm-topbar"><div class="gm-topbar-title">QR پروفایل</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
       + '<div class="gm-section-title">' + escT((u && u.displayName) || username) + '</div>'
       + '<div class="vx-qr-box" data-qr>' + rendered.html + '</div>'
       + '<div class="gm-field"><div class="gm-field-label">لینک پروفایل</div><div class="gm-row-sub" dir="ltr">' + escT(url) + '</div></div>'
@@ -1100,15 +1123,15 @@
   }
   async function openSelfDestructSheet(username, current) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','تایمر خودتخریبی');
     var opts = [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ];
     var rows = opts.map(function(o){
       return '<button type="button" class="gm-row" data-sd="' + o.s + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div>' + (Number(current)===o.s ? '<span class="gm-badge">فعال</span>' : '') + '</button>';
     }).join('');
-    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'
-      + '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">تایمر خودتخریبی</div></div>'
-      + '<div class="gm-section-title">پیامها به صورت خودکار پاک شوند</div><div class="gm-card">' + rows + '</div></div>';
+    sheet.innerHTML = '<div class="gm-sheet-card">'
+      + '<div class="gm-topbar"><div class="gm-topbar-title">تایمر خودتخریبی</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
+      + '<div class="gm-section-title">پیام‌ها به صورت خودکار پاک شوند</div><div class="gm-card">' + rows + '</div></div>';
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }

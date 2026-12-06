@@ -60,6 +60,36 @@
 .gm-sheet-card{width:min(540px,calc(100% - 16px));max-height:80vh;overflow-y:auto;background:linear-gradient(180deg,#161630,#0d0d1f);border:1px solid var(--gm-border);border-radius:22px 22px 0 0;padding:10px 10px calc(16px + env(safe-area-inset-bottom));transform:translateY(14px);transition:transform .25s var(--gm-ease)}
 .gm-sheet.is-open .gm-sheet-card{transform:translateY(0)}
 .gm-grab{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin:2px auto 10px}
+/* Telegram popups sit in the middle of the screen; sheets that are lists or
+   editors stay bottom sheets on phones and side panels on desktop. */
+.gm-sheet-centered{align-items:center;justify-content:center;padding:16px}
+.gm-sheet-centered .gm-sheet-card{width:min(400px,calc(100vw - 32px));max-height:min(84vh,720px);border-radius:20px;padding:12px 12px 14px;transform:translateY(10px) scale(.985)}
+.gm-sheet-centered.is-open .gm-sheet-card{transform:none}
+.gm-sheet-centered .gm-grab{display:none}
+.gm-sheet-centered .gm-topbar{position:relative;justify-content:center;padding-inline:8px}
+.gm-sheet-centered .gm-topbar-title{flex:1;text-align:center;padding-inline:48px}
+.gm-sheet-centered .gm-topbar .gm-iconbtn{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%)}
+.gm-sheet-centered .gm-topbar{border-block-end:0;background:none;min-height:48px}
+.gm-sheet-centered .gm-footer{border:0;background:none;padding:12px 0 0}
+.gm-sheet-centered .gm-section-title{text-align:center;padding-top:4px}
+/* Telegram mute popup: a radio list, one row per duration. */
+.vx-mute-list{display:flex;flex-direction:column;gap:2px;padding:4px 0 2px}
+.vx-mute-opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;color:var(--gm-text);position:relative;transition:background .14s}
+.vx-mute-opt:hover{background:rgba(255,255,255,.045)}
+.vx-mute-opt input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.vx-mute-opt-label{flex:1;min-width:0}
+.vx-mute-opt-dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;flex:0 0 22px;transition:border-color .15s,background .15s}
+.vx-mute-opt-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .15s}
+.vx-mute-opt input:checked~.vx-mute-opt-dot{border-color:var(--primary-400,#7c5cfc);background:var(--primary-400,#7c5cfc)}
+.vx-mute-opt input:checked~.vx-mute-opt-dot::after{transform:scale(1)}
+.vx-mute-unmute{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;margin-block-end:6px;border-radius:12px;border:1px solid var(--gm-border);background:rgba(255,255,255,.05);color:var(--gm-text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.vx-mute-unmute .icon{width:20px;height:20px;flex:0 0 20px}
+.vx-mute-unmute:hover{background:rgba(255,255,255,.08)}
+.vx-mute-custom{margin-block-start:8px;padding:12px 2px 2px;border-block-start:1px solid var(--gm-border)}
+.vx-mute-custom-title{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--gm-cyan);text-transform:uppercase;margin-block-end:8px;padding-inline:10px}
+.vx-mute-custom-row{display:flex;align-items:center;gap:8px}
+.vx-mute-custom-row .gm-input{flex:1;min-height:44px;padding:8px 10px;border:1px solid var(--gm-border);border-radius:12px;background:rgba(255,255,255,.04);color-scheme:dark}
+.vx-mute-custom-row .gm-btn{flex:0 0 auto;min-width:92px;min-height:44px;padding-inline:14px;font-size:13px}
 .gm-search{display:flex;gap:8px;align-items:center;padding:8px 10px;margin-block-end:8px;background:var(--gm-card);border:1px solid var(--gm-border);border-radius:14px}
 .gm-search input{flex:1;background:none;border:0;outline:0;color:var(--gm-text)}
 .gm-perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px 14px 14px}

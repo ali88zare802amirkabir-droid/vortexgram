@@ -24,10 +24,16 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     await p.goto(BASE+'/index.html',{waitUntil:'domcontentloaded'}); await wait(1100);
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
     await p.evaluate(()=>{var b=document.querySelector('.tg-panel-new [data-act="mute"]');if(b)b.click()}); await wait(450);
-    const opts=await p.evaluate(()=>[...document.querySelectorAll('.gm-sheet [data-mute]')].map(x=>x.dataset.mute));
-    rec('mute-options-'+tag,['1h','8h','2d','forever','custom'].every(x=>opts.includes(x)),{opts});
+    const sheet=await p.evaluate(()=>{
+      var s=document.querySelector('.gm-sheet'); if(!s) return null;
+      var card=s.querySelector('.gm-sheet-card'); var r=card?card.getBoundingClientRect():{x:0,y:0,width:0,height:0};
+      return {centered:s.classList.contains('gm-sheet-centered'),cx:r.x+r.width/2,cy:r.y+r.height/2,vw:innerWidth,vh:innerHeight,top:r.top,bottom:r.bottom};
+    });
+    rec('mute-sheet-centered-'+tag,!!(sheet&&sheet.centered&&Math.abs(sheet.cx-sheet.vw/2)<2&&sheet.top>-1&&sheet.bottom<=sheet.vh+1),sheet);
+    const opts=await p.evaluate(()=>[...document.querySelectorAll('.gm-sheet input[name="vx-mute-until"]')].map(x=>x.value));
+    rec('mute-options-'+tag,['1h','4h','8h','1d','3d','forever'].every(x=>opts.includes(x)),{opts});
     await p.screenshot({path:path.join(OUT,'mute-sheet-'+tag+'.png')});
-    await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-mute="1h"]');if(b)b.click()}); await wait(700);
+    await p.evaluate(()=>{var r=document.querySelector('.gm-sheet input[name="vx-mute-until"][value="1h"]');if(r)r.checked=true;var b=document.querySelector('.gm-sheet [data-act="apply"]');if(b)b.click()}); await wait(700);
     const st1=await p.evaluate(r=>{var st0=(typeof state!=='undefined'&&state)||window.state||{};var s=(st0.chatState&&st0.chatState[r])||{};return {muted:s.muted,until:s.mutedUntil}},rid);
     rec('mute-1h-applied-'+tag,st1.muted===true&&typeof st1.until==='number'&&st1.until>Date.now(),st1);
     // persistence: reload and read the server-delivered chat state again

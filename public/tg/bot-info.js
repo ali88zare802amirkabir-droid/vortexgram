@@ -69,10 +69,10 @@
   }
   /* Admin-only bot management — only endpoints that exist. */
   function openBotEdit(username, parent){
-    var m = document.createElement('div'); m.className = 'gm-sheet';
+    var m = document.createElement('div'); m.className = 'gm-sheet gm-sheet-centered';
     m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','مدیریت ربات');
-    m.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>' +
-      '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">مدیریت ربات</div></div>' +
+    m.innerHTML = '<div class="gm-sheet-card">' +
+      '<div class="gm-topbar"><div class="gm-topbar-title">مدیریت ربات</div><button type="button" class="gm-iconbtn" data-act="close" aria-label="بستن">' + I('x') + '</button></div>' +
       '<div class="gm-section-title">مدیریت ربات · @' + esc(username) + '</div>' +
       '<div class="gm-field" id="bot-edit-msg" style="font-size:12px;color:var(--gm-muted)">چرخاندن کلید، کلید قبلی را باطل میکند و کلید جدید فقط یکبار نمایش داده میشود.</div>' +
       '<div class="gm-footer" style="border:0;background:none">' +

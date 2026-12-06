@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T14:51:41.843Z",
+  "generatedAt": "2026-12-06T17:43:18.489Z",
   "viewportCount": 6,
   "entities": [
     "user",
@@ -3362,8 +3362,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 2,
-      "diff": -2,
+      "actual": 3,
+      "diff": -1,
       "pass": true,
       "note": ""
     },

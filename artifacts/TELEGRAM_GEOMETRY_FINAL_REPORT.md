@@ -339,6 +339,65 @@ Verified in the live app at 390x844 and 360x800 in night, day and AMOLED:
 Assets: `tg/glass.css?v=4`, `tg/user-info.js?v=59`, `tg/group-info.js?v=37`, `tg/bot-info.js?v=12`,
 service worker `vortex-v389`.
 
+## 8k. Telegram media viewer, dedicated music player and centered dialogs
+
+The user asked for the media experience of Telegram Web K plus a distinctive music player, and for mute and
+other dialog popups to sit exactly in the middle of the screen while keeping every Vortex theme.
+
+Centered dialogs:
+
+- `.gm-sheet-centered` is a real centered dialog (flex-centered over the dim layer), not a bottom sheet. The
+  mute sheet (`vx-mute-*`), QR sheet, self-destruct timer and bot management all use it; the desktop
+  side-panel rule is scoped to `.gm-sheet:not(.gm-sheet-centered)` so side panels keep their panel shape.
+- The mute sheet follows Telegram's peer popup: radio list 1h / 4h / 8h / 1d / 3d / Forever, a custom
+  datetime row, and a confirm footer. Measured at 1440x900: card center 720x450; at 390x844: 195x422 (both
+  within 0px of the viewport center, fully on screen).
+
+Video viewer (`openVideoPlayer`):
+
+- Full-bleed black stage, top bar with close, sender name and date, auto-hiding controls, caption above the
+  progress line, camera-style play/pause overlay and double-tap seek hints.
+- The bottom action row is the Telegram set - 10s back, 10s forward, rate, mute, download, fullscreen - and
+  is centered without horizontal overflow at 390 and 360. Rotation, picture-in-picture, share, loop, video
+  editor and GIF conversion moved into a `more` popup anchored under the top bar (6 items, 212x266, fully
+  in view). Escape closes the popup before the viewer, and the close path removes every document listener
+  (`keydown`, `fullscreenchange`, capture `pointerdown`).
+- Gestures stay in one keyboard handler: edge double-tap seeks +/-10s with a 320ms delayed toggle, center
+  taps toggle immediately, hold gestures remain.
+
+Photo viewer (`openLightbox`):
+
+- Telegram media-viewer layout: full-bleed stage, sender avatar/name/date top bar, download/share/close,
+  caption on every image, album thumbnails only for items sharing `msgId`, and six real actions.
+- Arrow keys, Escape and swipe navigation; mouse listeners are cleaned up on close. The counter reads
+  "n از m" instead of a slash.
+
+Music player (`VXM`):
+
+- One shared `Audio` element for every audio message, a chat-wide queue of `kind:'audio'` items, Media
+  Session metadata, shuffle/repeat and a rotating disc.
+- The pinned plate sits directly under `.conv-head` (top >= header bottom) with title, artist, prev/play/next,
+  close and a seek line. The expanded overlay has an aurora backdrop, the disc, seek/times, transport,
+  shuffle/repeat, volume and the queue; the active row's accent bar is RTL-aware.
+- The install pill is pushed to `top:140px` while the plate is visible, so it never covers the player
+  (plate bottom 126 at 390/360, 128 at 1360; banner top 140).
+- Range inputs inside `.vxm-full` neutralise the global `design-system.css` input fill; the seek and volume
+  tracks keep their translucent white track and accent thumb on every theme.
+
+Verification:
+
+- `scripts/verify-media-ui.js`: 211/211 assertions, 0 page errors, 390x844 / 360x800 / 1360x886 in night,
+  day and AMOLED, 36 screenshots in `artifacts/screenshots/media/`.
+- `measure-tg-geometry.js` 125/125; `measure-final-ui.js` 509/509; user mute 13/13 (including the centered
+  assertion at both viewports), QR 10/10, self-destruct 12/12; `node --check` clean on every changed script.
+- `npm test` remains red in 32 pre-existing server suites (script-CSP landing pages, register rate limits,
+  privacy copy, settings lastSeen, ws 429) that this client/media pass does not touch; the touched client
+  suites above are green.
+
+Assets: `style.css?v=218`, `components.css?v=3`, `icons.js?v=97`, `app.js?v=264`,
+`tg/telegram-native.css?v=20`, `tg/tg-geometry.css?v=13`, `tg/user-info.js?v=60`, `tg/bot-info.js?v=13`,
+service worker `vortex-v390`.
+
 ## 9. Limitations
 
 - No running Telegram Desktop build was available; the official screenshot is the only rendered reference
