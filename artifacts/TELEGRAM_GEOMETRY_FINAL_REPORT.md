@@ -122,9 +122,11 @@ suites.
 ## 8. Files changed
 
 - `public/tg/tg-geometry.css` — new centralized geometry layer.
-- `public/index.html` — loads the new stylesheet with `?v=1`.
-- `public/sw.js` - cache `vortex-v386`, new asset added to `SHELL`; loaded asset versions are
-  `tg-geometry.css?v=12`, `user-info.js?v=57`, `group-info.js?v=35`, `bot-info.js?v=10`.
+- `public/tg/glass.css` — glass/aurora/detail layer (added in 8i).
+- `public/index.html` — loads the geometry layer (`tg-geometry.css?v=12`) and the glass layer
+  (`tg/glass.css?v=2`).
+- `public/sw.js` - cache `vortex-v387`, both new assets added to `SHELL`; loaded asset versions are
+  `tg-geometry.css?v=12`, `glass.css?v=2`, `user-info.js?v=57`, `group-info.js?v=35`, `bot-info.js?v=10`.
 - `docs/telegram-desktop-geometry-spec.md` — reference spec created before implementation.
 - `scripts/measure-tg-geometry.js`, `scripts/capture-geometry-audit.js`,
   `scripts/build-geometry-comparisons.py`, `scripts/capture-info-fixes.js`,
@@ -268,6 +270,34 @@ All verification suites remain green.
 - Hero top padding keeps the profile avatar fully clear of the floating rounded topbar.
 - Collapse progress is normalized against the actual scrollable height, so the topbar and avatar react
   correctly even on short panels.
+
+## 8i. Glass, aurora and Telegram detail pass
+
+A new `public/tg/glass.css` layer (loaded right after `tg-geometry.css`) turns the previously flat navy
+surfaces into real glass while keeping every VortexGram theme, accent and gradient.
+
+- The existing `#vx-aurora` ambient layer is visible again behind the app; the day, light, iOS and AMOLED
+  variants each get their own layered primary/gold orbs instead of a flat background.
+- Chrome is translucent over that aurora: rail, chat list, list/chat headers, composer, menus, dialogs,
+  scrims, toasts and the info topbar. Blur stays bounded to those layers (no per-bubble `backdrop-filter`),
+  and the info panel keeps its measured blur budget.
+- Chat rows lost their opaque background and detached active edge bar; the active row is now an inset glass
+  pill on `.ci-surface`. Long previews ellipsize instead of widening the row (the surface had been
+  overflowing by 105px in RTL).
+- Folder tabs are Telegram-style pills with an active solid brand gradient and count badges; the dark
+  `.cl-tab-fade` overlay that painted a band over the active «همه» pill in RTL is hidden.
+- Grouped messages only carry the 6px tail on the last bubble; first/mid bubbles are fully rounded at 16px
+  with a lighter shadow.
+- The PWA install prompt is a floating glass pill at the top centre of the conversation; on the mobile chat
+  list it docks above the bottom navigation so it never covers the composer.
+- Info-panel tabs use a scroll mask that is clear for the first 10px and fades by 34px, so the partially
+  visible «GIF» tab cannot read as a stray glyph.
+- AMOLED keeps true black: black glass tokens, black aurora, black conversation overlay and black info
+  panel/topbar instead of navy.
+
+Verified at 1360×886, 390×844 and 360×800 in night, day, light, iOS and AMOLED: 125/125 geometry,
+509/509 info-panel measurements, zero console errors. `glass.css` is loaded as `?v=2` and precached by the
+service worker (`vortex-v387`).
 
 ## 9. Limitations
 

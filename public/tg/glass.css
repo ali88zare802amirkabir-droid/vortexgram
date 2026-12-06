@@ -1,0 +1,603 @@
+/* ==========================================================================
+   VortexGram — Glass 3.0
+   iOS-style translucent chrome over the Telegram geometry layer.
+   Palette, gradients and themes stay untouched: every surface is derived
+   from the existing tokens. Only fill, blur, edge light and depth live here.
+   ========================================================================== */
+
+:root {
+  --vxg-blur: 30px;
+  --vxg-saturate: 175%;
+
+  /* Blue-black glass (night / amoled / custom dark accents) */
+  --vxg-panel-1: rgba(19, 29, 56, .66);
+  --vxg-panel-2: rgba(8, 13, 28, .46);
+  --vxg-header-1: rgba(16, 24, 48, .62);
+  --vxg-header-2: rgba(9, 14, 30, .42);
+  --vxg-compose-1: rgba(24, 35, 64, .70);
+  --vxg-compose-2: rgba(11, 17, 36, .52);
+  --vxg-menu: rgba(24, 34, 62, .88);
+  --vxg-incoming: rgba(30, 45, 75, .72);
+  --vxg-hairline: rgba(255, 255, 255, .085);
+  --vxg-hairline-strong: rgba(255, 255, 255, .14);
+  --vxg-inset: inset 0 1px 0 rgba(255, 255, 255, .09);
+  --vxg-inset-strong: inset 0 1px 0 rgba(255, 255, 255, .16);
+  --vxg-shadow: 0 30px 70px -34px rgba(0, 0, 0, .92);
+  --vxg-shadow-soft: 0 14px 38px -24px rgba(0, 0, 0, .85);
+  --vxg-control: rgba(255, 255, 255, .055);
+  --vxg-control-2: rgba(255, 255, 255, .095);
+  --vxg-sheen: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, 0) 46%);
+  --vxg-scrollbar: rgba(255, 255, 255, .16);
+}
+
+html[data-theme="day"],
+html[data-theme="light"],
+html[data-theme="ios"] {
+  --vxg-panel-1: rgba(255, 255, 255, .82);
+  --vxg-panel-2: rgba(246, 248, 253, .64);
+  --vxg-header-1: rgba(255, 255, 255, .78);
+  --vxg-header-2: rgba(255, 255, 255, .56);
+  --vxg-compose-1: rgba(255, 255, 255, .84);
+  --vxg-compose-2: rgba(248, 250, 255, .66);
+  --vxg-menu: rgba(255, 255, 255, .92);
+  --vxg-incoming: rgba(255, 255, 255, .84);
+  --vxg-hairline: rgba(18, 24, 48, .075);
+  --vxg-hairline-strong: rgba(18, 24, 48, .13);
+  --vxg-inset: inset 0 1px 0 rgba(255, 255, 255, .9);
+  --vxg-inset-strong: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --vxg-shadow: 0 28px 70px -36px rgba(36, 48, 88, .38);
+  --vxg-shadow-soft: 0 14px 36px -24px rgba(36, 48, 88, .32);
+  --vxg-control: rgba(18, 24, 48, .045);
+  --vxg-control-2: rgba(18, 24, 48, .08);
+  --vxg-sheen: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, 0) 50%);
+  --vxg-scrollbar: rgba(18, 24, 48, .18);
+}
+
+/* ---------- Let the aurora breathe behind the shell ---------- */
+#vx-aurora {
+  z-index: 0 !important;
+  opacity: 1 !important;
+  background:
+    radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .26) 0%, transparent 64%),
+    radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .18) 0%, transparent 66%),
+    radial-gradient(54% 46% at 70% 92%, rgba(47, 84, 235, .16) 0%, transparent 68%),
+    radial-gradient(42% 40% at 18% 76%, rgba(201, 169, 97, .10) 0%, transparent 70%),
+    linear-gradient(180deg, #0a1226 0%, #060a14 56%, #04070f 100%) !important;
+}
+#vx-aurora i {
+  opacity: .62 !important;
+  filter: blur(100px) saturate(1.15);
+}
+#vx-aurora i:nth-child(1) {
+  width: 72vmax; height: 72vmax; top: -26%; left: -10%;
+  background: radial-gradient(circle, rgba(var(--primary-rgb), .50), transparent 66%) !important;
+}
+#vx-aurora i:nth-child(2) {
+  width: 68vmax; height: 68vmax; top: 2%; right: -16%;
+  background: radial-gradient(circle, rgba(var(--primary-rgb), .34), transparent 68%) !important;
+}
+#vx-aurora i:nth-child(3) {
+  width: 66vmax; height: 66vmax; bottom: -30%; left: 20%;
+  background: radial-gradient(circle, rgba(201, 169, 97, .18), transparent 70%) !important;
+}
+/* AMOLED keeps true-black surfaces: the glass must be black, not navy. */
+html[data-theme="amoled"] {
+  --vxg-panel-1: rgba(10, 10, 12, .68);
+  --vxg-panel-2: rgba(0, 0, 0, .52);
+  --vxg-header-1: rgba(12, 12, 14, .66);
+  --vxg-header-2: rgba(0, 0, 0, .48);
+  --vxg-compose-1: rgba(16, 16, 18, .74);
+  --vxg-compose-2: rgba(0, 0, 0, .56);
+  --vxg-menu: rgba(18, 18, 20, .94);
+  --vxg-incoming: rgba(22, 22, 24, .82);
+  --vxg-hairline: rgba(255, 255, 255, .09);
+  --vxg-hairline-strong: rgba(255, 255, 255, .15);
+  --vxg-control: rgba(255, 255, 255, .06);
+  --vxg-control-2: rgba(255, 255, 255, .10);
+}
+html[data-theme="amoled"] #vx-aurora {
+  background:
+    radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .12) 0%, transparent 64%),
+    radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .07) 0%, transparent 66%),
+    radial-gradient(54% 46% at 70% 92%, rgba(var(--primary-rgb), .05) 0%, transparent 68%),
+    linear-gradient(180deg, #000 0%, #000 100%) !important;
+}
+html[data-theme="amoled"] #vx-aurora i { opacity: .30 !important; }
+html[data-theme="amoled"] #vx-aurora i:nth-child(3) {
+  background: radial-gradient(circle, rgba(var(--primary-rgb), .10), transparent 70%) !important;
+}
+html[data-theme="amoled"] #conversation::after {
+  background:
+    radial-gradient(58% 52% at 76% 4%, rgba(var(--primary-rgb), .09) 0%, transparent 66%),
+    radial-gradient(46% 44% at 10% 92%, rgba(var(--primary-rgb), .05) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .20) 70%, rgba(0, 0, 0, .40) 100%);
+}
+html[data-theme="amoled"] .vx-info-panel .vx-info-topbar {
+  background: linear-gradient(180deg, rgba(22, 22, 24, .92), rgba(8, 8, 10, .74)) !important;
+}
+html[data-theme="amoled"] .tg-panel-new,
+html[data-theme="amoled"] .vx-info-panel,
+html[data-theme="amoled"] .gm-panel,
+html[data-theme="amoled"] .vx-info-panel .vx-info-scroll {
+  background: #000 !important;
+}
+html[data-theme="amoled"] .vx-info-panel .vx-tabs-sticky {
+  background: rgba(0, 0, 0, .88) !important;
+  border-bottom-color: rgba(255, 255, 255, .09) !important;
+}
+
+html[data-theme="day"] #vx-aurora,
+html[data-theme="light"] #vx-aurora,
+html[data-theme="ios"] #vx-aurora {
+  opacity: 1 !important;
+  background:
+    radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .16) 0%, transparent 64%),
+    radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .10) 0%, transparent 66%),
+    radial-gradient(42% 40% at 18% 76%, rgba(201, 169, 97, .07) 0%, transparent 70%),
+    linear-gradient(180deg, #f8faff 0%, #eef2fb 58%, #e7ecf8 100%) !important;
+}
+html[data-theme="day"] #vx-aurora i,
+html[data-theme="light"] #vx-aurora i,
+html[data-theme="ios"] #vx-aurora i { opacity: .34 !important; }
+
+#app { z-index: 1; }
+
+/* iOS text rendering + quiet scrollbars */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+button, a, .chat-item, .nav-item, .ci-surface { -webkit-tap-highlight-color: transparent; }
+.cl-items, #messages, .vx-info-scroll, .tg-modal-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vxg-scrollbar) transparent;
+}
+.cl-items::-webkit-scrollbar, #messages::-webkit-scrollbar, .vx-info-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.cl-items::-webkit-scrollbar-thumb, #messages::-webkit-scrollbar-thumb, .vx-info-scroll::-webkit-scrollbar-thumb {
+  background: var(--vxg-scrollbar);
+  border-radius: 999px;
+}
+
+/* ---------- Conversation wallpaper: soft, luminous glass ---------- */
+#conversation::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 52% at 76% 4%, rgba(var(--primary-rgb), .16) 0%, transparent 66%),
+    radial-gradient(46% 44% at 10% 92%, rgba(var(--primary-rgb), .10) 0%, transparent 70%),
+    radial-gradient(36% 32% at 48% 58%, rgba(201, 169, 97, .05) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(5, 8, 18, 0) 0%, rgba(5, 8, 18, .12) 70%, rgba(5, 8, 18, .26) 100%);
+}
+html[data-theme="day"] #conversation::after,
+html[data-theme="light"] #conversation::after,
+html[data-theme="ios"] #conversation::after {
+  background:
+    radial-gradient(58% 52% at 76% 4%, rgba(var(--primary-rgb), .12) 0%, transparent 66%),
+    radial-gradient(46% 44% at 10% 92%, rgba(var(--primary-rgb), .08) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .22) 100%);
+}
+#conv-main, #conv-empty, #messages { position: relative; z-index: 1; }
+
+/* ---------- Navigation rail ---------- */
+#nav-sidebar {
+  background: linear-gradient(180deg, var(--vxg-panel-1) 0%, var(--vxg-panel-2) 100%) !important;
+  -webkit-backdrop-filter: blur(var(--vxg-blur)) saturate(var(--vxg-saturate)) !important;
+  backdrop-filter: blur(var(--vxg-blur)) saturate(var(--vxg-saturate)) !important;
+  border-inline-end: 1px solid var(--vxg-hairline) !important;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .035), inset -1px 0 0 rgba(0, 0, 0, .18) !important;
+}
+#nav-sidebar .nav-item {
+  border-radius: 16px !important;
+  min-height: 48px !important;
+  transition: background .18s ease, box-shadow .18s ease, color .18s ease, transform .18s ease;
+}
+#nav-sidebar .nav-item:hover {
+  background: var(--vxg-control) !important;
+  box-shadow: var(--vxg-inset);
+}
+#nav-sidebar .nav-item.active {
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), .30), rgba(var(--primary-rgb), .075)) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .32), 0 10px 26px -16px rgba(var(--primary-rgb), .8) !important;
+}
+#nav-sidebar .nav-item.active .icon { filter: drop-shadow(0 2px 8px rgba(var(--primary-rgb), .5)); }
+
+/* ---------- Chat list ---------- */
+#chat-list-column {
+  background: linear-gradient(180deg, var(--vxg-panel-1) 0%, var(--vxg-panel-2) 100%) !important;
+  -webkit-backdrop-filter: blur(var(--vxg-blur)) saturate(var(--vxg-saturate)) !important;
+  backdrop-filter: blur(var(--vxg-blur)) saturate(var(--vxg-saturate)) !important;
+  border-inline-end: 1px solid var(--vxg-hairline) !important;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .03), 12px 0 48px -32px rgba(0, 0, 0, .8) !important;
+}
+.cl-head {
+  min-height: 54px !important;
+  padding: 6px 12px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .028), transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 1px solid var(--vxg-hairline) !important;
+  border-radius: 0 !important;
+  box-shadow: var(--vxg-inset) !important;
+}
+.cl-title { text-shadow: 0 4px 18px rgba(var(--primary-rgb), .28); }
+
+/* Folder strip: Telegram-style pills instead of underlined tabs. */
+#cl-tabs { gap: 6px !important; padding: 4px 8px !important; }
+/* The scroll mask already fades the strip end; the extra fade overlay was
+   painting a dark band over the first (active) pill in RTL. */
+.cl-tab-fade { display: none !important; }
+.vx-folder {
+  box-sizing: border-box !important;
+  height: 30px;
+  padding: 0 12px !important;
+  border: 1px solid var(--vxg-hairline) !important;
+  border-radius: 9px !important;
+  background: var(--vxg-control) !important;
+  color: var(--on-surface-variant) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: var(--vxg-inset);
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.vx-folder::after { display: none !important; content: none !important; }
+.vx-folder:hover {
+  background: var(--vxg-control-2) !important;
+  color: var(--on-surface) !important;
+}
+.vx-folder[aria-selected="true"] {
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, var(--primary-400, #5B86FF), var(--primary-600, #2F54EB)) !important;
+  border-color: rgba(255, 255, 255, .22) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 20px -12px rgba(var(--primary-rgb), .9), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+.vx-folder[aria-selected="true"]:hover { color: #fff !important; }
+.vx-folder .cnt { background: rgba(255, 255, 255, .18) !important; color: inherit !important; }
+.vx-folder[aria-selected="true"] .cnt { background: rgba(255, 255, 255, .28) !important; }
+.vx-folder-add {
+  height: 30px !important;
+  margin: 0 4px !important;
+  border-color: var(--vxg-hairline-strong) !important;
+  background: var(--vxg-control) !important;
+  box-shadow: var(--vxg-inset);
+}
+.vx-folder-add:hover { background: var(--vxg-control-2) !important; }
+
+.cl-search input {
+  background: var(--vxg-control) !important;
+  border: 1px solid var(--vxg-hairline) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--vxg-inset) !important;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.cl-search input:hover { background: var(--vxg-control-2) !important; }
+.cl-search input:focus {
+  background: var(--vxg-control-2) !important;
+  border-color: rgba(var(--primary-rgb), .38) !important;
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .12), var(--vxg-inset) !important;
+}
+
+.chat-item {
+  border-radius: 14px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  transition: background .18s ease, box-shadow .18s ease;
+}
+.chat-item .ci-surface {
+  min-width: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  background-image: none !important;
+  transition: background .18s ease, box-shadow .18s ease;
+}
+.chat-item .ci-last {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-item:hover { background: transparent !important; transform: none !important; }
+.chat-item:hover .ci-surface {
+  background: var(--vxg-control) !important;
+  box-shadow: var(--vxg-inset);
+}
+.chat-item.active { background: transparent !important; box-shadow: none !important; }
+.chat-item.active .ci-surface {
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), .24) 0%, rgba(var(--primary-rgb), .08) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .22), 0 10px 26px -20px rgba(var(--primary-rgb), .65) !important;
+}
+.chat-item.active::before { display: none !important; content: none !important; }
+.chat-item .ci-av .av,
+.chat-item .av.md {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), 0 4px 12px -6px rgba(0, 0, 0, .55);
+}
+.online-dot {
+  border-color: var(--vxg-panel-2) !important;
+  box-shadow: 0 0 0 2px rgba(6, 10, 20, .55), 0 0 10px rgba(var(--secondary-rgb), .8) !important;
+}
+.ci-badge {
+  box-shadow: 0 6px 16px -8px rgba(var(--primary-rgb), .9), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+
+/* ---------- Chat header ---------- */
+.conv-head {
+  background: linear-gradient(180deg, var(--vxg-header-1) 0%, var(--vxg-header-2) 100%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+  backdrop-filter: blur(26px) saturate(185%) !important;
+  border-bottom: 1px solid var(--vxg-hairline) !important;
+  box-shadow: var(--vxg-inset), 0 16px 36px -30px rgba(0, 0, 0, .9) !important;
+}
+.conv-head .nm { font-weight: 650 !important; letter-spacing: -.01em; }
+.conv-head .sub { color: color-mix(in srgb, var(--on-surface-variant) 88%, var(--primary)) !important; }
+.head-actions .icon-btn { border-radius: 50% !important; }
+.head-actions .icon-btn:hover { background: var(--vxg-control-2) !important; box-shadow: var(--vxg-inset); }
+
+/* ---------- Messages ---------- */
+#messages::before { content: ""; flex: 0 0 0; margin-top: auto; }
+
+#messages .msg > .bubble {
+  border: 1px solid var(--vxg-hairline) !important;
+  box-shadow: 0 12px 30px -24px rgba(0, 0, 0, .95), var(--vxg-inset) !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.msg:not(.mine):not(:has(.media)) > .bubble {
+  background-color: var(--vxg-incoming) !important;
+  background-image: var(--vxg-sheen) !important;
+}
+.msg.mine:not(:has(.media)) > .bubble {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 44%),
+    linear-gradient(135deg, var(--primary-400, #5B86FF), var(--primary-600, #2F54EB)) !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  box-shadow: 0 18px 38px -24px rgba(var(--primary-rgb), .8), inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+}
+.msg:has(.media) > .bubble { box-shadow: none !important; }
+.msg:hover > .bubble { transform: translateY(-1px); }
+.msg:has(.media):hover > .bubble { transform: none; }
+.msg-meta { opacity: .8 !important; font-size: 11px !important; }
+.msg-meta .msg-time { font-size: 11px !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.msg.mine .msg-meta { opacity: .94 !important; color: rgba(255, 255, 255, .94) !important; }
+
+/* Only the last bubble in a run carries the Telegram tail notch. */
+html[dir="rtl"] .msg.grp-first:not(:has(.media)) > .bubble,
+html[dir="rtl"] .msg.grp-mid:not(:has(.media)) > .bubble,
+html[dir="ltr"] .msg.grp-first:not(:has(.media)) > .bubble,
+html[dir="ltr"] .msg.grp-mid:not(:has(.media)) > .bubble {
+  border-radius: var(--tg-geo-msg-radius, 16px) !important;
+  box-shadow: 0 6px 18px -18px rgba(0, 0, 0, .9), var(--vxg-inset) !important;
+}
+
+.day-sep {
+  background: var(--vxg-control) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--vxg-hairline) !important;
+  box-shadow: var(--vxg-inset), 0 8px 20px -16px rgba(0, 0, 0, .7) !important;
+}
+.unread-sep { box-shadow: 0 8px 20px -18px rgba(var(--primary-rgb), .8), var(--vxg-inset); }
+
+.msg-av .av { box-shadow: 0 0 0 1.5px rgba(var(--primary-rgb), .35), 0 6px 14px -8px rgba(0, 0, 0, .8) !important; }
+
+.scroll-fab {
+  background: color-mix(in srgb, var(--vxg-menu) 76%, transparent) !important;
+  color: var(--primary) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--vxg-shadow-soft), var(--vxg-inset) !important;
+}
+
+/* ---------- Composer ---------- */
+.composer {
+  background: linear-gradient(180deg, var(--vxg-compose-1) 0%, var(--vxg-compose-2) 100%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--vxg-shadow-soft), var(--vxg-inset), 0 0 0 1px rgba(0, 0, 0, .12) !important;
+  contain: layout style !important;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.composer:focus-within {
+  border-color: rgba(var(--primary-rgb), .40) !important;
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .11), 0 18px 42px -26px rgba(0, 0, 0, .9), var(--vxg-inset) !important;
+}
+.composer textarea { background: transparent !important; }
+.composer textarea:focus { background: transparent !important; box-shadow: none !important; }
+.composer .tools button, .composer #composer-mic, .composer .send-btn {
+  border-radius: 14px;
+  transition: background .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.composer .tools button:hover, .composer #composer-mic:hover { background: var(--vxg-control-2) !important; }
+.composer .send-btn {
+  border-radius: 50% !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 48%), linear-gradient(135deg, var(--primary-400, #5B86FF), var(--primary-600, #2F54EB)) !important;
+  box-shadow: 0 12px 26px -14px rgba(var(--primary-rgb), .95), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+}
+.composer .send-btn:hover { transform: translateY(-1px) scale(1.04); }
+.composer .send-btn:active { transform: scale(.94); }
+
+/* ---------- Menus, dialogs and sheets ---------- */
+.vx-more-menu {
+  background: var(--vxg-menu) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(190%) !important;
+  backdrop-filter: blur(34px) saturate(190%) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--vxg-shadow), var(--vxg-inset-strong) !important;
+  padding: 6px !important;
+}
+.vx-more-item { border-radius: 10px !important; transition: background .14s ease, color .14s ease; }
+.vx-more-item:hover, .vx-more-item:focus-visible { background: var(--vxg-control-2) !important; }
+.vx-more-sep { background: var(--vxg-hairline) !important; margin: 5px 10px !important; }
+.vx-more-children {
+  background: var(--vxg-control) !important;
+  border: 1px solid var(--vxg-hairline) !important;
+  border-radius: 12px !important;
+}
+.vx-more-child { border-radius: 8px !important; }
+.vx-more-child:hover { background: var(--vxg-control-2) !important; }
+
+.u-pop-box, .u-pop .u-pop-box, .msg-ctx:not(.mobile), .attach-pop, .emoji-pop, .gm-sheet-card, .vx-palette-box {
+  background: var(--vxg-menu) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(185%) !important;
+  backdrop-filter: blur(32px) saturate(185%) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  box-shadow: var(--vxg-shadow), var(--vxg-inset-strong) !important;
+}
+.msg-ctx:not(.mobile) { border-radius: 14px !important; }
+.msg-ctx.mobile, .msg-sheet { background: var(--vxg-menu) !important; border-top: 1px solid var(--vxg-hairline-strong) !important; }
+.ctx-item { transition: background .14s ease; }
+.attach-pop .attach-opt:hover { background: var(--vxg-control-2) !important; }
+
+.tg-dialog {
+  background: var(--vxg-menu) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(190%) !important;
+  backdrop-filter: blur(36px) saturate(190%) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--vxg-shadow), var(--vxg-inset-strong) !important;
+}
+.tg-dialog-scrim, .gm-sheet-scrim, .u-pop-scrim {
+  background: rgba(3, 6, 15, .52) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+}
+html[data-theme="day"] .tg-dialog-scrim,
+html[data-theme="day"] .gm-sheet-scrim,
+html[data-theme="day"] .u-pop-scrim,
+html[data-theme="light"] .tg-dialog-scrim,
+html[data-theme="light"] .gm-sheet-scrim,
+html[data-theme="light"] .u-pop-scrim,
+html[data-theme="ios"] .tg-dialog-scrim,
+html[data-theme="ios"] .gm-sheet-scrim,
+html[data-theme="ios"] .u-pop-scrim { background: rgba(20, 28, 52, .28) !important; }
+
+.toast {
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border-color: var(--vxg-hairline-strong) !important;
+  box-shadow: var(--vxg-shadow-soft), var(--vxg-inset) !important;
+}
+
+/* ---------- Info panels: keep the existing blur budget, add depth only ---------- */
+.tg-panel-new, .vx-info-panel, .gm-panel {
+  box-shadow: -30px 0 90px -60px rgba(0, 0, 0, .95) !important;
+  border-inline-start: 1px solid var(--vxg-hairline) !important;
+}
+.vx-info-panel .vx-info-topbar {
+  background: linear-gradient(180deg, rgba(28, 40, 72, .86), rgba(14, 21, 42, .70)) !important;
+  border-color: var(--vxg-hairline-strong) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 18px 44px -26px rgba(0, 0, 0, .9) !important;
+}
+html[data-theme="day"] .vx-info-panel .vx-info-topbar,
+html[data-theme="light"] .vx-info-panel .vx-info-topbar,
+html[data-theme="ios"] .vx-info-panel .vx-info-topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .74)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 18px 40px -26px rgba(30, 42, 80, .35) !important;
+}
+.vx-info-panel .vx-card, .vx-info-panel .vx-tabs-sticky, .vx-info-panel .vx-hero {
+  border-color: var(--vxg-hairline) !important;
+  box-shadow: var(--vxg-inset), 0 18px 40px -36px rgba(0, 0, 0, .9) !important;
+}
+/* RTL tabs fade only at the scroll end, never over the first tab. The first
+   10px are fully clear so a sliver of the next tab cannot read as a stray
+   glyph at the panel edge. */
+[dir="rtl"] .vx-info-panel .vx-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 10px, #000 34px, #000 100%) !important;
+  mask-image: linear-gradient(90deg, transparent 0, transparent 10px, #000 34px, #000 100%) !important;
+}
+[dir="ltr"] .vx-info-panel .vx-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent calc(100% - 10px), transparent 100%) !important;
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent calc(100% - 10px), transparent 100%) !important;
+}
+.vx-info-panel .vx-tab-fade { display: none !important; }
+.vx-info-panel .vx-quick button, .vx-info-panel .vx-quick a { transition: background .16s ease, transform .16s ease, box-shadow .16s ease; }
+.vx-info-panel .vx-quick button:hover, .vx-info-panel .vx-quick a:hover {
+  background: var(--vxg-control-2) !important;
+  box-shadow: var(--vxg-inset);
+  transform: translateY(-1px);
+}
+
+/* ---------- Empty conversation ---------- */
+.conv-empty .ce-mark {
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+  box-shadow: 0 30px 70px -26px rgba(var(--primary-rgb), .7), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+}
+.conv-empty .ce-hints span, .conv-empty .ce-cta .btn {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--vxg-hairline) !important;
+  box-shadow: var(--vxg-inset) !important;
+}
+.conv-empty .ce-hints span { background: var(--vxg-control) !important; }
+
+/* ---------- PWA install prompt ---------- */
+#pwa-banner {
+  top: calc(64px + env(safe-area-inset-top)) !important;
+  bottom: auto !important;
+  width: min(380px, calc(100vw - 32px)) !important;
+  padding: 6px 6px 6px 14px !important;
+  border-radius: 999px !important;
+  background: var(--vxg-menu) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+  backdrop-filter: blur(26px) saturate(185%) !important;
+  border: 1px solid var(--vxg-hairline-strong) !important;
+  box-shadow: var(--vxg-shadow-soft), var(--vxg-inset) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+}
+#pwa-banner .pwa-banner-install {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(135deg, var(--primary-400, #5B86FF), var(--primary-600, #2F54EB));
+  box-shadow: 0 8px 18px -10px rgba(var(--primary-rgb), .9), inset 0 1px 0 rgba(255, 255, 255, .3);
+  font-size: 12px;
+  font-weight: 750;
+}
+#pwa-banner .pwa-banner-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#pwa-banner .pwa-banner-close:hover { background: var(--vxg-control-2); color: var(--on-surface); }
+
+/* ---------- Bottom dock / mobile chrome ---------- */
+#command-dock {
+  background: linear-gradient(180deg, transparent, var(--vxg-panel-2)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border-top: 1px solid var(--vxg-hairline);
+}
+.dock-item { border-radius: 14px !important; }
+.dock-item.active { background: var(--vxg-control-2) !important; box-shadow: var(--vxg-inset); }
+
+@media (max-width: 719px) {
+  .composer { border-radius: 22px !important; }
+  .conv-head { -webkit-backdrop-filter: blur(24px) saturate(180%) !important; backdrop-filter: blur(24px) saturate(180%) !important; }
+  #nav-sidebar, #chat-list-column { -webkit-backdrop-filter: blur(24px) saturate(170%) !important; backdrop-filter: blur(24px) saturate(170%) !important; }
+  /* On the list (no room) the top strip is search + folders: float the
+     install pill above the bottom dock instead of covering them. */
+  body.has-bottom-nav #pwa-banner {
+    top: auto !important;
+    bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer, .bubble, .chat-item, .vx-more-menu, .tg-dialog { transition-duration: .001ms !important; }
+}
