@@ -419,10 +419,12 @@ Final menu/video pass: `f12e8c6` — `final(menu): bottom-right user menu, topba
 Final alignment pass: `a82e286` — `fix(menu): anchor user menu beside button and clear hero avatar`.
 Glass/aurora/detail pass: `4bc1570` - `feat(ui): real glass surfaces, aurora depth and Telegram detail pass`.
 Telegram action tiles: `0a14113` - `feat(info): telegram-style profile action tiles`.
+Media/dialog pass: `63ba63a` - `feat(media): telegram video viewer, dedicated music player and centered dialogs`.
 No push was performed.
 
-Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 631 entries, ≈27.8 MB,
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 675 entries, ≈31.3 MB,
 Deflate level 9, CRC32/extraction OK, no `.env`, secrets, `node_modules`, `.git` or temp DB paths.
-It contains the changed source (including `public/tg/glass.css`), the centralized geometry layer, all
-tests/tools, reference spec, final report, measurements, verification log, official Telegram reference and
-the full comparison tree.
+It contains the changed source (`public/app.js`, `style.css`, `components.css`, `icons.js`,
+`public/tg/*`, `index.html`, `sw.js`), the centralized geometry layer, the media verification script and
+39 screenshots, all tests/tools, reference spec, final report, measurements, verification log, official
+Telegram reference and the full comparison tree.
