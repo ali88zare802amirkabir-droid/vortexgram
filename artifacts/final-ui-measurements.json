@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T14:01:43.172Z",
+  "generatedAt": "2026-12-06T14:51:41.843Z",
   "viewportCount": 6,
   "entities": [
     "user",
@@ -3362,8 +3362,8 @@
       "element": ".vx-info-panel",
       "metric": "backdropLayers",
       "expected": 4,
-      "actual": 3,
-      "diff": -1,
+      "actual": 2,
+      "diff": -2,
       "pass": true,
       "note": ""
     },
@@ -3373,10 +3373,10 @@
       "element": ".vx-info-scroll",
       "metric": "verticalScrollable",
       "expected": ">=0",
-      "actual": true,
+      "actual": false,
       "diff": 1,
       "pass": true,
-      "note": "true"
+      "note": "false"
     },
     {
       "entity": "channel",
@@ -3879,10 +3879,10 @@
       "element": ".vx-info-scroll",
       "metric": "verticalScrollable",
       "expected": ">=0",
-      "actual": true,
+      "actual": false,
       "diff": 1,
       "pass": true,
-      "note": "true"
+      "note": "false"
     },
     {
       "entity": "user",

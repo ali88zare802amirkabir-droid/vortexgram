@@ -516,12 +516,77 @@ html[data-theme="ios"] .vx-info-panel .vx-info-topbar {
   mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent calc(100% - 10px), transparent 100%) !important;
 }
 .vx-info-panel .vx-tab-fade { display: none !important; }
-.vx-info-panel .vx-quick button, .vx-info-panel .vx-quick a { transition: background .16s ease, transform .16s ease, box-shadow .16s ease; }
-.vx-info-panel .vx-quick button:hover, .vx-info-panel .vx-quick a:hover {
-  background: var(--vxg-control-2) !important;
-  box-shadow: var(--vxg-inset);
-  transform: translateY(-1px);
+
+/* ---------- Profile quick actions ----------
+   Telegram Web K `PeerProfile.Actions` + `.btn-tile`: one flex row of equal
+   58px tiles, icon 24px over a 12px single-line label, 8px gap, 16px radius.
+   The row never wraps — what does not fit is capped in the markup and lives
+   in the more menu, exactly like `PEER_PROFILE_ACTIONS_MAX = 4`. */
+.vx-info-panel .vx-quick {
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: stretch;
+  gap: 8px !important;
+  padding: 2px 16px 12px !important;
 }
+.vx-info-panel .vx-quick .vx-action-card {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 58px;
+  min-height: 58px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--vxg-control);
+  color: var(--on-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  box-shadow: var(--vxg-inset);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .12s ease;
+}
+@media (hover: hover) {
+  .vx-info-panel .vx-quick .vx-action-card:hover {
+    background: var(--vxg-control-2);
+    color: var(--on-surface);
+    border-color: transparent;
+    box-shadow: var(--vxg-inset);
+    transform: none;
+  }
+}
+.vx-info-panel .vx-quick .vx-action-card:active { transform: scale(.97); }
+.vx-info-panel .vx-quick .vx-action-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  color: inherit;
+  flex: 0 0 auto;
+}
+.vx-info-panel .vx-quick .vx-action-ic .icon { width: 24px; height: 24px; stroke-width: 1.9; }
+.vx-info-panel .vx-quick .vx-action-label {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+/* The join tile keeps Telegram's flat tile shape but wears the Vortex accent,
+   so it still reads as the primary action in every theme. */
+.vx-info-panel .vx-quick .vx-action-card.vx-action-primary {
+  background: rgba(var(--primary-rgb, 79, 124, 255), .18);
+  color: var(--on-surface);
+  border-color: transparent;
+  box-shadow: var(--vxg-inset), inset 0 0 0 1px rgba(var(--primary-rgb, 79, 124, 255), .28);
+}
+.vx-info-panel .vx-quick .vx-action-card.vx-action-primary .vx-action-ic { color: var(--primary-400, #7FA2FF); }
 
 /* ---------- Empty conversation ---------- */
 .conv-empty .ce-mark {

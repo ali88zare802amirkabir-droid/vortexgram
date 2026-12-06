@@ -299,6 +299,46 @@ Verified at 1360×886, 390×844 and 360×800 in night, day, light, iOS and AMOLE
 509/509 info-panel measurements, zero console errors. `glass.css` is loaded as `?v=2` and precached by the
 service worker (`vortex-v387`).
 
+## 8j. Telegram profile action row (`PeerProfile.Actions`)
+
+The user/group/channel info panel used a 4-5 column CSS grid of bordered 91x76 cards (icon in a 48px
+circle over a label). On a phone that read as four detached cards, a shape Telegram's mobile profile
+does not have.
+
+Reference (Telegram Web K, local source):
+
+- `src/components/peerProfile.tsx:1378` `PeerProfile.Actions` - one row in the order Message/Open,
+  Join, Call, Mute, Video chat, Discussion, Leave. `PEER_PROFILE_ACTIONS_MAX = 4` (line 1370) caps the
+  row; everything that does not fit moves into "more".
+- `src/components/buttonTsx.tsx:135` `Button.Tile` and `_button.scss:1257` `.btn-tile`:
+  `flex: 1 1 0`, height 3.625rem (58px), padding 0 .25rem, radius 16px, 24px icon over a 12px
+  single-line label, 2px gap, no border.
+- `_profile.scss` `.profile-actions`: a single flex row, .5rem gap, 1rem inline inset, .75rem bottom.
+
+Implementation:
+
+- `.vx-info-panel .vx-quick` is now `display: flex` (the grid override is neutralised), 8px gap,
+  16px inline padding, 12px bottom.
+- Tiles: `flex: 1 1 0`, 58px high, 16px radius, no border, no backdrop blur, the glass
+  `--vxg-control` fill plus the inset highlight; 24px icon and a 12px ellipsized label.
+- Hover is scoped to `@media (hover: hover)` so it cannot stick after a tap; press scales to .97.
+- The markup caps the row at four tiles. User: Message, Call, Mute, More. Group/channel:
+  join, mute, share, manage (first three) plus More. Bot: Message, Share, More. "Leave" is no longer a
+  fifth tile; it lives in the More menu, where it was already present (the fifth card was the main
+  cause of the fragmented row).
+- The join tile keeps the flat tile shape but wears the Vortex accent (`--primary-rgb` at 18%, a 1px
+  accent inset ring and an accent icon), so the primary action still reads as primary in every theme.
+
+Verified in the live app at 390x844 and 360x800 in night, day and AMOLED:
+
+- user 4 tiles 83px / 76px wide, group 3 tiles 113px / 103px, channel 4 tiles 83px / 76px;
+- every row 58px high, 16px radius, 0px border, one unique y per row (single line, no wrap);
+- the More tile opens the anchored menu under the row and still lists "Leave group/channel";
+- 125/125 geometry checks, 509/509 info-panel checks, zero console errors.
+
+Assets: `tg/glass.css?v=4`, `tg/user-info.js?v=59`, `tg/group-info.js?v=37`, `tg/bot-info.js?v=12`,
+service worker `vortex-v389`.
+
 ## 9. Limitations
 
 - No running Telegram Desktop build was available; the official screenshot is the only rendered reference

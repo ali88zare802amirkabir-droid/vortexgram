@@ -191,16 +191,18 @@
       h += '</section>';
 
       h += '<section class="vx-quick" data-stagger="1">';
-      var quickBtn = function(act, label, icon, primary){ return '<button type="button" class="vx-action-card' + (primary?' vx-action-primary':'') + '" data-act="' + act + '"><span class="vx-action-ic">' + I(icon) + '</span><span class="vx-action-label">' + label + '</span></button>'; };
+      var quickBtn = function(a){ return '<button type="button" class="vx-action-card' + (a.primary?' vx-action-primary':'') + '" data-act="' + a.act + '"><span class="vx-action-ic">' + I(a.icon) + '</span><span class="vx-action-label">' + a.label + '</span></button>'; };
       var subscribed = !!info.isMember || !!info.subscribed || info.myRole;
-      if (isCh) {
-        h += subscribed ? quickBtn('leave', 'خروج از کانال', 'log-out') : quickBtn('subscribe', 'عضویت', 'plus', true);
-      }
-      h += quickBtn('mute', isMutedRoom ? 'اعلان روشن' : 'بیصدا', isMutedRoom ? 'bell' : 'bell-off');
-      if (isCh) h += quickBtn('share', 'اشتراک', 'share');
-      if (S() && S().isStaff) h += quickBtn('manage', isCh ? 'مدیریت کانال' : 'مدیریت گروه', 'settings');
-      if (!isCh) h += quickBtn('leave', 'خروج از گروه', 'log-out');
-      h += quickBtn('more', 'بیشتر', 'more-horizontal');
+      /* Telegram caps the profile action row at 4 tiles, "more" included; leave
+         and the rest live in the more menu. Same order as Web K: join, mute,
+         share, manage — then more. */
+      var quickActs = [];
+      if (isCh && !subscribed) quickActs.push({act:'subscribe', label:'عضویت', icon:'plus', primary:true});
+      quickActs.push({act:'mute', label: isMutedRoom ? 'اعلان روشن' : 'بی‌صدا', icon: isMutedRoom ? 'bell' : 'bell-off'});
+      if (isCh && subscribed) quickActs.push({act:'share', label:'اشتراک', icon:'share'});
+      if (S() && S().isStaff) quickActs.push({act:'manage', label: isCh ? 'مدیریت کانال' : 'مدیریت گروه', icon:'settings'});
+      quickActs.slice(0, 3).forEach(function(a){ h += quickBtn(a); });
+      h += quickBtn({act:'more', label:'بیشتر', icon:'more-horizontal'});
       h += '</section>';
 
       var infoRows = '';

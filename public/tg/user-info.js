@@ -37,7 +37,6 @@
   var reloadIcons = VXS.reloadIcons || function(scope){ try { if (window.lucide) lucide.createIcons(scope || document); } catch(e){} };
   var toastMsg = VXS.toastMsg || function(m){ if (typeof toast === 'function') toast(m); };
 
-  function mobile() { return window.innerWidth < 768; }
   function initial(name) {
     var s = String(name || '').trim();
     return (s.charAt(0) || 'U').toUpperCase();
@@ -384,7 +383,6 @@
 
       panel.innerHTML = h;
       var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
-      var quickEl = panel.querySelector('.vx-quick'); if (quickEl) quickEl.style.setProperty('--vx-quick-cols', String(Math.min(actions.length, mobile() ? 3 : 5)));
       var heroEl = panel.querySelector('.vx-hero');
       if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '124, 92, 252'); sampleAvatarColor(u.avatar, heroEl); }
       panel.style.setProperty('--vx-c', '0');
