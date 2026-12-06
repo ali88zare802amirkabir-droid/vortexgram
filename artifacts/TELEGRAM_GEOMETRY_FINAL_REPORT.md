@@ -318,9 +318,11 @@ Final menu/topbar polish: `a539e0d` — `polish(group): final menu, folder dropd
 Final per-panel pass: `2a36155` — `final(info): per-panel menus, contact actions, bot groups and channel labels`.
 Final menu/video pass: `f12e8c6` — `final(menu): bottom-right user menu, topbar cleanup and video viewer polish`.
 Final alignment pass: `a82e286` — `fix(menu): anchor user menu beside button and clear hero avatar`.
+Glass/aurora/detail pass: `4bc1570` — `feat(ui): real glass surfaces, aurora depth and Telegram detail pass`.
 No push was performed.
 
-Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 603 entries, ≈24.5 MB,
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 631 entries, ≈27.8 MB,
 Deflate level 9, CRC32/extraction OK, no `.env`, secrets, `node_modules`, `.git` or temp DB paths.
-It contains the changed source, the centralized geometry layer, all tests/tools, reference spec, final report,
-measurements, verification log, official Telegram reference and the full comparison tree.
+It contains the changed source (including `public/tg/glass.css`), the centralized geometry layer, all
+tests/tools, reference spec, final report, measurements, verification log, official Telegram reference and
+the full comparison tree.
