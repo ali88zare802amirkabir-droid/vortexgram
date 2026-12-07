@@ -636,3 +636,7 @@ This pass matches four handheld surfaces against the local Telegram Web K source
 Current asset versions after this pass: `style.css?v=225`, `tg/telegram-native.css?v=22`,
 `tg/tg-geometry.css?v=16`, `tg/glass.css?v=5`, `app.js?v=270`, `tg/group-info.js?v=42`,
 `tg/user-info.js?v=67`; service worker `vortex-v403`.
+
+Commit: `4f76239` — `feat(ui): telegram-mobile chat surfaces, centred info card and perf pass`.
+Deliverable rebuilt: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 726 entries, ≈40.8 MB
+(40,810,832 bytes), Deflate level 9, extracted 726 files OK. No push performed.
