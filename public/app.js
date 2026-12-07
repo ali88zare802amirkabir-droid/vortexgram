@@ -3658,7 +3658,9 @@ function vxmEnsure() {
   const conv = document.getElementById('conv-main');
   if (conv) {
     const head = conv.querySelector('.conv-head');
-    if (head && head.parentNode === conv) conv.insertBefore(plate, head.nextSibling);
+    const topWrap = conv.querySelector('.conv-top');
+    if (topWrap && head && head.parentNode === topWrap) topWrap.insertBefore(plate, head.nextSibling);
+    else if (head && head.parentNode === conv) conv.insertBefore(plate, head.nextSibling);
     else conv.insertBefore(plate, conv.firstChild);
   } else {
     document.body.appendChild(plate);
@@ -5929,7 +5931,7 @@ function buildAttachPopContent(pop, mobileSheet) {
   if (mobileSheet) {
     pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
       + '<div class="attach-options" role="none">'
-      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
+      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><span class="attach-tile" data-t="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i></span><span>' + it.label + '</span></button>').join('')
       + '</div>';
   } else {
     pop.innerHTML = '<div class="attach-options" role="none">'
@@ -7486,6 +7488,7 @@ function openMsgCtx(m, anchor, pos) {
   var sep = document.createElement('div'); sep.className = 'ctx-sep'; el.appendChild(sep);
 
   var acts = document.createElement('div'); acts.className = 'ctx-actions';
+  var lastActSep = false;
   var mk = function(label, icon, fn, show) {
     if (show === false) return;
     var b = document.createElement('button'); b.type = 'button';
@@ -7493,14 +7496,21 @@ function openMsgCtx(m, anchor, pos) {
     b.innerHTML = ic(icon) + '<span>' + label + '</span>';
     b.onclick = function(ev) { ev.stopPropagation(); closeMsgCtx(); fn(); };
     acts.appendChild(b);
+    lastActSep = false;
+  };
+  var actSep = function() {
+    if (lastActSep || !acts.children.length) return;
+    var d = document.createElement('div'); d.className = 'ctx-sep';
+    d.setAttribute('role', 'separator'); acts.appendChild(d); lastActSep = true;
   };
   mk('پاسخ', 'reply', function() { setReply(m); });
+  mk('رونوشت', 'clipboard', function() { copyText(m.content || ''); });
   if (canPinMessages(state.room)) {
     var isPinned = ((state.pinned[state.room] || []).indexOf(m.id) >= 0);
     mk(isPinned ? 'برداشتن سنجاق' : 'پین', 'pin', function() { pinToggle(m.id, 'global'); });
     mk(isPinned ? 'برداشتن سنجاق از من' : 'پین فقط برای من', 'pin-off', function() { pinToggle(m.id, 'personal'); });
   }
-  mk('رونوشت', 'clipboard', function() { copyText(m.content || ''); });
+  actSep();
   mk('فوروارد', 'forward', function() { openForward(m.id); });
   /* ── فاز ۳: ذخیره (نشانک) — همیشه در دسترس و خصوصیِ کاربر ── */
   var bmKey = (m.roomId || state.room) + '|' + m.id;
@@ -7557,11 +7567,14 @@ function openMsgCtx(m, anchor, pos) {
     mk('شروع مسیریابی', 'navigation', function() { window.VXMapOpenApps(g.lat, g.lon, g.label || ''); }, true);
     mk('رونوشت مختصات', 'clipboard', function() { copyText(g.lat + ', ' + g.lon); }, true);
   }
+  actSep();
   if (m.from === state.me.username) mk('ویرایش', 'edit-3', function() { uPrompt('ویرایش پیام', m.content, 'متن جدید پیام').then(function(t) { if (t && state.ws) state.ws.send(JSON.stringify({ type: 'edit-message', roomId: state.room, id: m.id, content: t })); }); });
   if (m.edited || (Array.isArray(m.edits) && m.edits.length)) mk('تاریخچه ویرایش', 'history', function() { showEditHistory(m); });
   if (m.from === state.me.username || (state.me && state.me.isAdmin)) mk('حذف', 'trash-2', function() { askDeleteScope().then(function(d) { if (d) sendDeleteMsg(m.id, d.forEveryone); }); });
   if (!(state.me && state.me.isAdmin)) mk('گزارش', 'shield', function() { reportMsg(m); });
+  actSep();
   mk('انتخاب', 'check-square', function() { toggleSelectMsg(m.id); });
+  if (lastActSep && acts.lastChild) acts.removeChild(acts.lastChild);
   el.appendChild(acts);
 
   el._anchor = (anchor && anchor.nodeType) ? anchor : null;
@@ -7573,25 +7586,31 @@ function openMsgCtx(m, anchor, pos) {
 }
 function positionMsgCtx(el, anchorEl, pt) {
   var pad = 8, vw = window.innerWidth, vh = window.innerHeight;
+  var isMobileCtx = el.classList.contains('mobile');
+  var pillH = isMobileCtx ? 56 : 0;
   el.style.maxWidth = Math.max(180, vw - pad * 2) + 'px';
   el.style.maxHeight = (vh - pad * 2) + 'px';
-  var mw = el.offsetWidth || 210, mh = el.offsetHeight || 320;
+  var mw = el.offsetWidth || 210, mh = (el.offsetHeight || 320) + pillH;
+  var topPad = pad + pillH;
   var top, left;
   if (pt && typeof pt.x === 'number' && typeof pt.y === 'number') {
     /* میان لمس قرار می‌گیرد: ترجیحاً بالای انگشت، در صورت نبود جا پایین آن */
     var gap = 6;
-    top = (pt.y - mh - gap >= pad) ? pt.y - mh - gap : Math.max(pad, pt.y + gap);
+    top = (pt.y - mh - gap >= topPad) ? pt.y - mh - gap : Math.max(topPad, pt.y + gap);
     top = Math.min(top, vh - mh - pad);
     left = Math.max(pad, Math.min(pt.x - Math.round(mw / 2), vw - mw - pad));
   } else {
     var r = anchorEl && anchorEl.isConnected ? anchorEl.getBoundingClientRect() : null;
     if (!r || (r.width === 0 && r.height === 0)) {
-      top = Math.max(pad, vh - mh - pad); left = pad;
+      top = Math.max(topPad, vh - mh - pad); left = pad;
     } else {
       top = r.bottom + pad;                       /* باز شدن زیر پیام ترجیح داده می‌شود */
       if (top + mh + pad > vh) top = r.top - mh - pad; /* اگر جا نبود، بالای پیام */
-      top = Math.max(pad, Math.min(top, vh - mh - pad));
+      top = Math.max(topPad, Math.min(top, vh - mh - pad));
       left = Math.max(pad, Math.min(r.left, vw - mw - pad));
+      if (el.classList.contains('mobile') && anchorEl && anchorEl.closest && anchorEl.closest('.msg.mine')) {
+        left = Math.max(pad, Math.min(r.right - mw, vw - mw - pad));
+      }
       if (r.left < pad || r.right > vw - pad) {       /* نزدیک لبه → به سمت داخل جابه‌جا شو */
         var innerRight = vw - pad - mw;
         var innerLeft = pad;
@@ -9197,16 +9216,26 @@ function openAvatarCrop(file, onDone) {
   const url = URL.createObjectURL(file);
   let img = new Image();
   img.onload = function () {
-    const SIZE = 512, VIEW = 260;
+    const SIZE = 512;
+    const VIEW = Math.max(180, Math.min(340, Math.round(Math.min(window.innerWidth * 0.78, window.innerHeight * 0.46))));
     let zoom = 1, ox = 0, oy = 0;
     let minZoom = (img.naturalWidth > 0 && img.naturalHeight > 0)
       ? Math.max(VIEW / img.naturalWidth, VIEW / img.naturalHeight) : 1;
+    const MAX_FACTOR = 5;
     const m = document.createElement('div'); m.className = 'modal-ov vx-crop-ov';
-    m.innerHTML = '<div class="modal crop-modal"><div class="modal-head"><b>برش تصویر</b><button class="icon-btn" data-close aria-label="بستن برش تصویر">✕</button></div>'
-      + '<div class="pe-crop-circular" id="pe-crop-circular"><div class="crop-stage" id="crop-stage"><div class="crop-img" id="crop-img"></div><div class="crop-grid"></div></div></div>'
-      + '<div class="crop-controls"><span class="crop-ico">' + ic('zoom-out') + '</span><input type="range" id="crop-zoom" min="0" max="100" value="0" aria-label="بزرگنمایی"><span class="crop-ico">' + ic('zoom-in') + '</span><button type="button" class="crop-rotate" id="crop-rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">' + ic('rotate-cw') + '</button></div>'
-      + '<div class="crop-tip">تصویر را بکشید، زوم و بچرخانید — دقیقاً همین قسمت به صورت دایره برای بقیه نمایش داده می‌شود</div>'
-      + '<div class="modal-actions"><button class="btn ghost" id="crop-cancel">لغو</button><button class="btn primary" id="crop-ok">' + ic('check') + ' ذخیره</button></div></div>';
+    m.innerHTML = '<div class="vx-crop" role="dialog" aria-modal="true" aria-label="برش تصویر">'
+      + '<div class="vx-crop-top">'
+      + '<button type="button" class="vx-crop-btn" id="crop-cancel" aria-label="لغو">' + ic('x') + '</button>'
+      + '<div class="vx-crop-title">برش تصویر</div>'
+      + '<button type="button" class="vx-crop-btn primary" id="crop-ok" aria-label="ذخیره">' + ic('check') + '</button>'
+      + '</div>'
+      + '<div class="vx-crop-canvas"><div class="vx-crop-view" id="crop-stage"><div class="crop-img" id="crop-img"></div></div><div class="vx-crop-ring" aria-hidden="true"></div></div>'
+      + '<div class="vx-crop-bottom"><div class="vx-crop-tools">'
+      + '<button type="button" class="vx-crop-tool" id="crop-rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">' + ic('rotate-cw') + '</button>'
+      + '<div class="vx-crop-zoom">' + ic('zoom-out') + '<input type="range" id="crop-zoom" min="0" max="100" value="0" aria-label="بزرگنمایی">' + ic('zoom-in') + '</div>'
+      + '</div><div class="vx-crop-hint">برای جابه‌جایی بکشید، با دو انگشت زوم کنید</div></div>'
+      + '</div>';
+    m.style.setProperty('--crop-size', VIEW + 'px');
     document.body.appendChild(m);
     applyIcons(m);
     const stage = m.querySelector('#crop-stage');
@@ -9220,28 +9249,68 @@ function openAvatarCrop(file, onDone) {
       imgEl.style.backgroundSize = dispW + 'px ' + dispH + 'px';
       imgEl.style.backgroundPosition = (-ox) + 'px ' + (-oy) + 'px';
     }
+    function setZoom(next, keepCenter) {
+      const prev = zoom;
+      zoom = Math.max(minZoom, Math.min(minZoom * MAX_FACTOR, next));
+      if (keepCenter && prev > 0) {
+        const cx = (ox + VIEW / 2) / prev, cy = (oy + VIEW / 2) / prev;
+        ox = cx * zoom - VIEW / 2; oy = cy * zoom - VIEW / 2;
+      }
+      const zi = m.querySelector('#crop-zoom');
+      if (zi) zi.value = String(Math.round(((zoom / minZoom - 1) / (MAX_FACTOR - 1)) * 100));
+      apply();
+    }
     let dragging = false, sx = 0, sy = 0, sox = 0, soy = 0;
+    let pinchDist = 0, pinchZoom = 1;
+    const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     const start = (ev) => {
+      if (ev.touches) {
+        if (ev.touches.length === 2) {
+          dragging = false; pinchDist = touchDist(ev.touches); pinchZoom = zoom;
+          return;
+        }
+        if (ev.touches.length !== 1) return;
+      }
       const t = ev.touches ? ev.touches[0] : ev;
       dragging = true; sx = t.clientX; sy = t.clientY; sox = ox; soy = oy;
+      m.classList.add('is-drag');
       if (ev.cancelable) ev.preventDefault();
     };
     const move = (ev) => {
+      if (ev.touches && ev.touches.length === 2 && pinchDist > 0) {
+        setZoom(pinchZoom * (touchDist(ev.touches) / pinchDist), true);
+        if (ev.cancelable) ev.preventDefault();
+        return;
+      }
       if (!dragging) return;
       const t = ev.touches ? ev.touches[0] : ev;
-      ox = sox + (t.clientX - sx); oy = soy + (t.clientY - sy);
+      const touch = ev.touches ? 1.15 : 1;
+      ox = sox + (t.clientX - sx) * touch; oy = soy + (t.clientY - sy) * touch;
       apply();
       if (ev.cancelable) ev.preventDefault();
     };
-    const end = () => { dragging = false; };
+    const end = (ev) => {
+      if (ev && ev.touches && ev.touches.length) return;
+      dragging = false; pinchDist = 0;
+      m.classList.remove('is-drag');
+    };
     stage.addEventListener('mousedown', start);
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', end);
     stage.addEventListener('touchstart', start, { passive: false });
     stage.addEventListener('touchmove', move, { passive: false });
     stage.addEventListener('touchend', end, { passive: true });
+    stage.addEventListener('touchcancel', end, { passive: true });
+    const onWheel = (ev) => {
+      if (!ev.deltaY) return;
+      ev.preventDefault();
+      setZoom(zoom * (ev.deltaY < 0 ? 1.08 : 1 / 1.08), true);
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
     const zoomInput = m.querySelector('#crop-zoom');
-    zoomInput.addEventListener('input', () => { zoom = minZoom + (zoomInput.value / 100) * 4; apply(); });
+    if (zoomInput) zoomInput.addEventListener('input', () => {
+      setZoom(minZoom * (1 + (zoomInput.value / 100) * (MAX_FACTOR - 1)), true);
+    });
     zoom = minZoom; apply();
     const rotateBtn = m.querySelector('#crop-rotate');
     if (rotateBtn) rotateBtn.onclick = () => {
@@ -9256,7 +9325,7 @@ function openAvatarCrop(file, onDone) {
       ni.onload = () => {
         img = ni;
         minZoom = Math.max(VIEW / img.naturalWidth, VIEW / img.naturalHeight);
-        zoom = minZoom; ox = 0; oy = 0; zoomInput.value = '0';
+        zoom = minZoom; ox = 0; oy = 0; if (zoomInput) zoomInput.value = '0';
         imgEl.style.backgroundImage = 'url(' + data + ')';
         apply();
       };
@@ -9274,6 +9343,7 @@ function openAvatarCrop(file, onDone) {
     function cleanup() {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', end);
+      stage.removeEventListener('wheel', onWheel);
       const esc = m._esc; if (esc) document.removeEventListener('keydown', esc);
       URL.revokeObjectURL(url);
       m.remove();

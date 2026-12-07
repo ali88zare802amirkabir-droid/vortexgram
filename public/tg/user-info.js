@@ -10,6 +10,28 @@
   function V() { return window.VXGroupSettings; }
   function S() { return V() && V()._S ? V()._S : {}; }
   function escT(s) { return V() && V()._escT ? V()._escT(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); }
+/* Human-readable "last seen": the server may hand us an epoch (ms or s) or an
+   ISO string. Never print a raw 13-digit timestamp like 1795523179110. */
+function vxSeenText(raw) {
+  if (raw == null || raw === '') return '';
+  var n = 0;
+  if (typeof raw === 'number') n = raw;
+  else {
+    var s = String(raw).trim();
+    if (/^\d{9,}$/.test(s)) n = parseInt(s, 10);
+    else { var t = Date.parse(s); if (!isNaN(t)) n = t; }
+  }
+  if (!n || isNaN(n)) return String(raw);
+  if (n < 1e12) n *= 1000;
+  var d = new Date(n), now = Date.now(), diff = Math.max(0, (now - n) / 1000);
+  if (diff < 90) return 'همین حالا';
+  if (diff < 3600) return Math.max(1, Math.round(diff / 60)) + ' دقیقه پیش';
+  if (diff < 86400) return Math.max(1, Math.round(diff / 3600)) + ' ساعت پیش';
+  if (diff < 172800) return 'دیروز';
+  try { return new Intl.DateTimeFormat('fa-IR', { month: 'long', day: 'numeric' }).format(d); }
+  catch (e) { return d.toLocaleDateString(); }
+}
+try { window.vxSeenText = vxSeenText; } catch (e) {}
   function escA(s) { return V() && V()._escA ? V()._escA(s) : escT(s); }
   var VX_ICON_MAP = {
     'bell': 'vxi-bell', 'bell-off': 'vxi-bell-off', 'more-vertical': 'vxi-more-h', 'more-horizontal': 'vxi-more-h', 'ellipsis': 'vxi-more-h',
@@ -259,11 +281,11 @@
       if (u.online) {
         statusHtml = '<span class="vx-status-dot" aria-hidden="true"></span><span>آنلاین</span>';
       } else {
-        var ls = String(u.lastSeen || '').trim();
+        var ls = vxSeenText(u.lastSeen);
         statusHtml = '<span>' + escT(ls ? ('آخرین بازدید: ' + ls) : 'آخرین بازدید: اخیراً') + '</span>';
       }
 
-       var topStatus = u.online ? 'آنلاین' : ('آخرین بازدید: ' + String(u.lastSeen || 'اخیراً'));
+       var topStatus = u.online ? 'آنلاین' : ('آخرین بازدید: ' + (vxSeenText(u.lastSeen) || 'اخیراً'));
       // badges
       var badges = '';
       if (u.verified || u.isVerified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';

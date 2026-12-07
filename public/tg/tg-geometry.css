@@ -273,7 +273,7 @@
 .modal { border-radius: var(--tg-geo-modal-radius) !important; padding: 20px !important; width: min(420px, 92vw) !important; }
 .u-pop-box { border-radius: var(--tg-geo-modal-radius) !important; }
 .msg-ctx:not(.mobile) { border-radius: var(--tg-geo-menu-radius) !important; width: min(280px, calc(100vw - 16px)) !important; }
-.msg-ctx.mobile { border-radius: 14px 14px 0 0 !important; }
+.msg-ctx.mobile { border-radius: 16px !important; }
 .msg-sheet, .gm-sheet-card { border-radius: var(--tg-geo-sheet-radius) var(--tg-geo-sheet-radius) 0 0 !important; }
 .vx-palette-box { border-radius: var(--tg-geo-modal-radius) !important; }
 

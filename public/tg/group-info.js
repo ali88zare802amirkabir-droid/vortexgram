@@ -442,8 +442,9 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
             var md = String(m.displayName||m.username||m.name||'U').trim()||'U';
             var mg = 'var(--av-grad-' + (nameHash(md)%6) + ')';
             var role = m.role==='owner'?'مالک':m.role==='admin'?'مدیر':'';
-            var lastSeen = String(m.lastSeen || m.last_seen || m.lastActive || m.lastLogin || '').trim();
-            var sub = m.online ? 'آنلاین' : ('آخرین بازدید: ' + (lastSeen || 'اخیراً'));
+            var lastSeen = m.lastSeen || m.last_seen || m.lastActive || m.lastLogin || '';
+            var lsText = window.vxSeenText ? window.vxSeenText(lastSeen) : String(lastSeen || '').trim();
+            var sub = m.online ? 'آنلاین' : ('آخرین بازدید: ' + (lsText || 'اخیراً'));
             html += '<button type="button" class="vx-list-row vx-member-row" data-act="member" data-username="' + escA(m.username) + '">';
             html += '<div class="vx-list-av vx-member-av" style="background:' + (m.avatar?'transparent':mg) + '">' + (m.avatar?'<img src="'+escA(m.avatar)+'" alt="">':escT(initial(md))) + '</div>';
             html += '<div class="vx-list-main"><div class="vx-list-title">'+escT(m.displayName||m.username||'')+'</div><div class="vx-list-sub'+(m.online?' is-online':'')+'">'+escT(sub)+'</div></div>';

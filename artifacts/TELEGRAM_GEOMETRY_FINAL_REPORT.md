@@ -561,3 +561,78 @@ Current asset versions after the voice/folder/avatar pass: `style.css?v=224`, `c
 `tg/group-info.js?v=41`, `tg/user-info.js?v=66`, `tg/folder-flyout.js?v=1`,
 `tg/bot-info.js?v=14`, `components/AvatarUploader.js?v=3`,
 `components/GroupManagementPanel.js?v=6`; service worker `vortex-v402`.
+
+## 11. Telegram-mobile surfaces pass (chat header, attach sheet, context menu, avatar crop)
+
+This pass matches four handheld surfaces against the local Telegram Web K source
+(`D:\Projects\Telegram-web-k-master`) and fixes the reported lag.
+
+### 11.1 Floating chat header
+- The header is now a rounded glass card with real margins: `.conv-head` radius `16px`,
+  `min-height 54px` (52px on phones), no bottom hairline; it lives in a new absolute
+  `.conv-top` stack (`padding: calc(6px + safe-area) 8px 0`) so the thread scrolls behind
+  rounded corners at every edge.
+- `#messages` reserves room for the floating card (`padding-top: calc(64px + safe-area)` on
+  phones, `74px` on desktop) so the first bubble is never hidden while scrolled to top.
+- Reference: `_chatTopbar.scss` — absolute topbar, `$border-radius-big`, 48px height,
+  solid surface; the Vortex card keeps the theme surface + a lighter blur budget.
+
+### 11.2 Attach menu = Telegram bottom sheet
+- `#attach-pop.mobile-sheet` is a bottom sheet: 24px top radii, grabber (40×4), solid
+  surface with a light 22px blur, spring-in transform.
+- Items are a 3-column grid of 56px circular colour-coded tiles with labels (gallery blue,
+  file amber, location green, contact indigo, music pink), 26px white glyphs; 50px tiles
+  below 360px.
+
+### 11.3 Message context menu = anchored card + reaction pill
+- Removed the old full-width bottom-sheet override. `.msg-ctx.mobile` is a `276px` anchored
+  card, radius `16px`, `48px` rows, `16px` labels, `24px` icons, opaque
+  `--surface-container-highest` surface and no backdrop blur (cheaper and matches
+  `_button.scss` `.is-mobile` values: 48px item height, 16px font, 24px icons).
+- Reactions moved out of the card into a floating pill (`position:absolute; bottom:100%`,
+  48px tall, radius 24px, 38px cells) — exactly the Web K `appendReactionsMenu` mobile
+  behaviour where the strip is prepended above the action list.
+- Action groups separated by `hr` rules (reply/copy/pin · forward/save · edit/delete/report ·
+  select) and `positionMsgCtx` reserves `56px` above the card for the pill so it never
+  leaves the viewport.
+
+### 11.4 Avatar crop = full-screen media editor
+- `openAvatarCrop` now builds `.vx-crop`: black full-bleed canvas, circular mask
+  (`--crop-size` from viewport), X / ✓ top bar, rotate + zoom rail + hint bottom bar.
+- Interactions: drag, pinch (two fingers, centre-preserving), mouse wheel, slider, 90° rotate
+  (canvas re-render), 512×512 PNG export; ring dims the outside with a `200vmax` shadow.
+- Reference: `mediaEditor.scss` / `cropHandles.tsx` (circular `rx = min/2` mask, 56px topbar,
+  mobile bottom toolbar).
+
+### 11.5 Info panel centred at small widths
+- Below 1024px `.tg-panel-new.vx-info-panel` is a centred floating card:
+  `width: min(440px, 100vw - 24px)`, `max-height: 100dvh - 28px`, radius 22px, strong shadow,
+  internal scroll, scrim; the conversation keeps its full width (no `margin-inline-end`).
+- Verified at 390×844 (366×816, centred) and 360×800 (336×772, centred, 14px bottom gap).
+
+### 11.6 Performance
+- Phone blur budget halved for `.conv-head`, `#chat-list-column`, `#nav-sidebar`, `.composer`,
+  `#pwa-banner` (24–26px → 10px). Telegram itself uses a near-solid top bar on handhelds.
+- `contain: layout paint` on `.msg` isolates paint so appending/re-rendering a message never
+  repaints the whole thread.
+- `html[data-lowend="1"]` (already detected from CPU/memory/frame time) drops backdrop blur on
+  the header, list, composer, menus, sheets, modals and scrim entirely, and stops the sidebar
+  brand gradient animation.
+- Context menu no longer uses `backdrop-filter` on mobile.
+
+### 11.7 Data fix
+- "آخرین بازدید" no longer prints a raw epoch (`1795523179110`). A shared `window.vxSeenText`
+  formats ms/s/ISO into "همین حالا / n دقیقه پیش / n ساعت پیش / دیروز / ۳ آذر" for both the
+  user-info hero and group member rows.
+
+### 11.8 Verification
+- `scripts/verify-media-ui.js` — **256/256** pass.
+- `scripts/verify-final-panels.js` — **138/138** pass.
+- `scripts/test-telegram-native.js` — **111/111** pass.
+- Playwright checks at 390×844, 360×800 (light + night) and 1280×800: header `16px`, attach
+  `3` columns/`5` tiles, context radius `16px`, pill inside viewport (`x=9, w=274`), info card
+  centred, no page errors.
+
+Current asset versions after this pass: `style.css?v=225`, `tg/telegram-native.css?v=22`,
+`tg/tg-geometry.css?v=16`, `tg/glass.css?v=5`, `app.js?v=270`, `tg/group-info.js?v=42`,
+`tg/user-info.js?v=67`; service worker `vortex-v403`.

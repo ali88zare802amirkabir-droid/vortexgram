@@ -22,7 +22,7 @@
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme-boot.js?v=2"></script>
   <link rel="stylesheet" href="font-face.css?v=1" />
-<link rel="stylesheet" href="style.css?v=224" />
+<link rel="stylesheet" href="style.css?v=225" />
 <link rel="stylesheet" href="telegram-tokens.css?v=8" />
 <link rel="stylesheet" href="design-system.css?v=19" />
   <link rel="stylesheet" href="tokens.css?v=8" />
@@ -31,9 +31,9 @@
 <link rel="stylesheet" href="components.css?v=7" />
   <link rel="stylesheet" href="user-profile.css?v=2" />
 <link rel="stylesheet" href="vortex.css?v=12" />
-<link rel="stylesheet" href="tg/telegram-native.css?v=21" />
-<link rel="stylesheet" href="tg/tg-geometry.css?v=15" />
-<link rel="stylesheet" href="tg/glass.css?v=4" />
+<link rel="stylesheet" href="tg/telegram-native.css?v=22" />
+<link rel="stylesheet" href="tg/tg-geometry.css?v=16" />
+<link rel="stylesheet" href="tg/glass.css?v=5" />
   <script src="icons.js?v=97"></script>
   <script src="design.js?v=8"></script>
 </head>
@@ -261,6 +261,7 @@
     <main id="conversation">
       <div class="conv-empty" id="conv-empty"></div>
       <div id="conv-main" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1">
+        <div class="conv-top">
         <div class="conv-head">
           <button class="icon-btn mobile-only back-btn" id="conv-back" aria-label="بازگشت"><i data-lucide="chevron-right" class="icon"></i></button>
           <div class="av md" id="conv-av"></div>
@@ -290,6 +291,7 @@
           <button class="np-btn" id="np-toggle-main" aria-label="توقف/پخش"><i data-lucide="pause" class="icon"></i></button>
           <button class="np-btn ghost" id="np-close-main" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
           <div class="np-prog"><div class="np-fill" id="np-fill-main"></div></div>
+        </div>
         </div>
         <div id="messages"></div>
         <button id="scroll-fab" class="scroll-fab hidden" title="رفتن به پایین"><i data-lucide="arrow-down" class="icon"></i></button>
@@ -361,9 +363,9 @@
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
 <script src="auth-neural.js?v=4"></script>
-<script src="app.js?v=269"></script>
+<script src="app.js?v=270"></script>
 <script src="group-settings.js?v=11"></script>
-<script src="tg/group-info.js?v=41"></script>
+<script src="tg/group-info.js?v=42"></script>
 <script src="components/ConfirmModal.js?v=1"></script>
 <script src="components/PermissionMatrix.js?v=1"></script>
 <script src="components/AdminRightsPanel.js?v=1"></script>
@@ -376,7 +378,7 @@
 <script src="tg/bot-info.js?v=14"></script>
 <script src="qr.js?v=4"></script>
 <script src="tg/folder-flyout.js?v=1"></script>
-  <script src="tg/user-info.js?v=66"></script>
+  <script src="tg/user-info.js?v=67"></script>
   <script src="user-profile.js?v=5"></script>
   <script src="photo-editor.js?v=9"></script>
   <script src="video-actions.js?v=2"></script>

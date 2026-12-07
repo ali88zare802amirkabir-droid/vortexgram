@@ -666,3 +666,46 @@ html[data-theme="ios"] .vx-info-panel .vx-info-topbar {
 @media (prefers-reduced-motion: reduce) {
   .composer, .bubble, .chat-item, .vx-more-menu, .tg-dialog { transition-duration: .001ms !important; }
 }
+
+/* ── Floating chat header (Telegram-mobile parity): the thread scrolls under a
+      rounded glass card, so the message list needs real top breathing room. ── */
+@media (max-width: 767px) {
+  #messages { padding-top: calc(64px + env(safe-area-inset-top)) !important; }
+  .conv-head { border-bottom-color: transparent !important; }
+}
+@media (min-width: 768px) {
+  #messages { padding-top: 74px !important; }
+  .conv-head { border-bottom-color: transparent !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Performance: keep the Telegram-frosted look but cut the GPU cost on phones.
+   Telegram itself uses a near-solid top bar on handhelds, so a lighter blur
+   is both more authentic and markedly cheaper while scrolling long threads.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  .conv-head,
+  #chat-list-column,
+  #nav-sidebar,
+  .composer,
+  #pwa-banner {
+    -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+    backdrop-filter: blur(10px) saturate(140%) !important;
+  }
+  /* isolate each row's paint so appending a message never repaints the thread */
+  .msg { contain: layout paint; }
+}
+/* Explicit saver mode (low-end devices or the user's power setting) drops the
+   blur entirely; surfaces fall back to the solid theme colour. */
+html[data-lowend="1"] .conv-head,
+html[data-lowend="1"] #chat-list-column,
+html[data-lowend="1"] #nav-sidebar,
+html[data-lowend="1"] .composer,
+html[data-lowend="1"] .msg-ctx,
+html[data-lowend="1"] .attach-pop,
+html[data-lowend="1"] .modal-ov,
+html[data-lowend="1"] .tg-scrim-new {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-lowend="1"] .brand b { animation: none !important; }

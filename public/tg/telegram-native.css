@@ -243,7 +243,32 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .vx-avatar-viewer .vx-av-tools .gm-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-@media (max-width: 500px) {
-  .vx-info-panel { width: 100vw; max-width: 100vw; }
+@media (max-width: 1024px) {
+  /* Phone/tablet: the info panel is a centered floating card; the chat keeps its full width. */
+  .tg-panel-new.vx-info-panel {
+    inset: 0 !important;
+    margin: auto !important;
+    width: min(440px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 28px) !important;
+    border-radius: 22px !important;
+    border: 1px solid var(--border-soft) !important;
+    box-shadow: 0 34px 90px rgba(0,0,0,.55), 0 8px 26px rgba(0,0,0,.34), inset 0 1px 0 rgba(var(--white-rgb),.08) !important;
+    overflow: hidden;
+  }
+  .tg-panel-new.vx-info-panel.is-open { animation: vxInfoCardIn .3s cubic-bezier(.2,1.08,.35,1); }
+  .tg-panel-new.vx-info-panel .vx-info-topbar { border-radius: 22px 22px 0 0; }
+  body.tg-open #conversation { margin-inline-end: 0 !important; }
+  .tg-scrim-new {
+    background: rgba(4,7,14,.52) !important;
+    backdrop-filter: blur(3px) !important;
+    -webkit-backdrop-filter: blur(3px) !important;
+  }
   .vx-hero-av, .vx-hero-av-ring, .vx-hero-av-core { width: 96px; height: 96px; }
+}
+@keyframes vxInfoCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(.965); }
+  to { opacity: 1; transform: none; }
 }
