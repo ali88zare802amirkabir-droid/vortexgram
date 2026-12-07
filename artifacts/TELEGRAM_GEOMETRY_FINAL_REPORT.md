@@ -544,6 +544,7 @@ Glass/aurora/detail pass: `4bc1570` - `feat(ui): real glass surfaces, aurora dep
 Telegram action tiles: `0a14113` - `feat(info): telegram-style profile action tiles`.
 Media/dialog pass: `63ba63a` - `feat(media): telegram video viewer, dedicated music player and centered dialogs`.
 Reported-bug pass: `4263f1a` - `fix(ui): telegram video controls, shared mute sheet and messenger group editor`.
+Voice/folder/avatar pass: `e348cb7` - `fix(media): working voice bubbles, shared folder flyout and real avatar editing`.
 No push was performed.
 
 Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 726 entries, ≈40.7 MB,
