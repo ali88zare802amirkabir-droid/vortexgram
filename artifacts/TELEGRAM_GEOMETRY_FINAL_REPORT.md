@@ -687,3 +687,6 @@ y=255, hit test returns `.contact-item`.
 
 Asset versions after this pass: `style.css?v=226`, `shell.css?v=27`, `tg/glass.css?v=7`,
 `app.js?v=272`; service worker `vortex-v405`.
+Commit: `35bbb6b` — `fix(ui): telegram-mobile header, attach drawer and contacts overlay bug`.
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 727 entries, 40,812,723 bytes,
+Deflate level 9, extraction verified. No push performed.
