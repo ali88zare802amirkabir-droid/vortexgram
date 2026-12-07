@@ -398,6 +398,73 @@ Assets: `style.css?v=218`, `components.css?v=3`, `icons.js?v=97`, `app.js?v=264`
 `tg/telegram-native.css?v=20`, `tg/tg-geometry.css?v=13`, `tg/user-info.js?v=60`, `tg/bot-info.js?v=13`,
 service worker `vortex-v390`.
 
+## 8l. Reported-bug pass — video controls, mute, closing, contacts, copy, menus and the group editor
+
+This pass closes the concrete defects reported after the media review.
+
+**Video player.** The viewer now uses Telegram's single bottom row instead of the mirrored action strip:
+
+- one control row above a 5px progress line, forced `direction: ltr` even in the RTL interface;
+- left group: play/pause, volume (hover slider) and `0:00 / 0:05`; right group: rate, picture-in-picture
+  and fullscreen. Download, rotate, share and loop live in the top-bar more menu; ±10 s is a gesture.
+- Verified by DOM assertions in `scripts/verify-media-ui.js`: `direction === 'ltr'`, left group at the
+  left edge with play + time, right group at the right edge with fullscreen, progress line above the row.
+
+**Mute (DM, group, channel).** One centered Telegram sheet is shared by `VXInfoMute`:
+
+- presets 1h/4h/8h/1d/3d/Forever plus the custom date/time field, confirm button, `gm-sheet-centered`
+  centering at 1440x900 and 390x844;
+- the panel updates in place (`refreshMuteUI` / `refreshGroupMuteUI`) and stays open; unmuting writes
+  `muted:false, mutedUntil:null`; server state persists through `/api/chats/state`;
+- `scripts/test-user-mute.js` now also covers a real group and a real channel, and asserts the panel
+  closes cleanly after muting (the reported "panel does not close" bug).
+
+**Contacts.** `publicUser()`/`/api/me` now return the account's `contacts`, and
+`/api/user/:username/contact-details` returns `isContact`. Adding a contact persists and the row flips to
+"ویرایش کاربر" after a full page reload. `scripts/test-user-contact-details.js` asserts the persisted
+state, `/api/me` hydration and that copying returns `true`.
+
+**Copy actions.** Every copy button (user info, group info, group settings, invite links, vCard share) calls
+`window.vxCopyText`, which uses the async Clipboard API and falls back to `document.execCommand('copy')`
+when the API is blocked or unavailable, so the toast no longer reports "کپی نشد" in insecure contexts.
+
+**Closing and menus.** Both info panels guard `doClose()` with an `openEpoch`, so reopening during the
+slide-out can no longer leave a dead scrim or a null `curPanel`. Every more menu is measured against the
+trigger and is forced downward with viewport clamping and internal scrolling. The desktop top-bar "more"
+button is gone (mobile-only), and no panels show the old avatar gallery/camera/remove chips.
+
+**Group editor.** The management drawer now reads as a messenger surface, not a foreign dialog:
+
+- 424px wide, 56px top bar, themed solid surface, plain 40px round back button, 56px rows;
+- the two big footer buttons are gone; saving uses Telegram's round 54px check button (46px on phones)
+  that slides in only when something changed (`data-act="save"` retained for existing flows);
+- duplicate value+badge pairs are merged into a single right-aligned value, "all" became "همه"/"هیچ",
+  the decorative danger-zone title and `✕` are gone, and the description typo was fixed.
+
+Verification of this pass (all green, no page errors):
+
+| Suite | Result |
+|---|---|
+| `scripts/verify-media-ui.js` | 229 / 229, 0 page errors, 39 screenshots |
+| `scripts/test-user-mute.js` | 27 / 27 (DM desktop+mobile, group, channel) |
+| `scripts/test-user-contact-details.js` | 21 / 21 |
+| `scripts/test-telegram-native.js` | 109 / 109 |
+| `scripts/verify-final-panels.js` | 138 / 138, 45 screenshots (3 viewports x 3 themes) |
+| `scripts/measure-tg-geometry.js` | 125 / 125, 0 console errors |
+| `scripts/measure-final-ui.js` | 509 / 509, 0 console errors |
+| `scripts/test-user-qr.js` / `test-user-actions.js` / `test-user-self-destruct.js` | 10 / 10, 13 / 13, 12 / 12 |
+
+`verify-final-panels.js` is new: it opens the user card, group card and group editor at 1360x886, 390x844
+and 360x800 in night, day and AMOLED, and asserts the user-reported rules directly — desktop has no
+top-bar more, the more menus open downward, panels close, the avatar field has no chips, and the editor is
+themed, 424x wide with a 56px bar, no footer, and a save check that appears on the first edit.
+
+Assets: `style.css?v=219`, `components.css?v=5`, `tg/telegram-native.css?v=21`,
+`tg/tg-geometry.css?v=15`, `app.js?v=265`, `group-settings.js?v=10`, `tg/group-info.js?v=38`,
+`tg/user-info.js?v=61`, `tg/bot-info.js?v=14`, `components/AvatarUploader.js?v=2`,
+`components/GroupManagementPanel.js?v=4`; service worker `vortex-v392` (the shell list now matches
+`index.html`, so no stale duplicate entries are precached).
+
 ## 9. Limitations
 
 - No running Telegram Desktop build was available; the official screenshot is the only rendered reference
@@ -420,11 +487,14 @@ Final alignment pass: `a82e286` — `fix(menu): anchor user menu beside button a
 Glass/aurora/detail pass: `4bc1570` - `feat(ui): real glass surfaces, aurora depth and Telegram detail pass`.
 Telegram action tiles: `0a14113` - `feat(info): telegram-style profile action tiles`.
 Media/dialog pass: `63ba63a` - `feat(media): telegram video viewer, dedicated music player and centered dialogs`.
+Reported-bug pass: `4263f1a` - `fix(ui): telegram video controls, shared mute sheet and messenger group editor`.
 No push was performed.
 
-Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 675 entries, ≈31.3 MB,
-Deflate level 9, CRC32/extraction OK, no `.env`, secrets, `node_modules`, `.git` or temp DB paths.
-It contains the changed source (`public/app.js`, `style.css`, `components.css`, `icons.js`,
-`public/tg/*`, `index.html`, `sw.js`), the centralized geometry layer, the media verification script and
-39 screenshots, all tests/tools, reference spec, final report, measurements, verification log, official
-Telegram reference and the full comparison tree.
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 725 entries, ≈40.8 MB,
+Deflate level 9, CRC32/extraction OK (725 files re-extracted), no `.env`, secrets, `node_modules`, `.git`
+or temp DB paths. It contains the changed source (`public/app.js`, `style.css`, `components.css`, `icons.js`,
+`public/tg/*`, `public/components/GroupManagementPanel.js`, `public/components/AvatarUploader.js`,
+`index.html`, `sw.js`), the centralized geometry layer, the media and panel verification scripts, the
+45 new panel screenshots and 39 media frames (the comparison, info-fix and group-fix trees are included
+too), all tests/tools, reference spec, final report, measurements, verification log, official Telegram
+reference and the full comparison tree.
