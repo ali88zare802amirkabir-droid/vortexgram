@@ -5886,7 +5886,7 @@ function openAttachPop() {
     pop.classList.add('open');
     if (!mobileSheet) positionAttachPopover();
     const first = pop.querySelector('[role="menuitem"]');
-    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
+    if (first && !mobileSheet) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
   });
   if (isMobile()) { const ta = $('composer-input'); if (ta) ta.setAttribute('readonly', 'readonly'); }
   _attachKeyHandler = (e) => {
@@ -5931,7 +5931,7 @@ function buildAttachPopContent(pop, mobileSheet) {
   if (mobileSheet) {
     pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
       + '<div class="attach-options" role="none">'
-      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><span class="attach-tile" data-t="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i></span><span>' + it.label + '</span></button>').join('')
+      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><span class="attach-tile" data-t="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i></span><span class="attach-label">' + it.label + '</span></button>').join('')
       + '</div>';
   } else {
     pop.innerHTML = '<div class="attach-options" role="none">'

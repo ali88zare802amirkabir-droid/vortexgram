@@ -640,3 +640,50 @@ Current asset versions after this pass: `style.css?v=225`, `tg/telegram-native.c
 Commit: `4f76239` — `feat(ui): telegram-mobile chat surfaces, centred info card and perf pass`.
 Deliverable rebuilt: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 726 entries, ≈40.8 MB
 (40,810,832 bytes), Deflate level 9, extracted 726 files OK. No push performed.
+
+## 12. Follow-up: attach drawer, Telegram-mobile header and the contacts bug
+
+### 12.1 Attach menu is a drawer of rows, not tiles
+The 3-column tile sheet is gone. `#attach-pop.mobile-sheet` is now a slide-up drawer of
+full-width 52px rows (icon badge 36px + 15px label, hairline between rows, 20px top radii,
+solid `--surface-container-high` surface, no backdrop blur). This is the Telegram-mobile
+layout and is cheaper to paint than the tile grid. The first row is no longer force-focused
+on touch, so no focus ring appears when the sheet opens.
+
+### 12.2 Chat header = Web K handheld topbar
+At `max-width: 767px` the chat header follows `_chatTopbar.scss` handheld values:
+
+| Property | Value |
+| --- | --- |
+| Height | 48px (`--chat-topbar-height: 3rem`) |
+| Radius | 24px (`$border-radius-big`) |
+| Inset | 8px top/sides (`#column-center --page-chats-padding: 8px`) |
+| Surface | opaque `--surface-container` (no backdrop filter) |
+| Shadow | `0 1px 5px -1px rgba(0,0,0,.28)` |
+| Avatar | 42px (`--topbar-avatar-active-size: 2.625rem`) |
+| Title / status | 16px/600 and 13px secondary |
+| Actions | 40px hit areas; the Vortex-only AI button is hidden on phones |
+
+`#messages` keeps 64px of top padding so the thread starts below the card, then scrolls
+under it. Desktop keeps the 54px measured header. Removing the mobile blur also removes a
+full-screen GPU pass from the chat header while scrolling.
+
+### 12.3 Contacts list was covered by a legacy overlay class
+`span.n` in `.vx-sec-title` (the section counter) collided with the legacy call-overlay rule
+`.n { position: fixed; inset: 0; z-index: var(--z-modal) }` in `style.css`. The counter
+therefore stretched to the viewport (466×886) and sat above the list, so `elementFromPoint`
+returned the badge and the 596 rows looked missing. `.vx-sec-title .n` now resets
+`position/inset/z-index/display/backdrop-filter/pointer-events` at a higher specificity
+(0,2,0) than the overlay rule. Verified against the admin account: 596 rows, first row at
+y=255, hit test returns `.contact-item`.
+
+### 12.4 Verification
+- `scripts/verify-final-panels.js` — **138/138**
+- `scripts/test-telegram-native.js` — **111/111**
+- `scripts/verify-media-ui.js` — **256/256, 0 page errors**
+- Playwright 390×844 and 360×800: header `48px`/`24px`/`#0F1730`, avatar `42px`, no blur;
+  attach drawer `flex` column with five 52×342/372 rows, 36px badges, 15px labels; live
+  admin tab shows the counter inline and the full contact list.
+
+Asset versions after this pass: `style.css?v=226`, `shell.css?v=27`, `tg/glass.css?v=7`,
+`app.js?v=272`; service worker `vortex-v405`.

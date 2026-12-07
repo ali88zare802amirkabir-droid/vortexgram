@@ -709,3 +709,52 @@ html[data-lowend="1"] .tg-scrim-new {
   backdrop-filter: none !important;
 }
 html[data-lowend="1"] .brand b { animation: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Chat header — Telegram-mobile parity (Web K handheld topbar)
+   .topbar: absolute, 3rem tall, 24px radius (.  $border-radius-big),
+   opaque --surface-color, 4px inline padding, 1px/5px soft shadow.
+   Messages scroll underneath; the card keeps 8px of air on every side.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  .conv-top {
+    padding: calc(8px + env(safe-area-inset-top)) 8px 0;
+    gap: 6px;
+  }
+  .conv-head {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 4px !important;
+    gap: 8px !important;
+    border: 1px solid var(--vxg-hairline) !important;
+    border-radius: 24px !important;
+    background: var(--surface-container) !important;
+    box-shadow: 0 1px 5px -1px rgba(0, 0, 0, .28) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .conv-head .av {
+    width: 42px !important;
+    height: 42px !important;
+    font-size: 16px !important;
+  }
+  .conv-head .nm {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    line-height: 20px !important;
+    letter-spacing: 0 !important;
+  }
+  .conv-head .sub {
+    font-size: 13px !important;
+    line-height: 17px !important;
+    color: var(--on-surface-variant) !important;
+  }
+  .conv-head .head-actions { gap: 0 !important; }
+  .conv-head .head-actions .icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .conv-head #conv-ai { display: none !important; }
+  .conv-head .mobile-only.back-btn { width: 40px !important; height: 40px !important; }
+  #messages { padding-top: calc(64px + env(safe-area-inset-top)) !important; }
+}

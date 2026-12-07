@@ -9,7 +9,7 @@ function add(rel) {
   if (!seen.has(rel) && fs.existsSync(full) && fs.statSync(full).isFile()) { seen.add(rel); files.push({ rel, full }); }
 }
 for (const f of [
-  'public/app.js','public/style.css','public/components.css','public/icons.js',
+  'public/app.js','public/style.css','public/shell.css','public/components.css','public/icons.js',
   'public/tg/user-info.js','public/tg/group-info.js','public/tg/bot-info.js','public/tg/folder-flyout.js',
   'public/tg/telegram-native.css','public/tg/tg-geometry.css','public/tg/glass.css','public/qr.js','public/index.html','public/sw.js',
   'public/group-settings.js','public/group-settings.css',

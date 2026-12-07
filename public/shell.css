@@ -607,11 +607,16 @@ body.vx-room-open .vx-pill {
 .vx-sec-title .icon { width: 15px; height: 15px; }
 .vx-sec-title:first-child { margin-top: 6px; }
 .vx-sec-title .n {
+  position: static; inset: auto; z-index: auto;
+  display: inline-block; place-items: initial; flex: none;
+  width: auto; height: 18px;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  pointer-events: none;
   min-width: 18px; padding: 0 5px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
-  font-size: 10px; line-height: 17px; text-align: center;
+  font-size: 10px; line-height: 18px; text-align: center;
   letter-spacing: 0;
 }
 .contact-item {
