@@ -69,7 +69,27 @@
     html+='<div id="gm-bots-host"></div>';
     html+='<div class="gm-card">'+row({act:'delete',label:isChannel?'حذف کانال':'حذف گروه',mod:'danger'})+'</div>';
     body.innerHTML=html;
-    var av=C.AvatarUploader.create({url:info.avatar,initial:(info.name||'G').charAt(0),onChange:function(v){ info.avatar=v; setDirty(true); }});
+    var av=C.AvatarUploader.create({
+      url:info.avatar,
+      initial:(info.name||'G').charAt(0),
+      onChange:function(v){ if(v) info.avatar=v; },
+      upload:function(file){
+        var s=svc(currentGid); if(!s) return Promise.reject(new Error('سرویس گروه در دسترس نیست'));
+        return s.uploadAvatar(file).then(function(r){
+          if(!r||!r.ok||!r.avatar) throw new Error((r&&r.error)||'بارگذاری نشد');
+          info.avatar=r.avatar;
+          /* آواتار در فهرست چت‌ها و هدر از state خوانده می‌شود؛ همان‌جا هم به‌روز شود. */
+          try{
+            var st=null; try { st=(typeof state!=='undefined')?state:(window.state||null); } catch(e){}
+            var room=st&&st.rooms&&st.rooms[currentRid];
+            if(room) room.avatar=r.avatar;
+            if(typeof window.buildChatList==='function') window.buildChatList();
+          }catch(e){}
+          var t=Shared().toastMsg; if(t) t('تصویر به‌روز شد');
+          return r.avatar;
+        });
+      }
+    });
     body.querySelector('#gm-avatar-host').appendChild(av);
     body.querySelector('#gm-bots-host').appendChild(C.BotManager.create(currentGid,settings,function(bots){ settings.bots=bots; }));
     var nameInput=body.querySelector('#gm-name'); nameInput.addEventListener('input',function(){ body.querySelector('#gm-name-count').textContent=nameInput.value.length+'/128'; });

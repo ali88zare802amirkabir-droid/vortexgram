@@ -341,7 +341,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
        if (act === 'add-member') { openMembersModal(gid, isCh, info, true); return; }
        if (act === 'members-modal') { openMembersModal(gid, isCh, info, false); return; }
        if (act === 'auto-delete') { openAutoDeleteSheet(); return; }
-       if (act === 'manage') { doClose(); if (V() && V().open) V().open(rid, isCh ? 'channel' : 'group'); return; }
+       if (act === 'manage') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت در دسترس نیست'); return; }
       if (act === 'msg') { if (window.openRoom) window.openRoom(rid); doClose(); return; }
       if (act === 'share') { var link = info.inviteLink || (info.username ? (location.origin + '/@' + info.username) : ''); if (navigator.share) { try { await navigator.share({ title: info.name, url: link || location.href }); } catch(err){} } else copyWithToast(link || location.href, 'لینک'); return; }
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
@@ -536,7 +536,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
       if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
-      var kids = it.children ? '<div class="vx-more-children">' + it.children.map(function(c, j){ return '<button type="button" class="vx-more-child" data-parent="' + i + '" data-ci="' + j + '"' + (c.disabled ? ' disabled' : '') + '>' + escT(c.label) + '</button>'; }).join('') + '</div>' : '';
+      var kids = '';
       return '<div class="vx-more-group">' +
         '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + (it.icon ? I(it.icon) : '<span class="vx-more-spacer"></span>') + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
     }).join('');
@@ -560,6 +560,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       if (child) { var p = items[+child.dataset.parent]; var c = p && p.children && p.children[+child.dataset.ci]; close(); if (c && c.run) c.run(child); return; }
       var b = e.target.closest('[data-mi]'); if (!b) return;
       var it = items[+b.dataset.mi];
+      if (it.onChildren) { it.onChildren(b); return; }
       if (it.children) { var g = b.parentElement; var open = g.classList.toggle('is-expanded'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
       close();
       if (it.run) it.run(b);
@@ -641,21 +642,8 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     } catch(e){ toastMsg(e.message || 'خطا'); }
   }
 
-  function folderKey(){ return 'vxFolders:' + ((getMe() && getMe().username) || 'anon'); }
-  function readFolders(){ try { var raw = localStorage.getItem(folderKey()); var a = raw ? JSON.parse(raw) : []; return Array.isArray(a) ? a : []; } catch(e){ return []; } }
-  function writeFolders(list){
-    try { localStorage.setItem(folderKey(), JSON.stringify(list)); } catch(e){}
-    var st = getState(); if (st) st.userFolders = list;
-    if (typeof buildChatList === 'function') { try { buildChatList(); } catch(e){} }
-  }
   function openFolderMenu(anchorEl, rid){
-    var folders = readFolders();
-    if (!folders.length) { toastMsg('پوشهای ساخته نشده است'); return; }
-    var items = folders.map(function(f){
-      var has = Array.isArray(f.chats) && f.chats.indexOf(rid) >= 0;
-      return { label: f.name, icon: 'folder', hint: has ? '✓' : '', run: function(){ var l = readFolders(); var t = l.find(function(x){ return x.id === f.id; }); if (!t) return; if (!Array.isArray(t.chats)) t.chats = []; var i = t.chats.indexOf(rid); if (i >= 0) t.chats.splice(i, 1); else t.chats.push(rid); writeFolders(l); toastMsg(i >= 0 ? 'از پوشه حذف شد' : 'به پوشه اضافه شد'); } };
-    });
-    anchoredMenu(anchorEl, items);
+    if (window.VXFolderFlyout) window.VXFolderFlyout.open(anchorEl, rid);
   }
 
   function openAutoDeleteSheet(){
@@ -736,7 +724,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     var gid = String(rid).replace(/^group:/, '');
     var staff = !!(S() && S().isStaff), owner = !!(S() && S().isOwner);
     var anchorEl = anchorBtn || document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
-    var folders = readFolders().map(function(f){ return { label: f.name, icon: 'folder', run: function(){ var l = readFolders(); var t = l.find(function(x){ return x.id === f.id; }); if (!t) return; if (!Array.isArray(t.chats)) t.chats = []; var i = t.chats.indexOf(rid); if (i >= 0) t.chats.splice(i, 1); else t.chats.push(rid); writeFolders(l); toastMsg(i >= 0 ? 'از پوشه حذف شد' : 'به پوشه اضافه شد'); } }; });
     var items = [];
     if (staff) items.push({ label: 'حذف خودکار', icon: 'clock', run: openAutoDeleteSheet });
     if (staff) items.push({ sep: true });
@@ -745,7 +732,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     var perm = (info.settings && info.settings.permissions) || (S() && S().settings && S().settings.permissions) || {};
     var canClear = owner || (staff && perm.changeInfo !== false);
     if (canClear) items.push({ label: realChannel ? 'پاک کردن تاریخچه چت' : 'پاک کردن تاریخچه گروه', icon: 'x', run: function(){ clearGroupHistory(gid, realChannel); } });
-    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', caret: true, children: folders.length ? folders : [{ label: 'پوشهای ساخته نشده است', disabled: true }] });
+    items.push({ label: 'اضافه کردن به پوشه', icon: 'folder', caret: true, onChildren: function(b){ if (window.VXFolderFlyout) window.VXFolderFlyout.open(b, rid); } });
     items.push({ label: isCh ? 'خروج از کانال' : 'خروج از گروه', icon: 'log-out', danger: true, run: function(){ if (owner) openLeaveChoice(gid, isCh, info); else handleLeave(gid, isCh); } });
     anchoredMenu(anchorEl, items);
   }

@@ -27,6 +27,12 @@
 .gm-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .gm-avatar::after{content:"";position:absolute;inset-block-end:2px;inset-inline-end:2px;width:32px;height:32px;border-radius:50%;background:var(--primary,#6AB2F2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/18px 18px no-repeat;border:2px solid var(--surface,var(--gm-bg));opacity:1;transition:transform .15s}
 .gm-avatar:hover::after{transform:scale(1.06)}
+.gm-avatar.is-uploading{opacity:.65;pointer-events:none;filter:saturate(.7)}
+.gm-avatar.is-uploading::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:currentColor;animation:spin 1s linear infinite}
+.vx-pf-hero{padding:6px 0 2px}
+/* پاپ‌آپ «ویرایش پروفایل» در تلگرام باریک‌تر از پنل‌های اطلاعاتی است. */
+.vx-profile-edit .gm-sheet-card{width:min(400px,calc(100vw - 32px))}
+.gm-sheet-centered.vx-profile-edit .gm-sheet-card{width:min(400px,calc(100vw - 32px))}
 .gm-card{background:transparent;border:0;border-block-start:1px solid var(--gm-border);border-radius:0;margin:0;backdrop-filter:none}
 .gm-section-title{padding:16px 16px 6px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--gm-muted);text-transform:none}
 .gm-row{min-height:56px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-block-end:1px solid var(--gm-border);cursor:pointer}

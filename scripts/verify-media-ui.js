@@ -317,6 +317,7 @@ async function runCombo(browser, auth, vp, th, deep) {
       const header = v.querySelector('.lightbox-header').getBoundingClientRect();
       const bottom = v.querySelector('.lightbox-bottom').getBoundingClientRect();
       const thumbs = v.querySelectorAll('.lightbox-thumb');
+      const headActs = [...v.querySelectorAll('.lb-head-actions button')].map((b) => b.dataset.act);
       return {
         sender: (v.querySelector('.lb-sender') || {}).textContent,
         date: (v.querySelector('.lb-date') || {}).textContent,
@@ -324,16 +325,23 @@ async function runCombo(browser, auth, vp, th, deep) {
         capHidden: v.querySelector('.lightbox-caption').hidden,
         thumbs: thumbs.length,
         thumbsHidden: v.querySelector('.lightbox-thumbs').hidden,
-        actions: v.querySelectorAll('.lightbox-actions button').length,
+        actions: headActs.length,
+        actionSet: headActs.sort().join(','),
+        bottomActionsGone: !v.querySelector('.lightbox-actions'),
         headerTop: header.top, bottomBottom: Math.round(bottom.bottom),
         imgLoaded: !!v.querySelector('.lightbox-img').complete,
-        counter: (v.querySelector('.lb-counter') || {}).textContent
+        counter: (v.querySelector('.lb-counter') || {}).textContent,
+        inlineDate: (v.querySelector('.lb-date-inline') || {}).textContent,
+        zoomPill: !!v.querySelector('.lightbox-zoom')
       };
     });
     rec(tag + ' photo header shows sender/date', !!(lb && lb.sender && lb.date), lb);
     rec(tag + ' photo caption shown', !!(lb && lb.caption && !lb.capHidden), lb && { caption: lb.caption });
     rec(tag + ' album thumbs built', !!(lb && lb.thumbs === 3 && !lb.thumbsHidden), lb && { thumbs: lb.thumbs });
-    rec(tag + ' photo actions complete', !!(lb && lb.actions === 6), lb && { actions: lb.actions });
+    rec(tag + ' photo header actions match Telegram', !!(lb && lb.actions === 7 && lb.actionSet === 'copy,delete,download,edit,forward,rotate,zoomin'), lb && { actions: lb.actions, set: lb.actionSet });
+    rec(tag + ' photo bottom action row removed', !!(lb && lb.bottomActionsGone), lb);
+    rec(tag + ' photo meta counter/date present', !!(lb && /[0-9۰-۹]/.test(lb.counter || '') && (lb.inlineDate || '').length > 3), lb && { counter: lb.counter, date: lb.inlineDate });
+    rec(tag + ' photo zoom pill present', !!(lb && lb.zoomPill), lb);
     rec(tag + ' photo header/bottom inside viewport', !!(lb && lb.headerTop >= 0 && lb.bottomBottom <= vp.h + 1), lb);
     await page.screenshot({ path: path.join(OUT, tag + '-photo.png') });
     if (deep) {

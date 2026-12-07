@@ -3538,9 +3538,11 @@ function vxmEnsure() {
     +   '<button type="button" class="vxm-ib" data-vxm="prev" aria-label="قبلی">' + ic('skip-back') + '</button>'
     +   '<button type="button" class="vxm-ib vxm-play" data-vxm="toggle" aria-label="پخش/توقف">' + ic('play') + '</button>'
     +   '<button type="button" class="vxm-ib" data-vxm="next" aria-label="بعدی">' + ic('skip-forward') + '</button>'
+    +   '<button type="button" class="vxm-ib vxm-vol-btn" data-vxm="vol" aria-label="صدا" aria-haspopup="true">' + ic('volume-2') + '</button>'
     +   '<button type="button" class="vxm-ib vxm-close" data-vxm="close" aria-label="بستن">' + ic('x') + '</button>'
     + '</div>'
-    + '<div class="vxm-line" data-vxm-seek><div class="vxm-fill"></div></div>';
+    + '<div class="vxm-line" data-vxm-seek><div class="vxm-fill"></div></div>'
+    + '<div class="vxm-vol-pop" hidden><input type="range" min="0" max="100" value="100" step="1" aria-label="صدا"></div>';
   VXM.plate = plate;
 
   const full = document.createElement('div');
@@ -3584,6 +3586,7 @@ function vxmEnsure() {
     else if (what === 'close') vxmClose();
     else if (what === 'expand') vxmOpenFull();
     else if (what === 'collapse') vxmCloseFull();
+    else if (what === 'vol') { var pop = plate.querySelector('.vxm-vol-pop'); if (pop) pop.hidden = !pop.hidden; }
     else if (what === 'shuffle') { VXM.shuffle = !VXM.shuffle; vxmPaint(true); }
     else if (what === 'repeat') { VXM.repeat = VXM.repeat === 'off' ? 'all' : (VXM.repeat === 'all' ? 'one' : 'off'); vxmPaint(true); }
   }
@@ -3613,7 +3616,27 @@ function vxmEnsure() {
     if (a && isFinite(a.duration) && a.duration > 0) a.currentTime = (Number(range.value) / 1000) * a.duration;
   });
   const vol = full.querySelector('.vxm-volume input');
-  vol.addEventListener('input', () => { if (a) a.volume = Math.max(0, Math.min(1, Number(vol.value) / 100)); });
+  const plateVol = plate.querySelector('.vxm-vol-pop input');
+  const plateVolBtn = plate.querySelector('.vxm-vol-btn');
+  function syncVolume() {
+    const lvl = a ? Math.round((a.muted ? 0 : a.volume) * 100) : 100;
+    if (vol && Number(vol.value) !== lvl) vol.value = String(lvl);
+    if (plateVol && Number(plateVol.value) !== lvl) plateVol.value = String(lvl);
+    if (plateVolBtn) plateVolBtn.innerHTML = ic(lvl === 0 ? 'volume-x' : 'volume-2');
+  }
+  function setVolume(level) {
+    if (!a) return;
+    const v = Math.max(0, Math.min(1, level / 100));
+    a.volume = v; a.muted = v === 0;
+    syncVolume();
+  }
+  vol.addEventListener('input', () => setVolume(Number(vol.value)));
+  if (plateVol) plateVol.addEventListener('input', () => setVolume(Number(plateVol.value)));
+  syncVolume();
+  document.addEventListener('click', (e) => {
+    const pop = plate.querySelector('.vxm-vol-pop');
+    if (pop && !pop.hidden && !e.target.closest('.vxm-vol-pop') && !e.target.closest('.vxm-vol-btn')) pop.hidden = true;
+  });
   full.querySelector('.vxm-queue-list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-qidx]');
     if (!b) return;
@@ -4144,7 +4167,7 @@ function fileEl(m) {
 }
 function voiceEl(m) {
   const d = document.createElement('div');
-  d.className = 'voice-cap voice-loading';
+  d.className = 'voice-cap';
   const u = m.src || m.url;
   const dur = m.duration ? Math.round(m.duration) : 0;
   const n = 46;
@@ -4161,12 +4184,12 @@ function voiceEl(m) {
     bars.push(Math.max(0.1, Math.min(1, h)));
   }
   const waveHtml = bars.map((h) => '<i style="height:' + Math.round(h * 100) + '%"></i>').join('');
-  d.innerHTML = '<button class="voice-play" aria-label="در حال بارگذاری" title="در حال بارگذاری">' + ic('loader') + '</button>'
-    + '<div class="voice-wave">' + waveHtml + '<span class="voice-line"></span></div>'
-    + '<span class="voice-time">' + (dur ? fmtDur(dur) : '0:00') + '</span>'
-    + '<button class="voice-skip" data-skip="-10" title="۱۰ ثانیه عقب" aria-label="۱۰ ثانیه عقب">−۱۰</button>'
-    + '<button class="voice-skip" data-skip="10" title="۱۰ ثانیه جلو" aria-label="۱۰ ثانیه جلو">+۱۰</button>'
-    + '<button class="voice-speed" title="سرعت پخش" aria-label="سرعت پخش">1x</button>'
+  d.innerHTML = '<button class="voice-play" aria-label="پخش" title="پخش">' + ic('play') + '</button>'
+    + '<div class="voice-main">'
+    +   '<div class="voice-wave" dir="ltr">' + waveHtml + '</div>'
+    +   '<div class="voice-foot"><span class="voice-time">' + (dur ? fmtDur(dur) : '0:00') + '</span>'
+    +   '<button class="voice-speed" title="سرعت پخش" aria-label="سرعت پخش">1x</button></div>'
+    + '</div>'
     + '<audio preload="metadata"></audio>';
 
   const btn = d.querySelector('.voice-play');
@@ -4184,8 +4207,22 @@ function voiceEl(m) {
 
   function fmtDur(s) { const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return m + ':' + String(sec).padStart(2, '0'); }
 
+  /* فقط وقتی واقعاً درخواست شبکه شروع شد تایمر خطا معنا دارد؛ پیش از آن
+     عنصر صدا اصلاً src ندارد و تایمر زودهنگام همهٔ ویس‌ها را «خطا» می‌کرد. */
+  let loadTimer = null;
+  function clearLoadTimer() { if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; } }
+  function failLoad() {
+    clearLoadTimer();
+    audioLoaded = false;
+    d.classList.remove('voice-loading');
+    d.classList.add('voice-error');
+    setVoiceBtn('refresh-cw', 'تلاش دوباره');
+    if (window.luc) window.luc();
+  }
+
   function loadAudio() {
     if (audioLoaded && !d.classList.contains('voice-error')) return;
+    clearLoadTimer();
     audioLoaded = true;
     d.classList.remove('voice-error');
     setVoiceBtn('loader', 'در حال بارگذاری');
@@ -4193,18 +4230,20 @@ function voiceEl(m) {
     /* Use direct src for streaming + Range support (Safari/iOS needs this) */
     aud.src = u;
     aud.load();
+    loadTimer = setTimeout(() => { if (d.classList.contains('voice-loading')) failLoad(); }, 15000);
   }
 
   const toggle = () => {
-    if (d.classList.contains('voice-error')) {
-      loadAudio();
-      return;
-    }
     if (aud.paused) {
       if (window._cva && window._cva !== aud) { window._cva.pause(); window._cva.currentTime = 0; }
       window._cva = aud;
+      const retry = d.classList.contains('voice-error');
       loadAudio();
-      aud.play().catch(() => { d.classList.add('voice-error'); d.classList.remove('voice-loading'); setVoiceBtn('refresh-cw', 'تلاش دوباره'); });
+      aud.play().catch((err) => {
+        /* مسدودشدن پخش خودکار خطای فایل نیست؛ فقط گلایف پخش بماند. */
+        if (err && err.name === 'NotAllowedError') { d.classList.remove('voice-loading'); setVoiceBtn('play', 'پخش'); return; }
+        if (retry || aud.error) failLoad();
+      });
     } else {
       aud.pause();
     }
@@ -4218,22 +4257,6 @@ function voiceEl(m) {
     aud.playbackRate = speeds[speedIdx];
     speedBtn.textContent = speeds[speedIdx] + 'x';
   };
-  /* ±10s skip (2.3) */
-  d.querySelectorAll('.voice-skip').forEach((b) => {
-    b.onclick = (e) => {
-      e.stopPropagation();
-      if (d.classList.contains('voice-loading') || d.classList.contains('voice-error')) return;
-      const delta = Number(b.dataset.skip) || 0;
-      const rawDur = (typeof aud.duration === 'number' && isFinite(aud.duration)) ? aud.duration : 0;
-      const t = totalDur || rawDur || 0;
-      let next = (aud.currentTime || 0) + delta;
-      if (next < 0) next = 0;
-      if (t > 0 && next > t) next = t;
-      try { aud.currentTime = next; } catch (err) {}
-      paint();
-    };
-  });
-
   function paint() {
     const rawDur = (typeof aud.duration === 'number' && isFinite(aud.duration)) ? aud.duration : 0;
     const t = totalDur || rawDur || 0;
@@ -4268,31 +4291,22 @@ function voiceEl(m) {
   waveEl.addEventListener('pointercancel', () => { seeking = false; });
 
   aud.onloadedmetadata = () => {
+    clearLoadTimer();
     d.classList.remove('voice-loading');
-    setVoiceBtn('play', 'پخش');
+    /* Metadata can arrive after play() started (a fresh send re-loads the same
+       file), so the glyph must follow the media, not assume a paused state. */
+    if (aud.paused) { setVoiceBtn('play', 'پخش'); d.classList.remove('voice-playing'); }
+    else { setVoiceBtn('pause', 'توقف'); d.classList.add('voice-playing'); }
     const dur = (typeof aud.duration === 'number' && isFinite(aud.duration)) ? aud.duration : totalDur;
     if (!totalDur && dur) timeEl.textContent = fmtDur(dur);
     luc();
   };
   aud.onerror = () => {
-    audioLoaded = false;
-    d.classList.remove('voice-loading');
-    d.classList.add('voice-error');
-    setVoiceBtn('refresh-cw', 'تلاش دوباره');
-    luc();
+    clearLoadTimer();
+    failLoad();
   };
-  /* Timeout for loading: if metadata doesn't load within 15s, show error */
-  const loadTimeout = setTimeout(() => {
-    if (d.classList.contains('voice-loading')) {
-      audioLoaded = false;
-      d.classList.remove('voice-loading');
-      d.classList.add('voice-error');
-      setVoiceBtn('refresh-cw', 'تلاش دوباره');
-      luc();
-    }
-  }, 15000);
-  aud.addEventListener('loadedmetadata', () => clearTimeout(loadTimeout), { once: true });
-  aud.addEventListener('error', () => clearTimeout(loadTimeout), { once: true });
+  aud.addEventListener('loadedmetadata', clearLoadTimer, { once: true });
+  aud.addEventListener('error', clearLoadTimer, { once: true });
   aud.onplay = () => { d.classList.add('voice-playing'); d.classList.remove('voice-error'); setVoiceBtn('pause', 'توقف'); paint(); luc(); showNowPlaying(aud, (m&&m.name)||'ویس', totalDur); };
   function showNowPlaying(aud, name, duration) {
     const bars = [document.getElementById('now-playing'), document.getElementById('now-playing-main')];
@@ -9187,7 +9201,7 @@ function openAvatarCrop(file, onDone) {
     let zoom = 1, ox = 0, oy = 0;
     let minZoom = (img.naturalWidth > 0 && img.naturalHeight > 0)
       ? Math.max(VIEW / img.naturalWidth, VIEW / img.naturalHeight) : 1;
-    const m = document.createElement('div'); m.className = 'modal-ov';
+    const m = document.createElement('div'); m.className = 'modal-ov vx-crop-ov';
     m.innerHTML = '<div class="modal crop-modal"><div class="modal-head"><b>برش تصویر</b><button class="icon-btn" data-close aria-label="بستن برش تصویر">✕</button></div>'
       + '<div class="pe-crop-circular" id="pe-crop-circular"><div class="crop-stage" id="crop-stage"><div class="crop-img" id="crop-img"></div><div class="crop-grid"></div></div></div>'
       + '<div class="crop-controls"><span class="crop-ico">' + ic('zoom-out') + '</span><input type="range" id="crop-zoom" min="0" max="100" value="0" aria-label="بزرگنمایی"><span class="crop-ico">' + ic('zoom-in') + '</span><button type="button" class="crop-rotate" id="crop-rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">' + ic('rotate-cw') + '</button></div>'
@@ -13422,10 +13436,14 @@ function openLightbox(items, startIndex, opts) {
     + '<div class="lightbox-header">'
     + '  <button class="lb-close" aria-label="بستن">' + ic('x') + '</button>'
     + '  <div class="lb-who"><span class="lb-av" aria-hidden="true"></span><div class="lb-who-txt"><div class="lb-sender">' + esc(opts.sender || '') + '</div><div class="lb-date">' + esc(opts.date || '') + '</div></div></div>'
-    + '  <span class="lb-counter">' + (idx + 1) + ' / ' + items.length + '</span>'
     + '  <div class="lb-head-actions">'
+    + '    <button data-act="zoomin" aria-label="بزرگ‌نمایی">' + ic('zoom-in') + '</button>'
+    + '    <button data-act="rotate" aria-label="چرخش">' + ic('rotate-cw') + '</button>'
     + '    <button data-act="download" aria-label="دانلود">' + ic('download') + '</button>'
-    + '    <button data-act="share" aria-label="اشتراک‌گذاری">' + ic('share-2') + '</button>'
+    + '    <button data-act="copy" aria-label="کپی">' + ic('copy') + '</button>'
+    + '    <button data-act="forward" aria-label="هدایت">' + ic('forward') + '</button>'
+    + '    <button data-act="edit" aria-label="ویرایش">' + ic('edit-2') + '</button>'
+    + '    <button data-act="delete" aria-label="حذف">' + ic('trash-2') + '</button>'
     + '  </div>'
     + '</div>'
     + '<div class="lightbox-stage">'
@@ -13433,16 +13451,14 @@ function openLightbox(items, startIndex, opts) {
     + '  <img class="lightbox-img" draggable="false" alt="">'
     + '</div>'
     + '<div class="lightbox-bottom">'
+    + '  <div class="lightbox-zoom">'
+    + '    <button data-zoom="out" aria-label="کوچک‌نمایی">' + ic('zoom-out') + '</button>'
+    + '    <input class="lb-zoom-range" type="range" min="1" max="4" step="0.05" value="1" aria-label="بزرگ‌نمایی">'
+    + '    <button data-zoom="in" aria-label="بزرگ‌نمایی">' + ic('zoom-in') + '</button>'
+    + '  </div>'
     + '  <div class="lightbox-caption" hidden></div>'
     + '  <div class="lightbox-thumbs"></div>'
-    + '  <div class="lightbox-actions">'
-    + '    <button data-act="reply" aria-label="پاسخ">' + ic('corner-down-left') + '</button>'
-    + '    <button data-act="forward" aria-label="هدایت">' + ic('forward') + '</button>'
-    + '    <button data-act="show-in-chat" aria-label="نمایش در گفتگو">' + ic('message-square') + '</button>'
-    + '    <button data-act="copy" aria-label="کپی">' + ic('copy') + '</button>'
-    + '    <button data-act="edit" aria-label="ویرایش">' + ic('edit-2') + '</button>'
-    + '    <button data-act="delete" class="danger" aria-label="حذف">' + ic('trash-2') + '</button>'
-    + '  </div>'
+    + '  <div class="lb-meta"><span class="lb-counter"></span><span class="lb-meta-sep">•</span><span class="lb-date-inline"></span></div>'
     + '</div>';
   document.body.appendChild(v); luc(); applyIcons(v);
   vxOverlayOpen();
@@ -13456,14 +13472,16 @@ function openLightbox(items, startIndex, opts) {
   const stage = v.querySelector('.lightbox-stage');
 
   /* State */
-  let scale = 1, tx = 0, ty = 0;
+  let scale = 1, tx = 0, ty = 0, rotation = 0;
   let isDragging = false, dragStartX = 0, dragStartY = 0, dragTx = 0, dragTy = 0;
   let lastTap = 0, lastPinchDist = 0;
   let inertia = { vx: 0, vy: 0, raf: null };
+  const zoomRange = v.querySelector('.lb-zoom-range');
 
   function applyTransform() {
-    img.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+    img.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) rotate(' + rotation + 'deg) scale(' + scale + ')';
     img.classList.toggle('zoomed', scale > 1.05);
+    if (zoomRange && Math.abs(Number(zoomRange.value) - scale) > 0.04) zoomRange.value = String(Math.max(1, Math.min(4, scale)));
   }
 
   function resetZoom() {
@@ -13486,6 +13504,7 @@ function openLightbox(items, startIndex, opts) {
     const item = items[idx];
     if (!item) return;
     const seq = ++loadSeq;
+    rotation = 0;
     resetZoom();
     img.style.opacity = '0';
     placeholder.style.opacity = '.6';
@@ -13512,6 +13531,13 @@ function openLightbox(items, startIndex, opts) {
     });
     counter.textContent = faDigits(idx + 1) + ' از ' + faDigits(items.length);
     counter.hidden = items.length < 2;
+    const dateInline = v.querySelector('.lb-date-inline');
+    const metaWrap = v.querySelector('.lb-meta');
+    const metaDate = item.date || opts.date || '';
+    if (dateInline) dateInline.textContent = metaDate;
+    if (metaWrap) metaWrap.hidden = items.length < 2 && !metaDate;
+    const metaSep = v.querySelector('.lb-meta-sep');
+    if (metaSep) metaSep.hidden = items.length < 2 || !metaDate;
     /* caption — only when the message really has one */
     const capText = item.caption || '';
     caption.textContent = capText;
@@ -13731,8 +13757,10 @@ function openLightbox(items, startIndex, opts) {
     }
   });
 
-  /* Actions — Telegram media viewer: reply, forward, show in chat, copy, edit, delete */
+  /* Actions — Telegram media viewer topbar: edit, delete, forward, copy,
+     download, rotate, zoom-in, close. */
   const act = (name) => v.querySelector('[data-act="' + name + '"]');
+  const on = (name, fn) => { const el = act(name); if (el) el.onclick = fn; };
   const itemMsg = () => {
     try {
       const it = items[idx] || {};
@@ -13740,62 +13768,85 @@ function openLightbox(items, startIndex, opts) {
       return ((r && r.messages) || []).find((m) => m && m.id === it.msgId) || null;
     } catch (e) { return null; }
   };
-  act('download').onclick = (e) => {
+  on('download', (e) => {
     e.stopPropagation();
     const it = items[idx] || {};
     const a = document.createElement('a');
     a.href = it.url || img.src;
     a.download = it.name || 'image';
     a.click();
-  };
-  act('copy').onclick = (e) => {
+  });
+  on('copy', (e) => {
     e.stopPropagation();
     if (navigator.clipboard && navigator.clipboard.write) {
       fetch(img.src).then((r) => r.blob()).then((b) => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => toast('کپی انجام نشد'));
     } else toast('کپی در دسترس نیست');
-  };
-  act('share').onclick = (e) => {
+  });
+  on('share', (e) => {
     e.stopPropagation();
     const it = items[idx] || {};
     if (navigator.share) navigator.share({ title: it.name || '', url: it.url || img.src }).catch(() => {});
     else toast('اشتراک‌گذاری پشتیبانی نمی‌شود');
-  };
-  act('reply').onclick = (e) => {
+  });
+  on('reply', (e) => {
     e.stopPropagation();
     const mm = itemMsg();
     if (!mm) { toast('پیام در دسترس نیست'); return; }
     close();
     setReply(mm);
     const inp = $('composer-input'); if (inp) { try { inp.focus(); } catch (err) {} }
-  };
-  act('forward').onclick = (e) => {
+  });
+  on('forward', (e) => {
     e.stopPropagation();
     const mm = itemMsg();
     if (!mm) { toast('پیام در دسترس نیست'); return; }
     close();
     openForward(mm.id);
-  };
-  act('show-in-chat').onclick = (e) => {
+  });
+  on('show-in-chat', (e) => {
     e.stopPropagation();
     const mm = itemMsg();
     if (!mm) { toast('پیام در دسترس نیست'); return; }
     close();
     jumpToMsg(mm.id);
-  };
-  act('edit').onclick = (e) => {
+  });
+  on('edit', (e) => {
     e.stopPropagation();
     const it = items[idx] || {};
     close();
     editReceivedImage(it.url || img.src, it.name || 'image.jpg');
-  };
-  act('delete').onclick = async (e) => {
+  });
+  on('delete', async (e) => {
     e.stopPropagation();
     const mm = itemMsg();
     if (!mm) { toast('پیام در دسترس نیست'); return; }
     close();
     const scope = await askDeleteScope('حذف تصویر؟');
     if (scope) sendDeleteMsg(mm.id, scope.forEveryone);
-  };
+  });
+  on('rotate', (e) => {
+    e.stopPropagation();
+    rotation = (rotation + 90) % 360;
+    applyTransform();
+  });
+  on('zoomin', (e) => {
+    e.stopPropagation();
+    if (scale > 3.5) { resetZoom(); return; }
+    scale = Math.min(4, scale * 1.5);
+    applyTransform();
+  });
+  v.querySelectorAll('[data-zoom]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (b.dataset.zoom === 'in') scale = Math.min(4, scale * 1.5);
+      else scale = Math.max(1, scale / 1.5);
+      if (scale <= 1) resetZoom(); else applyTransform();
+    };
+  });
+  if (zoomRange) {
+    zoomRange.addEventListener('input', () => { scale = Number(zoomRange.value) || 1; applyTransform(); });
+    zoomRange.addEventListener('click', (e) => e.stopPropagation());
+  }
 
   /* Cleanup */
   v._vxClose = close;

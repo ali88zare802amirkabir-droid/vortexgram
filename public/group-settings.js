@@ -961,13 +961,21 @@
         const f = inp.files && inp.files[0];
         inp.remove();
         if (!f) return;
+        const upload = async (file) => {
+          try {
+            const r = await svc.uploadAvatar(file);
+            if (r && r.ok) { info.avatar = r.avatar; render(); syncGroupToState(); toastMsg('تصویر به‌روز شد'); }
+            else toastMsg((r && r.error) || 'بارگذاری نشد');
+          } catch (e) { toastMsg(e.message); }
+        };
+        /* همان ویرایشگر برش/زوم/چرخش آواتار که پروفایل شخصی دارد (تلگرام یکسان است). */
+        if (typeof window.openAvatarCrop === 'function') {
+          window.openAvatarCrop(f, (blob, name) => upload(new File([blob], name || 'avatar.png', { type: blob.type || 'image/png' })));
+          return;
+        }
         let file = f;
-        try { file = await cropImage(f); } catch (e) {}
-        try {
-          const r = await svc.uploadAvatar(file);
-          if (r && r.ok) { info.avatar = r.avatar; render(); syncGroupToState(); toastMsg('تصویر به‌روز شد'); }
-          else toastMsg((r && r.error) || 'بارگذاری نشد');
-        } catch (e) { toastMsg(e.message); }
+        try { file = await cropImage(f); } catch (e) { return; }
+        upload(file);
       };
       inp.click();
     }

@@ -891,7 +891,7 @@
     menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
     menu.innerHTML = items.map(function(it, i){
       if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
-      var kids = it.children ? '<div class="vx-more-children">' + (readUserFolders().length ? readUserFolders().map(function(f, j){ return '<button type="button" class="vx-more-child" data-folder="' + escA(f.id) + '">' + escT(f.name) + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>پوشهای ساخته نشده است</button>') + '</div>' : '';
+      var kids = '';
       return '<div class="vx-more-group"><button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + I(it.icon) + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
     }).join('');
     document.body.appendChild(menu);
@@ -913,7 +913,7 @@
     menu.addEventListener('click', function(e){
       var f = e.target.closest('[data-folder]'); if (f) { var fo = readUserFolders().find(function(x){ return x.id === f.dataset.folder; }); close(); if (fo) toggleUserFolder(rid, fo); return; }
       var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi];
-      if (it.children) { var g = b.parentElement; var open = g.classList.toggle('is-expanded'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
+      if (it.children) { if (window.VXFolderFlyout) window.VXFolderFlyout.open(b, rid); return; }
       close(); runMoreAction(it.value, u, isSelf, username, sd);
     });
     menu.addEventListener('pointerover', function(e){ var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi]; if (it.children) b.parentElement.classList.add('is-expanded'); }, true);
@@ -1248,20 +1248,25 @@
   /* Telegram-style profile editor — real APIs only. */
   async function openProfileEditor(u) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet';
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-profile-edit';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'ویرایش پروفایل');
     var name = escT((u && u.displayName) || '');
     var bio = escT((u && u.bio) || '');
     var uname = escA((u && u.username) || '');
+    var initial = String((u && (u.displayName || u.username)) || '?').trim().charAt(0) || '?';
+    var avHtml = (u && u.avatar)
+      ? '<img src="' + escA(u.avatar) + '" alt="">'
+      : escT(initial);
     sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>' +
       '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">ویرایش پروفایل</div></div>' +
-      '<div class="gm-section-title">ویرایش پروفایل</div>' +
+      /* تلگرام: عکس پروفایل بالای فرم و با یک ضربه قابل تعویض است (برش/زوم/چرخش). */
+      '<div class="gm-hero vx-pf-hero"><button type="button" class="gm-avatar" id="pf-av" aria-label="تغییر عکس پروفایل">' + avHtml + '</button>' +
+      '<input id="pf-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>' +
       '<div class="gm-field"><div class="gm-field-label">نام نمایشی (۲ تا ۲۵ کاراکتر)</div><input id="pf-name" class="gm-input" maxlength="25" value="' + name + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">نام کاربری (اختیاری، a-z0-9_)</div><input id="pf-uname" class="gm-input" dir="ltr" maxlength="32" value="' + uname + '"></div>' +
       '<div class="gm-field"><div class="gm-field-label">درباره (تا ۷۰ کاراکتر)</div><textarea id="pf-bio" class="gm-textarea" maxlength="70">' + bio + '</textarea></div>' +
       '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (YYYY-MM-DD، اختیاری)</div><input id="pf-bday" class="gm-input" dir="ltr" maxlength="10" value="' + escT((u && u.birthday) || '') + '"></div>' +
-      '<div class="gm-field"><div class="gm-field-label">عکس پروفایل (jpg/png/webp تا ۵MB)</div><input id="pf-avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="عکس پروفایل"></div>' +
       '<div class="gm-field" id="pf-error" style="color:#ff6b7a;font-size:12px"></div>' +
       '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
     document.body.appendChild(sheet);
@@ -1269,6 +1274,45 @@
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
     function key(e){ if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', key);
+
+    /* تعویض عکس پروفایل دقیقاً مثل تلگرام: ضربه روی آواتار → برش/زوم/چرخش → آپلود فوری. */
+    var avBtn = sheet.querySelector('#pf-av');
+    var avFile = sheet.querySelector('#pf-avatar-file');
+    if (avBtn && avFile) {
+      avBtn.onclick = function(){ avFile.click(); };
+      avFile.onchange = function(){
+        var f = avFile.files && avFile.files[0]; avFile.value = '';
+        if (!f) return;
+        var run = function(blob, nm){
+          var fd = new FormData(); fd.append('file', blob, nm || 'avatar.png');
+          avBtn.classList.add('is-uploading');
+          fetch('/api/profile/avatar', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) }, body: fd })
+            .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d || {} }; }); })
+            .then(function(res){
+              avBtn.classList.remove('is-uploading');
+              if (!res.ok) throw new Error(res.d.error || 'خطا در آپلود عکس');
+              var url = (res.d.me && res.d.me.avatar) || '';
+              if (url) {
+                u.avatar = url;
+                avBtn.innerHTML = '<img src="' + escA(url) + '" alt="">';
+                try { var st = getState(); if (st && st.me) st.me.avatar = url; } catch(e){}
+                try { var m = JSON.parse(localStorage.getItem('ft_me') || 'null'); if (m) { m.avatar = url; localStorage.setItem('ft_me', JSON.stringify(m)); } } catch(e){}
+                /* پنل زیرِ شیت باز می‌ماند؛ همان‌جا هم عکس تازه دیده شود. */
+                try {
+                  var core = document.querySelector('.tg-panel-new.vx-info-panel .vx-hero-av-core');
+                  if (core) core.innerHTML = '<img src="' + escA(url) + '" alt="">';
+                  var mini = document.querySelector('.tg-panel-new.vx-info-panel .vx-topbar-mini-av');
+                  if (mini) mini.innerHTML = '<img src="' + escA(url) + '" alt="">';
+                } catch(e){}
+              }
+              toastMsg('عکس پروفایل به‌روز شد');
+            })
+            .catch(function(e){ avBtn.classList.remove('is-uploading'); toastMsg(e.message || 'خطا در آپلود'); });
+        };
+        if (typeof window.openAvatarCrop === 'function') window.openAvatarCrop(f, run);
+        else run(f);
+      };
+    }
     sheet.addEventListener('click', function(e){
       if (e.target === sheet) { close(); return; }
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -1300,13 +1344,6 @@
         var br = await fetch('/api/profile/birthday', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ birthday: bday }) });
         var bd = await br.json().catch(function(){ return {}; });
         if (!br.ok) throw new Error(bd.error || 'خطا در تاریخ تولد');
-        var file = sheet.querySelector('#pf-avatar').files && sheet.querySelector('#pf-avatar').files[0];
-        if (file) {
-          var fd = new FormData(); fd.append('file', file);
-          var ar = await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) }, body: fd });
-          var ad2 = await ar.json().catch(function(){ return {}; });
-          if (!ar.ok) throw new Error(ad2.error || 'خطا در آپلود عکس');
-        }
         if (getState() && getState().me) { getState().me.displayName = n; getState().me.bio = ab; }
         toastMsg('پروفایل ذخیره شد'); close(); doClose();
         if (window.VXUserInfo && window.VXUserInfo.open) window.VXUserInfo.open((u && u.username) || meName());

@@ -465,6 +465,62 @@ Assets: `style.css?v=219`, `components.css?v=5`, `tg/telegram-native.css?v=21`,
 `components/GroupManagementPanel.js?v=4`; service worker `vortex-v392` (the shell list now matches
 `index.html`, so no stale duplicate entries are precached).
 
+## 8m. Voice, folder flyout and avatar-editing pass
+
+This pass covers the defects reported in the follow-up review.
+
+**Voice message playback.** The bubble used to show the error/retry state after 15 s even when it was
+never played, so every voice message looked broken:
+
+- the 15 s load timeout now starts inside `loadAudio()` (when a source is actually attached) and is cleared
+  on `loadedmetadata`/`error`; bubble creation no longer arms it;
+- the initial state is `voice-cap` with a play glyph, not a spinner; a single tap retries loading and plays;
+- `NotAllowedError` (autoplay policy) no longer flips the bubble to the error state, and `onloadedmetadata`
+  no longer resets the icon to play while playback is running.
+- the legacy `−10 / +10` skip buttons are gone; the bubble is play + waveform + duration under the wave +
+  playback speed at the line end, exactly like Telegram. Bars are painted with `currentColor`
+  (0.45 opacity resting, 1 when played) so they read correctly on the blue outgoing bubble, and the
+  outgoing bubble uses `rgba(255,255,255,.72)` for time/speed instead of the theme outline colour.
+
+**Add to folder.** The inline nested submenu was replaced by Telegram's separate side flyout
+(`public/tg/folder-flyout.js`, `window.VXFolderFlyout.open(anchorEl, rid)`):
+
+- it lists every folder with a check state, a divider and "ایجاد پوشه" as the last row, then "پوشه جدید";
+- a new folder is created first and the chat is dropped into it in one step; toggling an existing folder
+  writes `vxFolders:<me>` and refreshes the chat list;
+- the user-info more menu and the group/channel more menu (`onChildren` row) both delegate to it, so the
+  chat-menu, the user card and the group card share one implementation. The dead duplicate folder helpers
+  in `group-info.js` were removed.
+
+**Avatar editing (own profile, group, channel).** One cropper is reused everywhere:
+
+- `window.openAvatarCrop(file)` opens the Telegram-style crop surface (drag, zoom, rotate, 512x512 PNG)
+  above everything (`z-index: 2100`), and the result is uploaded immediately;
+- the profile editor sheet now has a circular avatar hero with a camera badge in place of the old raw file
+  field; a successful crop updates `state.me`, the panel hero, the mini avatar and the chat list;
+- `GroupManagementPanel` uploads through `svc.uploadAvatar` and updates `info.avatar`, the open room and
+  the chat list; the group-info picker falls back to the same cropper;
+- the profile editor is forced to Telegram's centered dialog (`gm-sheet-centered`, 400px card) instead of
+  the 424px side drawer, per the "centered dialogs only" rule.
+
+**Lightbox.** The bottom action row stays removed; the header carries the seven Web K actions
+(edit/delete/forward/copy/download/rotate/zoom-in/close), the bottom shows the 274x54 zoom pill, the
+`N از M • date` line and the album thumbnails. DOM assertions in `scripts/verify-media-ui.js` were updated
+to the new markup (they previously counted the removed bottom row).
+
+Verification of this pass:
+
+| Suite | Result |
+|---|---|
+| `scripts/verify-media-ui.js` | 256 / 256, 0 page errors, all lightbox/video/music assertions |
+| `scripts/verify-final-panels.js` | 138 / 138, 45 screenshots |
+| `scripts/test-telegram-native.js` | 111 / 111 |
+
+Live checks on the seeded instance: own avatar crop → `/uploads/av-*.png` in the card and panel hero; group
+avatar crop via `مدیریت گروه` → saved in `data/db.json` and rendered; the folder flyout opens at 208x113
+inside the viewport from both the user and group menus with "ایجاد پوشه" last; voice bubbles stay in the
+play state for 20 s and one tap starts playback (`paused:false`, time advancing).
+
 ## 9. Limitations
 
 - No running Telegram Desktop build was available; the official screenshot is the only rendered reference
@@ -490,11 +546,17 @@ Media/dialog pass: `63ba63a` - `feat(media): telegram video viewer, dedicated mu
 Reported-bug pass: `4263f1a` - `fix(ui): telegram video controls, shared mute sheet and messenger group editor`.
 No push was performed.
 
-Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 725 entries, ≈40.8 MB,
-Deflate level 9, CRC32/extraction OK (725 files re-extracted), no `.env`, secrets, `node_modules`, `.git`
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 726 entries, ≈40.7 MB,
+Deflate level 9, CRC32/extraction OK (726 files re-extracted), no `.env`, secrets, `node_modules`, `.git`
 or temp DB paths. It contains the changed source (`public/app.js`, `style.css`, `components.css`, `icons.js`,
-`public/tg/*`, `public/components/GroupManagementPanel.js`, `public/components/AvatarUploader.js`,
-`index.html`, `sw.js`), the centralized geometry layer, the media and panel verification scripts, the
-45 new panel screenshots and 39 media frames (the comparison, info-fix and group-fix trees are included
-too), all tests/tools, reference spec, final report, measurements, verification log, official Telegram
-reference and the full comparison tree.
+`public/tg/*` including the new `folder-flyout.js`, `public/components/GroupManagementPanel.js`,
+`public/components/AvatarUploader.js`, `index.html`, `sw.js`), the centralized geometry layer,
+the media and panel verification scripts, the panel screenshots and media frames (the comparison,
+info-fix and group-fix trees are included too), all tests/tools, reference spec, final report,
+measurements, verification log, official Telegram reference and the full comparison tree.
+
+Current asset versions after the voice/folder/avatar pass: `style.css?v=224`, `components.css?v=7`,
+`tg/telegram-native.css?v=21`, `tg/tg-geometry.css?v=15`, `app.js?v=269`, `group-settings.js?v=11`,
+`tg/group-info.js?v=41`, `tg/user-info.js?v=66`, `tg/folder-flyout.js?v=1`,
+`tg/bot-info.js?v=14`, `components/AvatarUploader.js?v=3`,
+`components/GroupManagementPanel.js?v=6`; service worker `vortex-v402`.
