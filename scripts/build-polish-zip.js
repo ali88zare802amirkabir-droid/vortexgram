@@ -12,9 +12,11 @@ for (const f of [
   'public/app.js','public/style.css','public/components.css','public/icons.js',
   'public/tg/user-info.js','public/tg/group-info.js','public/tg/bot-info.js',
   'public/tg/telegram-native.css','public/tg/tg-geometry.css','public/tg/glass.css','public/qr.js','public/index.html','public/sw.js',
+  'public/group-settings.js','public/group-settings.css',
+  'public/components/AvatarUploader.js','public/components/GroupManagementPanel.js',
   'server.js'
 ]) add(f);
-for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|verify-media-ui|capture-polish|capture-final-ui-audit|capture-geometry-audit|capture-info-fixes|capture-group-fixes|measure-final-ui|measure-tg-geometry|build-geometry-comparisons|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
+for (const f of fs.readdirSync(path.join(root, 'scripts')).filter(x => /^(test-polish-phase|test-user-|verify-media-ui|verify-final-panels|capture-polish|capture-final-ui-audit|capture-geometry-audit|capture-info-fixes|capture-group-fixes|measure-final-ui|measure-tg-geometry|build-geometry-comparisons|build-screenshot-manifest|run-final-verification|test-telegram-native|test-sw-)/.test(x))) add('scripts/' + f);
 for (const f of [
   'docs/polish-report.md','docs/user-info-backend-support.md','docs/user-info-completion-report.md',
   'docs/visual-comparison-report.md','docs/telegram-reference-checklist.md','docs/info-panel-spec.md',
@@ -26,7 +28,7 @@ for (const f of [
   'artifacts/screenshots/group-fixes/results.json',
   'design-reference/telegram-official/td_laptop.png'
 ]) add(f);
-for (const dir of ['artifacts/telegram-geometry-comparison','artifacts/screenshots/info-fixes','artifacts/screenshots/group-fixes','artifacts/screenshots/media']) {
+for (const dir of ['artifacts/telegram-geometry-comparison','artifacts/screenshots/info-fixes','artifacts/screenshots/group-fixes','artifacts/screenshots/media','artifacts/screenshots/final-pass']) {
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const rel = path.relative(root, path.join(d, e.name)).replace(/\\/g, '/');
     if (e.isDirectory()) walk(path.join(d, e.name)); else add(rel);

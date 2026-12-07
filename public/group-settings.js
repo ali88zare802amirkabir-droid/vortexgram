@@ -642,12 +642,13 @@
       copyText(link);
     }
 
-    function copyText(txt) {
-      try { navigator.clipboard.writeText(txt).then(() => toastMsg('کپی شد')).catch(() => toastMsg('کپی نشد')); }
-      catch (e) { toastMsg('کپی نشد'); }
-    }
+  function copyText(txt) {
+    if (window.vxCopyText) { window.vxCopyText(txt).then(function(ok){ toastMsg(ok ? 'کپی شد' : 'کپی نشد'); }); return; }
+    try { navigator.clipboard.writeText(txt).then(() => toastMsg('کپی شد')).catch(() => toastMsg('کپی نشد')); }
+    catch (e) { toastMsg('کپی نشد'); }
+  }
 
-    async function doLeave() {
+  async function doLeave() {
       const ok = await confirmDialog({ title: S.isChannel ? 'ترک کانال؟' : 'ترک گروه؟', text: 'دیگر پیامی از این ' + (S.isChannel ? 'کانال' : 'گروه') + ' دریافت نخواهید کرد.', ok: 'ترک', danger: true });
       if (!ok) return;
       try {
@@ -1170,6 +1171,7 @@
   }
 
   function copyText(txt) {
+    if (window.vxCopyText) { window.vxCopyText(txt).then(function(ok){ toastMsg(ok ? 'کپی شد' : 'کپی نشد'); }); return; }
     try { navigator.clipboard.writeText(txt).then(() => toastMsg('کپی شد')).catch(() => toastMsg('کپی نشد')); }
     catch (e) { toastMsg('کپی نشد'); }
   }

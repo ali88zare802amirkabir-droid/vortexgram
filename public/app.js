@@ -7381,6 +7381,38 @@ function closeMsgCtx() {
   _ctxMsg = null;
   var sc = document.querySelector('.ctx-scrim'); if (sc) sc.remove();
 }
+/* Robust clipboard: async Clipboard API where allowed, execCommand fallback
+   everywhere else (non-secure contexts, permission denials, embedded webviews).
+   Resolves true only when the text actually reached the clipboard. */
+function vxCopyText(t) {
+  var text = String(t == null ? '' : t);
+  return new Promise(function (resolve) {
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;';
+        document.body.appendChild(ta);
+        var sel = document.getSelection();
+        var prev = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+        ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (prev && sel) { try { sel.removeAllRanges(); sel.addRange(prev); } catch (e) {} }
+        resolve(!!ok);
+      } catch (e) { resolve(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { resolve(true); }, legacy);
+      } else legacy();
+    } catch (e) { legacy(); }
+  });
+}
+window.vxCopyText = vxCopyText;
 function copyText(t) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(t).then(() => toast('کپی شد')).catch(() => fallbackCopy(t));
@@ -8153,25 +8185,31 @@ function openVideoPlayer(src, origUrl, meta) {
     +     '<div class="vxp-hud-time"></div>'
     +   '</div>'
     +   '<button type="button" class="vxp-big" data-a="pp" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
-    +   '<div class="vxp-hint">نگه‌داشتن سمت راست: افزایش سرعت • کشیدن بالا/پایین: تنظیم سرعت • سمت چپ: عقب‌بردن</div>'
-    +   '<div class="vxp-bar">'
-    +     '<div class="vxp-line">'
-    +       '<button type="button" class="vxp-ib" data-a="pp2" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
-    +       '<span class="vxp-cur">0:00</span>'
-    +       '<div class="vxp-prog" role="slider" tabindex="0" aria-label="نوار پیشرفت"><div class="vxp-buf"></div><div class="vxp-fill"><i></i></div></div>'
-    +       '<span class="vxp-dur">0:00</span>'
+    +   '<div class="vxp-hint">دوتایی بزن: ۱۰ ثانیه • نگه‌داشتن راست: سرعت ۲× • بالا/پایین: تنظیم سرعت</div>'
+    +   '<div class="vxp-controls">'
+    +     '<div class="vxp-prog" role="slider" tabindex="0" aria-label="نوار پیشرفت" aria-valuemin="0" aria-valuemax="100">'
+    +       '<div class="vxp-buf"></div>'
+    +       '<div class="vxp-fill"><i></i></div>'
     +     '</div>'
-    +     '<div class="vxp-acts">'
-    +       '<button type="button" class="vxp-ib" data-a="b10" title="۱۰ ثانیه عقب" aria-label="ده ثانیه عقب">' + ic('rewind') + '</button>'
-    +       '<button type="button" class="vxp-ib" data-a="f10" title="۱۰ ثانیه جلو" aria-label="ده ثانیه جلو">' + ic('fast-forward') + '</button>'
-    +       '<button type="button" class="vxp-ib vxp-rate" data-a="rate" title="سرعت پخش">1x</button>'
-    +       '<button type="button" class="vxp-ib" data-a="mute" title="صدا" aria-label="صدا">' + ic('volume-2') + '</button>'
-    +       '<button type="button" class="vxp-ib" data-a="dl" title="دانلود" aria-label="دانلود">' + ic('download') + '</button>'
-    +       '<button type="button" class="vxp-ib" data-a="fs" title="تمام‌صفحه" aria-label="تمام‌صفحه">' + ic('maximize') + '</button>'
+    +     '<div class="vxp-bottom">'
+    +       '<div class="vxp-left">'
+    +         '<button type="button" class="vxp-ib" data-a="pp2" title="پخش/توقف" aria-label="پخش یا توقف">' + ic('play') + '</button>'
+    +         '<span class="vxp-vol">'
+    +           '<button type="button" class="vxp-ib" data-a="mute" title="صدا" aria-label="صدا">' + ic('volume-2') + '</button>'
+    +           '<input type="range" class="vxp-vol-range" min="0" max="1" step="0.01" value="1" aria-label="میزان صدا">'
+    +         '</span>'
+    +         '<span class="vxp-time"><b class="vxp-cur">0:00</b><span class="vxp-slash"> / </span><b class="vxp-dur">0:00</b></span>'
+    +       '</div>'
+    +       '<div class="vxp-right">'
+    +         '<button type="button" class="vxp-ib vxp-rate" data-a="rate" title="سرعت پخش">1x</button>'
+    +         '<button type="button" class="vxp-ib" data-a="pic" title="تصویر در تصویر" aria-label="تصویر در تصویر">' + ic('picture-in-picture-2') + '</button>'
+    +         '<button type="button" class="vxp-ib" data-a="fs" title="تمام‌صفحه" aria-label="تمام‌صفحه">' + ic('maximize') + '</button>'
+    +       '</div>'
     +     '</div>'
     +   '</div>'
     + '</div>'
     + '<div class="vxp-menu" hidden>'
+    +   '<button type="button" data-m="dl">' + ic('download') + '<span>دانلود</span></button>'
     +   '<button type="button" data-m="rot">' + ic('rotate-cw') + '<span>چرخش ۹۰ درجه</span></button>'
     +   '<button type="button" data-m="pip">' + ic('picture-in-picture-2') + '<span>تصویر در تصویر</span></button>'
     +   '<button type="button" data-m="share">' + ic('share-2') + '<span>اشتراک‌گذاری</span></button>'
@@ -8204,6 +8242,7 @@ function openVideoPlayer(src, origUrl, meta) {
   const prog = $('.vxp-prog'), curEl = $('.vxp-cur'), durEl = $('.vxp-dur');
   const btnPP = $('[data-a="pp"]'), btnPP2 = $('[data-a="pp2"]'), btnMute = $('[data-a="mute"]');
   const btnFs = $('[data-a="fs"]'), rateBtn = $('.vxp-rate');
+  const volRange = $('.vxp-vol-range');
   let hintTimer = setTimeout(() => { const h = $('.vxp-hint'); if (h) h.remove(); }, 4200);
 
   const dur = () => (isFinite(vd.duration) ? vd.duration : 0);
@@ -8239,12 +8278,26 @@ function openVideoPlayer(src, origUrl, meta) {
   vd.addEventListener('timeupdate', () => { try { localStorage.setItem(posKey, String(vd.currentTime)); } catch (e) {} });
   vd.addEventListener('play', paintPP);
   vd.addEventListener('pause', paintPP);
-  vd.addEventListener('volumechange', () => { btnMute.innerHTML = ic(vd.muted || vd.volume === 0 ? 'volume-x' : 'volume-2'); applyIcons(btnMute); try { localStorage.setItem('vx_vid_volume', String(vd.volume)); localStorage.setItem('vx_vid_muted', vd.muted ? '1' : '0'); } catch (e) {} });
+  vd.addEventListener('volumechange', () => {
+    const silent = vd.muted || vd.volume === 0;
+    btnMute.innerHTML = ic(silent ? 'volume-x' : 'volume-2'); applyIcons(btnMute);
+    if (volRange) volRange.value = String(silent ? 0 : vd.volume);
+    v.classList.toggle('vxp-muted', silent);
+    try { localStorage.setItem('vx_vid_volume', String(vd.volume)); localStorage.setItem('vx_vid_muted', vd.muted ? '1' : '0'); } catch (e) {}
+  });
   vd.addEventListener('error', () => { toast('پخش این ویدیو ممکن نیست'); });
 
   btnPP.onclick = toggle; btnPP2.onclick = toggle;
-  $('[data-a="b10"]').onclick = () => seekTo(vd.currentTime - 10);
-  $('[data-a="f10"]').onclick = () => seekTo(vd.currentTime + 10);
+  const b10 = $('[data-a="b10"]'), f10 = $('[data-a="f10"]');
+  if (b10) b10.onclick = () => seekTo(vd.currentTime - 10);
+  if (f10) f10.onclick = () => seekTo(vd.currentTime + 10);
+  if (volRange) {
+    volRange.value = String(vd.muted ? 0 : (isFinite(vd.volume) ? vd.volume : 1));
+    volRange.addEventListener('input', () => {
+      vd.volume = Math.max(0, Math.min(1, parseFloat(volRange.value) || 0));
+      if (vd.volume > 0 && vd.muted) vd.muted = false;
+    });
+  }
   btnMute.onclick = () => { vd.muted = !vd.muted; if (!vd.muted && vd.volume === 0) vd.volume = 1; };
   const menu = $('.vxp-menu'), moreBtn = $('[data-a="more"]');
   const closeMenu = () => { if (menu) menu.hidden = true; };
@@ -8256,7 +8309,10 @@ function openVideoPlayer(src, origUrl, meta) {
     e.stopPropagation();
     const what = b.dataset.m;
     closeMenu();
-    if (what === 'pip') {
+    if (what === 'dl') {
+      doDownload();
+    } else if (what === 'pip') {
+      if (!document.pictureInPictureEnabled) { toast('تصویر در تصویر پشتیبانی نمی‌شود'); return; }
       try {
         if (document.pictureInPictureElement) document.exitPictureInPicture();
         else if (vd.requestPictureInPicture) vd.requestPictureInPicture().catch(() => toast('تصویر در تصویر در این مرورگر ممکن نیست'));
@@ -8295,7 +8351,18 @@ function openVideoPlayer(src, origUrl, meta) {
     } catch (e) { toast('تمام‌صفحه ممکن نیست'); }
   };
   document.addEventListener('fullscreenchange', fsIcon);
-  $('[data-a="dl"]').onclick = () => { const a = document.createElement('a'); a.href = real; a.download = name; a.click(); };
+  const dlBtn = $('[data-a="dl"]');
+  const doDownload = () => { const a = document.createElement('a'); a.href = real; a.download = name; a.click(); };
+  if (dlBtn) dlBtn.onclick = doDownload;
+  const picBtn = $('[data-a="pic"]');
+  const togglePip = () => {
+    try {
+      if (document.pictureInPictureElement) document.exitPictureInPicture();
+      else if (vd.requestPictureInPicture) vd.requestPictureInPicture().catch(() => toast('تصویر در تصویر در این مرورگر ممکن نیست'));
+      else toast('تصویر در تصویر پشتیبانی نمی‌شود');
+    } catch (err) { toast('تصویر در تصویر پشتیبانی نمی‌شود'); }
+  };
+  if (picBtn) { if (!document.pictureInPictureEnabled) picBtn.style.display = 'none'; else picBtn.onclick = togglePip; }
   /* Caption display — Telegram keeps it just above the controls. */
   if (metaInfo.caption) {
     const captionEl = document.createElement('div');

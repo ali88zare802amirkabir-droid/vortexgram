@@ -61,7 +61,7 @@
     return hues[nameHash(name) % 6];
   }
 
-  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null;
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null, openEpoch = 0;
   function cleanupScroll() {
     if (scrollHandler && curPanel) {
       var sc = curPanel.querySelector('.tg-scroll');
@@ -72,6 +72,7 @@
   function doClose() {
     if (isClosing) return;
     isClosing = true;
+    var epoch = openEpoch;
     cleanupScroll();
     if (curPanel) {
       curPanel.classList.remove('is-open');
@@ -81,9 +82,13 @@
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
     setTimeout(function(){
-      isClosing = false; curPanel = null; curScrim = null;
-      if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
-      returnFocus = null;
+      // A reopen during the slide-out timeout must not null the live panel refs.
+      if (openEpoch === epoch) {
+        curPanel = null; curScrim = null;
+        if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+        returnFocus = null;
+      }
+      isClosing = false;
     }, 320);
   }
   function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); doClose(); } }
@@ -112,6 +117,7 @@
     var val = String(text || '').trim();
     if (!val) return;
     var done = function(){ toastMsg(label ? ('کپی شد: ' + label) : 'کپی شد'); };
+    if (window.vxCopyText) { window.vxCopyText(val).then(function(ok){ if (ok) done(); else toastMsg('کپی نشد'); }); return; }
     if (copyText) { try { Promise.resolve(copyText(val)).then(done).catch(function(){ fallbackCopy(val, done); }); return; } catch(e){} }
     fallbackCopy(val, done);
   }
@@ -186,6 +192,7 @@
 
   async function openUserInfo(username) {
     if (!username) return;
+    openEpoch++; isClosing = false;
     var me = getMe() || {};
     var isSelf = me.username === username;
     returnFocus = document.activeElement;
@@ -277,7 +284,9 @@
       h += '    <div class="vx-topbar-sub">' + escT(topStatus) + '</div>';
       h += '  </div>';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
-      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      // Web K keeps the profile topbar to back + title; the contextual menu is
+      // only in the mobile header, so no desktop "more" button here.
+      if (window.innerWidth < 768) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
@@ -369,7 +378,7 @@
       // danger zone
       var danger = '';
       if (!isSelf) {
-        var hasContact = Array.isArray(me.contacts) && me.contacts.includes(username);
+        var hasContact = (cd && cd.isContact === true) || (Array.isArray(me.contacts) && me.contacts.includes(username));
         danger += hasContact ? dangerRowHTML('pencil', 'ویرایش کاربر', 'edit-contact', false) : dangerRowHTML('user-plus', 'افزودن به مخاطبین', 'add-contact', false);
         danger += dangerRowHTML('share', 'اشتراک گذاری مخاطب', 'share', false);
         danger += dangerRowHTML('ban', 'مسدود کردن', 'block', true);
@@ -590,13 +599,12 @@
       if (act === 'call') { if (window.startCall) window.startCall(username, 'audio'); else toastMsg('تماس در دسترس نیست'); return; }
       if (act === 'video') { if (window.startCall) window.startCall(username, 'video'); else toastMsg('تماس تصویری در دسترس نیست'); return; }
       if (act === 'edit-contact') { await openContactEditor(u, cd, username); return; }
-       if (act === 'edit-contact') { await openContactEditor(u, cd, username); return; }
       if (act === 'edit') { if (isSelf) { openProfileEditor(u); } else if (window.openProfile) window.openProfile(username); else toastMsg('ویرایش پروفایل'); return; }
       if (act === 'impersonate') { if (window.enterAsUser) window.enterAsUser(username); else toastMsg('ورود به حساب در دسترس نیست'); return; }
       if (act === 'mute') { await openMuteSheet(username); return; }
       if (act === 'share') { await shareUser(username, u); return; }
        if (act === 'qr') { openQRSheet(username, u); return; }
-      if (act === 'more') { await handleMore(u, isSelf, username, sd); return; }
+      if (act === 'more') { await handleMore(u, isSelf, username, sd, btn); return; }
       if (act === 'add-contact') { await handleAddContact(username); return; }
       if (act === 'remove-contact') { await handleRemoveContact(username); return; }
       if (act === 'block') { await handleBlock(username); return; }
@@ -889,9 +897,13 @@
     document.body.appendChild(menu);
     requestAnimationFrame(function(){ menu.classList.add('is-open'); });
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, right: 8, bottom: 56, top: 56 };
-    var w = menu.offsetWidth, h = menu.offsetHeight;
+    var w = menu.offsetWidth || 260;
     var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
-    var top = r.bottom + 18; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 18);
+    // Telegram always drops the menu below its trigger; scroll inside if the
+    // viewport is short instead of flipping the menu upward.
+    var top = Math.min(window.innerHeight - 60, r.bottom + 10);
+    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
+    menu.style.overflowY = 'auto';
     menu.style.left = left + 'px'; menu.style.top = top + 'px';
     function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
     function outside(e){ if (!menu.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }
@@ -907,8 +919,8 @@
     menu.addEventListener('pointerover', function(e){ var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi]; if (it.children) b.parentElement.classList.add('is-expanded'); }, true);
   }
 
-  async function handleMore(u, isSelf, username, sd) {
-    var anchor = document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
+  async function handleMore(u, isSelf, username, sd, anchorBtn) {
+    var anchor = anchorBtn || document.querySelector('.vx-info-topbar [data-act="more"]') || document.activeElement;
     openMoreMenu(anchor, u, isSelf, username, sd);
   }
 
@@ -996,6 +1008,23 @@
     if (typeof f.mutedUntil === 'number' && f.mutedUntil > Date.now()) return true;
     return !f.mutedUntil && f.muted === true;
   }
+  /* Repaint mute affordances in the already-open panel (no close/reopen). */
+  function refreshMuteUI(username) {
+    var p = curPanel; if (!p || !document.contains(p)) return;
+    var m = mutedNow(dmRid(username));
+    var card = p.querySelector('.vx-action-card[data-act="mute"]');
+    if (card) {
+      card.innerHTML = '<span class="vx-action-ic">' + I(m ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + escT(m ? 'صدا دار' : 'بی‌صدا') + '</span>';
+      card.setAttribute('aria-pressed', m ? 'true' : 'false');
+    }
+    var row = p.querySelector('.vx-info-row-toggle');
+    if (row) {
+      var val = row.querySelector('.vx-info-value');
+      if (val) val.innerHTML = '<bdi>' + (m ? 'بی‌صدا' : 'فعال') + '</bdi>';
+      var tg = row.querySelector('[data-toggle="mute"]');
+      if (tg) tg.checked = !m;
+    }
+  }
   async function applyMute(rid, until, username) {
     var st = getState();
     if (st && st.chatState) {
@@ -1008,15 +1037,22 @@
     if (!r.ok) throw new Error(d.error || 'خطا در ذخیره تنظیم اعلان');
     haptic(8);
     toastMsg(until === null ? 'اعلانفعال شد' : 'گفتگو بیصدا شد');
-    if (username) { doClose(); openUserInfo(username); }
+    if (username) refreshMuteUI(username);
   }
   async function openMuteSheet(username) {
     var rid = dmRid(username);
+    return openMuteSheetFor(rid, {
+      refresh: function(){ refreshMuteUI(username); }
+    });
+  }
+  /* Shared Telegram mute sheet: works for DMs, groups and channels. */
+  async function openMuteSheetFor(rid, opts) {
+    opts = opts || {};
     var sheet = document.createElement('div');
     sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'تنظیم اعلان‌ها');
     var muted = mutedNow(rid);
-    var opts = [
+    var choices = [
       { v: '1h', l: 'برای ۱ ساعت' },
       { v: '4h', l: 'برای ۴ ساعت' },
       { v: '8h', l: 'برای ۸ ساعت' },
@@ -1024,7 +1060,7 @@
       { v: '3d', l: 'برای ۳ روز' },
       { v: 'forever', l: 'همیشه' }
     ];
-    var rows = opts.map(function(o){
+    var rows = choices.map(function(o){
       return '<label class="vx-mute-opt"><input type="radio" name="vx-mute-until" value="' + o.v + '"' + (o.v === 'forever' ? ' checked' : '') + '>'
         + '<span class="vx-mute-opt-label">' + o.l + '</span><span class="vx-mute-opt-dot" aria-hidden="true"></span></label>';
     }).join('');
@@ -1051,7 +1087,7 @@
     }
     async function run(v, btn) {
       if (btn) btn.disabled = true;
-      try { await applyMute(rid, untilFor(v), username); close(); }
+      try { await applyMute(rid, untilFor(v), null); close(); if (opts.refresh) opts.refresh(); }
       catch(err){ toastMsg(err.message || 'خطا'); if (btn) btn.disabled = false; }
     }
     sheet.addEventListener('click', async function(e){
@@ -1070,7 +1106,7 @@
         if (!Number.isFinite(ts) || ts <= Date.now()) { toastMsg('زمان معتبری انتخاب کنید'); return; }
         if (b.disabled) return;
         b.disabled = true;
-        try { await applyMute(rid, ts, username); close(); }
+        try { await applyMute(rid, ts, null); close(); if (opts.refresh) opts.refresh(); }
         catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
         return;
       }
@@ -1325,6 +1361,8 @@
   })();
 
 window.VXUserInfo = { open: openUserInfo };
+// Shared with group/channel info so every peer gets the same mute sheet.
+window.VXInfoMute = { open: openMuteSheetFor, apply: applyMute, mutedNow: mutedNow };
 
   // Hook openers
   if (typeof window.openProfile === 'function') {

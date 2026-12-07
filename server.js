@@ -1547,7 +1547,10 @@ function auth(req, res, next) {
 
 app.get('/api/me', auth, (req, res) => {
   const pending = db.renameRequests.some((r) => r.username === req.user.username && r.status === 'pending');
-  res.json({ me: publicUser(req.user), renamePending: pending });
+  // Hydrate the caller's own address book so contact state survives a reload.
+  const me = publicUser(req.user);
+  me.contacts = Array.isArray(req.user.contacts) ? req.user.contacts.slice() : [];
+  res.json({ me, renamePending: pending });
 });
 
 // ---------- password ----------
@@ -2803,7 +2806,10 @@ app.get('/api/user/:username/contact-details', auth, (req, res) => {
   if (!target) return res.status(400).json({ error: 'نام کاربری نامعتبر است' });
   const all = (req.user.contactDetails && typeof req.user.contactDetails === 'object') ? req.user.contactDetails : {};
   const rec = all[target] || {};
-  res.json({ firstName: rec.firstName || '', lastName: rec.lastName || '', note: rec.note || '', privateNote: rec.privateNote || '', updatedAt: rec.updatedAt || null });
+  res.json({
+    firstName: rec.firstName || '', lastName: rec.lastName || '', note: rec.note || '', privateNote: rec.privateNote || '', updatedAt: rec.updatedAt || null,
+    isContact: Array.isArray(req.user.contacts) && req.user.contacts.includes(target)
+  });
 });
 app.patch('/api/user/:username/contact-details', auth, (req, res) => {
   const target = String(req.params.username || '').replace(/^@/, '').trim();

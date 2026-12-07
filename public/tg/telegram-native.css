@@ -186,10 +186,16 @@
 }
 
 /* Accessibility and weak-device fallback. */
-.gm-panel .gm-iconbtn, .gm-panel .gm-row-main .gm-badge {
-  background: linear-gradient(135deg, rgba(124, 92, 252, .22), rgba(0, 212, 255, .18));
-  border: 1px solid rgba(var(--primary-rgb), .24);
-  border-radius: 10px;
+.gm-panel .gm-iconbtn {
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+.gm-panel .gm-iconbtn:hover { background: rgba(255, 255, 255, .06); }
+.gm-panel .gm-row-main .gm-badge {
+  background: var(--secondary-bg, rgba(255, 255, 255, .06));
+  border: 0;
+  color: var(--secondary-text, var(--gm-text));
 }
 button:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--primary-500);

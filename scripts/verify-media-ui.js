@@ -220,21 +220,41 @@ async function runCombo(browser, auth, vp, th, deep) {
       if (!v) return null;
       const st = v.querySelector('.vxp-stage').getBoundingClientRect();
       const top = v.querySelector('.vxp-top').getBoundingClientRect();
-      const bar = v.querySelector('.vxp-bar').getBoundingClientRect();
+      const bar = v.querySelector('.vxp-controls').getBoundingClientRect();
       const cap = v.querySelector('.vxp-caption');
       const vd = v.querySelector('video');
       return {
         w: st.width, h: st.height, topY: top.top, barBottom: Math.round(bar.bottom),
         caption: cap ? cap.textContent : '', name: (v.querySelector('.vxp-name') || {}).textContent,
         paused: vd.paused, error: vd.error ? vd.error.code : 0,
-        acts: v.querySelectorAll('.vxp-acts .vxp-ib').length,
-        actsScroll: (() => { const a = v.querySelector('.vxp-acts'); return a.scrollWidth > a.clientWidth; })()
+        acts: v.querySelectorAll('.vxp-bottom .vxp-ib').length,
+        actsScroll: (() => { const a = v.querySelector('.vxp-bottom'); return a.scrollWidth > a.clientWidth + 1; })(),
+        hasTime: !!v.querySelector('.vxp-time .vxp-cur') && !!v.querySelector('.vxp-time .vxp-dur'),
+        hasProg: !!v.querySelector('.vxp-controls .vxp-prog'),
+        /* Telegram keeps the media controls LTR even in an RTL interface:
+           play/volume/time on the left, rate/PiP/fullscreen on the right. */
+        dir: (() => { const b = v.querySelector('.vxp-bottom'); return b ? getComputedStyle(b).direction : ''; })(),
+        leftX: (() => { const g = v.querySelector('.vxp-left'); return g ? Math.round(g.getBoundingClientRect().x) : -1; })(),
+        rightR: (() => { const g = v.querySelector('.vxp-right'); return g ? Math.round(g.getBoundingClientRect().right) : -1; })(),
+        vw: innerWidth,
+        progAbove: (() => {
+          const p = v.querySelector('.vxp-prog'), b = v.querySelector('.vxp-bottom');
+          if (!p || !b) return false;
+          return p.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1;
+        })(),
+        leftHasPlay: !!(v.querySelector('.vxp-left [data-a="pp"]') || v.querySelector('.vxp-left [data-a="pp2"]')),
+        leftHasTime: !!(v.querySelector('.vxp-left .vxp-time')),
+        rightHasFs: !!v.querySelector('.vxp-right [data-a="fs"]')
       };
     });
     rec(tag + ' video viewer covers viewport', !!(vinfo && Math.abs(vinfo.w - vp.w) < 2 && Math.abs(vinfo.h - vp.h) < 2), vinfo);
     rec(tag + ' video top bar and caption', !!(vinfo && vinfo.topY <= 1 && /کپشن کامل/.test(vinfo.caption)), vinfo && { topY: vinfo.topY, cap: vinfo.caption });
     rec(tag + ' video bar at bottom', !!(vinfo && Math.abs(vinfo.barBottom - vp.h) <= 2), vinfo && { barBottom: vinfo.barBottom, vh: vp.h });
-    rec(tag + ' video actions are Telegram-sized', !!(vinfo && vinfo.acts === 6 && !vinfo.actsScroll), vinfo && { acts: vinfo.acts, scroll: vinfo.actsScroll });
+    rec(tag + ' video controls match Telegram (single row, progress + time)', !!(vinfo && vinfo.hasProg && vinfo.hasTime && vinfo.acts >= 4 && !vinfo.actsScroll), vinfo && { acts: vinfo.acts, scroll: vinfo.actsScroll, prog: vinfo.hasProg, time: vinfo.hasTime });
+    rec(tag + ' video controls stay LTR (play/time left, rate/PiP/FS right)',
+      !!(vinfo && vinfo.dir === 'ltr' && vinfo.leftX >= 0 && vinfo.leftX <= 30 && vinfo.rightR <= vinfo.vw && vinfo.rightR >= vinfo.vw - 30 && vinfo.leftHasPlay && vinfo.leftHasTime && vinfo.rightHasFs),
+      vinfo && { dir: vinfo.dir, leftX: vinfo.leftX, rightR: vinfo.rightR, vw: vinfo.vw, play: vinfo.leftHasPlay, time: vinfo.leftHasTime, fs: vinfo.rightHasFs });
+    rec(tag + ' video progress line sits above the control row', !!(vinfo && vinfo.progAbove), vinfo && { progAbove: vinfo.progAbove });
     await page.evaluate(() => { const v = document.querySelector('.vxp'); v.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); });
     await wait(150);
     await page.screenshot({ path: path.join(OUT, tag + '-video.png') });
@@ -263,7 +283,7 @@ async function runCombo(browser, auth, vp, th, deep) {
         const r = m.getBoundingClientRect();
         return { hidden: m.hidden, items: m.querySelectorAll('[data-m]').length, x: r.x, y: r.y, w: r.width, h: r.height, inView: r.x >= 0 && r.right <= innerWidth && r.y >= 0 && r.bottom <= innerHeight };
       });
-      rec(tag + ' video more menu opens', !!(menuState && !menuState.hidden && menuState.items === 6 && menuState.inView), menuState);
+      rec(tag + ' video more menu opens', !!(menuState && !menuState.hidden && menuState.items >= 6 && menuState.inView), menuState);
       await page.screenshot({ path: path.join(OUT, tag + '-video-menu.png') });
       const rot = await page.evaluate(() => {
         document.querySelector('.vxp [data-m="rot"]').click();

@@ -40,7 +40,7 @@
   }
     sheet.className = 'tg-panel-new vx-info-panel is-open';
     sheet.dataset.entityType = 'bot';
-    sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button></div>' +
+    sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + (window.innerWidth < 768 ? '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>' : '') + '</div>' +
       '<div class="vx-info-scroll tg-scroll">' +
       '<section class="vx-hero" style="--vx-cover-a:rgba(124,92,252,.42)"><div class="vx-hero-aura" aria-hidden="true"></div><div class="vx-hero-inner"><div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="avatar" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core">' + esc(String(u.displayName||username).charAt(0)) + '</span></span></button></div><h1 class="vx-hero-name">' + esc(u.displayName||username) + '</h1><div class="vx-hero-status">ربات · @' + esc(u.username||username) + '</div></div></section>' +
       '<section class="vx-quick"><button type="button" class="vx-action-card vx-action-primary" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button><button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button><button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button></section>' +
@@ -121,9 +121,12 @@
     menu.innerHTML = '<div class="vx-more-group"><button type="button" class="vx-more-item" data-root="1">' + I('user-plus') + '<span>اضافه کردن به گروه ها یا کانال ها</span><span class="vx-more-caret">⌄</span></button>' +
       '<div class="vx-more-children">' + (groups.length ? groups.map(function(g,i){ return '<button type="button" class="vx-more-child" data-gi="' + i + '">' + esc(g.name || 'گروه') + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>گروه یا کانالی با دسترسی شما یافت نشد</button>') + '</div></div>';
     document.body.appendChild(menu); requestAnimationFrame(function(){ menu.classList.add('is-open'); });
-    var r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
-    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
-    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6); menu.style.top = top + 'px';
+    var r = anchor.getBoundingClientRect(), w = menu.offsetWidth;
+    menu.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+    var top = Math.min(window.innerHeight - 60, r.bottom + 8);
+    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
+    menu.style.overflowY = 'auto';
+    menu.style.top = top + 'px';
     function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); },140); document.removeEventListener('pointerdown',outside,true); }
     function outside(e){ if(!menu.contains(e.target)&&!anchor.contains(e.target)) close(); }
     setTimeout(function(){ document.addEventListener('pointerdown',outside,true); },0);

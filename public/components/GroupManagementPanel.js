@@ -13,11 +13,19 @@
   function ensure(){
     if(panel) return;
     backdrop=h('<div class="gm-backdrop"></div>');
-    panel=h('<div class="gm-panel" role="dialog" aria-modal="true" aria-label="مدیریت گروه"><div class="gm-topbar"><button class="gm-iconbtn" data-act="close" aria-label="بازگشت">'+icon('back')+'</button><div class="gm-topbar-title">ویرایش گروه</div><button class="gm-iconbtn" data-act="more" aria-label="بیشتر">'+icon('more-h')+'</button></div><div class="gm-scroll" id="gm-body"></div><div class="gm-footer"><button class="gm-btn" data-act="cancel">انصراف</button><button class="gm-btn primary" data-act="save">ذخیره</button></div></div>');
+    panel=h('<div class="gm-panel" role="dialog" aria-modal="true" aria-label="مدیریت گروه"><div class="gm-topbar"><button class="gm-iconbtn" data-act="close" aria-label="بازگشت">'+icon('back')+'</button><div class="gm-topbar-title">ویرایش گروه</div></div><div class="gm-scroll" id="gm-body"></div><button type="button" class="gm-save" data-act="save" aria-label="ذخیره" title="ذخیره">'+icon('check')+'</button></div>');
     document.body.appendChild(backdrop); document.body.appendChild(panel);
     backdrop.addEventListener('click',close);
     panel.addEventListener('click',onClick);
+    /* Telegram shows the round Save (check) button only once something changed. */
+    panel.addEventListener('input',function(){ setDirty(true); });
+    panel.addEventListener('change',function(){ setDirty(true); });
     panel.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var sub=panel.querySelector('.gm-sub.is-open'); if(sub){sub.remove();e.stopPropagation();} else close(); } });
+  }
+  function setDirty(on){
+    if(!panel) return;
+    var b=panel.querySelector('.gm-save'); if(!b) return;
+    b.classList.toggle('is-visible', !!on); b.disabled = !on;
   }
   function pushSub(title, el){
     var sub=h('<div class="gm-sub"><div class="gm-topbar"><button class="gm-iconbtn" data-act="sub-close" aria-label="بازگشت">'+icon('back')+'</button><div class="gm-topbar-title">'+title+'</div></div><div class="gm-scroll"></div></div>');
@@ -31,15 +39,16 @@
     var html='';
     html+='<div id="gm-avatar-host"></div>';
     html+='<div class="gm-card"><div class="gm-field"><div class="gm-field-label">نام گروه</div><input class="gm-input" id="gm-name" maxlength="128" value="'+n.replace(/"/g,'&quot;')+'"><div class="gm-counter" id="gm-name-count">'+n.length+'/128</div></div>'+
-      '<div class="gm-field"><div class="gm-field-label">توضیحات</div><textarea class="gm-textarea" id="gm-desc" placeholder="توضیاخت اختیاری">'+desc.replace(/</g,'&lt;')+'</textarea></div></div>';
+      '<div class="gm-field"><div class="gm-field-label">توضیحات</div><textarea class="gm-textarea" id="gm-desc" placeholder="توضیحات اختیاری">'+desc.replace(/</g,'&lt;')+'</textarea></div></div>';
     html+='<div class="gm-section-title">نوع و دسترسی</div><div class="gm-card">';
-    html+=row({act:'visibility',label:(isChannel?'نوع کانال':'نوع گروه'),sub:(info.username?('@'+info.visibility+' · '+info.username):'خصوصی'),right:'<span class="gm-badge">'+(info.visibility==='public'?'عمومی':'خصوصی')+'</span>'});
-    html+=row({act:'history',label:(isChannel?'تاریخچه پیام برای مشترکین جدید':'تاریخچه پیام برای اعضای جدید'),sub:settings.historyVisible===false?'پنهان':'قابل مشاهده'});
+    html+=row({act:'visibility',label:(isChannel?'نوع کانال':'نوع گروه'),right:'<span class="gm-value">'+(info.visibility==='public'?'عمومی':'خصوصی')+'</span>'});
+    html+=row({act:'history',label:(isChannel?'تاریخچه پیام برای مشترکین جدید':'تاریخچه پیام برای اعضای جدید'),right:'<span class="gm-value">'+(settings.historyVisible===false?'پنهان':'قابل مشاهده')+'</span>'});
     if(!isChannel) html+=row({act:'topics',label:'تاپیکها (حالت انجمن)',right:toggle('topics',settings.topics!==false)});
-    html+=row({act:'appearance',label:'ظاهر',sub:'تم و رنگ',static:true});
     html+='</div>';
+    var reactMode=(settings.reactions&&settings.reactions.mode)||'all';
+    var reactLabel=reactMode==='all'?'همه':reactMode==='none'?'هیچ':(function(){var n=(settings.reactions&&settings.reactions.set||[]).length;var f=Shared()._faNum;return (typeof f==='function'?f(n):String(n))+' واکنش';})();
     html+='<div class="gm-section-title">مجوزها و دسترسی</div><div class="gm-card">';
-    html+=row({act:'reactions',label:'واکنشها',sub:((settings.reactions&&settings.reactions.mode)||'all')});
+    html+=row({act:'reactions',label:'واکنشها',right:'<span class="gm-value">'+reactLabel+'</span>'});
     if(!isChannel) html+=row({act:'welcome',label:'پیام خوشآمد',right:toggle('welcome',!!settings.welcome)});
     html+=row({act:'permissions',label:'مجوزها',sub:'ماتریس مجوزها',badge:'14/15'});
     html+=row({act:'invites',label:'لینکهای دعوت',badge:String((settings.inviteLinks||[]).length||0)});
@@ -47,7 +56,6 @@
     if(!isChannel) html+=row({act:'members',label:'اعضا',badge:String(info.membersCount||0)});
     html+=row({act:'log',label:'اقدامات اخیر'});
     html+='</div>';
-    if(!isChannel) html+='<div class="gm-section-title">اجتماع</div><div class="gm-card">'+row({act:'community',label:'افزودن به اجتماع',sub:'گروه/کانال متصل',static:true})+'</div>';
     if(isChannel){
       html+='<div class="gm-section-title">تنظیمات کانال</div><div class="gm-card">';
       html+=row({act:'sign',label:'امضای پیامها',right:toggle('signMessages',!!settings.signMessages)});
@@ -59,13 +67,14 @@
       html+='</div>';
     }
     html+='<div id="gm-bots-host"></div>';
-    html+='<div class="gm-section-title" style="color:#ff6b7a">منطقه خطر</div><div class="gm-card">'+row({act:'delete',label:isChannel?'حذف کانال':'حذف گروه',mod:'danger',right:'<span class="gm-iconbtn gm-danger">✕</span>'})+'</div>';
+    html+='<div class="gm-card">'+row({act:'delete',label:isChannel?'حذف کانال':'حذف گروه',mod:'danger'})+'</div>';
     body.innerHTML=html;
-    var av=C.AvatarUploader.create({url:info.avatar,initial:(info.name||'G').charAt(0),onChange:function(v){ info.avatar=v; }});
+    var av=C.AvatarUploader.create({url:info.avatar,initial:(info.name||'G').charAt(0),onChange:function(v){ info.avatar=v; setDirty(true); }});
     body.querySelector('#gm-avatar-host').appendChild(av);
     body.querySelector('#gm-bots-host').appendChild(C.BotManager.create(currentGid,settings,function(bots){ settings.bots=bots; }));
     var nameInput=body.querySelector('#gm-name'); nameInput.addEventListener('input',function(){ body.querySelector('#gm-name-count').textContent=nameInput.value.length+'/128'; });
-    body.querySelectorAll('[data-toggle]').forEach(function(t){ t.addEventListener('click',function(){ var k=t.dataset.toggle; var on=!t.classList.contains('on'); t.classList.toggle('on',on); t.setAttribute('aria-checked',on?'true':'false'); settings[k]=on; }); t.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); t.click(); } }); });
+    body.querySelectorAll('[data-toggle]').forEach(function(t){ t.addEventListener('click',function(){ var k=t.dataset.toggle; var on=!t.classList.contains('on'); t.classList.toggle('on',on); t.setAttribute('aria-checked',on?'true':'false'); settings[k]=on; setDirty(true); }); t.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); t.click(); } }); });
+    setDirty(false);
   }
 
   async function onClick(e){

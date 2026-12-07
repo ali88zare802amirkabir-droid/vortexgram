@@ -51,18 +51,24 @@
     return hues[nameHash(name) % 6];
   }
 
-  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null;
+  var curPanel = null, curScrim = null, isClosing = false, scrollHandler = null, returnFocus = null, openEpoch = 0;
   function cleanupScroll(){ if (scrollHandler && curPanel) { var sc = curPanel.querySelector('.tg-scroll'); if (sc) sc.removeEventListener('scroll', scrollHandler); } scrollHandler = null; }
   function doClose(){
-    if (isClosing) return; isClosing = true; cleanupScroll();
+    if (isClosing) return; isClosing = true;
+    var epoch = openEpoch;
+    cleanupScroll();
     if (curPanel) { curPanel.classList.remove('is-open'); curPanel.style.transform = document.documentElement.getAttribute('dir') === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)'; }
     if (curScrim) curScrim.classList.remove('is-open');
     document.body.classList.remove('tg-open');
     document.removeEventListener('keydown', onEsc);
     setTimeout(function(){
-      isClosing=false; curPanel=null; curScrim=null;
-      if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
-      returnFocus = null;
+      // Reopening during the slide-out must keep the fresh panel references.
+      if (openEpoch === epoch) {
+        curPanel=null; curScrim=null;
+        if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+        returnFocus = null;
+      }
+      isClosing=false;
     }, 320);
   }
   function onEsc(e){ if (e.key==='Escape'){ e.preventDefault(); doClose(); } }
@@ -79,6 +85,7 @@
   function copyWithToast(text, label){
     var val = String(text||'').trim(); if(!val) return;
     var done = function(){ toastMsg(label ? ('کپی شد: ' + label) : 'کپی شد'); };
+    if (window.vxCopyText) { window.vxCopyText(val).then(function(ok){ if (ok) done(); else toastMsg('کپی نشد'); }); return; }
     if (copyText) { try { Promise.resolve(copyText(val)).then(done).catch(function(){ fallbackCopy(val,done); }); return; } catch(e){} }
     fallbackCopy(val,done);
   }
@@ -114,6 +121,7 @@
 
   async function openGroupInfo(rid) {
     if (!rid) return;
+    openEpoch++; isClosing = false;
     var gidFromRid = String(rid).replace(/^group:/,'');
     var g = null;
     if (getState() && getState().groups) g = (getState() && getState().groups).find(function(x){ return 'group:' + x.id === rid || x.id === gidFromRid; });
@@ -176,7 +184,7 @@
       h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div><span class="vx-topbar-title">' + escT(display) + '</span></div>';
       h += '    <div class="vx-topbar-sub">' + escT(subtitle) + '</div>';
       if (S() && S().isStaff) h += '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش">' + I('pencil') + '</button>';
-      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      if (mobile()) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
@@ -248,8 +256,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
-      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
-      var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
+      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');      var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
       panel.style.setProperty('--vx-c', '0');
        var scTop = panel.querySelector('.vx-info-scroll'); var heroAvEl = panel.querySelector('.vx-hero-av');
        if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; if (heroAvEl) heroAvEl.style.transform = 'none'; }); }
@@ -304,13 +311,30 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       btn.addEventListener('click', function(e){ e.preventDefault(); copyWithToast(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label')); });
     });
 
-    panel.addEventListener('click', async function(e){
+    // Notifications row: the switch unmutes instantly, turning it off opens the
+    // Telegram duration sheet (same one the DM panel uses).
+    var gMuteToggle = panel.querySelector('[data-toggle="mute"]');
+    if (gMuteToggle) gMuteToggle.addEventListener('change', async function(){
+      if (gMuteToggle.checked) {
+        try {
+          if (window.VXInfoMute) await window.VXInfoMute.apply('group:' + gid, null, null);
+          refreshGroupMuteUI(gid);
+        } catch(err){ gMuteToggle.checked = false; }
+      } else {
+        gMuteToggle.checked = true;
+        toggleRoomMute(gid, rid, isCh);
+      }
+    });
+    var gNotifRow = panel.querySelector('.vx-info-row-toggle');
+    if (gNotifRow) gNotifRow.addEventListener('click', function(e){ if (!e.target.closest('.vx-toggle')) toggleRoomMute(gid, rid, isCh); });
+
+    panel.onclick = async function(e){
       var btn = e.target.closest('[data-act]'); if (!btn) return;
       if (btn.hasAttribute('data-copy')) return;
       var act = btn.getAttribute('data-act'); e.preventDefault();
       if (act === 'close') { doClose(); return; }
-       if (act === 'mute') { await toggleRoomMute(gid, rid, isCh); return; }
-       if (act === 'search') { openSearchModal(gid, isCh, info); return; }
+      if (act === 'mute') { await toggleRoomMute(gid, rid, isCh); return; }
+      if (act === 'search') { openSearchModal(gid, isCh, info); return; }
        if (act === 'report') { await reportGroup(gid, isCh); return; }
        if (act === 'clear-history') { await clearGroupHistory(gid, isCh); return; }
        if (act === 'add-folder') { openFolderMenu(btn, rid); return; }
@@ -320,9 +344,6 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
        if (act === 'manage') { doClose(); if (V() && V().open) V().open(rid, isCh ? 'channel' : 'group'); return; }
       if (act === 'msg') { if (window.openRoom) window.openRoom(rid); doClose(); return; }
       if (act === 'share') { var link = info.inviteLink || (info.username ? (location.origin + '/@' + info.username) : ''); if (navigator.share) { try { await navigator.share({ title: info.name, url: link || location.href }); } catch(err){} } else copyWithToast(link || location.href, 'لینک'); return; }
-      if (act === 'mute') { toastMsg('تنظیم اعلان‌ها'); return; }
-      if (act === 'search') { toastMsg('جست‌وجو'); return; }
-      if (act === 'add-members') { toastMsg('افزودن عضو'); return; }
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
       if (act === 'more') { await handleMore(rid, isCh, info, btn); return; }
       if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
@@ -337,7 +358,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       if (act === 'member') { var uname = btn.dataset.username; if (uname && typeof openProfile === 'function') { doClose(); openProfile(uname); } return; }
       if (act === 'media') { var src = btn.dataset.src; if (src && window.openViewer) window.openViewer(src, 'image'); return; }
        if (act === 'invite') { btn.disabled = true; var il = await ensureInviteLink(gid); btn.disabled = false; if (il) { if (navigator.share) { try { await navigator.share({ title: info.name || '', url: il }); return; } catch(err){} } copyWithToast(il, 'لینک دعوت'); } else toastMsg('لینک دعوت در دسترس نیست'); return; }
-    });
+    };
 
     var tabBody = panel.querySelector('#vx-tab-body');
     var tabBar = panel.querySelector('.vx-tabs');
@@ -522,10 +543,12 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     document.body.appendChild(menu);
     requestAnimationFrame(function(){ menu.classList.add('is-open'); });
     var r = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { left: 8, right: 8, top: 56, bottom: 56 };
-    var w = menu.offsetWidth, h = menu.offsetHeight;
-    var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    var top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    var w = menu.offsetWidth || 260;
+    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+    // Always downward; the menu scrolls when the viewport runs out of room.
+    var top = Math.min(window.innerHeight - 60, r.bottom + 10);
+    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
+    menu.style.overflowY = 'auto';
     menu.style.left = left + 'px'; menu.style.top = top + 'px';
     function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
     function outside(e){ if (!menu.contains(e.target) && !(anchorEl && anchorEl.contains(e.target))) close(); }
@@ -560,7 +583,29 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     } catch(e){ return ''; }
   }
 
+  /* Repaint mute state in an already-open panel (Telegram updates in place). */
+  function refreshGroupMuteUI(gid){
+    var p = document.querySelector('.tg-panel-new.is-open'); if (!p) return;
+    var m = false;
+    try { m = window.VXInfoMute && window.VXInfoMute.mutedNow ? window.VXInfoMute.mutedNow('group:' + gid) : false; } catch(e){}
+    var card = p.querySelector('.vx-action-card[data-act="mute"]');
+    if (card) {
+      card.innerHTML = '<span class="vx-action-ic">' + I(m ? 'bell' : 'bell-off') + '</span><span class="vx-action-label">' + (m ? 'اعلان روشن' : 'بی‌صدا') + '</span>';
+      card.setAttribute('aria-pressed', m ? 'true' : 'false');
+    }
+    var row = p.querySelector('.vx-info-row-toggle');
+    if (row) {
+      var val = row.querySelector('.vx-info-value');
+      if (val) val.innerHTML = '<bdi>' + (m ? 'بی‌صدا' : 'فعال') + '</bdi>';
+      var tg = row.querySelector('[data-toggle="mute"]');
+      if (tg) tg.checked = !m;
+    }
+  }
   async function toggleRoomMute(gid, rid, isCh){
+    if (window.VXInfoMute && window.VXInfoMute.open) {
+      window.VXInfoMute.open('group:' + gid, { refresh: function(){ refreshGroupMuteUI(gid); } });
+      return;
+    }
     try {
       var ridKey = 'group:' + gid;
       var st = getState(); var cur = (st && st.chatState && st.chatState[ridKey]) || {};
@@ -570,7 +615,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       var d = await r.json().catch(function(){ return {}; });
       if (!r.ok) throw new Error(d.error || 'خطا');
       toastMsg(next ? 'اعلانها بیصدا شد' : 'اعلانها فعال شد');
-      doClose(); openGroupInfo(rid);
+      refreshGroupMuteUI(gid);
     } catch(e){ toastMsg(e.message || 'خطا'); }
   }
 

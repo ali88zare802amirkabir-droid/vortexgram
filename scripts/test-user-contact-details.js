@@ -26,9 +26,11 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     const p=await c.newPage(); p.on('pageerror',e=>errors.push(tag+': '+e.message));
     await p.goto(BASE+'/index.html',{waitUntil:'domcontentloaded'}); await wait(1100);
     await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
-    const hasBtn=await p.evaluate(()=>!!document.querySelector('.vx-info-topbar [data-act="more"]'));
+    const topMore=await p.evaluate(()=>!!document.querySelector('.vx-info-topbar [data-act="more"]'));
+    rec('topbar-more-only-mobile-'+tag, tag==='mobile' ? topMore : !topMore, {topMore});
+    const hasBtn=await p.evaluate(()=>!!document.querySelector('.vx-quick [data-act="more"]'));
     rec('contact-edit-button-'+tag,hasBtn,{});
-    await p.evaluate(()=>{var b=document.querySelector('.vx-info-topbar [data-act="more"]');if(b)b.click()}); await wait(450);
+    await p.evaluate(()=>{var b=document.querySelector('.vx-quick [data-act="more"]');if(b)b.click()}); await wait(450);
     await p.evaluate(()=>{var b=[...document.querySelectorAll('.vx-more-item')].find(x=>x.textContent.includes('ویرایش مخاطب'));if(b)b.click()}); await wait(350);
     await p.fill('.vx-inline-edit #ct-first','تارا');
     await p.fill('.vx-inline-edit #ct-last','عزیزی');
@@ -42,6 +44,17 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     rec('private-note-not-leaked-'+tag,leaked.json.privateNote==='',{leaked:leaked.json});
     const visible=await p.evaluate(()=>document.querySelector('.tg-panel-new').textContent.includes('یادداشت محرمانه من')&&document.querySelector('.tg-panel-new').textContent.includes('1990-05-12'));
     rec('rows-rendered-'+tag,visible,{});
+    // Adding a contact must survive a refresh (server-persisted, hydrated into me.contacts).
+    const addc=await req('PATCH','/api/user/'+bn+'/contact',null,at);
+    rec('contact-added-'+tag,addc.status===200&&Array.isArray(addc.json.contacts)&&addc.json.contacts.includes(bn),addc.json||{});
+    const meAfter=await req('GET','/api/me',null,at);
+    rec('me-hydrates-contacts-'+tag,!!(meAfter.json.me&&Array.isArray(meAfter.json.me.contacts)&&meAfter.json.me.contacts.includes(bn)),{contacts:meAfter.json.me&&meAfter.json.me.contacts});
+    await p.reload({waitUntil:'domcontentloaded'}); await wait(1200);
+    await p.evaluate(u=>window.VXUserInfo.open(u),bn); await wait(700);
+    const persisted=await p.evaluate(()=>({add:!!document.querySelector('.tg-panel-new [data-act="add-contact"]'),edit:!!document.querySelector('.tg-panel-new [data-act="edit-contact"]')}));
+    rec('contact-persists-after-reload-'+tag,!!(persisted.edit&&!persisted.add),persisted);
+    const copyOk=await p.evaluate(()=>window.vxCopyText('vortex-copy-ok'));
+    rec('copy-text-works-'+tag,copyOk===true,{copyOk});
     // self birthday through the real profile editor
     await p.evaluate(()=>{document.querySelectorAll('.gm-sheet').forEach(x=>x.remove())});
     await p.evaluate(u=>window.VXUserInfo.open(u),an); await wait(600);

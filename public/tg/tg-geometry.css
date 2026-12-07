@@ -265,7 +265,7 @@
 /* Management drawer follows the info-panel geometry and surface. */
 .gm-panel { width: var(--tg-geo-panel) !important; max-width: 100vw !important; background: var(--surface-solid, var(--bg-1, var(--surface-container))) !important; border-inline-start: 1px solid var(--border-soft) !important; box-shadow: 0 24px 48px rgba(0,0,0,.45) !important; }
 .gm-panel .gm-topbar { min-height: var(--tg-geo-info-topbar) !important; padding: 0 8px !important; background: transparent !important; }
-.gm-panel .gm-iconbtn { width: 48px !important; height: 48px !important; border-radius: 12px !important; }
+.gm-panel .gm-iconbtn { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
 .gm-sub { background: var(--surface-solid, var(--bg-1, var(--surface-container))) !important; }
 .gm-sub.is-open { transform: translateX(0) !important; }
 
@@ -327,18 +327,16 @@
 .vxp-hint { display: none !important; }
 .vxp-big { width: 74px !important; height: 74px !important; background: rgba(0,0,0,.42) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.2) !important; box-shadow: none !important; }
 .vxp-big .icon { width: 34px; height: 34px; }
-.vxp-bar { padding: 0 10px calc(6px + env(safe-area-inset-bottom)) !important; border-radius: 0 !important; border-top: 0 !important; background: linear-gradient(0deg, rgba(0,0,0,.82), rgba(0,0,0,.5) 58%, transparent) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.vxp-line { gap: 6px !important; }
-.vxp-cur, .vxp-dur { min-width: 38px !important; font-size: 11px !important; }
-.vxp-prog { height: 26px !important; }
-.vxp-prog::before, .vxp-buf, .vxp-fill { height: 3px !important; border-radius: 4px !important; }
-.vxp-fill i { width: 12px !important; height: 12px !important; }
-.vxp-acts { justify-content: center !important; gap: 4px !important; margin-top: 0 !important; padding-bottom: 2px !important; }
+.vxp-controls { padding-bottom: env(safe-area-inset-bottom) !important; border-radius: 0 !important; border-top: 0 !important; background: linear-gradient(0deg, rgba(0,0,0,.74), rgba(0,0,0,.34) 58%, transparent) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; direction: ltr !important; }
+.vxp-prog { height: 18px !important; margin: 0 16px 2px !important; }
+.vxp-prog::before, .vxp-buf, .vxp-fill { height: 5px !important; border-radius: 6px !important; }
+.vxp-fill i { width: 13px !important; height: 13px !important; }
+.vxp-bottom { height: 48px !important; padding: 0 10px !important; }
+.vxp-time { font-size: 13px !important; }
 .vxp-ib { width: 42px !important; height: 42px !important; min-width: 42px !important; border-radius: 50% !important; display: grid !important; place-items: center !important; background: transparent !important; border: 0 !important; color: #fff !important; cursor: pointer !important; }
-.vxp-acts .vxp-ib { width: 40px !important; height: 40px !important; min-width: 40px !important; }
 .vxp-ib .icon { width: 20px; height: 20px; }
 .vxp-rate { font-size: 12px !important; font-weight: 800 !important; }
-.vxp-pop { border-radius: 14px !important; padding: 8px !important; bottom: 108px !important; }
+.vxp-pop { border-radius: 14px !important; padding: 8px !important; bottom: 80px !important; }
 
 /* Admin log and similar detail sheets open centered with the messenger surface. */
 .gm-sheet-centered { align-items: center !important; }

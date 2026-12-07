@@ -55,8 +55,48 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     await p.evaluate(()=>{var b=document.querySelector('.gm-sheet [data-mute="off"]');if(b)b.click()}); await wait(700);
     const st4=await p.evaluate(r=>{var st0=(typeof state!=='undefined'&&state)||window.state||{};return (st0.chatState&&st0.chatState[r])||{}},rid);
     rec('mute-off-'+tag,st4.muted===false&&st4.mutedUntil===null,st4);
+    // The panel must still close cleanly after muting (the reported bug).
+    await p.evaluate(()=>{var b=document.querySelector('.tg-panel-new [data-act="close"]');if(b)b.click()}); await wait(520);
+    const closed=await p.evaluate(()=>({open:!!document.querySelector('.tg-panel-new.is-open'),scrim:!!document.querySelector('.tg-scrim-new.is-open')}));
+    rec('panel-closes-after-mute-'+tag,!closed.open&&!closed.scrim,closed);
     await c.close();
   }
+
+  // ---- group & channel mute share the same Telegram sheet (VXInfoMute) ----
+  const grp = await req('POST', '/api/groups', { name: 'گروه بی‌صدا' }, at);
+  const chan = await req('POST', '/api/groups', { name: 'کانال بی‌صدا', type: 'channel' }, at);
+  const entities = [['group', grp.json && grp.json.group && grp.json.group.id], ['channel', chan.json && chan.json.group && chan.json.group.id]];
+  const gctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'fa-IR', colorScheme: 'dark' });
+  await gctx.addInitScript(o => { localStorage.setItem('ft_token', o.t); localStorage.setItem('ft_me', JSON.stringify(o.m)); localStorage.setItem('ft_me_ts', String(Date.now())); localStorage.setItem('vx_theme_pref', 'night'); localStorage.setItem('vx_theme', 'night'); try { navigator.serviceWorker.register = () => Promise.reject(new Error('sw')); } catch (e) {} }, { t: at, m: A.json.me });
+  const gp = await gctx.newPage(); gp.on('pageerror', e => errors.push('entity: ' + e.message));
+  await gp.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' }); await wait(1200);
+  for (const [kind, gid] of entities) {
+    if (!gid) { rec('entity-create-' + kind, false, { group: grp.json, channel: chan.json }); continue; }
+    const rid2 = 'group:' + gid;
+    await gp.evaluate(r => window.VXGroupInfo.open(r), rid2); await wait(750);
+    const opened = await gp.evaluate(() => ({ panel: !!document.querySelector('.tg-panel-new.is-open'), label: (document.querySelector('.tg-panel-new [data-act="mute"] .vx-action-label') || {}).textContent }));
+    rec(kind + '-panel-open', !!opened.panel, opened);
+    await gp.evaluate(() => { const b = document.querySelector('.tg-panel-new [data-act="mute"]'); if (b) b.click(); }); await wait(450);
+    const sheet2 = await gp.evaluate(() => {
+      const s = document.querySelector('.gm-sheet'); if (!s) return null;
+      const card = s.querySelector('.gm-sheet-card'); const r = card ? card.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+      return { centered: s.classList.contains('gm-sheet-centered'), cx: r.x + r.width / 2, vw: innerWidth, opts: [...s.querySelectorAll('input[name="vx-mute-until"]')].map(x => x.value) };
+    });
+    rec(kind + '-mute-sheet', !!(sheet2 && sheet2.centered && Math.abs(sheet2.cx - sheet2.vw / 2) < 2 && ['1h', '4h', '8h', '1d', '3d', 'forever'].every(x => sheet2.opts.includes(x))), sheet2);
+    await gp.evaluate(() => { const r = document.querySelector('.gm-sheet input[value="forever"]'); if (r) r.checked = true; const b = document.querySelector('.gm-sheet [data-act="apply"]'); if (b) b.click(); }); await wait(750);
+    const s1 = await gp.evaluate(r => { const st0 = (typeof state !== 'undefined' && state) || window.state || {}; return (st0.chatState && st0.chatState[r]) || {}; }, rid2);
+    rec(kind + '-muted', s1.muted === true && s1.mutedUntil === 'forever', s1);
+    const stay = await gp.evaluate(() => ({ open: !!document.querySelector('.tg-panel-new.is-open'), label: (document.querySelector('.tg-panel-new [data-act="mute"] .vx-action-label') || {}).textContent }));
+    rec(kind + '-panel-stays-open-after-mute', !!(stay.open && /اعلان روشن/.test(stay.label || '')), stay);
+    await gp.evaluate(() => { const b = document.querySelector('.tg-panel-new [data-act="mute"]'); if (b) b.click(); }); await wait(450);
+    await gp.evaluate(() => { const b = document.querySelector('.gm-sheet [data-mute="off"]'); if (b) b.click(); }); await wait(750);
+    const s2 = await gp.evaluate(r => { const st0 = (typeof state !== 'undefined' && state) || window.state || {}; return (st0.chatState && st0.chatState[r]) || {}; }, rid2);
+    rec(kind + '-unmuted', s2.muted === false && s2.mutedUntil === null, s2);
+    await gp.evaluate(() => { const b = document.querySelector('.tg-panel-new [data-act="close"]'); if (b) b.click(); }); await wait(520);
+    const closed2 = await gp.evaluate(() => ({ open: !!document.querySelector('.tg-panel-new.is-open'), scrim: !!document.querySelector('.tg-scrim-new.is-open') }));
+    rec(kind + '-closes-after-mute', !closed2.open && !closed2.scrim, closed2);
+  }
+  await gctx.close();
   rec('no-page-errors',errors.length===0,{errors:errors.slice(0,5)});
   await browser.close(); child.kill();
   console.log('SUMMARY '+pass+' / '+(pass+fail)); if(fail) process.exit(1);
