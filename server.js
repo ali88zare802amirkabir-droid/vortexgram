@@ -674,8 +674,15 @@ function clientIp(req) {
   if (!req) return '?';
   // `app.set('trust proxy', N)` lets Express resolve req.ip from the trusted proxy
   // chain — correct per-client keying behind Render WITHOUT trusting spoofable
-  // client-supplied X-Forwarded-For entries.
-  const ip = (TRUST_PROXY !== '0' && req.ip) ? req.ip : ((req.socket && req.socket.remoteAddress) || req.ip || '?');
+  // client-supplied X-Forwarded-For entries. WebSocket upgrades never pass through
+  // Express middleware, so req.ip is undefined there; fall back to the first
+  // forwarded hop in that case only.
+  let ip = (TRUST_PROXY !== '0' && req.ip) ? req.ip : null;
+  if (!ip && TRUST_PROXY !== '0') {
+    const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+    if (xff) ip = xff;
+  }
+  if (!ip) ip = (req.socket && req.socket.remoteAddress) || req.ip || '?';
   return String(ip).replace(/^::ffff:/, '').slice(0, 60) || '?';
 }
 // دستگاه متصل کاربر را تشخیص و در db.users.devices ثبت می‌کند
@@ -923,7 +930,12 @@ function projectUserFor(viewerName, targetInput, opts) {
   if (!target) return null;
   const v = viewerName || '';
   const isSelf = !!(v && v === target.username);
-  if (opts.context === 'self' || isSelf) return publicUser(target);
+  if (opts.context === 'self' || isSelf) {
+    const self = publicUser(target);
+    self.online = !!online.has(target.username);
+    self.lastSeen = target.lastSeen || null;
+    return self;
+  }
   if (opts.context === 'adminFull' && opts.viewerIsAdmin) {
     const base = publicUser(target);
     base.online = !!online.has(target.username);

@@ -3063,7 +3063,7 @@ function pinnedMsgs(rid) {
 }
 function pinPreview(m) {
   if (!m) return "";
-  if (m.kind === "text" || m.kind === "system") return String(m.content || "").slice(0, 90);
+  if (m.kind === "text" || m.kind === "system") return esc(String(m.content || "").slice(0, 90));
   const icn = m.kind === "image" || m.kind === "gif" ? "image" : m.kind === "video" ? "video" : m.kind === "audio" || m.kind === "voice" ? "music" : m.kind === "file" ? "file" : "pin";
   return ic(icn) + "<span>" + esc(String(m.name || m.content || roomTitle(m.roomId || state.room) || "پیام")) + "</span>";
 }
@@ -3083,6 +3083,7 @@ function renderPinBar() {
     + '<span class="pin-bar-body"><span class="pin-bar-ttl">' + ic("pin") + '<span>پیام سنجاق‌شده</span>' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span></button>"
     + (many ? '<button type="button" class="pin-bar-nav" data-a="prev" aria-label="سنجاق قبلی">' + ic("chevron-right") + "</button>" + '<button type="button" class="pin-bar-nav" data-a="next" aria-label="سنجاق بعدی">' + ic("chevron-left") + "</button>" : "")
     + '<button type="button" class="pin-bar-x" data-a="dismiss" aria-label="پنهان کردن نوار سنجاق">' + ic("x") + "</button>";
+  applyIcons(bar);
   const jump = bar.querySelector('[data-a="jump"]'); if (jump) jump.onclick = () => { jumpToMsg(m.id); if (many) toast('سنجاق ' + faNum(_pinIdx + 1) + ' از ' + faNum(msgs.length)); };
   const prev = bar.querySelector('[data-a="prev"]'); if (prev) prev.onclick = () => { _pinIdx = (_pinIdx - 1 + msgs.length) % msgs.length; renderPinBar(); jumpToMsg(msgs[_pinIdx].id); };
   const next = bar.querySelector('[data-a="next"]'); if (next) next.onclick = () => { _pinIdx = (_pinIdx + 1) % msgs.length; renderPinBar(); jumpToMsg(msgs[_pinIdx].id); };
@@ -3534,7 +3535,13 @@ function vxmEnsure() {
     else if (VXM.repeat === 'all' && VXM.queue.length) vxmPlayAt(0);
     else vxmPaint(true);
   });
-  a.addEventListener('error', () => { if (VXM.track) toast('پخش این فایل صوتی ممکن نیست'); vxmPaint(true); });
+  /* A single failure fires both `error` and the play() rejection; show the
+     message once per track instead of stacking two identical toasts. */
+  a.addEventListener('error', () => {
+    VXM.lastErrKey = VXM.track ? (VXM.track.msgId + ':' + VXM.track.url) : '';
+    if (VXM.track && VXM.errShown !== VXM.lastErrKey) { VXM.errShown = VXM.lastErrKey; toast('پخش این فایل صوتی ممکن نیست'); }
+    vxmPaint(true);
+  });
 
   const plate = document.createElement('div');
   plate.id = 'vx-music-plate';
@@ -3761,7 +3768,10 @@ function vxmPlayAt(i, q) {
   VXM.track = t;
   const a = VXM.audio;
   try { a.src = t.url; a.load(); } catch (e) {}
-  a.play().catch(() => toast('پخش این فایل صوتی ممکن نیست'));
+  a.play().catch(() => {
+    const k = t.msgId + ':' + t.url;
+    if (VXM.errShown !== k) { VXM.errShown = k; toast('پخش این فایل صوتی ممکن نیست'); }
+  });
   VXM.plate.classList.remove('hidden');
   vxmPaint(true);
   vxmMediaSession(t);
@@ -5966,6 +5976,7 @@ function buildAttachPopContent(pop, mobileSheet) {
     } catch (e) {}
     const strip = '<div class="attach-gallery" role="group" aria-label="دوربین و رسانه‌های اخیر">'
       + '<button type="button" class="attach-gitem attach-gcam" data-type="camera" aria-label="دوربین">' + ic('camera') + '<span>دوربین</span></button>'
+      + '<button type="button" class="attach-gitem attach-gpick" data-type="gallery" aria-label="انتخاب از گالری">' + ic('image') + '<span>گالری</span></button>'
       + thumbs.map((m) => '<button type="button" class="attach-gitem attach-gthumb" data-type="gallery" aria-label="ارسال رسانه">'
         + '<img src="' + esc(m.src) + '" alt="" loading="lazy" decoding="async">'
         + '</button>').join('')
@@ -5994,6 +6005,8 @@ function buildAttachPopContent(pop, mobileSheet) {
         const id = tab.dataset.tab;
         pop.querySelectorAll('.attach-tab').forEach((x) => { const on = x === tab; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
         pop.querySelectorAll('.attach-pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
+        /* Seven tabs can overflow a 320px sheet; keep the chosen one visible. */
+        try { tab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
       };
     });
   } else {

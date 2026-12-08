@@ -993,6 +993,10 @@ body.keyboard-open > .vxm-plate { display: none !important; }
 @media (min-width: 900px) {
   body.has-bottom-nav > .vxm-plate { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
 }
+/* Keep toasts and the PWA banner clear of the floating mini player. */
+body.vxm-active #toast { bottom: calc(var(--bottom-nav-h, 56px) + 98px + env(safe-area-inset-bottom, 0px) + 12px); }
+body.vxm-active.vx-room-open #toast { bottom: calc(70px + 78px + env(safe-area-inset-bottom, 0px)); }
+body.vxm-active .pwa-banner { margin-bottom: 78px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Own profile — Telegram "My Profile" page
@@ -1165,12 +1169,15 @@ body.keyboard-open > .vxm-plate { display: none !important; }
    join the composer flex row in an explicit visual order.
    ═══════════════════════════════════════════════════════════════════════════ */
 .composer > .tools { display: contents; }
-.composer > .tools > #composer-emoji { order: 1; }
+/* Visual order per the brief: paperclip on the right (leading in RTL) and the
+   emoji button on the left, next to mic/send. */
+.composer > .tools > #composer-attach { order: 1; }
 .composer > #composer-input { order: 2; }
-.composer > .tools > #composer-attach { order: 3; }
+.composer > .tools > #composer-emoji { order: 3; }
 .composer > .tools > #composer-sticker { order: 4; }
-.composer > #composer-mic { order: 5; }
+.composer > .tools > #composer-mic { order: 5; }
 .composer > #composer-send { order: 6; }
+.composer > #mention-pop, .composer > #rec-inline, .composer > #rec-badge, .composer > #upload-bar { order: 7; }
 .composer > #composer-emoji,
 .composer > .tools > #composer-attach,
 .composer > .tools > #composer-sticker {
@@ -1185,7 +1192,7 @@ body.keyboard-open > .vxm-plate { display: none !important; }
   transform-origin: center;
 }
 .composer.has-text > #composer-send { animation: vxComposerSendIn .18s cubic-bezier(.2,.8,.2,1); }
-.composer:not(.has-text) > #composer-mic { animation: vxComposerMicIn .18s cubic-bezier(.2,.8,.2,1); }
+.composer:not(.has-text) > .tools > #composer-mic { animation: vxComposerMicIn .18s cubic-bezier(.2,.8,.2,1); }
 @keyframes vxComposerSendIn { from { transform: scale(.55) rotate(-30deg); opacity: .2; } to { transform: none; opacity: 1; } }
 @keyframes vxComposerMicIn { from { transform: scale(.62); opacity: .2; } to { transform: none; opacity: 1; } }
 
@@ -1198,7 +1205,7 @@ body.keyboard-open > .vxm-plate { display: none !important; }
     flex-basis: 36px !important;
     border-radius: 50% !important;
   }
-  .composer > #composer-mic,
+  .composer > .tools > #composer-mic,
   .composer > #composer-send {
     width: 42px !important;
     height: 42px !important;
@@ -1398,3 +1405,20 @@ body.keyboard-open > .vxm-plate { display: none !important; }
 @media (max-width: 719px) {
   .conv-top #pin-bar { margin: 0 2px 6px; }
 }
+
+/* Gallery picker tile + scrollable pane area so seven tabs never clip. */
+.attach-gpick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-high);
+}
+.attach-gpick .icon { width: 22px; height: 22px; }
+.attach-panes { overflow-y: auto; overscroll-behavior: contain; }
+#attach-pop.mobile-sheet { overflow: hidden; }
