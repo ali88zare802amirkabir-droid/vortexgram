@@ -63,6 +63,9 @@ function buildAll(data) {
       num(u.lastLogin), bool(u.isBot),
       (u.settings && typeof u.settings === 'object' && !Array.isArray(u.settings) && Object.keys(u.settings).length) ? JSON.stringify(u.settings) : JSON.stringify({}),
       text(u.birthday), text(u.emojiStatus),
+      JSON.stringify(Array.isArray(u.avatarGallery) ? u.avatarGallery : []),
+      JSON.stringify(u.contactDetails && typeof u.contactDetails === 'object' && !Array.isArray(u.contactDetails) ? u.contactDetails : {}),
+      JSON.stringify(u.selfDestruct && typeof u.selfDestruct === 'object' && !Array.isArray(u.selfDestruct) ? u.selfDestruct : {}),
     ]);
   }
   const knownUsers = new Set(data.users.map((u) => u && u.username));
@@ -267,7 +270,38 @@ function buildAll(data) {
   for (const uname of referenced) {
     if (!uname || knownUsers.has(uname) || users.some((u) => u[0] === uname)) continue;
     stubs.push(uname);
-    users.push([uname, null, uname, null, null, null, null, false, false, false, null, null, null, null, [], null, null, null, JSON.stringify([]), null, false, JSON.stringify({}), null, null]);
+    // Must contain exactly the same number of values as the users column list in
+    // insertAll() (28). Built positionally to keep that contract obvious.
+    users.push([
+      uname,            // username
+      null,             // phone
+      uname,            // display_name
+      null,             // avatar
+      null,             // salt
+      null,             // pass_hash
+      null,             // bio
+      false,            // is_admin
+      false,            // is_premium
+      false,            // banned
+      null,             // active_skin
+      JSON.stringify([]), // owned_skins
+      null,             // profile_effect
+      null,             // profile_effect_color
+      null,             // profile_bg
+      [],               // blocked
+      null,             // created_at
+      null,             // last_seen
+      null,             // updated_at
+      JSON.stringify([]), // devices
+      null,             // last_login
+      false,            // is_bot
+      JSON.stringify({}), // settings
+      null,             // birthday
+      null,             // emoji_status
+      JSON.stringify([]), // avatar_gallery
+      JSON.stringify({}), // contact_details
+      JSON.stringify({}), // self_destruct
+    ]);
   }
 
   // --- kv (non-modeled top-level keys + internal bookkeeping) ---------------
@@ -312,7 +346,11 @@ async function _insertRows(exec, table, cols, rows) {
   }
 }
 
-const TRUNCATE = 'TRUNCATE users, conversations, conversation_members, messages, attachments, message_reactions, message_reads, notifications, read_state, chat_state, pinned, scheduled, rename_requests, sessions, message_deletions, kv, bot_api_keys, message_source, message_post_meta';
+// `call_logs` (migration 0007) references users(username) without an ON DELETE
+// rule, so a plain TRUNCATE of users fails with "table referenced in a foreign
+// key constraint" and every saveDB() was silently dropped. CASCADE keeps this
+// list future-proof: a full snapshot replace must clear every dependent table.
+const TRUNCATE = 'TRUNCATE users, conversations, conversation_members, messages, attachments, message_reactions, message_reads, notifications, read_state, chat_state, pinned, scheduled, rename_requests, sessions, message_deletions, kv, bot_api_keys, message_source, message_post_meta, call_logs CASCADE';
 
 async function truncateAll(exec) {
   await exec.query(TRUNCATE);
@@ -356,7 +394,7 @@ async function loadAll(exec) {
   const emptyChatUsers = new Set(JSON.parse(kvMap.get('__chat_empty__') || '[]'));
 
   // --- users (stub handles excluded from the runtime list) -----------------
-  const userRows = (await exec.query('SELECT username, phone, display_name, avatar, salt, pass_hash, bio, is_admin, is_premium, banned, active_skin, owned_skins, profile_effect, profile_effect_color, profile_bg, blocked, created_at, last_seen, updated_at, devices, last_login, is_bot, settings, birthday, emoji_status FROM users')).rows;
+  const userRows = (await exec.query('SELECT username, phone, display_name, avatar, salt, pass_hash, bio, is_admin, is_premium, banned, active_skin, owned_skins, profile_effect, profile_effect_color, profile_bg, blocked, created_at, last_seen, updated_at, devices, last_login, is_bot, settings, birthday, emoji_status, avatar_gallery, contact_details, self_destruct FROM users')).rows;
   const usersById = new Map();
   for (const r of userRows) {
     if (stubUsers.has(r.username)) continue;
@@ -365,6 +403,9 @@ async function loadAll(exec) {
     setIf(u, 'bio', r.bio); setIf(u, 'activeSkin', r.active_skin); setIf(u, 'ownedSkins', Array.isArray(r.owned_skins) ? r.owned_skins : []); setIf(u, 'profileEffect', r.profile_effect);
     setIf(u, 'profileEffectColor', r.profile_effect_color); setIf(u, 'profileBg', r.profile_bg);
     setIf(u, 'birthday', r.birthday); setIf(u, 'emojiStatus', r.emoji_status);
+    if (Array.isArray(r.avatar_gallery) && r.avatar_gallery.length) u.avatarGallery = r.avatar_gallery;
+    if (r.contact_details && typeof r.contact_details === 'object' && !Array.isArray(r.contact_details) && Object.keys(r.contact_details).length) u.contactDetails = r.contact_details;
+    if (r.self_destruct && typeof r.self_destruct === 'object' && !Array.isArray(r.self_destruct) && Object.keys(r.self_destruct).length) u.selfDestruct = r.self_destruct;
     u.isAdmin = !!r.is_admin; u.isPremium = !!r.is_premium;
     if (r.banned) u.banned = true;
     if (Array.isArray(r.blocked) && r.blocked.length) u.blocked = r.blocked;
