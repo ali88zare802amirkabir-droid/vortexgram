@@ -9471,6 +9471,7 @@ function renderOwnProfile() {
     + '<input type="file" id="prof-file" accept="image/*" style="display:none" data-target="avatar">'
     + '</div>';
   applyIcons(viewHost);
+  bindLongPressCopy(viewHost, '.prof-info-row');
   viewHost.querySelector('[data-act="back"]').onclick = () => profileGoBack();
   viewHost.querySelectorAll('[data-act="more"]').forEach((b) => { b.onclick = () => openOwnProfileMenu(); });
   viewHost.querySelector('[data-act="message"]').onclick = () => { switchNav('saved'); };
@@ -9539,6 +9540,39 @@ function openOwnProfileMenu() {
   m.querySelector('[data-act="cancel"]').onclick = close;
 }
 
+/* Long-press (or right-click) an info row to copy its value, with a small
+   Telegram-style confirmation toast. */
+function copyToast() {
+  let t = document.getElementById('copy-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'copy-toast'; document.body.appendChild(t); }
+  t.textContent = 'کپی شد';
+  t.classList.remove('show');
+  void t.offsetWidth;
+  t.classList.add('show');
+  clearTimeout(t._hideTimer);
+  t._hideTimer = setTimeout(() => t.classList.remove('show'), 1950);
+}
+function bindLongPressCopy(root, sel) {
+  if (!root) return;
+  root.querySelectorAll(sel).forEach((el) => {
+    let timer = null, sx = 0, sy = 0;
+    const value = () => String(el.dataset.copy || el.textContent || '').replace(/\s+/g, ' ').trim();
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    const doCopy = () => { const v = value(); if (!v) return; try { const p = navigator.clipboard.writeText(v); if (p && p.catch) p.catch(() => {}); } catch (e) {} copyToast(); };
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY;
+      cancel();
+      timer = setTimeout(() => { timer = null; doCopy(); }, 550);
+    });
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('pointerleave', cancel);
+    el.addEventListener('pointermove', (e) => { if (timer && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) cancel(); });
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); doCopy(); });
+  });
+}
+
 function renderProfile(username) {
   if (state.me && username === state.me.username) { renderOwnProfile(); return; }
   if (isMobile()) closeDrawers();
@@ -9587,6 +9621,7 @@ function renderProfile(username) {
   /* hand focus to the screen we just mounted so keyboard/SR users are not dropped */
   const pv = viewHost.querySelector('.profile-view');
   if (pv) { pv.tabIndex = -1; try { pv.focus({ preventScroll: true }); } catch (e) {} }
+  bindLongPressCopy(viewHost, '.profile-row');
   viewHost.querySelector('[data-act="back"]').onclick = () => profileGoBack();
   viewHost.querySelector('[data-act="chat"]').onclick = () => openDM(username);
   const rn = viewHost.querySelector('[data-act="rename"]'); if (rn) rn.onclick = () => renameUser(username, u.displayName, () => renderProfile(username));

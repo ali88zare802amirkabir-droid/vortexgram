@@ -1006,3 +1006,175 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
   .switch input:checked + .slider { transform: translateX(20px) !important; }
   [dir="rtl"] .switch input:checked + .slider { transform: translateX(-20px) !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   12. Profile (Phase D) — avatar hero with tinted wash, overlaid identity,
+       grouped info rows and copy toast
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  /* D1. Own profile hero. */
+  .prof-page .prof-hero {
+    position: relative;
+    padding: 24px 16px 10px !important;
+    text-align: center;
+  }
+  .prof-page .prof-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 150px;
+    background: radial-gradient(ellipse at 50% 0, rgba(103, 65, 217, .3), transparent 70%);
+    pointer-events: none;
+  }
+  .prof-page .prof-hero:has(.av.hg-0)::before { background: radial-gradient(ellipse at 50% 0, rgba(79, 124, 255, .3), transparent 70%); }
+  .prof-page .prof-hero:has(.av.hg-1)::before { background: radial-gradient(ellipse at 50% 0, rgba(99, 102, 241, .3), transparent 70%); }
+  .prof-page .prof-hero:has(.av.hg-2)::before { background: radial-gradient(ellipse at 50% 0, rgba(20, 184, 166, .28), transparent 70%); }
+  .prof-page .prof-hero:has(.av.hg-3)::before { background: radial-gradient(ellipse at 50% 0, rgba(16, 185, 129, .28), transparent 70%); }
+  .prof-page .prof-hero:has(.av.hg-4)::before { background: radial-gradient(ellipse at 50% 0, rgba(139, 122, 168, .3), transparent 70%); }
+  .prof-page .prof-hero:has(.av.hg-5)::before { background: radial-gradient(ellipse at 50% 0, rgba(59, 91, 219, .3), transparent 70%); }
+  .prof-page .prof-av-wrap { position: relative; width: 80px; height: 80px; margin: 0 auto; }
+  .prof-page .prof-av,
+  .prof-page .prof-av .av { width: 80px !important; height: 80px !important; font-size: 30px !important; }
+  .prof-page .prof-name {
+    margin: 12px 0 0 !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 28px !important;
+    color: #fff !important;
+  }
+  .prof-page .prof-status {
+    justify-content: center;
+    margin-top: 3px;
+    font-size: 15px !important;
+    line-height: 20px !important;
+    color: var(--tgm-brand) !important;
+  }
+  .prof-page .prof-status .prof-dot { background: var(--tgm-online) !important; }
+
+  /* D2. Other user profile: hero first, actions under it, info grouped. */
+  .profile-view {
+    display: flex !important;
+    flex-direction: column;
+    background: #0D1117 !important;
+    min-height: 100%;
+  }
+  .profile-view .profile-top {
+    order: 0;
+    position: absolute;
+    top: calc(6px + env(safe-area-inset-top));
+    inset-inline-start: 8px;
+    z-index: 4;
+  }
+  .profile-view .profile-top .btn {
+    background: rgba(0, 0, 0, .35) !important;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 0 !important;
+    color: #fff !important;
+  }
+  .profile-view .profile-bg {
+    order: -1;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 250px;
+    background-size: cover !important;
+    background-position: center !important;
+  }
+  .profile-view .profile-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 35%, #0D1117);
+  }
+  .profile-view .profile-hero {
+    order: 1;
+    position: relative;
+    min-height: 236px;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 28px 16px 14px !important;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 0, rgba(42, 171, 238, .22), transparent 68%), linear-gradient(180deg, #182533 0%, #0D1117 88%) !important;
+  }
+  .profile-view:has(.profile-bg) .profile-hero { background: transparent !important; }
+  .profile-view .profile-av .av { width: 96px !important; height: 96px !important; font-size: 34px !important; }
+  .profile-view .profile-name {
+    color: #fff !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 28px !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+  }
+  .profile-view .profile-uname {
+    color: rgba(255, 255, 255, .7) !important;
+    font-size: 15px !important;
+    line-height: 20px !important;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+  }
+  .profile-view .profile-uname .onl { color: var(--tgm-brand) !important; }
+  .profile-view .profile-actions {
+    order: 2;
+    margin: 4px 16px 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .profile-view .profile-bio,
+  .profile-view .profile-row {
+    order: 3;
+    margin: 0 16px 1px !important;
+    padding: 0 16px !important;
+    min-height: 52px !important;
+    display: flex !important;
+    align-items: center;
+    border: 0 !important;
+    background: rgba(255, 255, 255, .05) !important;
+    font-size: 17px !important;
+    color: #fff !important;
+  }
+  .profile-view .profile-row:first-of-type { border-radius: 12px 12px 0 0 !important; }
+  .profile-view .profile-row:last-of-type { border-radius: 0 0 12px 12px !important; margin-bottom: 12px !important; }
+  .profile-view .profile-row:active { background: rgba(255, 255, 255, .09) !important; }
+  .profile-view .profile-edit {
+    order: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 16px 12px;
+  }
+  .profile-view .profile-files { order: 5; }
+
+  /* D3. Copy toast. */
+  #copy-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    z-index: 3000;
+    transform: translateX(-50%) scale(.85);
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .75);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 14px;
+    line-height: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+  #copy-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* E1/E2 base: rows flash, never scale. */
+.chat-item:active .ci-surface,
+.set-cat:active,
+.profile-row:active,
+.prof-info-row:active,
+.tg-row:active { transform: none !important; }
+.send-btn:active,
+.prof-act:active,
+.profile-actions .btn:active { opacity: .7 !important; transition: opacity 80ms ease !important; }
