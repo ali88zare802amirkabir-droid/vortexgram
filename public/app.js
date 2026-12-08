@@ -5215,8 +5215,11 @@ async function hydrateRooms(){
     const owner = state.me.username;
     for (const rec of all) {
       if (!rec || rec.owner !== owner || !rec.rid || !rec.messages) continue;
+      /* Keep the persisted previewOnly flag: a room cached as a single WS
+         preview must still request full history when opened, otherwise the
+         incremental `after` request asks only for messages newer than the
+         preview and the thread stays stuck at one message. */
       out[rec.rid] = { messages: rec.messages.slice(-HISTORY_CAP), last: rec.last || null, unread: rec.unread || 0, previewOnly: !!rec.previewOnly, lastSync: rec.lastSync || 0 };
-      if (out[rec.rid].messages.length) out[rec.rid].previewOnly = false;
     }
     // روم‌هایی که پیش از این داخل حافظه «کامل» هستند (غیر پیش‌نمایش) تازه‌ترین‌اند و اولویت دارند؛
     // پیش‌نمایش تکیِ WS هرگز جای کش کامل را نمی‌گیرد.

@@ -829,7 +829,14 @@ floating pill nav stay as shipped, per the scope decision.
   `screenshots/ui-audit.zip`; measured: row 72px, avatar 54px, search 36px,
   chip 32px, dot 16px `rgb(10,198,48)`, composer 52px, send 40px, page
   `#0E1621`, sent `rgb(118,106,200)`, received `rgb(24,37,51)`, tick 16px.
-- Asset versions after this pass: `tg/telegram-parity.css?v=6`, `app.js?v=278`;
-  service worker `vortex-v416`. No push performed.
+- **Rooms stuck at one message.** `hydrateRooms()` cleared the persisted
+  `previewOnly` flag on restore, so a room cached as a single WS preview looked
+  complete: `openRoom()` rendered the preview and asked only for messages
+  `after` its timestamp, which left the thread at one message until a
+  reconnect. The flag is now kept, so a preview room requests full history on
+  open (verified: 1 → 28 messages rendered). The mobile audit's "room fixture
+  short" warning disappeared with it.
+- Asset versions after this pass: `tg/telegram-parity.css?v=6`, `app.js?v=279`;
+  service worker `vortex-v417`. No push performed.
 
 
