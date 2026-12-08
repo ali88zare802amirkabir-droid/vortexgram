@@ -1413,6 +1413,7 @@ function updateBottomNav() {
   const hasModal = !!document.querySelector('.modal-ov, .u-pop, .sheet, .media-viewer, .img-viewer');
   const show = isTopLevel && !roomOpen && !hasModal;
   document.body.classList.toggle('has-bottom-nav', show);
+  if (typeof vxmSyncChrome === 'function') { try { vxmSyncChrome(); } catch (e) {} }
 }
 function switchNav(id) {
   state.nav = id;
@@ -3066,24 +3067,32 @@ function pinPreview(m) {
   const icn = m.kind === "image" || m.kind === "gif" ? "image" : m.kind === "video" ? "video" : m.kind === "audio" || m.kind === "voice" ? "music" : m.kind === "file" ? "file" : "pin";
   return ic(icn) + "<span>" + esc(String(m.name || m.content || roomTitle(m.roomId || state.room) || "پیام")) + "</span>";
 }
+const _pinDismissed = new Map();
 function renderPinBar() {
   const bar = $("pin-bar"); if (!bar) return;
   const msgs = pinnedMsgs(state.room);
   if (!msgs.length) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+  const sig = msgs.map((m) => m.id).join("|");
+  if (_pinDismissed.get(state.room) === sig) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
   bar.classList.remove("hidden");
   if (_pinIdx >= msgs.length) _pinIdx = 0;
   const m = msgs[_pinIdx];
   const many = msgs.length > 1;
   bar.dataset.count = String(msgs.length);
-  bar.innerHTML = '<button type="button" class="pin-bar-main" data-a="jump" aria-label="رفتن به پیام سنجاقشده">'
-    + '<span class="pin-bar-ic">' + ic("pin") + "</span>"
-    + '<span class="pin-bar-body"><span class="pin-bar-ttl">پیام سنجاقشده' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span></button>"
+  bar.innerHTML = '<button type="button" class="pin-bar-main" data-a="jump" aria-label="رفتن به پیام سنجاق‌شده">'
+    + '<span class="pin-bar-body"><span class="pin-bar-ttl">' + ic("pin") + '<span>پیام سنجاق‌شده</span>' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span></button>"
     + (many ? '<button type="button" class="pin-bar-nav" data-a="prev" aria-label="سنجاق قبلی">' + ic("chevron-right") + "</button>" + '<button type="button" class="pin-bar-nav" data-a="next" aria-label="سنجاق بعدی">' + ic("chevron-left") + "</button>" : "")
-    + (canPinMessages(state.room) ? '<button type="button" class="pin-bar-x" data-a="unpin" aria-label="برداشتن سنجاق">' + ic("x") + "</button>" : "");
-  const jump = bar.querySelector('[data-a="jump"]'); if (jump) jump.onclick = () => jumpToMsg(m.id);
-  const prev = bar.querySelector('[data-a="prev"]'); if (prev) prev.onclick = () => { _pinIdx = (_pinIdx - 1 + msgs.length) % msgs.length; renderPinBar(); };
-  const next = bar.querySelector('[data-a="next"]'); if (next) next.onclick = () => { _pinIdx = (_pinIdx + 1) % msgs.length; renderPinBar(); };
-  const unpin = bar.querySelector('[data-a="unpin"]'); if (unpin) unpin.onclick = () => pinToggle(m.id, "global");
+    + '<button type="button" class="pin-bar-x" data-a="dismiss" aria-label="پنهان کردن نوار سنجاق">' + ic("x") + "</button>";
+  const jump = bar.querySelector('[data-a="jump"]'); if (jump) jump.onclick = () => { jumpToMsg(m.id); if (many) toast('سنجاق ' + faNum(_pinIdx + 1) + ' از ' + faNum(msgs.length)); };
+  const prev = bar.querySelector('[data-a="prev"]'); if (prev) prev.onclick = () => { _pinIdx = (_pinIdx - 1 + msgs.length) % msgs.length; renderPinBar(); jumpToMsg(msgs[_pinIdx].id); };
+  const next = bar.querySelector('[data-a="next"]'); if (next) next.onclick = () => { _pinIdx = (_pinIdx + 1) % msgs.length; renderPinBar(); jumpToMsg(msgs[_pinIdx].id); };
+  /* × hides the banner for this session only — it does not unpin. Unpin stays
+     on the message's own context menu. A new pin re-shows the banner. */
+  const dismiss = bar.querySelector('[data-a="dismiss"]'); if (dismiss) dismiss.onclick = () => {
+    _pinDismissed.set(state.room, sig);
+    bar.classList.add("hidden"); bar.innerHTML = "";
+    toast('نوار سنجاق پنهان شد — پیام همچنان سنجاق است');
+  };
 }
 function pinToggle(msgId, scope) {
   return api("/api/pin", { method: "POST", body: JSON.stringify({ roomId: state.room, msgId: msgId, scope: scope || "global" }) })
@@ -3655,16 +3664,10 @@ function vxmEnsure() {
     } catch (e) {}
   }
 
-  const conv = document.getElementById('conv-main');
-  if (conv) {
-    const head = conv.querySelector('.conv-head');
-    const topWrap = conv.querySelector('.conv-top');
-    if (topWrap && head && head.parentNode === topWrap) topWrap.insertBefore(plate, head.nextSibling);
-    else if (head && head.parentNode === conv) conv.insertBefore(plate, head.nextSibling);
-    else conv.insertBefore(plate, conv.firstChild);
-  } else {
-    document.body.appendChild(plate);
-  }
+  /* The mini player is global chrome: it lives on <body> and floats above the
+     bottom pill (or above the composer inside a chat) instead of being tied to
+     one conversation's header. */
+  document.body.appendChild(plate);
   document.body.appendChild(full);
   applyIcons(plate);
   applyIcons(full);
@@ -3686,7 +3689,9 @@ function vxmPaint(force) {
   if (!a) return;
   const plate = VXM.plate, full = VXM.full;
   if (!plate || !full) return;
-  document.body.classList.toggle('vxm-active', !plate.classList.contains('hidden'));
+  const hasTrack = !plate.classList.contains('hidden');
+  document.body.classList.toggle('vxm-active', hasTrack);
+  vxmSyncChrome();
   const t = VXM.track;
   const dur = (isFinite(a.duration) && a.duration > 0) ? a.duration : ((t && t.duration) || 0);
   const cur = a.currentTime || 0;
@@ -3729,6 +3734,16 @@ function vxmPaint(force) {
     try { navigator.mediaSession.setPositionState({ duration: dur, playbackRate: a.playbackRate || 1, position: Math.min(dur, cur) }); } catch (e) {}
   }
   VXM.cards.forEach((fn) => { try { fn(); } catch (e) {} });
+}
+/* Show the floating mini player only where the brief allows it: everywhere
+   except Contacts and Settings. Music keeps playing while it is hidden. */
+function vxmSyncChrome() {
+  const plate = VXM.plate;
+  if (!plate) return;
+  const inView = viewHost && !viewHost.classList.contains('hidden');
+  const view = inView ? (viewHost.dataset.view || '') : '';
+  const suppressed = view === 'contacts' || view === 'settings' || ((state && state.nav) === 'settings' && !state.room);
+  plate.classList.toggle('vxm-suppressed', suppressed);
 }
 function vxmMediaSession(t) {
   if (!('mediaSession' in navigator) || !t) return;
@@ -4565,6 +4580,7 @@ function syncComposerState() {
   const box = $('composer'), inp = $('composer-input');
   if (!box || !inp) return;
   box.classList.toggle('has-text', !!inp.value.trim());
+  if (!inp.value) inp.style.height = '';
 }
 /* long-press / right-click the send button for silent & scheduled send (2.5) */
 (function bindSendMenu() {
@@ -4619,7 +4635,7 @@ $('composer-input').addEventListener('input', () => {
   const ta = $('composer-input');
   if (ta) {
     ta.style.height = 'auto';
-    ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
+    ta.style.height = Math.min(ta.scrollHeight, 132) + 'px';
   }
 });
 $('composer-input').addEventListener('blur', () => sendTyping(false));
@@ -5926,26 +5942,72 @@ function buildAttachPopContent(pop, mobileSheet) {
     { type: 'file', icon: 'file', label: 'فایل' },
     { type: 'location', icon: 'map-pin', label: 'موقعیت' },
     { type: 'contact', icon: 'user', label: 'مخاطب' },
-    { type: 'music', icon: 'music', label: 'موسیقی' },
+    { type: 'music', icon: 'music', label: 'موسیقی' }
   ];
   if (mobileSheet) {
-    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
-      + '<div class="attach-options" role="none">'
-      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><span class="attach-tile" data-t="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i></span><span class="attach-label">' + it.label + '</span></button>').join('')
+    /* Telegram-mobile attachment sheet: drag handle, a camera-first media strip,
+       then a 7-tab bar whose panes swap in place. */
+    const tabs = [
+      { id: 'gallery', label: 'گالری', type: 'gallery', icon: 'image' },
+      { id: 'file', label: 'فایل', type: 'file', icon: 'file' },
+      { id: 'location', label: 'موقعیت', type: 'location', icon: 'map-pin' },
+      { id: 'article', label: 'مقاله', type: 'article', icon: 'file-text' },
+      { id: 'poll', label: 'نظرسنجی', type: 'poll', icon: 'bar-chart-2' },
+      { id: 'contact', label: 'مخاطب', type: 'contact', icon: 'user' },
+      { id: 'music', label: 'موسیقی', type: 'music', icon: 'music' }
+    ];
+    const thumbs = [];
+    try {
+      const room = state.rooms && state.rooms[state.room];
+      ((room && room.messages) || []).slice().reverse().some((m) => {
+        if ((m.kind === 'image' || m.kind === 'gif' || m.kind === 'video') && m.src) thumbs.push(m);
+        return thumbs.length >= 8;
+      });
+    } catch (e) {}
+    const strip = '<div class="attach-gallery" role="group" aria-label="دوربین و رسانه‌های اخیر">'
+      + '<button type="button" class="attach-gitem attach-gcam" data-type="camera" aria-label="دوربین">' + ic('camera') + '<span>دوربین</span></button>'
+      + thumbs.map((m) => '<button type="button" class="attach-gitem attach-gthumb" data-type="gallery" aria-label="ارسال رسانه">'
+        + '<img src="' + esc(m.src) + '" alt="" loading="lazy" decoding="async">'
+        + '</button>').join('')
       + '</div>';
+    const tabbar = '<div class="attach-tabs" role="tablist" aria-label="نوع پیوست">'
+      + tabs.map((t, i) => '<button type="button" class="attach-tab' + (i === 0 ? ' active' : '') + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-tab="' + t.id + '">' + esc(t.label) + '</button>').join('')
+      + '</div>';
+    const pad = (title, sub, type, icon) => '<div class="attach-pane-inner"><button type="button" class="attach-pane-action" data-type="' + type + '"><span class="attach-pane-ic">' + ic(icon) + '</span><span class="attach-pane-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button></div>';
+    const panes = tabs.map((t, i) => {
+      let body = '';
+      if (t.id === 'gallery') body = pad('ارسال از گالری', 'عکس یا ویدیو انتخاب کنید', 'gallery', 'image') + pad('دوربین', 'یک عکس یا ویدیو بگیرید', 'camera', 'camera');
+      else if (t.id === 'file') body = pad('ارسال فایل', 'هر نوع فایلی تا ۳۰ مگابایت', 'file', 'file');
+      else if (t.id === 'location') body = pad('ارسال موقعیت', 'موقعیت فعلی یا روی نقشه', 'location', 'map-pin');
+      else if (t.id === 'article') body = pad('ارسال لینک', 'پیش‌نمایش مقاله یا صفحه', 'article', 'link');
+      else if (t.id === 'poll') body = pad('ساخت نظرسنجی', 'پرسش و گزینه‌ها', 'poll', 'bar-chart-2');
+      else if (t.id === 'contact') body = pad('ارسال مخاطب', 'یک مخاطب را به اشتراک بگذارید', 'contact', 'user');
+      else if (t.id === 'music') body = pad('ارسال موسیقی', 'فایل صوتی از دستگاه', 'music', 'music');
+      return '<div class="attach-pane" role="tabpanel" data-pane="' + t.id + '"' + (i === 0 ? '' : ' hidden') + '>' + body + '</div>';
+    }).join('');
+    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
+      + strip
+      + tabbar
+      + '<div class="attach-panes">' + panes + '</div>';
+    pop.querySelectorAll('.attach-tab').forEach((tab) => {
+      tab.onclick = () => {
+        const id = tab.dataset.tab;
+        pop.querySelectorAll('.attach-tab').forEach((x) => { const on = x === tab; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        pop.querySelectorAll('.attach-pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
+      };
+    });
   } else {
     pop.innerHTML = '<div class="attach-options" role="none">'
       + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
       + '</div>';
   }
-  pop.querySelectorAll('.attach-option').forEach((btn) => {
+  pop.querySelectorAll('[data-type]').forEach((btn) => {
     btn.onclick = () => handleAttachOption(btn.dataset.type);
   });
   applyIcons(pop);
   pop.dataset.filled = '1';
   setupAttachSheetDrag(pop);
 }
-
 function setupAttachSheetDrag(pop) {
   if (!pop || !pop.classList.contains('mobile-sheet')) return;
   let startY = 0, dy = 0, dragging = false;
@@ -5978,11 +6040,38 @@ function setupAttachSheetDrag(pop) {
 }
 
 function handleAttachOption(type) {
+  if (type === 'camera') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const ci = $('camera-input'); if (ci) { ci.value = ''; ci.click(); } return; }
+  if (type === 'article') {
+    closeAttachPop({ keepSelection: false, noFocusReturn: false });
+    uPrompt('آدرس مقاله یا لینک را وارد کنید:', 'https://', 'https://').then((url) => {
+      const u = String(url || '').trim();
+      if (!u) return;
+      if (!/^https?:\/\//i.test(u)) { toast('لینک باید با http یا https شروع شود'); return; }
+      doSend({ kind: 'text', content: u });
+      toast('لینک ارسال شد');
+    });
+    return;
+  }
+  if (type === 'poll') { closeAttachPop({ keepSelection: false, noFocusReturn: false }); createPollComposer(); return; }
   if (type === 'location') { closeAttachPop({ keepSelection: false, noFocusReturn: false }); handleLocationShare(); return; }
   if (type === 'contact') { closeAttachPop({ keepSelection: false, noFocusReturn: false }); handleContactShare(); return; }
   if (type === 'gallery') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('gallery-input'); if (inp) { inp.value = ''; inp.click(); } return; }
   if (type === 'music') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('music-input'); if (inp) { inp.value = ''; inp.click(); } return; }
   if (type === 'file') { closeAttachPop({ keepSelection: false, noFocusReturn: true }); const inp = $('file-input'); if (inp) { inp.value = ''; inp.click(); } return; }
+}
+
+async function createPollComposer() {
+  if (!state.room) { toast('ابتدا یک گفتگو را باز کنید'); return; }
+  const q = await uPrompt('پرسش نظرسنجی:', '', 'مثلاً بهترین گزینه چیست؟');
+  if (q === null) return;
+  const question = String(q).trim();
+  if (!question) return;
+  const raw = await uPrompt('گزینه‌ها را با کاما جدا کنید:', '', 'گزینه ۱، گزینه ۲');
+  if (raw === null) return;
+  const options = String(raw).split(/[،,]+/).map((x) => x.trim()).filter(Boolean).slice(0, 10);
+  if (options.length < 2) { toast('حداقل دو گزینه لازم است'); return; }
+  doSend({ kind: 'poll', poll: { question: question.slice(0, 200), options: options.map((o) => o.slice(0, 80)) } });
+  toast('نظرسنجی ارسال شد');
 }
 
 function validateAttachFile(f, type) {
@@ -6518,6 +6607,11 @@ document.addEventListener('click', (e) => {
     const mi = document.createElement('input'); mi.type='file'; mi.id='music-input'; mi.className='hidden'; mi.accept='audio/*';
     mi.onchange = (e) => { handleAttachFiles(e.target.files, 'music'); };
     document.body.appendChild(mi);
+  }
+  if (!$('camera-input')) {
+    const ci = document.createElement('input'); ci.type='file'; ci.id='camera-input'; ci.className='hidden'; ci.accept='image/*'; ci.setAttribute('capture', 'environment');
+    ci.onchange = (e) => { handleAttachFiles(e.target.files, 'gallery'); };
+    document.body.appendChild(ci);
   }
 })();
 
@@ -8782,62 +8876,125 @@ function openDM(other) {
   if (!state.me.isAdmin && !getContacts()[other] && other !== BOT_USERNAME) { const c = getContacts(); c[other] = (state.users.find((u) => u.username === other) || {}).displayName || other; saveContacts(c); }
   switchNav('chats'); openRoom(rid);
 }
+/* ── Contacts (Telegram-mobile parity) ───────────────────────────────
+   Centered title + search/sort actions live in .view-head; the body is a
+   plain full-width list: Invite Friends, Recent Calls, one sort divider,
+   then rows with a last-seen subtitle. No cards, no per-row button rows. */
+function vxContactSeenWhen(ts) {
+  const t = Number(ts || 0);
+  if (!t) return '';
+  const d = new Date(t), now = new Date();
+  const fmtTime = () => { try { return new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' }).format(d); } catch (e) { return ''; } };
+  if (d.toDateString() === now.toDateString()) return fmtTime();
+  const y = new Date(now.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return 'دیروز';
+  try { return new Intl.DateTimeFormat('fa-IR', { month: 'long', day: 'numeric' }).format(d); } catch (e) { return d.toLocaleDateString('fa-IR'); }
+}
+function vxContactSeenText(u) {
+  if (!u) return '';
+  if (u.banned) return 'مسدود';
+  if (u.online) return 'آنلاین';
+  const t = Number(u.lastSeen || 0);
+  if (t > 0) return 'آخرین بازدید ' + vxContactSeenWhen(t);
+  return '@' + (u.username || '');
+}
 function renderContacts(wrap) {
-  wrap.innerHTML = '<div class="ct-toolbar"><button class="btn sm" id="ct-sync"><i data-lucide="smartphone" class="icon"></i>' + ic('smartphone') + ' همگام‌سازی مخاطبین گوشی</button><button class="btn sm ghost" id="ct-invite">' + ic('share') + ' دعوت با لینک</button></div><div class="contact-search"><input id="ct-search" class="inp" placeholder="جستجوی آیدی یا نام کاربر…"><div id="ct-results" class="ct-results"></div></div><div id="ct-list"></div>';
+  let contactSort = 'seen';
+  try { contactSort = localStorage.getItem('vx_contact_sort') === 'name' ? 'name' : 'seen'; } catch (e) {}
+  let currentList = [];
+  wrap.innerHTML = '<div class="tg-clist-page">'
+    + '<div class="tg-clist-actions">'
+    + '<button type="button" class="tg-clrow" id="ct-invite"><span class="tg-clrow-ic is-invite">' + ic('user-plus') + '</span><span class="tg-clrow-tx">دعوت دوستان</span></button>'
+    + '<button type="button" class="tg-clrow" id="ct-calls"><span class="tg-clrow-ic is-calls">' + ic('phone') + '</span><span class="tg-clrow-tx">تماس‌های اخیر</span></button>'
+    + '</div>'
+    + '<div class="tg-csearch hidden" id="ct-searchwrap"><input id="ct-search" class="tg-csearch-inp" placeholder="جستجوی نام یا آیدی…" autocomplete="off" aria-label="جستجوی مخاطب"></div>'
+    + '<div id="ct-results" class="ct-results"></div>'
+    + '<div class="tg-clist-divider" id="ct-divider">مرتب‌شده بر اساس آخرین بازدید</div>'
+    + '<div id="ct-list" class="tg-clist" role="list"></div>'
+    + '</div>';
   const listEl = wrap.querySelector('#ct-list');
   const resultsEl = wrap.querySelector('#ct-results');
-  wrap.querySelector('#ct-sync').onclick = syncPhoneContacts;
+  const dividerEl = wrap.querySelector('#ct-divider');
+  const searchWrap = wrap.querySelector('#ct-searchwrap');
+  const searchInp = wrap.querySelector('#ct-search');
   wrap.querySelector('#ct-invite').onclick = showInviteLink;
+  wrap.querySelector('#ct-calls').onclick = showRecentCalls;
+
+  const sortRows = (list) => {
+    const arr = list.slice();
+    if (contactSort === 'name') {
+      arr.sort((a, b) => String(a.displayName || a.username || '').localeCompare(String(b.displayName || b.username || ''), 'fa'));
+    } else {
+      arr.sort((a, b) => {
+        const ao = a.online && !a.banned ? 1 : 0, bo = b.online && !b.banned ? 1 : 0;
+        if (ao !== bo) return bo - ao;
+        const at = Number(a.lastSeen || 0), bt = Number(b.lastSeen || 0);
+        if (at !== bt) return bt - at;
+        return String(a.displayName || a.username || '').localeCompare(String(b.displayName || b.username || ''), 'fa');
+      });
+    }
+    return arr;
+  };
+
   const draw = (list) => {
-    list = (list || []).filter((u) => u.username !== state.me.username);
+    list = (list || []).filter((u) => u && u.username !== state.me.username);
+    currentList = list;
+    dividerEl.textContent = contactSort === 'name' ? 'مرتب‌شده بر اساس نام' : 'مرتب‌شده بر اساس آخرین بازدید';
     if (!list.length) {
-      listEl.innerHTML = '<div class="vx-empty">' + ic('contact') + '<div class="t">هنوز مخاطبی ثبت نشده</div><div class="s">از دکمهٔ «چت جدید» گفتگو بسازید یا از جستجوی بالا آیدی کاربر را پیدا کنید.</div></div>';
+      listEl.innerHTML = '<div class="vx-empty">' + ic('contact') + '<div class="t">هنوز مخاطبی ثبت نشده</div><div class="s">از دکمهٔ «چت جدید» گفتگو بسازید یا با آیکن جستجو آیدی کاربر را پیدا کنید.</div></div>';
       applyIcons(listEl);
       return;
     }
-    const canSeeOnline = !!state.me.isAdmin;
-    const isOn = (u) => canSeeOnline && !!u.online && !u.banned;
-    const on = list.filter(isOn);
-    const rest = list.filter((u) => !isOn(u));
     const rowHTML = (u) => {
-      const online = isOn(u);
+      const online = !!u.online && !u.banned;
       const av = avatarEl(u, 'md').outerHTML;
-      return '<div class="contact-item" data-u="' + esc(u.username) + '"' + (online ? ' data-online="1"' : '')
-        + ' role="listitem" tabindex="0">'
-        + '<span class="ci-av">' + av + (online ? '<span class="ci-on" aria-label="آنلاین" title="آنلاین"></span>' : '') + '</span>'
-        + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + '</div>'
-        + '<div class="ci-sub" dir="ltr">@' + esc(u.username) + '</div></div>'
-        + '<button class="btn sm" data-act="chat" aria-label="چت با ' + escAttr(u.displayName || u.username) + '">چت</button>'
-        + '<button class="btn sm ghost" data-act="profile" aria-label="پروفایل ' + escAttr(u.displayName || u.username) + '">پروفایل</button>'
-        + (state.me.isAdmin ? '<button class="btn sm danger" data-act="ban">' + ((u.banned) ? 'رفع مسدودی' : 'مسدود') + '</button>' : '')
+      const sub = vxContactSeenText(u);
+      return '<div class="tg-clrow tg-contact-item" data-u="' + esc(u.username) + '"' + (online ? ' data-online="1"' : '')
+        + ' role="listitem" tabindex="0" aria-label="' + escAttr(u.displayName || u.username) + '، ' + escAttr(sub) + '">'
+        + '<span class="ci-av">' + av + (online ? '<span class="ci-on" aria-label="آنلاین"></span>' : '') + '</span>'
+        + '<div class="ci-body"><div class="ci-name" dir="auto">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + '</div>'
+        + '<div class="ci-sub" dir="auto">' + esc(sub) + '</div></div>'
         + '</div>';
     };
-    let h = '<div class="contact-list" role="list">';
-    if (on.length) {
-      h += '<div class="vx-sec-title">' + ic('user-check') + '<span>آنلاین</span><span class="n">' + on.length + '</span></div>';
-      h += on.map(rowHTML).join('');
-      h += '<div class="vx-sec-title">' + ic('contact') + '<span>سایر مخاطبین</span><span class="n">' + rest.length + '</span></div>';
-      h += rest.map(rowHTML).join('');
-    } else {
-      h += '<div class="vx-sec-title">' + ic('contact') + '<span>مخاطبین</span><span class="n">' + list.length + '</span></div>';
-      h += list.map(rowHTML).join('');
-    }
-    h += '</div>';
-    listEl.innerHTML = h;
-    listEl.querySelectorAll('.contact-item').forEach((it) => {
-      const u = it.dataset.u; const cur = (state.users || []).find((x) => x.username === u) || { banned: false };
-      it.querySelector('[data-act="chat"]').onclick = (e) => { e.stopPropagation(); openDM(u); };
-      it.querySelector('[data-act="profile"]').onclick = (e) => { e.stopPropagation(); openProfile(u); };
-      const ban = it.querySelector('[data-act="ban"]');
-      if (ban) ban.onclick = async (e) => { e.stopPropagation(); await api('/api/admin/ban', { method: 'POST', body: JSON.stringify({ username: u, banned: !cur.banned }) }); toast('انجام شد'); renderView('contacts'); };
-      it.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); openDM(u); } };
-      it.onclick = (e) => { if (e.target.closest('button')) return; openDM(u); };
+    listEl.innerHTML = sortRows(list).map(rowHTML).join('');
+    listEl.querySelectorAll('.tg-contact-item').forEach((it) => {
+      const u = it.dataset.u;
+      const open = () => openDM(u);
+      it.onclick = (e) => { if (e.target.closest('[data-act]')) return; open(); };
+      it.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); open(); } else if (e.key === 'ContextMenu') { e.preventDefault(); contactActionSheet(u); } };
+      /* Long-press / right-click keeps admin + profile actions available without
+         putting buttons on every row (Telegram rows are plain). */
+      let lp = null, moved = false;
+      it.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) return;
+        moved = false;
+        lp = setTimeout(() => { lp = null; if (!moved) contactActionSheet(u); }, 520);
+      });
+      it.addEventListener('pointermove', () => { moved = true; if (lp) { clearTimeout(lp); lp = null; } });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => it.addEventListener(ev, () => { if (lp) { clearTimeout(lp); lp = null; } }));
+      it.addEventListener('contextmenu', (e) => { e.preventDefault(); if (lp) { clearTimeout(lp); lp = null; } contactActionSheet(u); });
     });
     applyIcons(listEl);
-    luc();
   };
+
+  /* Header actions (rendered by renderView for this section). */
+  const headSearch = $('ct-head-search');
+  if (headSearch) headSearch.onclick = () => {
+    const show = searchWrap.classList.contains('hidden');
+    searchWrap.classList.toggle('hidden', !show);
+    if (show) { try { searchInp.focus({ preventScroll: true }); } catch (e) { searchInp.focus(); } }
+    else { searchInp.value = ''; resultsEl.innerHTML = ''; }
+  };
+  const headSort = $('ct-head-sort');
+  if (headSort) headSort.onclick = () => {
+    contactSort = contactSort === 'seen' ? 'name' : 'seen';
+    try { localStorage.setItem('vx_contact_sort', contactSort); } catch (e) {}
+    draw(currentList);
+    toast(contactSort === 'name' ? 'مرتب‌سازی بر اساس نام' : 'مرتب‌سازی بر اساس آخرین بازدید');
+  };
+
   let timer;
-  wrap.querySelector('#ct-search').oninput = (e) => {
+  searchInp.oninput = (e) => {
     const q = e.target.value.trim();
     clearTimeout(timer);
     if (!q) { resultsEl.innerHTML = ''; return; }
@@ -8845,21 +9002,78 @@ function renderContacts(wrap) {
       api('/api/users/search?q=' + encodeURIComponent(q)).then((r) => r.json()).then((d) => {
         const us = d.users || [];
         if (!us.length) { resultsEl.innerHTML = '<div class="placeholder">کاربری با این آیدی یافت نشد.</div>'; return; }
-        resultsEl.innerHTML = us.map((u) => '<div class="au-row" data-u="' + esc(u.username) + '">' + avatarEl(u, 'md').outerHTML + '<div class="au-body"><div class="au-name">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + (u.isPremium ? ' <span class="badge prem">پرمیوم</span>' : '') + '</div><div class="au-sub">@' + esc(u.username) + (u.online ? ' • آنلاین' : '') + '</div></div><div class="au-actions"><button class="btn sm" data-act="chat">چت</button><button class="btn sm ghost" data-act="profile">پروفایل</button></div></div>').join('');
-        resultsEl.querySelectorAll('.au-row').forEach((row) => {
+        resultsEl.innerHTML = us.map((u) => '<div class="tg-clrow tg-search-row" data-u="' + esc(u.username) + '" role="listitem" tabindex="0">' + avatarEl(u, 'md').outerHTML + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + (u.isPremium ? ' <span class="badge prem">پرمیوم</span>' : '') + '</div><div class="ci-sub">@' + esc(u.username) + (u.online ? ' • آنلاین' : '') + '</div></div></div>').join('');
+        resultsEl.querySelectorAll('.tg-search-row').forEach((row) => {
           const u = row.dataset.u;
-          row.querySelector('[data-act="chat"]').onclick = () => openDM(u);
-          row.querySelector('[data-act="profile"]').onclick = () => openProfile(u);
+          row.onclick = () => { openDM(u); };
+          row.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openDM(u); } };
         });
+        applyIcons(resultsEl);
       }).catch(() => {});
     }, 250);
   };
+
   let list = state.me.isAdmin ? (state.users || []) : Object.keys(getContacts()).map((u) => ({ username: u, displayName: getContacts()[u] || u }));
   if (state.me.isAdmin && (!state.users || !state.users.length)) {
     api('/api/admin/users').then((r) => r.json()).then((d) => { if (d.users) { state.users = d.users; draw(state.users); } }).catch(() => {});
   }
   draw(list);
+  luc();
 }
+function contactActionSheet(username) {
+  const u = (state.users || []).find((x) => x.username === username) || { username: username, displayName: getContacts()[username] || username };
+  const existing = document.getElementById('ct-action-sheet'); if (existing) existing.remove();
+  const m = document.createElement('div'); m.id = 'ct-action-sheet'; m.className = 'tg-sheet-backdrop';
+  const admin = state.me && state.me.isAdmin;
+  m.innerHTML = '<div class="tg-sheet" role="dialog" aria-modal="true" aria-label="' + escAttr(u.displayName || username) + '">'
+    + '<div class="tg-sheet-head">' + avatarEl(u, 'md').outerHTML + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || username) + '</div><div class="ci-sub">@' + esc(username) + '</div></div></div>'
+    + '<button type="button" class="tg-sheet-row" data-act="chat">' + ic('message-circle') + '<span>ارسال پیام</span></button>'
+    + '<button type="button" class="tg-sheet-row" data-act="profile">' + ic('user') + '<span>مشاهده پروفایل</span></button>'
+    + (admin && username !== state.me.username ? '<button type="button" class="tg-sheet-row danger" data-act="ban">' + ic('user-x') + '<span>' + (u.banned ? 'رفع مسدودی' : 'مسدودسازی') + '</span></button>' : '')
+    + '<button type="button" class="tg-sheet-row ghost" data-act="cancel"><span>انصراف</span></button>'
+    + '</div>';
+  document.body.appendChild(m);
+  applyIcons(m);
+  const close = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) close(); };
+  const hit = (e) => e.target.closest('[data-act]');
+  m.querySelector('[data-act="chat"]').onclick = () => { close(); openDM(username); };
+  m.querySelector('[data-act="profile"]').onclick = () => { close(); openProfile(username); };
+  const ban = m.querySelector('[data-act="ban"]');
+  if (ban) ban.onclick = async () => { close(); await api('/api/admin/ban', { method: 'POST', body: JSON.stringify({ username: username, banned: !u.banned }) }); toast('انجام شد'); renderView('contacts'); };
+  m.querySelector('[data-act="cancel"]').onclick = close;
+}
+function showRecentCalls() {
+  const existing = document.getElementById('ct-calls-sheet'); if (existing) existing.remove();
+  const rooms = Object.keys(state.rooms || {}).filter((rid) => String(rid).indexOf('dm:') === 0).map((rid) => {
+    const r = state.rooms[rid] || {};
+    const peer = rid.slice(3).split('|').find((p) => p !== state.me.username) || '';
+    const msgs = r.messages || [];
+    return { rid: rid, peer: peer, time: msgs.length ? (msgs[msgs.length - 1].time || 0) : 0 };
+  }).filter((x) => x.peer).sort((a, b) => b.time - a.time).slice(0, 15);
+  const m = document.createElement('div'); m.id = 'ct-calls-sheet'; m.className = 'tg-sheet-backdrop';
+  const rows = rooms.length ? rooms.map((x) => {
+    const u = (state.users || []).find((z) => z.username === x.peer) || { username: x.peer, displayName: getContacts()[x.peer] || x.peer };
+    return '<div class="tg-clrow tg-call-row" data-u="' + esc(x.peer) + '" data-rid="' + esc(x.rid) + '" role="listitem">' + avatarEl(u, 'md').outerHTML
+      + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || x.peer) + '</div><div class="ci-sub">' + (x.time ? 'آخرین تماس ' + vxContactSeenWhen(x.time) : 'تماس صوتی') + '</div></div>'
+      + '<button type="button" class="tg-call-btn" data-act="call" aria-label="تماس با ' + escAttr(u.displayName || x.peer) + '">' + ic('phone') + '</button></div>';
+  }).join('') : '<div class="vx-empty">' + ic('phone') + '<div class="t">تماسی ثبت نشده</div><div class="s">از یک گفتگوی خصوصی تماس صوتی بگیرید تا اینجا نمایش داده شود.</div></div>';
+  m.innerHTML = '<div class="tg-sheet tg-calls-sheet" role="dialog" aria-modal="true" aria-label="تماس‌های اخیر">'
+    + '<div class="tg-sheet-title">تماس‌های اخیر</div>' + rows + '</div>';
+  document.body.appendChild(m);
+  applyIcons(m);
+  const close = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) close(); };
+  m.querySelectorAll('.tg-call-row').forEach((row) => {
+    const peer = row.dataset.u;
+    row.onclick = (e) => {
+      close();
+      if (e.target.closest('[data-act="call"]')) { try { startCall(peer, row.dataset.rid); } catch (err) { toast('امکان برقراری تماس نیست'); } return; }
+      openDM(peer);
+    };
+  });
+}
+
 async function syncPhoneContacts() {
   const pickPhones = async () => {
     if (navigator.contacts && navigator.contacts.select) {
@@ -9096,7 +9310,139 @@ function profileGoBack() {
   if (state.room) { openRoom(state.room); return; }
   switchNav('chats');
 }
+/* ── Own profile (Telegram "My Profile") ─────────────────────────────
+   A real page: photo + status, three actions, account info card, Posts /
+   Archived tabs with a FAB. Other users keep the existing profile panel. */
+function vxPostsGet() {
+  try { return JSON.parse(localStorage.getItem('vx_posts_' + state.me.username) || '[]') || []; } catch (e) { return []; }
+}
+function vxPostsSave(list) {
+  try { localStorage.setItem('vx_posts_' + state.me.username, JSON.stringify(list)); } catch (e) {}
+}
+function vxPostTime(ts) {
+  try { return new Intl.DateTimeFormat('fa-IR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts || Date.now())); } catch (e) { return ''; }
+}
+function openProfileEditField(sel) {
+  state.nav = 'settings';
+  state.settingsCat = 'profile-edit';
+  state.settingsSub = null;
+  state.settingsFocus = sel || null;
+  state.settingsStack = [];
+  renderView('settings');
+}
+function renderOwnProfile() {
+  const u = state.me;
+  if (!u) return;
+  if (isMobile()) closeDrawers();
+  if (isMobile()) vxPush({ vx: 1, nav: state.nav || 'chats', room: state.room || null, view: 'profile:' + u.username, overlay: 1 });
+  setMode('view');
+  viewHost.dataset.view = 'profile';
+  const name = u.displayName || u.username;
+  const phone = u.phone || '';
+  const bio = u.bio || '';
+  const bday = u.birthday ? formatBirthday(u.birthday) : '';
+  viewHost.innerHTML = '<div class="prof-page" role="region" aria-labelledby="prof-name">'
+    + '<div class="prof-bar">'
+    + '<button type="button" class="icon-btn prof-bar-btn" data-act="back" aria-label="بازگشت">' + ic('chevron-right') + '</button>'
+    + '<div class="prof-bar-title">پروفایل</div>'
+    + '<button type="button" class="icon-btn prof-bar-btn" data-act="more" aria-label="گزینه‌های بیشتر">' + ic('more-vertical') + '</button>'
+    + '</div>'
+    + '<div class="prof-scroll">'
+    + '<div class="prof-hero">'
+    + '<div class="prof-av-wrap"><div class="prof-av">' + avatarEl(u, 'xl').outerHTML + '</div>'
+    + '<button type="button" class="prof-av-edit" data-act="photo" aria-label="تغییر عکس پروفایل">' + ic('camera') + '</button></div>'
+    + '<h2 class="prof-name" id="prof-name">' + esc(name) + '</h2>'
+    + '<div class="prof-status"><span class="prof-dot" aria-hidden="true"></span><span>آنلاین</span></div>'
+    + '</div>'
+    + '<div class="prof-acts">'
+    + '<button type="button" class="prof-act" data-act="message">' + ic('message-circle') + '<span>پیام</span></button>'
+    + '<button type="button" class="prof-act" data-act="call">' + ic('phone') + '<span>تماس</span></button>'
+    + '<button type="button" class="prof-act" data-act="more">' + ic('more-horizontal') + '<span>بیشتر</span></button>'
+    + '</div>'
+    + '<div class="prof-card">'
+    + '<button type="button" class="prof-info-row" data-act="phone"><span class="prof-info-ic">' + ic('phone') + '</span><span class="prof-info-body"><b>موبایل</b><small' + (phone ? ' dir="ltr"' : '') + '>' + (phone ? esc(phone) : 'افزودن شماره') + '</small></span>' + ic('chevron-left') + '</button>'
+    + '<button type="button" class="prof-info-row" data-act="bio"><span class="prof-info-ic">' + ic('file-text') + '</span><span class="prof-info-body"><b>بیوگرافی</b><small>' + (bio ? esc(bio) : 'افزودن بیوگرافی') + '</small></span>' + ic('chevron-left') + '</button>'
+    + '<button type="button" class="prof-info-row" data-act="birthday"><span class="prof-info-ic">' + ic('calendar') + '</span><span class="prof-info-body"><b>تاریخ تولد</b><small>' + (bday ? esc(bday) : 'افزودن تاریخ تولد') + '</small></span>' + ic('chevron-left') + '</button>'
+    + '</div>'
+    + '<div class="prof-tabs" role="tablist" aria-label="پست‌ها">'
+    + '<button type="button" class="prof-tab active" role="tab" aria-selected="true" data-tab="posts">پست‌ها</button>'
+    + '<button type="button" class="prof-tab" role="tab" aria-selected="false" data-tab="archived">آرشیو</button>'
+    + '</div>'
+    + '<div class="prof-pane" id="prof-pane"></div>'
+    + '</div>'
+    + '<button type="button" class="prof-fab" data-act="newpost" aria-label="ایجاد پست جدید">' + ic('plus') + '</button>'
+    + '<input type="file" id="prof-file" accept="image/*" style="display:none" data-target="avatar">'
+    + '</div>';
+  applyIcons(viewHost);
+  viewHost.querySelector('[data-act="back"]').onclick = () => profileGoBack();
+  viewHost.querySelectorAll('[data-act="more"]').forEach((b) => { b.onclick = () => openOwnProfileMenu(); });
+  viewHost.querySelector('[data-act="message"]').onclick = () => { switchNav('saved'); };
+  viewHost.querySelector('[data-act="call"]').onclick = () => toast('برای تماس صوتی یک گفتگوی خصوصی را باز کنید');
+  viewHost.querySelector('[data-act="phone"]').onclick = () => openProfileEditField('#pe-phone');
+  viewHost.querySelector('[data-act="bio"]').onclick = () => openProfileEditField('#pe-bio');
+  viewHost.querySelector('[data-act="birthday"]').onclick = () => openProfileEditField('#pe-birthday');
+  const pf = viewHost.querySelector('#prof-file');
+  viewHost.querySelector('[data-act="photo"]').onclick = () => { if (pf) { pf.dataset.target = 'avatar'; pf.click(); } };
+  if (pf) pf.onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return; pf.value = '';
+    if (pf.dataset.target === 'bg') uploadProfileFile(f, f.name, 'background', () => renderOwnProfile());
+    else openAvatarCrop(f, (blob, nm) => uploadProfileFile(blob, nm, 'avatar', () => renderOwnProfile()));
+  };
+
+  const pane = viewHost.querySelector('#prof-pane');
+  const drawPane = (tab) => {
+    viewHost.querySelectorAll('.prof-tab').forEach((t) => { const on = t.dataset.tab === tab; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (tab === 'archived') {
+      pane.innerHTML = '<div class="prof-empty">' + ic('archive') + '<div class="t">پستی آرشیو نشده</div><div class="s">پست‌هایی که آرشیو کنید اینجا نگه‌داری می‌شوند.</div></div>';
+      applyIcons(pane);
+      return;
+    }
+    const posts = vxPostsGet();
+    if (!posts.length) {
+      pane.innerHTML = '<div class="prof-empty">' + ic('image') + '<div class="t">هنوز پستی نداری</div><div class="s">با دکمهٔ + اولین پست خودت را بساز.</div></div>';
+      applyIcons(pane);
+      return;
+    }
+    pane.innerHTML = posts.slice().reverse().map((p) => '<article class="prof-post"><p>' + esc(p.text || '') + '</p><time>' + esc(vxPostTime(p.time)) + '</time></article>').join('');
+  };
+  viewHost.querySelectorAll('.prof-tab').forEach((t) => { t.onclick = () => drawPane(t.dataset.tab); });
+  viewHost.querySelector('[data-act="newpost"]').onclick = async () => {
+    const text = await uPrompt('متن پست جدید:', '', 'چه خبر؟');
+    if (text === null) return;
+    const v = String(text).trim(); if (!v) return;
+    const posts = vxPostsGet(); posts.push({ text: v, time: Date.now() }); vxPostsSave(posts);
+    drawPane('posts');
+    toast('پست منتشر شد');
+  };
+  drawPane('posts');
+  luc();
+}
+function openOwnProfileMenu() {
+  const existing = document.getElementById('prof-menu'); if (existing) existing.remove();
+  const m = document.createElement('div'); m.id = 'prof-menu'; m.className = 'tg-sheet-backdrop';
+  m.innerHTML = '<div class="tg-sheet" role="dialog" aria-modal="true" aria-label="تنظیمات پروفایل">'
+    + '<div class="tg-sheet-title">پروفایل من</div>'
+    + '<button type="button" class="tg-sheet-row" data-act="rename">' + ic('edit-3') + '<span>تغییر نام نمایشی</span></button>'
+    + '<button type="button" class="tg-sheet-row" data-act="settings">' + ic('edit-3') + '<span>ویرایش پروفایل</span></button>'
+    + '<button type="button" class="tg-sheet-row" data-act="photo">' + ic('camera') + '<span>تغییر عکس پروفایل</span></button>'
+    + '<button type="button" class="tg-sheet-row" data-act="bg">' + ic('image') + '<span>تغییر پس‌زمینه</span></button>'
+    + '<button type="button" class="tg-sheet-row" data-act="pin">' + ic('lock') + '<span>' + (pinIsSet() ? 'غیرفعال کردن PIN' : 'قفل PIN') + '</span></button>'
+    + '<button type="button" class="tg-sheet-row ghost" data-act="cancel"><span>انصراف</span></button>'
+    + '</div>';
+  document.body.appendChild(m);
+  applyIcons(m);
+  const close = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) close(); };
+  m.querySelector('[data-act="rename"]').onclick = () => { close(); promptRename(); };
+  m.querySelector('[data-act="settings"]').onclick = () => { close(); openProfileEditField(null); };
+  m.querySelector('[data-act="photo"]').onclick = () => { close(); const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'avatar'; pf.click(); } };
+  m.querySelector('[data-act="bg"]').onclick = () => { close(); const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'bg'; pf.click(); } };
+  m.querySelector('[data-act="pin"]').onclick = () => { close(); if (pinIsSet()) { localStorage.removeItem(PIN_LS); toast('PIN غیرفعال شد'); } else pinShow('set'); };
+  m.querySelector('[data-act="cancel"]').onclick = close;
+}
+
 function renderProfile(username) {
+  if (state.me && username === state.me.username) { renderOwnProfile(); return; }
   if (isMobile()) closeDrawers();
   if (isMobile()) vxPush({ vx: 1, nav: state.nav || 'chats', room: state.room || null, view: 'profile:' + username, overlay: 1 });
   let u = (state.me.username === username) ? state.me : (state.users || []).find((x) => x.username === username);
@@ -9483,7 +9829,19 @@ function renderView(id, opts) {
 
   const h = document.createElement('div'); h.className = 'view-head';
   const backLabel = (isSettings && showBackToSettings) ? 'بازگشت' : 'بازگشت';
-  h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
+  if (id === 'contacts') {
+    /* Telegram-mobile contacts topbar: centred title with search + sort
+       actions. No back arrow on phones — the bottom pill owns navigation. */
+    viewHost.classList.add('vx-view-contacts');
+    h.classList.add('tg-contacts-head');
+    h.innerHTML = (isMobile() ? '' : '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>')
+      + '<button class="icon-btn tg-head-btn" id="ct-head-search" aria-label="جستجوی مخاطب" title="جستجو">' + ic('search') + '</button>'
+      + '<h2>مخاطبین</h2>'
+      + '<button class="icon-btn tg-head-btn" id="ct-head-sort" aria-label="مرتب‌سازی مخاطبین" title="مرتب‌سازی">' + ic('arrow-up-down') + '</button>';
+  } else {
+    viewHost.classList.remove('vx-view-contacts');
+    h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
+  }
   viewHost.appendChild(h);
   const back = h.querySelector('#view-back');
   if (back) back.onclick = () => {
