@@ -1259,3 +1259,99 @@ body.keyboard-open #composer {
   line-height: 18px;
   text-align: center;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   14. Attach sheet, formatting bar and voice recording (Phase F)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* F1. Sheet surface and grip. */
+.attach-pop.mobile-sheet {
+  background: rgba(28, 33, 43, .97) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
+  border-radius: 12px 12px 0 0 !important;
+}
+.attach-pop.mobile-sheet .attach-sheet-handle {
+  width: 36px !important;
+  height: 4px !important;
+  margin: 8px auto 0 !important;
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, .25) !important;
+}
+
+/* F2. Formatting toolbar above the composer selection. */
+.fmt-toolbar {
+  position: fixed;
+  z-index: 2600;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #1C2D3E;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+}
+.fmt-toolbar.hidden { display: none; }
+.fmt-toolbar::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: #1C2D3E;
+}
+.fmt-toolbar button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmt-toolbar button:active { background: rgba(255, 255, 255, .1); }
+
+/* F3. Voice recording: red timer, five animated bars, cancel guide. */
+.rec-inline-time {
+  color: #FF453A !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+.rec-inline-dot { background: #FF453A !important; }
+.rec-inline-wave { display: flex; align-items: center; gap: 2px; height: 24px; }
+.rec-inline-wave i {
+  width: 2px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--tgm-brand);
+  animation: recBar .9s ease-in-out infinite;
+}
+.rec-inline-wave i:nth-child(5n+1) { animation-delay: 0ms; }
+.rec-inline-wave i:nth-child(5n+2) { animation-delay: 120ms; }
+.rec-inline-wave i:nth-child(5n+3) { animation-delay: 240ms; }
+.rec-inline-wave i:nth-child(5n+4) { animation-delay: 360ms; }
+.rec-inline-wave i:nth-child(5n+5) { animation-delay: 480ms; }
+.rec-inline-wave i:nth-child(n+6) { display: none; }
+@keyframes recBar { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+.rec-inline::after {
+  content: "‹ انصراف";
+  margin-inline-start: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .5);
+  white-space: nowrap;
+}
+.composer { position: relative; }
+.composer.rec-mode::before {
+  content: "🔒";
+  position: absolute;
+  top: -18px;
+  inset-inline-end: 18px;
+  font-size: 14px;
+  opacity: .8;
+  pointer-events: none;
+}

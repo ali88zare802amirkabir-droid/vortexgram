@@ -6196,12 +6196,13 @@ function buildAttachPopContent(pop, mobileSheet) {
 }
 function setupAttachSheetDrag(pop) {
   if (!pop || !pop.classList.contains('mobile-sheet')) return;
-  let startY = 0, dy = 0, dragging = false;
+  let startY = 0, dy = 0, dragging = false, startT = 0;
   const handle = pop.querySelector('.attach-sheet-handle') || pop;
   const onStart = (e) => {
     if (!attachPopOpen() || !pop.classList.contains('mobile-sheet')) return;
     if (e.touches && e.touches.length !== 1) return;
     startY = (e.touches ? e.touches[0].clientY : e.clientY);
+    startT = Date.now();
     dy = 0; dragging = true;
     pop.style.transition = 'none';
   };
@@ -6214,8 +6215,11 @@ function setupAttachSheetDrag(pop) {
   const onEnd = () => {
     if (!dragging) return;
     dragging = false;
+    const velocity = dy / Math.max(1, Date.now() - startT) * 1000; /* px per second */
+    const sheetH = pop.offsetHeight || 400;
     pop.style.transition = '';
-    if (dy > 80) closeAttachPop();
+    /* Dismiss on a fast flick or on dragging past 40% of the sheet. */
+    if (dy > sheetH * .4 || velocity > 300) closeAttachPop();
     else pop.style.transform = '';
     dy = 0;
   };
@@ -6762,6 +6766,50 @@ function toggleEmojiPop() {
   openEmojiPop();
 }
 $('composer-emoji').onclick = (e) => { e.stopPropagation(); e.preventDefault(); toggleEmojiPop(); };
+
+/* Formatting toolbar for a text selection in the composer. */
+(function initFmtToolbar() {
+  const ta = $('composer-input');
+  if (!ta) return;
+  const bar = document.createElement('div');
+  bar.id = 'fmt-toolbar';
+  bar.className = 'fmt-toolbar hidden';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'قالب‌بندی متن');
+  const items = [['bold', 'B'], ['italic', 'I'], ['underline', 'U'], ['strike', 'S'], ['mono', '{}'], ['link', '🔗']];
+  bar.innerHTML = items.map(([k, l]) => '<button type="button" data-fmt="' + k + '" aria-label="' + k + '">' + l + '</button>').join('');
+  document.body.appendChild(bar);
+  let saved = { start: 0, end: 0 };
+  const hide = () => bar.classList.add('hidden');
+  const show = () => {
+    if (document.activeElement !== ta) return;
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    if (s === e) { hide(); return; }
+    saved = { start: s, end: e };
+    const r = ta.getBoundingClientRect();
+    bar.style.left = Math.max(8, r.left + 8) + 'px';
+    bar.style.top = Math.max(8, r.top - 48) + 'px';
+    bar.classList.remove('hidden');
+  };
+  bar.querySelectorAll('button').forEach((b) => {
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    b.onclick = () => {
+      const marks = { bold: ['**', '**'], italic: ['_', '_'], underline: ['__', '__'], strike: ['~~', '~~'], mono: ['`', '`'], link: ['[', '](https://)'] };
+      const [a, z] = marks[b.dataset.fmt] || ['', ''];
+      const v = ta.value, { start, end } = saved;
+      ta.value = v.slice(0, start) + a + v.slice(start, end) + z + v.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start + a.length, end + a.length);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      hide();
+    };
+  });
+  ta.addEventListener('select', show);
+  ta.addEventListener('keyup', () => { if (ta.selectionStart !== ta.selectionEnd) show(); else hide(); });
+  ta.addEventListener('blur', () => setTimeout(hide, 150));
+  window.addEventListener('resize', () => { if (!bar.classList.contains('hidden')) show(); });
+})();
 document.addEventListener('click', (e) => {
   const pop = emojiPopEl();
   if (!pop || pop.classList.contains('hidden') || emojiPinned()) return;
