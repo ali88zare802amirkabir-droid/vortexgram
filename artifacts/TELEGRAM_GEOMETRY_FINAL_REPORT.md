@@ -742,3 +742,94 @@ Ten 390×844 captures (night theme, DPR 1, one deterministic fixture) are in
 - Asset versions after this pass: `tg/glass.css?v=10`, `tg/tg-geometry.css?v=17`,
   `app.js?v=275`; service worker `vortex-v409`. No push performed.
 
+---
+
+## 14. Telegram bubble parity — tails, inline receipts, flat composer (night)
+
+A last-loaded stylesheet, `public/tg/telegram-parity.css`, restates Telegram's
+mobile message layer without editing `glass.css` or `tg-geometry.css`. Loading it
+after both keeps equal-specificity rules winning by cascade order, and every new
+token is prefixed `--tgm-*` so it cannot collide with the `--tg-*` namespace that
+`telegram-tokens.css` uses across the info and settings surfaces.
+
+### 14.1 Scope of the exact palette
+
+Telegram's own dark values are scoped to `html[data-theme="night"]` only:
+
+| token | value | user |
+| --- | --- | --- |
+| `--tgm-sent` | `#766AC8` | outgoing bubble |
+| `--tgm-received` | `#182533` | incoming bubble |
+| `--tgm-brand` | `#2AABEE` | send button, active tab, badges, chips |
+| `--tgm-online` | `#0AC630` | online dot |
+| `--tgm-dot-ring` | `#0E1621` | knockout ring, chat-list page |
+| `--tgm-read` | `#5DC452` | read receipts |
+
+Day, AMOLED and custom accents map the same variables onto their existing
+tokens, so those themes keep their identity; the solid fills, CSS tails, tight
+padding, flat composer and page colour are night-only. The frosted header and
+floating pill nav stay as shipped, per the scope decision.
+
+### 14.2 Bubble geometry
+
+- 18px radius on every text bubble, with only the closing corner of a run
+  flattened to 2px (`grp-last` / `grp-only`). RTL mirrors the brief: outgoing
+  bubbles sit on the left with the flattened corner bottom-left, incoming on the
+  right with it bottom-right.
+- The tail is a pure-CSS 8px triangle on the group-closing bubble only
+  (`::after` for outgoing, `::before` for incoming, mirrored in LTR), same colour
+  as the fill so there is no seam.
+- **Trap fixed:** `glass.css` uses `contain: paint` on `.msg` as a scroll
+  optimisation, which clipped the tail because it sits 8px outside the bubble.
+  Text rows now use `contain: layout style`, keeping the layout isolation and
+  dropping only the paint clip.
+- 16px / 21px body text, 6px 10px 5px inner padding and an 80% max width on
+  phones match Telegram's box; emoji-only and sticker messages keep their own
+  type scale.
+
+### 14.3 Grouping window and inline receipts
+
+- `applyMsgGrouping()` now requires the same sender, adjacency **and** a gap
+  under five minutes (`dataset.time` is written on every row for this), so a
+  long pause starts a new run instead of stacking one tail-less block.
+- The timestamp lives inside `.msg-body` for text messages and floats to the
+  inline-end of the last line (`margin-inline-start: 6px`), so it ends the text
+  instead of taking a row of its own; `.msg-body:has(> .msg-meta)` becomes
+  `flow-root` to contain the float.
+- `.msg-time` renders `time + status` at 11px with 16px ticks: clock for queued,
+  alert for failed, double check for delivered and the double check in
+  `#5DC452` (`.is-read`) once the peer's read marker passes the message.
+  `refreshReadTicks()` swaps the glyph and toggles the class when a read event
+  arrives, so an open thread updates without a re-render.
+- Media without a caption gets the same meta as a translucent chip over the
+  bottom inline-end corner of the picture; captioned media keeps it under the
+  caption.
+
+### 14.4 Composer, list and navigation
+
+- The composer container is the Telegram input surface: `#17212B`, no border,
+  no blur, 24px radius, 52px baseline that grows to eight lines (184px
+  textarea), 40px brand send circle and mic↔send swap at 150ms.
+- Mobile list rows are full-bleed 72px with 54px avatars, 16px names, 14px
+  previews, 13px times; the search field is a 36px pill, folder chips are 32px,
+  and the online dot is 16px `#0AC630` with a 2.5px knockout ring in the page
+  colour. The chat list and conversation surfaces use `#0E1621` in night so the
+  bubbles sit on Telegram's page colour.
+- The pill nav keeps its shipped geometry with 24px icons, 10px labels and a
+  20px brand badge.
+
+### 14.5 Verification
+
+- `scripts/verify-final-panels.js` – **138/138**
+- `scripts/test-telegram-native.js` – **111/111**
+- `scripts/verify-media-ui.js` – **256/256** (one flaky first run reproduced
+  clean), 9 benign 404 console lines, 0 page errors
+- `node --check public/app.js`
+- 390×844 night audit re-shot to `screenshots/ui-audit/` (10 screens) and
+  `screenshots/ui-audit.zip`; measured: row 72px, avatar 54px, search 36px,
+  chip 32px, dot 16px `rgb(10,198,48)`, composer 52px, send 40px, page
+  `#0E1621`, sent `rgb(118,106,200)`, received `rgb(24,37,51)`, tick 16px.
+- Asset versions after this pass: `tg/telegram-parity.css?v=6`, `app.js?v=278`;
+  service worker `vortex-v416`. No push performed.
+
+

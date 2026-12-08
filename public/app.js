@@ -2311,7 +2311,7 @@ function computeUnread(rid, r) {
 }
 function roomMembers(rid) { if (rid.startsWith('dm:')) return rid.slice(3).split('|'); if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g && Array.isArray(g.members) ? g.members : []; } return []; }
 function isReadByOther(rid, m) { const rs = state.readState[rid] || {}; return roomMembers(rid).some((u) => u !== state.me.username && (rs[u] || 0) >= m.time); }
-function refreshReadTicks(rid) { if (rid !== state.room) return; const r = state.rooms[rid]; if (!r) return; document.querySelectorAll('#messages .bubble').forEach((b) => { const m = r.messages.find((x) => x.id === b.dataset.id); if (!m || m.from !== state.me.username) return; const span = b.querySelector('.msg-meta .msg-time'); if (!span) return; const tick = span.querySelector('svg'); const want = isReadByOther(rid, m); const has = !!tick; if (want && !has) { span.insertAdjacentHTML('afterbegin', ic('check-check')); applyIcons(span); } else if (!want && has) { tick.remove(); span.insertAdjacentHTML('afterbegin', ic('check')); applyIcons(span); } }); }
+function refreshReadTicks(rid) { if (rid !== state.room) return; const r = state.rooms[rid]; if (!r) return; document.querySelectorAll('#messages .bubble').forEach((b) => { const m = r.messages.find((x) => x.id === b.dataset.id); if (!m || m.from !== state.me.username) return; const span = b.querySelector('.msg-meta .msg-time'); if (!span) return; /* Both delivered and read use the double check; only the colour flips. */ span.classList.toggle('is-read', isReadByOther(rid, m)); }); }
 function previewText(m) {
   if (!m) return '';
   if (m.kind === 'image') return '📷 تصویر';
@@ -3258,6 +3258,8 @@ function renderMessagesBatch(messages) {
     }
     const mine = m.from === state.me.username;
     const wrap = document.createElement('div'); wrap.className = 'msg ' + (mine ? 'mine' : ''); wrap.dataset.id = m.id; wrap.dataset.from = m.from || '';
+    /* Grouping needs the timestamp: same sender + gap < 5min stays one run. */
+    wrap.dataset.time = String(m.time || '');
     /* Telegram parity: پیام‌های خروجی هرگز آواتار فرستنده ندارند */
     if (showMsgAvatar() && !mine) {
       const av = avatarEl(state.users.find((u) => u.username === m.from) || { displayName: m.from }, 'xs');
@@ -3276,7 +3278,8 @@ function renderMessagesBatch(messages) {
       const orig = (state.rooms[state.room] || {}).messages.find((x) => x.id === m.replyToId);
       if (orig) bubble.appendChild(replyRef(orig));
     }
-    bubble.appendChild(bodyEl(m));
+    const bodyNode = bodyEl(m);
+    bubble.appendChild(bodyNode);
     // ── فاز ۳: ترجمه/رونویسی همیشه «زیر» پیام اصلی می‌نشیند ──
     if (state.transcripts && state.transcripts[m.id]) bubble.appendChild(aiTranscriptEl(m.id));
     if (state.translations && state.translations[m.id]) bubble.appendChild(aiTranslationEl(m.id));
@@ -3290,6 +3293,7 @@ function renderMessagesBatch(messages) {
     }
     const meta = document.createElement('div'); meta.className = 'msg-meta';
     let statusHtml = '';
+    let statusRead = false;
     if (mine) {
       if (m.status === 'queued' || m.pending) {
         statusHtml = ic('clock');
@@ -3297,16 +3301,22 @@ function renderMessagesBatch(messages) {
         statusHtml = ic('alert-circle');
       } else if (isReadByOther(state.room, m)) {
         statusHtml = ic('check-check');
+        statusRead = true;
       } else {
-        statusHtml = ic('check');
+        statusHtml = ic('check-check');
       }
     }
-    const timeHtml = '<span class="msg-time">' + statusHtml + fmt(m.time) + '</span>';
+    const timeHtml = '<span class="msg-time' + (statusRead ? ' is-read' : '') + '">' + fmt(m.time) + statusHtml + '</span>';
     let extraMeta = '';
     // شمار بازدید یکتا — فقط عدد، نه هویت بیننده
     if (typeof m.views === 'number' && m.views > 0) extraMeta += '<span class="msg-views" title="تعداد بازدیدکننده">' + ic('gauge') + ' ' + m.views.toLocaleString('fa-IR') + '</span>';
     meta.innerHTML = extraMeta + ((m.edited || m.editedAt) ? '<span class="msg-ed">ویرایش‌شده</span>' + timeHtml : timeHtml);
-    bubble.appendChild(meta);
+    /* Telegram floats the time inside the text block, so it sits at the end of
+       the last line instead of taking a line of its own. Media, polls and
+       other cards keep the meta under the card. */
+    const textOnly = (!m.kind || m.kind === 'text') && !bodyNode.querySelector('img, video, .poll, .file-row, .voice, .audio-row');
+    if (textOnly) bodyNode.appendChild(meta);
+    else bubble.appendChild(meta);
     applyReplyBadge(wrap, m, rmap);
     wrap.appendChild(bubble);
     const hasReactions = (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions) && Object.keys(m.reactions).some((k) => (Array.isArray(m.reactions[k]) ? m.reactions[k].length > 0 : !!m.reactions[k])));
@@ -3366,13 +3376,19 @@ function applyMsgGrouping(container) {
   if (!c) return;
   const nodes = Array.from(c.querySelectorAll('.msg'));
   for (const n of nodes) n.classList.remove('grp-first', 'grp-mid', 'grp-last', 'grp-only');
+  /* Telegram: same sender stays grouped only while the gap is under 5 minutes. */
+  const sameRun = (a, b) => {
+    if (!a || !b || a.dataset.from !== b.dataset.from || a.nextElementSibling !== b) return false;
+    const ta = Number(a.dataset.time || 0), tb = Number(b.dataset.time || 0);
+    if (!ta || !tb) return true;
+    return Math.abs(tb - ta) < 5 * 60 * 1000;
+  };
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
-    const from = n.dataset.from || '';
     const prev = nodes[i - 1];
     const next = nodes[i + 1];
-    const contPrev = !!prev && prev.dataset.from === from && prev.nextElementSibling === n;
-    const contNext = !!next && next.dataset.from === from && n.nextElementSibling === next;
+    const contPrev = sameRun(prev, n);
+    const contNext = sameRun(n, next);
     if (!contPrev && !contNext) n.classList.add('grp-only');
     else if (!contPrev) n.classList.add('grp-first');
     else if (!contNext) n.classList.add('grp-last');

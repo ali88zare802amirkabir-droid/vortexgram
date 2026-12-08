@@ -1,0 +1,426 @@
+/* ==========================================================================
+   VortexGram — Telegram mobile parity layer
+   Loaded last, after tg-geometry and glass, so it can restate shape, spacing
+   and motion without touching the theme tokens of day / AMOLED / accents.
+
+   Scope decisions:
+   · Exact Telegram dark values (#766AC8 sent, #182533 received, #2AABEE brand,
+     #0AC630 online, #0E1621 page) apply to data-theme="night" only.
+   · Other themes keep their own palette through the same --tgm-* variables.
+   · The frosted chat header and the floating pill nav stay as shipped; the
+     pill is retuned to Telegram metrics (24px icon, 10px label, brand badge).
+   · Row/search/chip/dispatch sizes are mobile-only so the 1360px desktop
+     shell keeps its compact density.
+   ========================================================================== */
+
+:root {
+  /* Fallbacks: every theme maps the parity layer onto its own tokens. */
+  --tgm-sent: var(--primary-500, #4F7CFF);
+  --tgm-received: var(--surface-container, #182430);
+  --tgm-brand: var(--primary, #6AB2F2);
+  --tgm-online: var(--success, #0AC630);
+  --tgm-dot-ring: var(--bg-0, #060A14);
+  --tgm-meta-out: rgba(255, 255, 255, .5);
+  --tgm-meta-in: var(--on-surface-variant, #708499);
+  --tgm-read: var(--success, #5DC452);
+  --tgm-ease: cubic-bezier(.4, 0, .2, 1);
+  --tgm-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Telegram's own dark palette — only in night mode. */
+html[data-theme="night"] {
+  --tgm-sent: #766AC8;
+  --tgm-received: #182533;
+  --tgm-brand: #2AABEE;
+  --tgm-online: #0AC630;
+  --tgm-dot-ring: #0E1621;
+  --tgm-meta-in: rgba(255, 255, 255, .4);
+  --tgm-read: #5DC452;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. Bubbles — solid Telegram fills, 18px radius, 2px group corner + CSS tail
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-theme="night"] .msg:not(.mine):not(:has(.media)) > .bubble {
+  background: var(--tgm-received) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+html[data-theme="night"] .msg.mine:not(:has(.media)) > .bubble {
+  background: var(--tgm-sent) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+html[data-theme="night"] #messages .msg:not(:has(.media)):hover > .bubble {
+  transform: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+
+/* Round every bubble first, then flatten only the last corner of a run. */
+html[data-theme="night"] .msg:not(:has(.media)) > .bubble {
+  border-radius: 18px !important;
+}
+/* RTL: outgoing sits on the left, incoming on the right. */
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble {
+  border-radius: 18px 18px 18px 2px !important;
+}
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble {
+  border-radius: 18px 18px 2px 18px !important;
+}
+/* LTR mirror. */
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble,
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble {
+  border-radius: 18px 18px 2px 18px !important;
+}
+html[dir="ltr"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble,
+html[dir="ltr"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble {
+  border-radius: 18px 18px 18px 2px !important;
+}
+
+/* The tail is a pure-CSS triangle on the group-closing bubble only. */
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  left: -8px;
+  border-top: 8px solid transparent;
+  border-right: 8px solid var(--tgm-sent);
+}
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  right: -8px;
+  border-top: 8px solid transparent;
+  border-left: 8px solid var(--tgm-received);
+}
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  right: -8px;
+  border-top: 8px solid transparent;
+  border-left: 8px solid var(--tgm-sent);
+}
+html[dir="ltr"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="ltr"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  left: -8px;
+  border-top: 8px solid transparent;
+  border-right: 8px solid var(--tgm-received);
+}
+
+/* Telegram body text inside bubbles (16px / 21px). Emoji-only and sticker
+   messages scale their own type, so they are excluded. */
+.msg:not(.msg-emoji-only):not(.msg-sticker) > .bubble > .msg-body {
+  font-size: 16px;
+  line-height: 21px;
+}
+/* Telegram's tighter bubble box (11px/8px was the glass geometry). */
+html[data-theme="night"] .msg:not(:has(.media)) > .bubble {
+  padding: 6px 10px 5px !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. Timestamp + receipts — floated to the inline-end of the last text line
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.msg-body:has(> .msg-meta) { display: flow-root; }
+.bubble > .msg-meta,
+.msg-body > .msg-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  float: left;                 /* RTL: inline-end */
+  margin: 1px 0 0;
+  margin-inline-start: 6px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  opacity: 1 !important;
+  clear: none;
+}
+html[dir="ltr"] .bubble > .msg-meta,
+html[dir="ltr"] .msg-body > .msg-meta {
+  float: right;
+  margin: 1px 0 0;
+  margin-inline-start: 6px;
+}
+/* Media bubbles keep their caption/meta on its own line under the picture. */
+.msg:has(.media) .bubble > .msg-meta {
+  float: none;
+  display: flex;
+  justify-content: flex-end;
+  margin: 5px 0 0;
+  padding-inline: 2px;
+}
+html[dir="rtl"] .msg:has(.media) .bubble > .msg-meta { justify-content: flex-end; }
+html[dir="ltr"] .msg:has(.media) .bubble > .msg-meta { justify-content: flex-end; }
+
+/* Telegram overlays the timestamp on the picture itself, in a translucent
+   chip at the inline-end corner. Captioned media keeps it under the caption. */
+html[data-theme="night"] .msg:has(.media) > .bubble:not(:has(.media-cap)) > .msg-meta {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: 8px;
+  z-index: var(--z-local-2, 2);
+  margin: 0;
+  padding: 1px 7px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, .34);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: #fff !important;
+}
+html[data-theme="night"] .msg:has(.media) > .bubble:not(:has(.media-cap)) > .msg-meta .msg-time {
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.msg-meta .msg-time { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 16px; }
+.msg-meta .msg-time .icon,
+.msg-meta .msg-time svg { width: 16px; height: 16px; vertical-align: -3px; }
+.msg.mine .msg-meta { color: var(--tgm-meta-out) !important; }
+.msg:not(.mine) .msg-meta { color: var(--tgm-meta-in) !important; }
+.msg-meta .msg-time.is-read .icon { color: var(--tgm-read) !important; }
+.msg-meta .msg-ed { font-size: 11px; }
+.msg-meta .msg-views { font-size: 11px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. Motion — bubble pop, sheet spring, mobile push transition
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes tgmBubbleIn {
+  from { opacity: 0; transform: scale(.85); }
+  to   { opacity: 1; transform: none; }
+}
+.msg { animation: tgmBubbleIn .18s ease-out !important; }
+html[dir="rtl"] .msg.mine { transform-origin: bottom left; }
+html[dir="rtl"] .msg:not(.mine) { transform-origin: bottom right; }
+html[dir="ltr"] .msg.mine { transform-origin: bottom right; }
+html[dir="ltr"] .msg:not(.mine) { transform-origin: bottom left; }
+
+@keyframes tgmSheetIn {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.attach-pop.mobile-sheet,
+.tg-sheet.show,
+.vxm-full.show { animation: tgmSheetIn .32s var(--tgm-spring); }
+
+@keyframes tgmScreenIn { from { transform: translateX(30%); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes tgmScreenInRtl { from { transform: translateX(-100%); } to { transform: none; } }
+@media (max-width: 767px) {
+  body { overflow-x: hidden; }
+  #conversation.chat-open { animation: tgmScreenIn .28s var(--tgm-ease); }
+  html[dir="rtl"] #conversation.chat-open { animation-name: tgmScreenInRtl; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg, .attach-pop.mobile-sheet, .tg-sheet.show, .vxm-full.show, #conversation.chat-open { animation: none !important; }
+}
+html[data-motion="reduced"] .msg,
+html[data-motion="reduced"] .attach-pop.mobile-sheet,
+html[data-motion="reduced"] #conversation.chat-open { animation: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. Bottom pill nav — Telegram tab metrics and the brand unread badge
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.vx-pill-btn .icon { width: 24px; height: 24px; }
+.vx-pill-btn .lb { font-size: 10px; font-weight: 500; margin-top: 2px; }
+.vx-pill-btn[aria-selected="true"] .lb { color: var(--tgm-brand); font-weight: 500; }
+.vx-pill-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--tgm-brand) !important;
+  color: #fff !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  top: 2px;
+  inset-inline-end: calc(50% - 22px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. Mobile screens — chat list rows, search pill, folder chips, online dot
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  /* Telegram night page colour behind the list and the conversation. Other
+     themes keep the shipped aurora, and desktop keeps its panel chrome. */
+  html[data-theme="night"] #chat-list-column,
+  html[data-theme="night"] #conversation {
+    background: #0E1621 !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="night"] #chat-list-column {
+    border-inline-end: 0 !important;
+    box-shadow: none !important;
+  }
+  /* Telegram lets a bubble take 80% of the thread width. */
+  html[data-theme="night"] .msg:not(:has(.media)) { max-width: 80%; }
+  /* The glass perf rule `contain: paint` clips the tail that sits 8px outside
+     the bubble, so text rows keep layout containment only. */
+  html[data-theme="night"] .msg:not(:has(.media)) { contain: layout style !important; }
+
+  /* Chat list row: full-bleed 72px, 54px avatar, no card chrome. */
+  .chat-item { margin: 0 !important; }  .chat-item .ci-surface,
+  .chat-item:hover .ci-surface,
+  .chat-item.active .ci-surface {
+    min-height: 72px !important;
+    padding: 0 16px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    gap: 12px !important;
+  }
+  .chat-item:hover,
+  .chat-item:active,
+  .chat-item.active { background: rgba(255, 255, 255, .05) !important; }
+  .chat-item .av.md { width: 54px !important; height: 54px !important; }
+  .ci-name { font-size: 16px !important; font-weight: 500 !important; line-height: 22px !important; }
+  .ci-last { font-size: 14px !important; line-height: 20px !important; }
+  .ci-time { font-size: 13px !important; }
+  .ci-badge {
+    background: var(--tgm-brand) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  /* Search: 36px pill with the icon on the inline-start (right in RTL). */
+  .cl-search { margin: 8px 16px !important; }
+  .cl-search input {
+    height: 36px !important;
+    border-radius: 18px !important;
+    padding: 0 36px 0 12px !important;
+    font-size: 15px !important;
+  }
+  html[dir="ltr"] .cl-search input { padding: 0 12px 0 36px !important; }
+  .cl-search .icon { width: 16px; height: 16px; inset-inline-start: 12px; }
+
+  /* Folder chips: 32px pills, brand fill when active. */
+  #cl-tabs { gap: 8px !important; padding: 0 8px !important; height: 36px !important; min-height: 36px !important; }
+  .vx-folder,
+  .vx-folder-add {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 16px !important;
+    padding: 0 12px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+  }
+  html[data-theme="night"] .vx-folder[aria-selected="true"] {
+    background-color: var(--tgm-brand) !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: #fff !important;
+  }
+
+  /* Online dot: 16px Telegram green with a page-coloured knockout ring. */
+  .online-dot {
+    width: 16px !important;
+    height: 16px !important;
+    border: 2.5px solid var(--tgm-dot-ring) !important;
+    background: var(--tgm-online) !important;
+    box-shadow: none !important;
+    inset-inline-end: -2px !important;
+    bottom: -2px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. Composer — 52px pill that grows to eight lines, mic ↔ send at 150ms
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.composer {
+  min-height: 52px !important;
+  align-items: flex-end !important;
+  border-radius: 24px !important;
+}
+.composer textarea,
+.composer > #composer-input {
+  min-height: 38px !important;
+  max-height: 184px !important;   /* ~8 lines, then it scrolls */
+  padding: 8px 16px !important;
+  font-size: 15px !important;
+  line-height: 1.47 !important;
+  border-radius: 24px !important;
+  background: transparent !important;
+}
+html[data-theme="night"] .composer textarea,
+html[data-theme="night"] .composer > #composer-input {
+  background: transparent !important;
+}
+html[data-theme="night"] .composer textarea:focus,
+html[data-theme="night"] .composer > #composer-input:focus {
+  background: transparent !important;
+}
+.composer.has-text > #composer-send { animation: tgmSendIn .15s ease-out; }
+.composer:not(.has-text) > .tools > #composer-mic { animation: tgmMicIn .15s ease-out; }
+@keyframes tgmSendIn { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tgmMicIn  { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Telegram send button: 40px brand circle. */
+.composer #composer-send,
+.composer .send-btn {
+  width: 40px !important;
+  height: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 50% !important;
+  background: var(--tgm-brand) !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+/* Night: flat Telegram input surface (#17212B) instead of the glass capsule. */
+html[data-theme="night"] .composer,
+html[data-theme="night"] #composer,
+html[data-theme="night"] .composer:focus-within,
+html[data-theme="night"] #composer:focus-within {
+  background: #17212B !important;
+  background-image: none !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 6px 18px -14px rgba(0, 0, 0, .85) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .composer textarea::placeholder,
+html[data-theme="night"] .composer > #composer-input::placeholder {
+  color: #708499 !important;
+}
+
+/* Group avatars: only the closing bubble of a received run carries one. */
+.msg .msg-av { display: none; }
+.msg.grp-last .msg-av,
+.msg.grp-only .msg-av { display: block; }
+.msg .msg-av .av { width: 40px !important; height: 40px !important; }
