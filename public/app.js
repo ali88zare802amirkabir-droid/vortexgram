@@ -1356,7 +1356,7 @@ function renderNav() {
   const nav = $('nav-profile');
   const av = avatarEl(state.me, 'sm'); av.id = 'nav-av'; nav.replaceChild(av, $('nav-av'));
   $('nav-name').textContent = state.me.displayName;
-  nav.onclick = () => openProfile(state.me.username);
+  nav.onclick = () => openOwnProfile();
   const adminOnly = ['users', 'signups', 'stats', 'reports', 'audit'];
   NAV.forEach((n) => {
     if (adminOnly.includes(n.id) && !state.me.isAdmin) return;
@@ -1407,7 +1407,7 @@ function onPillScroll() {
 window.addEventListener('scroll', onPillScroll, { passive: true });
 function updateBottomNav() {
   const nav = state.nav || 'chats';
-  const isTopLevel = (nav === 'chats' && !state.room) || nav === 'contacts' || (nav === 'settings' && (state.settingsCat || 'main') === 'main');
+  const isTopLevel = (nav === 'chats' && !state.room) || nav === 'contacts' || nav === 'profile' || (nav === 'settings' && (state.settingsCat || 'main') === 'main');
   /* Hide when a room is open, on sub-pages, profile edit, search, media viewer, modals */
   const roomOpen = !!(state && state.room);
   const hasModal = !!document.querySelector('.modal-ov, .u-pop, .sheet, .media-viewer, .img-viewer');
@@ -1514,7 +1514,7 @@ function buildPill() {
       b.innerHTML = ic(t.icon) + '<span class="lb">' + esc(t.label) + '</span>';
     }
     b.onclick = () => {
-      if (t.id === 'profile') { try { openProfile(state.me.username); } catch (e) { switchNav('settings'); } return; }
+      if (t.id === 'profile') { try { openOwnProfile(); } catch (e) { switchNav('settings'); } return; }
       switchNav(t.id);
     };
     // Keyboard: Left/Right (RTL-aware) to move between tabs, Home/End to jump.
@@ -9330,9 +9330,22 @@ function openProfileEditField(sel) {
   state.settingsStack = [];
   renderView('settings');
 }
+/* The pill/nav "Profile" tab opens the real My Profile page (not the info
+   panel). Kept separate from renderProfile so the far-elsewhere panel entry
+   points keep their existing behaviour. */
+function openOwnProfile() {
+  if (!state.me) return;
+  try { if (typeof exitSelectMode === 'function') exitSelectMode(); } catch (e) {}
+  state.profileReturnNav = (state.nav && state.nav !== 'profile') ? state.nav : 'chats';
+  state.profileReturnRoom = state.room || null;
+  state.nav = 'profile';
+  state.room = null;
+  renderOwnProfile();
+}
 function renderOwnProfile() {
   const u = state.me;
   if (!u) return;
+  updateBottomNav();
   if (isMobile()) closeDrawers();
   if (isMobile()) vxPush({ vx: 1, nav: state.nav || 'chats', room: state.room || null, view: 'profile:' + u.username, overlay: 1 });
   setMode('view');
@@ -9416,6 +9429,7 @@ function renderOwnProfile() {
   };
   drawPane('posts');
   luc();
+  if (pillEl) requestAnimationFrame(() => syncPillIndicator(true));
 }
 function openOwnProfileMenu() {
   const existing = document.getElementById('prof-menu'); if (existing) existing.remove();
@@ -9786,6 +9800,7 @@ function appendAIMsg(role, text) { const box = $('ai-conv'); const el = document
 /* VIEW ROUTER */
 function renderView(id, opts) {
   opts = opts || {};
+  if (id === 'profile') { openOwnProfile(); return; }
   updateBottomNav();
   setMode('view'); viewHost.classList.remove('hidden'); viewHost.innerHTML = ''; viewHost.dataset.view = id;
   const title = NAV.find((n) => n.id === id);

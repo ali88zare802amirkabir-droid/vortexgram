@@ -1021,7 +1021,7 @@ body.keyboard-open > .vxm-plate { display: none !important; }
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px calc(100px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px calc(160px + env(safe-area-inset-bottom, 0px));
   overscroll-behavior: contain;
 }
 .prof-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 16px; }
@@ -1142,7 +1142,7 @@ body.keyboard-open > .vxm-plate { display: none !important; }
 .prof-post time { font-size: 11.5px; color: var(--outline); }
 .prof-fab {
   position: absolute;
-  inset-block-end: calc(18px + env(safe-area-inset-bottom, 0px));
+  inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
   inset-inline-end: 18px;
   width: 56px;
   height: 56px;
