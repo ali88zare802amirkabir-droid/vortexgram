@@ -2561,7 +2561,9 @@ app.get('/api/admin/stats', auth, (req, res) => {
 
 app.get('/api/admin/users', auth, (req, res) => {
   if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
-  res.json({ users: db.users.map(publicUser) });
+  // Admin list carries presence so the contacts rows can show "آنلاین"/last-seen
+  // instead of falling back to @username (context adminFull = privacy bypass).
+  res.json({ users: db.users.map((u) => projectUserFor(req.user.username, u, { context: 'adminFull', viewerIsAdmin: true })).filter(Boolean) });
 });
 
 app.get('/api/admin/reports', auth, (req, res) => {
