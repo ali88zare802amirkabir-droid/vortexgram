@@ -990,6 +990,11 @@ body.vx-room-open > .vxm-plate {
 }
 body.keyboard-open > .vxm-plate { display: none !important; }
 .vxm-plate.vxm-suppressed { display: none !important; }
+/* While the plate floats over the list, the last chat rows need extra room so
+   they can still be scrolled clear of it. */
+@media (max-width: 899px) {
+  body.vxm-active #chat-list-column { padding-bottom: calc(var(--bottom-nav-h, 56px) + env(safe-area-inset-bottom, 0px) + 88px); }
+}
 @media (min-width: 900px) {
   body.has-bottom-nav > .vxm-plate { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
 }
@@ -1162,6 +1167,14 @@ body.vxm-active .pwa-banner { margin-bottom: 78px; }
 }
 .prof-fab .icon { width: 24px; height: 24px; }
 .prof-fab:active { transform: scale(.94); }
+
+/* Mobile Telegram treats "My Profile" as a pushed screen: back control in the
+   bar, no bottom tab bar. The floating pill also buried the empty-state copy. */
+@media (max-width: 899px) {
+  body:has(#view-host[data-view="profile"]) .vx-pill { display: none !important; }
+  body:has(#view-host[data-view="profile"]) .prof-scroll { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#view-host[data-view="profile"]) .prof-fab { inset-block-end: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Composer — Telegram-mobile bar: emoji (leading), growing pill,

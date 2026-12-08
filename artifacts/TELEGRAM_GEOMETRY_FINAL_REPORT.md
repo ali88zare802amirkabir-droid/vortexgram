@@ -688,5 +688,57 @@ y=255, hit test returns `.contact-item`.
 Asset versions after this pass: `style.css?v=226`, `shell.css?v=27`, `tg/glass.css?v=7`,
 `app.js?v=272`; service worker `vortex-v405`.
 Commit: `35bbb6b` — `fix(ui): telegram-mobile header, attach drawer and contacts overlay bug`.
-Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` — 727 entries, 40,812,723 bytes,
+Deliverable: `artifacts/VortexGram_Telegram_Interface_Final.zip` – 727 entries, 40,812,723 bytes,
 Deflate level 9, extraction verified. No push performed.
+
+## 13. Telegram-parity audit pass — ten screens
+
+Ten 390×844 captures (night theme, DPR 1, one deterministic fixture) are in
+`screenshots/ui-audit/` and packed as `screenshots/ui-audit.zip` (1,571,881 bytes).
+
+| # | File | Screen | What it proves |
+| --- | --- | --- | --- |
+| 01 | `01_contacts.png` | Contacts | 56px bar, invite/calls rows, last-seen subtitles, full-width rows |
+| 02 | `02_chats.png` | Chat list | Folders, search field, previews, unread state, no active-row tint |
+| 03 | `03_chat.png` | Conversation | Frosted 48px/24px header, photos, day separator, composer |
+| 04 | `04_composer.png` | Multiline composer | Pill grows 48 → 107px, textarea 38 → 132px, mic swaps to send |
+| 05 | `05_attach.png` | Attach sheet | Handle, camera-first strip, Gallery tab active, row list |
+| 06 | `06_attach_poll.png` | Attach sheet | Poll pane swaps in, tab bar auto-scrolls to the active tab |
+| 07 | `07_pin.png` | Pin banner | Gradient edge, label + `۱/۲`, one-line preview, ×, prev/next |
+| 08 | `08_profile.png` | My Profile | Bar, actions, info card, tabs, empty state, FAB |
+| 09 | `09_mini_player.png` | Mini player | Plate fixed above the pill, cover/title/artist, pause, close |
+| 10 | `10_full_player.png` | Full player | Disc, title, seek + times, transport, volume, queue |
+
+### 13.1 Defects found while shooting (all fixed)
+
+- **Downloaded photos stayed invisible.** `attachImageTransfer()` hid the `<img>` in
+  `showManual()` and never restored `visibility` on success, so a photo that finished
+  downloading occupied its full height but painted nothing. Both the IndexedDB fast path
+  and the network path now reset `visibility` when the blob is attached.
+- **Latin-only contact names sat on the wrong edge.** `dir="auto"` on `.ci-name`/`.ci-sub`
+  turned the row body LTR, so `admin` was flush left while every Persian row was flush right.
+  Dropping it keeps bidi rendering (the Latin run is still LTR) and restores RTL alignment,
+  with the admin badge next to the name.
+- **My Profile buried its empty state under the floating pill.** Mobile Telegram treats
+  My Profile as a pushed screen, so the tab bar is now hidden while
+  `#view-host[data-view="profile"]` is mounted; the back control stays in the 56px bar, the
+  FAB drops from 84px to 24px and the scroll padding matches.
+- **The composer had a fixed height.** `tg-geometry.css` pinned `.composer` to
+  52px/48px, so the auto-growing textarea escaped the pill after the first line. It is now
+  `height:auto; min-height: var(--tg-geo-compose)` with `align-items:flex-end`; the pill
+  measured 48px empty and 107px at five lines (textarea 38 → 132px).
+- **Mini player covered the last chat rows.** With `body.vxm-active` the list now gets
+  88px of extra bottom padding on phones, so the final row can scroll clear of the plate.
+- **Pinned-message fixtures could not be persisted.** `messages.kind` and `scheduled.kind`
+  rejected `system`/`location`/`contact`, which made every `saveDB()` after a pin or a
+  location/contact message roll back. Migration `0012_message_kinds` widens both CHECKs.
+
+### 13.2 Verification
+
+- `scripts/verify-final-panels.js` – **138/138**
+- `scripts/test-telegram-native.js` – **111/111**
+- `scripts/verify-media-ui.js` – **256/256**, 9 benign 404 console lines, 0 page errors
+- `node --check public/app.js`
+- Asset versions after this pass: `tg/glass.css?v=10`, `tg/tg-geometry.css?v=17`,
+  `app.js?v=275`; service worker `vortex-v409`. No push performed.
+

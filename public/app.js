@@ -5313,7 +5313,7 @@ function attachImageTransfer(holder, im, src) {
   if (cached) { im.src = cached; im.onclick = () => openViewer(cached, 'image', src); return; }
   // try IDB persistent cache
   vxIdbGet(src).then(b=>{
-    if(b){ const u=URL.createObjectURL(b); memCacheSet(src,u,b); im.src=u; holder.classList.remove('dl-loading'); const ov2=holder.querySelector('.dl-overlay'); if(ov2) ov2.remove(); im.onclick=()=>openViewer(u,'image',src); im.classList.add('loaded'); }
+    if(b){ const u=URL.createObjectURL(b); memCacheSet(src,u,b); im.src=u; holder.classList.remove('dl-loading'); const ov2=holder.querySelector('.dl-overlay'); if(ov2) ov2.remove(); im.style.visibility=''; im.onclick=()=>openViewer(u,'image',src); im.classList.add('loaded'); }
   });
   holder.classList.add('dl-loading');
   const ov = document.createElement('div'); ov.className = 'dl-overlay';
@@ -5339,6 +5339,7 @@ function attachImageTransfer(holder, im, src) {
       const burl = URL.createObjectURL(blb);
       memCacheSet(src, burl, blb);
       im.src = burl;
+      im.style.visibility = '';
       holder.classList.remove('dl-loading');
       ov.remove();
       im.onclick = () => openViewer(src, 'image');
@@ -8965,8 +8966,8 @@ function renderContacts(wrap) {
       return '<div class="tg-clrow tg-contact-item" data-u="' + esc(u.username) + '"' + (online ? ' data-online="1"' : '')
         + ' role="listitem" tabindex="0" aria-label="' + escAttr(u.displayName || u.username) + '، ' + escAttr(sub) + '">'
         + '<span class="ci-av">' + av + (online ? '<span class="ci-on" aria-label="آنلاین"></span>' : '') + '</span>'
-        + '<div class="ci-body"><div class="ci-name" dir="auto">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + '</div>'
-        + '<div class="ci-sub" dir="auto">' + esc(sub) + '</div></div>'
+        + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || u.username) + (u.isAdmin ? ' <span class="badge adm">ادمین</span>' : '') + (u.banned ? ' <span class="badge ban">مسدود</span>' : '') + '</div>'
+        + '<div class="ci-sub">' + esc(sub) + '</div></div>'
         + '</div>';
     };
     listEl.innerHTML = sortRows(list).map(rowHTML).join('');
