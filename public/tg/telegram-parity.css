@@ -1355,3 +1355,88 @@ body.keyboard-open #composer {
   opacity: .8;
   pointer-events: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   15. Other-user profile panel (Phase D2/D3) — full-screen on phones,
+       Telegram dark surfaces and iOS toggles
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  .vx-info-panel {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    inset-inline: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+  }
+  .vx-info-panel .vx-hero-name { font-size: 22px !important; font-weight: 700 !important; }
+  .vx-info-panel .vx-hero-av-core { width: 80px !important; height: 80px !important; font-size: 30px !important; }
+  .vx-info-panel .vx-hero-av-ring { width: 88px !important; height: 88px !important; }
+}
+html[data-theme="night"] .vx-info-panel {
+  background: #0D1117 !important;
+  color: #fff !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-info-topbar {
+  background: rgba(13, 17, 23, .88) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-info-scroll { background: #0D1117 !important; }
+html[data-theme="night"] .vx-info-panel .vx-hero {
+  background: radial-gradient(ellipse at 50% 0, rgba(42, 171, 238, .2), transparent 70%), linear-gradient(180deg, #182533 0%, #0D1117 92%) !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-hero-name { color: #fff !important; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+html[data-theme="night"] .vx-info-panel .vx-hero-status { color: var(--tgm-brand) !important; font-size: 15px !important; }
+html[data-theme="night"] .vx-info-panel .vx-card,
+html[data-theme="night"] .vx-info-panel .vx-info-card {
+  margin: 0 16px 8px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, .05) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-action-card {
+  background: rgba(255, 255, 255, .08) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-action-label { color: var(--tgm-brand) !important; }
+html[data-theme="night"] .vx-info-panel .vx-info-row { min-height: 52px !important; padding: 0 16px !important; }
+html[data-theme="night"] .vx-info-panel .vx-info-label { color: #fff !important; font-size: 17px !important; }
+html[data-theme="night"] .vx-info-panel .vx-info-value { color: rgba(255, 255, 255, .4) !important; font-size: 15px !important; }
+html[data-theme="night"] .vx-info-panel .vx-info-ic {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  background: #2AABEE !important;
+  color: #fff !important;
+}
+.vx-info-panel .vx-toggle {
+  width: 51px !important;
+  height: 31px !important;
+  border-radius: 15.5px !important;
+}
+.vx-info-panel .vx-toggle-ui {
+  width: 51px !important;
+  height: 31px !important;
+  border-radius: 15.5px !important;
+  background: #3A3A3C !important;
+  transition: background .2s ease !important;
+}
+.vx-info-panel .vx-toggle-ui::after {
+  width: 27px !important;
+  height: 27px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .3) !important;
+  transition: transform .2s ease !important;
+}
+.vx-info-panel .vx-toggle input:checked + .vx-toggle-ui { background: #34C759 !important; }
