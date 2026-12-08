@@ -268,13 +268,22 @@ html[data-motion="reduced"] #conversation.chat-open { animation: none !important
 @media (max-width: 767px) {
   /* Telegram night page colour behind the list and the conversation. Other
      themes keep the shipped aurora, and desktop keeps its panel chrome. */
-  html[data-theme="night"] #chat-list-column,
-  html[data-theme="night"] #conversation {
+  html[data-theme="night"] #chat-list-column {
     background: #0E1621 !important;
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+  /* Telegram's default dark wallpaper: barely-there depth, not a neon wash. */
+  html[data-theme="night"] #conversation {
+    background-color: #0D1117 !important;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(28, 45, 62, .4) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(102, 88, 183, .08) 0%, transparent 50%) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="night"] #messages { background: transparent !important; }
   html[data-theme="night"] #chat-list-column {
     border-inline-end: 0 !important;
     box-shadow: none !important;
@@ -506,7 +515,7 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
 }
 
 /* ---------------------------------------------------------------------------
-   9. Chat list (Phase A) � Telegram iOS header, rows, separator, badge, chips
+   9. Chat list (Phase A) — Telegram iOS header, rows, separator, badge, chips
    --------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
@@ -680,4 +689,126 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
     font-size: 14px;
     cursor: pointer;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10. Conversation content (Phase B) — date pills, service rows, quotes,
+       forwarded labels and overlaid photo captions
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* B2. Date separator: a translucent pill on the wallpaper, no rules. */
+.day-sep {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0 !important;
+  background: none !important;
+  border: 0 !important;
+  height: auto !important;
+}
+.day-sep::before,
+.day-sep::after { display: none !important; content: none !important; }
+.day-sep span {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .3);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .65) !important;
+}
+
+/* B3. Service messages: a centred pill, no bubble and no tail. */
+.msg:has(.sys-msg) {
+  align-self: center !important;
+  align-items: center !important;
+  max-width: 85% !important;
+  margin: 6px auto !important;
+  contain: none !important;
+}
+.msg:has(.sys-msg) > .bubble {
+  background: rgba(0, 0, 0, .3) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  padding: 4px 12px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.msg:has(.sys-msg) > .bubble::before,
+.msg:has(.sys-msg) > .bubble::after { display: none !important; content: none !important; }
+.msg:has(.sys-msg) .sys-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, .7) !important;
+}
+.msg:has(.sys-msg) .sys-msg .icon { width: 14px; height: 14px; }
+.msg:has(.sys-msg) .msg-meta,
+.msg:has(.sys-msg) .msg-av,
+.msg:has(.sys-msg) .msg-actions,
+.msg:has(.sys-msg) .msg-mini-reply,
+.msg:has(.sys-msg) .msg-react-rail { display: none !important; }
+
+/* B4. Reply quote inside a bubble. */
+.bubble > .reply-ref {
+  margin: 0 0 4px !important;
+  padding: 4px 8px !important;
+  border: 0 !important;
+  border-inline-start: 2px solid var(--tgm-brand) !important;
+  border-radius: 4px !important;
+  background: rgba(255, 255, 255, .08) !important;
+  display: flex !important;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.bubble > .reply-ref .rr-from {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  color: var(--tgm-brand) !important;
+}
+.bubble > .reply-ref .rr-text {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+  color: rgba(255, 255, 255, .7) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bubble > .reply-ref .rr-ico { width: 12px; height: 12px; }
+
+/* B5. Forwarded label above the text. */
+.msg .fwd-label {
+  margin: 0 0 2px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--tgm-brand);
+}
+
+/* B6. Photo caption overlaid on the picture, not under it. */
+.bubble .media { position: relative; }
+.bubble .media > .media-cap:not(.above) {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 !important;
+  padding: 24px 8px 6px !important;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+  color: #fff !important;
+  font-size: 14px !important;
+  line-height: 18px;
+  text-align: start;
+  pointer-events: none;
 }

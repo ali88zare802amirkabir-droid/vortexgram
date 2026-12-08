@@ -3319,6 +3319,14 @@ function renderMessagesBatch(messages) {
       const orig = (state.rooms[state.room] || {}).messages.find((x) => x.id === m.replyToId);
       if (orig) bubble.appendChild(replyRef(orig));
     }
+    /* Telegram marks forwarded messages above the text, in the brand blue. */
+    if (m.fwdFrom) {
+      const fwd = document.createElement('div');
+      fwd.className = 'fwd-label';
+      const fwdName = m.fwdFrom === state.me.username ? 'شما' : ((state.users.find((u) => u.username === m.fwdFrom) || {}).displayName || m.fwdFrom);
+      fwd.textContent = 'فوروارد از: ' + fwdName;
+      bubble.appendChild(fwd);
+    }
     const bodyNode = bodyEl(m);
     bubble.appendChild(bodyNode);
     // ── فاز ۳: ترجمه/رونویسی همیشه «زیر» پیام اصلی می‌نشیند ──
