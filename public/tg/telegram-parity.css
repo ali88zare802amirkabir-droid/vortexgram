@@ -1169,12 +1169,93 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
   #copy-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
-/* E1/E2 base: rows flash, never scale. */
+/* ═══════════════════════════════════════════════════════════════════════════
+   13. Micro-interactions (Phase E) — row flash, back swipe, keyboard lift,
+       send flight, scroll-to-bottom
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* E1/E2. Rows flash; nothing scales. Buttons dim while pressed. */
+.chat-item .ci-surface,
+.set-cat,
+.profile-row,
+.prof-info-row,
+.tg-row { transition: background-color 150ms ease, opacity 120ms ease !important; }
 .chat-item:active .ci-surface,
 .set-cat:active,
 .profile-row:active,
 .prof-info-row:active,
-.tg-row:active { transform: none !important; }
+.tg-row:active {
+  transform: none !important;
+  background-color: rgba(255, 255, 255, .05) !important;
+  transition: background-color 0ms !important;
+}
+.send-btn,
+.prof-act,
+.profile-actions .btn { transition: opacity 120ms ease, transform 0ms !important; }
 .send-btn:active,
 .prof-act:active,
 .profile-actions .btn:active { opacity: .7 !important; transition: opacity 80ms ease !important; }
+
+/* E3. Invisible 20px back-swipe strip between header and composer. */
+#back-swipe-zone {
+  position: absolute;
+  inset-block-start: 56px;
+  bottom: 96px;
+  inset-inline-start: 0;
+  width: 20px;
+  z-index: 60;
+  background: transparent;
+  touch-action: pan-y;
+}
+#conversation { position: relative; }
+
+/* E4. Keyboard: lift only the composer by the visual-viewport delta. */
+body.keyboard-open .composer,
+body.keyboard-open #composer {
+  transform: translateY(calc(-1 * var(--keyboard-h, 0px)));
+  transition: transform .2s ease;
+}
+
+/* E5. Send flight ghost and the composer text fade. */
+.sent-ghost { will-change: transform, opacity; }
+.composer textarea.sent-out,
+.composer > #composer-input.sent-out {
+  opacity: 0 !important;
+  transition: opacity 100ms ease !important;
+}
+
+/* E6. Scroll-to-bottom: 40px blurred circle, bottom inline-end, unread count. */
+.scroll-fab {
+  left: auto !important;
+  inset-inline-end: 16px !important;
+  bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  transform: none !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: rgba(28, 45, 62, .9) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, .1) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+.scroll-fab:hover { background: rgba(28, 45, 62, .9) !important; filter: none !important; }
+.scroll-fab.hidden { opacity: 0; pointer-events: none; transform: translateY(10px) !important; }
+.scroll-fab .icon { width: 16px !important; height: 16px !important; }
+.scroll-fab .sf-badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--tgm-brand);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}

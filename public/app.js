@@ -776,20 +776,18 @@ function closeDrawers() { $('nav-sidebar').classList.remove('m-open'); showScrim
   }
   function onVv() {
     const vv = window.visualViewport;
-    const diff = window.innerHeight - vv.height;
-    if (diff > 60) {
+    const diff = Math.max(0, Math.round(window.innerHeight - vv.height));
+    const open = diff > 60;
+    /* Expose the keyboard height so CSS can lift the composer by transform
+       (iOS does not resize the layout viewport). */
+    document.documentElement.style.setProperty('--keyboard-h', (open ? diff : 0) + 'px');
+    document.body.classList.toggle('keyboard-open', open);
+    if (open && !kbOpen) {
       kbOpen = true;
-      const hpx = Math.round(vv.height) + 'px';
-      appEl.style.height = hpx;
-      appEl.style.maxHeight = hpx;
-      document.documentElement.style.height = hpx;
       const c = document.getElementById('composer');
-      if (c && inputFocused()) c.scrollIntoView({ block: 'nearest' });
-    } else if (kbOpen) {
+      if (c && inputFocused()) setTimeout(() => { try { c.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 60);
+    } else if (!open) {
       kbOpen = false;
-      appEl.style.height = '';
-      appEl.style.maxHeight = '';
-      document.documentElement.style.height = '';
     }
   }
   window.visualViewport.addEventListener('resize', onVv);
@@ -3148,8 +3146,84 @@ function pinToggle(msgId, scope) {
 }
 function jumpToMsg(id) { const el = document.querySelector('#messages .msg[data-id="' + id + '"]'); if (!el) { toast('پیام هدف در این گفتگو بارگذاری نشده'); return; } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('pin-highlight'); void el.offsetWidth; el.classList.add('pin-highlight'); setTimeout(() => el.classList.remove('pin-highlight'), 1400); }
 function isNearBottom() { const c = $('messages'); return !!c && (c.scrollHeight - c.scrollTop - c.clientHeight) < 90; }
+function updateScrollFab() {
+  const fab = $('scroll-fab'), c = $('messages');
+  if (!fab || !c) return;
+  const near = isNearBottom();
+  fab.classList.toggle('hidden', near);
+  let badge = fab.querySelector('.sf-badge');
+  if (near) { if (badge) badge.remove(); return; }
+  const cr = c.getBoundingClientRect();
+  const below = Array.from(c.querySelectorAll('.msg')).filter((el) => el.getBoundingClientRect().top > cr.bottom - 4).length;
+  if (below > 0) {
+    if (!badge) { badge = document.createElement('span'); badge.className = 'sf-badge'; fab.appendChild(badge); }
+    badge.textContent = below > 99 ? '۹۹+' : String(below).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  } else if (badge) badge.remove();
+}
 $('scroll-fab').onclick = () => { scrollBottom(); };
-$('messages').addEventListener('scroll', () => { const fab = $('scroll-fab'); if (!fab) return; fab.classList.toggle('hidden', isNearBottom()); });
+$('messages').addEventListener('scroll', updateScrollFab);
+try { new MutationObserver(updateScrollFab).observe($('messages'), { childList: true }); } catch (e) {}
+
+/* Back-swipe: a 20px edge strip (right in RTL) drags the chat aside and the
+   list back in; past 80px it pops. A dedicated strip avoids fighting the
+   swipe-to-reply gesture on bubbles. */
+(function initBackSwipe() {
+  const conv = $('conversation');
+  if (!conv) return;
+  const zone = document.createElement('div');
+  zone.id = 'back-swipe-zone';
+  zone.setAttribute('aria-hidden', 'true');
+  conv.appendChild(zone);
+  const rtl = () => getComputedStyle(document.documentElement).direction === 'rtl';
+  let sx = 0, sy = 0, dx = 0, active = false, decided = false;
+  zone.addEventListener('pointerdown', (e) => {
+    if (!conv.classList.contains('chat-open')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    sx = e.clientX; sy = e.clientY; dx = 0; active = true; decided = false;
+    try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  zone.addEventListener('pointermove', (e) => {
+    if (!active) return;
+    const mx = e.clientX - sx, my = e.clientY - sy;
+    if (!decided) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      if (Math.abs(my) > Math.abs(mx)) { active = false; return; }
+      decided = true;
+      conv.style.transition = 'none';
+      const cl = $('chat-list-column'); if (cl) cl.style.transition = 'none';
+    }
+    const dir = rtl() ? 1 : -1;
+    dx = Math.max(0, mx * dir);
+    conv.style.transform = 'translateX(' + (dx * .4 * dir) + 'px)';
+    const cl = $('chat-list-column');
+    if (cl) cl.style.transform = 'translateX(' + ((rtl() ? -30 + dx * .1 : 30 - dx * .1)) + '%)';
+  });
+  const end = () => {
+    if (!active) return;
+    active = false;
+    if (!decided) return;
+    const dir = rtl() ? 1 : -1;
+    const dur = '280ms cubic-bezier(.4,0,.2,1)';
+    const cl = $('chat-list-column');
+    conv.style.transition = 'transform ' + dur;
+    if (cl) cl.style.transition = 'transform ' + dur;
+    if (dx > 80) {
+      conv.style.transform = 'translateX(' + (100 * dir) + '%)';
+      if (cl) cl.style.transform = 'translateX(0)';
+      setTimeout(() => {
+        conv.style.transition = ''; conv.style.transform = '';
+        if (cl) { cl.style.transition = ''; cl.style.transform = ''; }
+        const back = $('conv-back'); if (back) back.click();
+      }, 240);
+    } else {
+      conv.style.transform = '';
+      if (cl) cl.style.transform = '';
+    }
+    dx = 0;
+  };
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+})();
 function daySep(t) { const d = new Date(t); const s = d.toLocaleDateString('fa-IR'); return s; }
 // یافتن همهٔ ایموجی‌های متن به صورت خوشه‌های تک‌دیداری (grapheme cluster)
 function emojiRuns(text) {
@@ -4544,10 +4618,38 @@ function sendMessage(opts) {
   const rt = state.replyTo; const m = { kind: 'text', content: txt };
   if (opts && opts.silent) m.silent = true;
   if (rt) m.replyTo = { id: rt.id, name: rt.from || '', snippet: previewText(rt) };
-  doSend(m); $('composer-input').value = ''; setReply(null); syncComposerState();
+  doSend(m);
+  flySentBubble(txt);
+  const ta = $('composer-input');
+  if (ta) {
+    ta.classList.add('sent-out');
+    setTimeout(() => { ta.value = ''; ta.classList.remove('sent-out'); syncComposerState(); }, 100);
+  }
+  setReply(null); syncComposerState();
   saveDraft(state.room, '');
   showUndoToast({ roomId: state.room, id: null, time: Date.now() });
   setTimeout(() => { _sending = false; }, 3000);
+}
+/* The sent text lifts from the composer toward the thread (220ms) while the
+   composer text fades out (100ms), Telegram's send feedback. */
+function flySentBubble(text) {
+  const ta = $('composer-input'), box = $('messages');
+  if (!ta || !box || !text) return;
+  const r = ta.getBoundingClientRect(), t = box.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = 'sent-ghost';
+  ghost.textContent = text;
+  ghost.style.cssText = 'position:fixed;z-index:2500;pointer-events:none;box-sizing:border-box;'
+    + 'left:' + (r.left + 8) + 'px;top:' + (r.top + 4) + 'px;width:' + Math.max(60, r.width - 16) + 'px;height:30px;'
+    + 'border-radius:15px;background:#766AC8;color:#fff;font:13px/30px inherit;padding:0 10px;'
+    + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9;'
+    + 'transform:translateY(0) scale(1);transition:transform 220ms ease-out,opacity 220ms ease-out;';
+  document.body.appendChild(ghost);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ghost.style.transform = 'translateY(' + (t.bottom - r.top - 70) + 'px) scale(.92)';
+    ghost.style.opacity = '.15';
+  }));
+  setTimeout(() => ghost.remove(), 240);
 }
 /* ---------- Silent / scheduled send (2.5) ---------- */
 function schedKey() { return 'vx_sched_' + (state.me ? state.me.username : 'anon'); }
