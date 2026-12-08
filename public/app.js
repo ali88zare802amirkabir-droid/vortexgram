@@ -10174,30 +10174,30 @@ function persistActiveSkin() {
    Skins store (renderSkinsSub/openSkinPreview/SKINS) is UNCHANGED.
    ═══════════════════════════════════════════════════════════════ */
 
-const SETGRP_ORDER = ['حساب', 'تنظیمات کلی', 'اعلان‌ها و صداها', 'حریم خصوصی و امنیت', 'داده و حافظه', 'پوشه‌های گفتگو', 'ظاهر', 'هوش مصنوعی', 'کمک و درباره', 'نشست'];
+const SETGRP_ORDER = ['حساب', 'تنظیمات', 'VortexGram Plus', 'پشتیبانی'];
 
 const SETCATS = {
   /* حساب */
   'profile-edit':    { title: 'ویرایش پروفایل', icon: 'user-pen',    desc: 'نام، آواتار، نام کاربری، شماره، بیو', grp: 'حساب' },
   /* تنظیمات کلی */
-  'general':         { title: 'تنظیمات کلی',     icon: 'sliders-horizontal', desc: 'ارسال، متن، پس‌زمینه، زبان، انیمیشن', grp: 'تنظیمات کلی' },
+  'general':         { title: 'تنظیمات کلی',     icon: 'sliders-horizontal', desc: 'ارسال، متن، پس‌زمینه، زبان، انیمیشن', grp: 'تنظیمات' },
   /* اعلان‌ها */
-  'notifications':   { title: 'اعلان‌ها و صداها', icon: 'bell',      desc: 'خصوصی، گروه، کانال و استثناها', grp: 'اعلان‌ها و صداها' },
+  'notifications':   { title: 'اعلان‌ها و صداها', icon: 'bell',      desc: 'خصوصی، گروه، کانال و استثناها', grp: 'تنظیمات' },
   /* حریم خصوصی */
-  'privacy':         { title: 'حریم خصوصی و امنیت', icon: 'shield',  desc: 'دید، مسدودها، دستگاه‌ها و امنیت', grp: 'حریم خصوصی و امنیت' },
+  'privacy':         { title: 'حریم خصوصی و امنیت', icon: 'shield',  desc: 'دید، مسدودها، دستگاه‌ها و امنیت', grp: 'تنظیمات' },
   /* داده و حافظه */
-  'data':            { title: 'داده و حافظه',     icon: 'hard-drive', desc: 'دانلود خودکار، مصرف و کش', grp: 'داده و حافظه' },
+  'data':            { title: 'داده و حافظه',     icon: 'hard-drive', desc: 'دانلود خودکار، مصرف و کش', grp: 'تنظیمات' },
   /* پوشه‌ها */
-  'folders':         { title: 'پوشه‌های گفتگو',  icon: 'folder',     desc: 'دسته‌بندی گفتگوها', grp: 'پوشه‌های گفتگو' },
+  'folders':         { title: 'پوشه‌های گفتگو',  icon: 'folder',     desc: 'دسته‌بندی گفتگوها', grp: 'VortexGram Plus' },
   /* ظاهر */
-  'skins':           { title: 'اسکین‌ها و تم‌ها', icon: 'paintbrush', desc: 'پوسته‌های آماده', grp: 'ظاهر' },
-  'appearance':      { title: 'ظاهر گفتگو',       icon: 'palette',    desc: 'رنگ تأکید، حباب، شیشه و چگالی', grp: 'ظاهر' },
+  'skins':           { title: 'اسکین‌ها و تم‌ها', icon: 'paintbrush', desc: 'پوسته‌های آماده', grp: 'تنظیمات' },
+  'appearance':      { title: 'ظاهر گفتگو',       icon: 'palette',    desc: 'رنگ تأکید، حباب، شیشه و چگالی', grp: 'تنظیمات' },
   /* AI */
-  'ai':              { title: 'URIDOX AI',        icon: 'sparkles',   desc: 'دستیار هوشمند', grp: 'هوش مصنوعی' },
+  'ai':              { title: 'URIDOX AI',        icon: 'sparkles',   desc: 'دستیار هوشمند', grp: 'VortexGram Plus' },
   /* کمک */
-  'help':            { title: 'کمک و درباره',     icon: 'info',       desc: 'پرسش‌ها، حریم خصوصی، شرایط، نسخه', grp: 'کمک و درباره' },
+  'help':            { title: 'کمک و درباره',     icon: 'info',       desc: 'پرسش‌ها، حریم خصوصی، شرایط، نسخه', grp: 'پشتیبانی' },
   /* خروج */
-  'logout':          { title: 'خروج از حساب',     icon: 'log-out',    desc: 'خروج از این نشست', grp: 'نشست', action: 'logout', danger: true },
+  'logout':          { title: 'خروج از حساب',     icon: 'log-out',    desc: 'خروج از این نشست', grp: 'پشتیبانی', action: 'logout', danger: true },
 };
 
 const SET_CAT_ALIASES = {

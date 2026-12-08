@@ -812,3 +812,197 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
   text-align: start;
   pointer-events: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11. Settings (Phase C) — Telegram iOS grouped table
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  /* C1. Centred account header, no card chrome. */
+  .settings-main .set-profile-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 20px 16px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: center;
+  }
+  .settings-main .set-hero-av .av,
+  .settings-main .set-hero-av {
+    width: 66px !important;
+    height: 66px !important;
+  }
+  .settings-main .set-hero-meta { display: flex; flex-direction: column; align-items: center; }
+  .settings-main .set-hero-name {
+    margin-top: 12px !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    line-height: 26px !important;
+    color: #fff !important;
+  }
+  .settings-main .set-hero-sub {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, .55) !important;
+  }
+  .settings-main .set-hero-edit {
+    margin-top: 8px;
+    height: 30px !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, .08) !important;
+    color: var(--tgm-brand) !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+  }
+
+  /* C2. Grouped sections as rounded cards. */
+  .settings-main { padding: 0 !important; background: transparent !important; }
+  .settings-main .set-grp {
+    display: block;
+    padding: 8px 32px 4px !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 18px !important;
+    color: rgba(255, 255, 255, .4) !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    background: transparent !important;
+  }
+  .settings-main .set-rows {
+    margin: 0 16px 8px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .05) !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+  }
+
+  /* C3. 52px rows with a 36px coloured icon cell. */
+  .settings-main .set-cat {
+    position: relative;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    text-align: start;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .settings-main .set-cat:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 64px;
+    inset-inline-end: 0;
+    height: 1px;
+    background: rgba(255, 255, 255, .08);
+    pointer-events: none;
+  }
+  .settings-main .set-cat:active { background: rgba(255, 255, 255, .05) !important; }
+  .settings-main .set-cat-ic {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    display: grid !important;
+    place-items: center;
+    border-radius: 8px !important;
+    background: #2AABEE !important;
+    box-shadow: none !important;
+  }
+  .settings-main .set-cat-ic .icon { width: 20px !important; height: 20px !important; color: #fff !important; }
+  .settings-main .set-cat-txt { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .settings-main .set-cat-txt b {
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    line-height: 22px !important;
+    color: #fff !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .settings-main .set-row-val {
+    margin-inline-end: 8px;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    color: rgba(255, 255, 255, .4) !important;
+  }
+  .settings-main .set-cat-go {
+    width: 16px !important;
+    height: 16px !important;
+    color: rgba(255, 255, 255, .3) !important;
+  }
+
+  /* C4. Telegram iOS icon colours per category. */
+  .settings-main .set-cat[data-cat="profile-edit"] .set-cat-ic { background: #2AABEE !important; }
+  .settings-main .set-cat[data-cat="notifications"] .set-cat-ic { background: #007AFF !important; }
+  .settings-main .set-cat[data-cat="privacy"] .set-cat-ic { background: #8E8E93 !important; }
+  .settings-main .set-cat[data-cat="data"] .set-cat-ic { background: #34C759 !important; }
+  .settings-main .set-cat[data-cat="appearance"] .set-cat-ic,
+  .settings-main .set-cat[data-cat="skins"] .set-cat-ic { background: #2AABEE !important; }
+  .settings-main .set-cat[data-cat="general"] .set-cat-ic { background: #FF9500 !important; }
+  .settings-main .set-cat[data-cat="ai"] .set-cat-ic { background: #AF52DE !important; }
+  .settings-main .set-cat[data-cat="folders"] .set-cat-ic { background: #FF9500 !important; }
+  .settings-main .set-cat[data-cat="help"] .set-cat-ic { background: #8E8E93 !important; }
+  .settings-main .set-cat[data-cat="logout"] .set-cat-ic { background: #FF3B30 !important; }
+
+  /* Settings search: same iOS field as the chat list. */
+  .settings-main .set-search {
+    margin: 8px 16px !important;
+  }
+  .settings-main .set-search input {
+    height: 36px !important;
+    border-radius: 10px !important;
+    border: 0 !important;
+    background: rgba(118, 118, 128, .24) !important;
+    box-shadow: none !important;
+    padding-inline-start: 36px !important;
+    font-size: 15px !important;
+  }
+  .settings-main .set-search .icon { width: 16px !important; height: 16px !important; color: rgba(255, 255, 255, .4) !important; }
+
+  /* C5. iOS toggle, exactly 51 x 31 with a 27px knob. */
+  .switch {
+    width: 51px !important;
+    min-width: 51px !important;
+    height: 31px !important;
+    border-radius: 15.5px !important;
+    border: 0 !important;
+    background: #3A3A3C !important;
+    box-shadow: none !important;
+    transition: background 200ms ease !important;
+  }
+  .switch:has(input:checked) { background: #34C759 !important; }
+  .switch .slider,
+  .switch span.slider {
+    position: absolute !important;
+    top: 2px !important;
+    inset-inline-start: 2px !important;
+    left: auto !important;
+    right: auto !important;
+    width: 27px !important;
+    height: 27px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #fff !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .3) !important;
+    transition: transform 200ms ease !important;
+  }
+  .switch input:checked + .slider { transform: translateX(20px) !important; }
+  [dir="rtl"] .switch input:checked + .slider { transform: translateX(-20px) !important; }
+}
