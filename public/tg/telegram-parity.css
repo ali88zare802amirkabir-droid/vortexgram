@@ -30,7 +30,7 @@
 /* Telegram's own dark palette — only in night mode. */
 html[data-theme="night"] {
   --tgm-sent: #766AC8;
-  --tgm-received: #182533;
+  --tgm-received: #1C2D3E;
   --tgm-brand: #2AABEE;
   --tgm-online: #0AC630;
   --tgm-dot-ring: #0E1621;
@@ -279,18 +279,26 @@ html[data-motion="reduced"] #conversation.chat-open { animation: none !important
     border-inline-end: 0 !important;
     box-shadow: none !important;
   }
-  /* Telegram lets a bubble take 80% of the thread width. */
-  html[data-theme="night"] .msg:not(:has(.media)) { max-width: 80%; }
+  /* Telegram lets a bubble take 85% of the thread width (all kinds). */
+  html[data-theme="night"] .msg { max-width: 85% !important; }
   /* The glass perf rule `contain: paint` clips the tail that sits 8px outside
      the bubble, so text rows keep layout containment only. */
   html[data-theme="night"] .msg:not(:has(.media)) { contain: layout style !important; }
 
-  /* Chat list row: full-bleed 72px, 54px avatar, no card chrome. */
+  /* Chat header avatar: Telegram iOS uses a compact 32px circle. */
+  .conv-head .av {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    font-size: 13px !important;
+  }
+
+  /* Chat list row: full-bleed 76px, 54px avatar, no card chrome. */
   .chat-item { margin: 0 !important; }  .chat-item .ci-surface,
   .chat-item:hover .ci-surface,
   .chat-item.active .ci-surface {
-    min-height: 72px !important;
-    padding: 0 16px !important;
+    min-height: 76px !important;
+    padding: 12px 16px !important;
     border-radius: 0 !important;
     background: transparent !important;
     background-image: none !important;
@@ -301,9 +309,11 @@ html[data-motion="reduced"] #conversation.chat-open { animation: none !important
   .chat-item:active,
   .chat-item.active { background: rgba(255, 255, 255, .05) !important; }
   .chat-item .av.md { width: 54px !important; height: 54px !important; }
-  .ci-name { font-size: 16px !important; font-weight: 500 !important; line-height: 22px !important; }
-  .ci-last { font-size: 14px !important; line-height: 20px !important; }
+  .ci-name { font-size: 17px !important; font-weight: 600 !important; line-height: 22px !important; }
+  .ci-last { font-size: 15px !important; line-height: 20px !important; }
   .ci-time { font-size: 13px !important; }
+  html[data-theme="night"] .ci-last { color: rgba(255, 255, 255, .55) !important; }
+  html[data-theme="night"] .ci-time { color: rgba(255, 255, 255, .45) !important; }
   .ci-badge {
     background: var(--tgm-brand) !important;
     background-image: none !important;
@@ -315,16 +325,26 @@ html[data-motion="reduced"] #conversation.chat-open { animation: none !important
     line-height: 20px;
   }
 
-  /* Search: 36px pill with the icon on the inline-start (right in RTL). */
+  /* Search: iOS style 36px field, 10px radius, translucent grey fill. */
   .cl-search { margin: 8px 16px !important; }
   .cl-search input {
     height: 36px !important;
-    border-radius: 18px !important;
+    border-radius: 10px !important;
     padding: 0 36px 0 12px !important;
     font-size: 15px !important;
   }
+  html[data-theme="night"] .cl-search input {
+    background: rgba(118, 118, 128, .24) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
   html[dir="ltr"] .cl-search input { padding: 0 12px 0 36px !important; }
-  .cl-search .icon { width: 16px; height: 16px; inset-inline-start: 12px; }
+  .cl-search .icon {
+    width: 16px;
+    height: 16px;
+    inset-inline-start: 12px;
+    color: rgba(255, 255, 255, .4) !important;
+  }
 
   /* Folder chips: 32px pills, brand fill when active. */
   #cl-tabs { gap: 8px !important; padding: 0 8px !important; height: 36px !important; min-height: 36px !important; }
@@ -384,6 +404,18 @@ html[data-theme="night"] .composer textarea:focus,
 html[data-theme="night"] .composer > #composer-input:focus {
   background: transparent !important;
 }
+/* The emoji button is permanent; only mic ↔ send swaps on the trailing edge.
+   Order in RTL: [attach] [input] [emoji] [mic/send]. */
+.composer > .tools > #composer-emoji {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  order: 3 !important;
+}
+.composer > .tools > #composer-attach { order: 1 !important; }
+.composer > #composer-input { order: 2 !important; }
+.composer > .tools > #composer-mic { order: 5 !important; }
+.composer > #composer-send { order: 6 !important; }
 .composer.has-text > #composer-send { animation: tgmSendIn .15s ease-out; }
 .composer:not(.has-text) > .tools > #composer-mic { animation: tgmMicIn .15s ease-out; }
 @keyframes tgmSendIn { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -424,3 +456,228 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
 .msg.grp-last .msg-av,
 .msg.grp-only .msg-av { display: block; }
 .msg .msg-av .av { width: 40px !important; height: 40px !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. Profile action buttons — Telegram iOS tiles (30% / 104px / 58px)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  .prof-acts { gap: 8px !important; }
+  .prof-act {
+    flex: 0 1 30% !important;
+    width: 30% !important;
+    max-width: 104px !important;
+    height: 58px !important;
+    padding: 8px 4px !important;
+    gap: 0 !important;
+    border-color: transparent !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .08) !important;
+  }
+  .prof-act:hover { background: rgba(255, 255, 255, .12) !important; }
+  .prof-act .icon { width: 22px !important; height: 22px !important; }
+  .prof-act span { font-size: 11px !important; margin-top: 4px !important; }
+
+  .profile-actions { gap: 8px !important; }
+  .profile-actions > .btn:not(.sm):not(.ghost) {
+    flex: 0 1 30% !important;
+    width: 30% !important;
+    max-width: 104px !important;
+    min-height: 58px !important;
+    height: 58px !important;
+    margin: 0 !important;
+    padding: 6px 4px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .08) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8. Full-player disc — spins only while playing (12s per turn)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes disc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.vxm-disc.playing {
+  animation: disc-spin 12s linear infinite !important;
+  animation-play-state: running !important;
+}
+
+/* ---------------------------------------------------------------------------
+   9. Chat list (Phase A) � Telegram iOS header, rows, separator, badge, chips
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 767px) {
+  /* A1. Header: 56px, no separator, Edit / title / compose. */
+  .cl-head {
+    height: 56px !important;
+    min-height: 56px !important;
+    padding: 0 8px !important;
+    gap: 2px !important;
+    border-bottom: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  html[data-theme="night"] .cl-head {
+    background: rgba(14, 22, 33, .86) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+  }
+  .cl-head .cl-title {
+    order: 2;
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    line-height: 22px !important;
+  }
+  html[data-theme="night"] .cl-head .cl-title { color: #fff !important; text-shadow: none !important; }
+  .cl-head #cl-edit { order: 1; }
+  .cl-head #cl-new { order: 3; }
+  .cl-head #vx-palette-open,
+  .cl-head #cl-menu { display: none !important; }
+  .cl-head #cl-new .icon { width: 24px !important; height: 24px !important; }
+  .cl-edit {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0 8px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 40px;
+    color: var(--tgm-brand);
+    cursor: pointer;
+  }
+
+  /* A2. One inset separator per row, none after the last row. */
+  .chat-item { border: 0 !important; }
+  .chat-item .ci-surface { position: relative; }
+  .chat-item .ci-surface::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 70px;
+    inset-inline-end: 0;
+    height: 1px;
+    background: rgba(255, 255, 255, .08);
+    pointer-events: none;
+  }
+  .chat-item:last-child .ci-surface::after { display: none; }
+
+  /* A3. Unread badge sits on the preview line, not the row centre. */
+  .chat-item .ci-meta {
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    padding: 2px 0 !important;
+  }
+  .chat-item .ci-badge {
+    margin-top: auto !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 6px !important;
+    border-radius: 10px !important;
+    background: var(--tgm-brand) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 20px !important;
+    display: grid !important;
+    place-items: center;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .chat-item .ci-badge.muted { background: rgba(255, 255, 255, .3) !important; }
+
+  /* A4. Folder chips: 32px pills, hidden scrollbar, hairline under the strip. */
+  #cl-tabs {
+    height: auto !important;
+    min-height: 52px !important;
+    padding: 8px 16px !important;
+    gap: 8px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  #cl-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .vx-folder,
+  .vx-folder-add {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 16px !important;
+    padding: 0 14px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .vx-folder,
+  html[data-theme="night"] .vx-folder-add {
+    background: rgba(255, 255, 255, .1) !important;
+    background-image: none !important;
+    color: rgba(255, 255, 255, .6) !important;
+  }
+  html[data-theme="night"] .vx-folder[aria-selected="true"] {
+    background: var(--tgm-brand) !important;
+    background-image: none !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+  }
+
+  /* Edit mode (Edit button on the chats header). */
+  body.cl-edit .chat-item .ci-av .av { visibility: hidden !important; }
+  body.cl-edit .chat-item .ci-av::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, .45);
+    box-sizing: border-box;
+  }
+  body.cl-edit .chat-item.picked .ci-av::before { background: var(--tgm-brand); border-color: var(--tgm-brand); }
+  body.cl-edit .chat-item.picked .ci-av::after {
+    content: "?";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #cl-edit-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #17212B;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .5);
+  }
+  #cl-edit-bar[hidden] { display: none; }
+  #cl-edit-bar .cle-count { min-width: 26px; text-align: center; font-size: 15px; font-weight: 600; color: #fff; }
+  #cl-edit-bar button {
+    flex: 1;
+    height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .08);
+    color: var(--tgm-brand);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+}

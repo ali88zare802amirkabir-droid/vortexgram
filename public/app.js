@@ -2144,6 +2144,7 @@ function chatItemEl(r) {
   let suppressClick = false;
   const activate = () => {
     if (suppressClick) return;
+    if (document.body.classList.contains('cl-edit')) { it.classList.toggle('picked'); clEditSync(); return; }
     if (openChatSwipeRow === it) { closeChatSwipe(); return; }
     openRoom(r.rid);
   };
@@ -2157,6 +2158,46 @@ function chatItemEl(r) {
   bindChatSwipe(it, surf, () => { suppressClick = true; setTimeout(() => { suppressClick = false; }, 60); });
   return it;
 }
+
+/* Edit mode for the chat list: select rows, then act on them. */
+function clEditMode() { return document.body.classList.contains('cl-edit'); }
+function clEditSync() {
+  const n = document.querySelectorAll('#cl-items .chat-item.picked').length;
+  const c = document.querySelector('#cl-edit-bar .cle-count');
+  if (c) c.textContent = String(n);
+}
+function toggleClEdit() {
+  const on = !clEditMode();
+  document.body.classList.toggle('cl-edit', on);
+  const btn = $('cl-edit');
+  if (btn) btn.textContent = on ? 'تمام' : 'ویرایش';
+  document.querySelectorAll('#cl-items .chat-item.picked').forEach((x) => x.classList.remove('picked'));
+  let bar = $('cl-edit-bar');
+  if (on && !bar) {
+    bar = document.createElement('div');
+    bar.id = 'cl-edit-bar';
+    bar.innerHTML = '<span class="cle-count">0</span>'
+      + '<button type="button" data-cle="read">خوانده شد</button>'
+      + '<button type="button" data-cle="archive">آرشیو</button>'
+      + '<button type="button" data-cle="mute">بی‌صدا</button>';
+    $('chat-list-column').appendChild(bar);
+    bar.querySelectorAll('[data-cle]').forEach((b) => { b.onclick = () => clEditApply(b.dataset.cle); });
+  }
+  if (bar) bar.hidden = !on;
+  clEditSync();
+}
+function clEditApply(kind) {
+  const picked = Array.from(document.querySelectorAll('#cl-items .chat-item.picked')).map((x) => x.dataset.roomId);
+  picked.forEach((rid) => {
+    if (kind === 'read') { try { markRead(rid); } catch (e) {} }
+    else if (kind === 'archive') { setFlag(rid, 'archived', true); }
+    else if (kind === 'mute') { setFlag(rid, 'muted', true); }
+  });
+  if (picked.length) toast(kind === 'read' ? 'خوانده شد' : kind === 'archive' ? 'به آرشیو رفت' : 'بی‌صدا شد');
+  toggleClEdit();
+  buildChatList();
+}
+$('cl-edit').onclick = toggleClEdit;
 
 /* ── swipe behaviour ──
    One rule works in both writing modes: dragging toward the mode's *start*
@@ -3734,6 +3775,8 @@ function vxmPaint(force) {
     VXM.lastPlaying = playing;
     plate.classList.toggle('is-playing', playing);
     full.classList.toggle('is-playing', playing);
+    const disc = full.querySelector('.vxm-disc');
+    if (disc) disc.classList.toggle('playing', playing);
     const icn = playing ? 'pause' : 'play';
     const pb = plate.querySelector('.vxm-play');
     if (pb) { pb.innerHTML = ic(icn); applyIcons(pb); }
