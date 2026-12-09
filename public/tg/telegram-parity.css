@@ -2684,3 +2684,331 @@ html[data-theme="night"] .profile-view .profile-bg::after { background: linear-g
 
 /* Attach sheet hugs its content instead of leaving an empty 40vh tail. */
 .attach-pop.mobile-sheet { min-height: 0 !important; }
+
+/* ══ Section 19 — review round: capsule chrome, detached back, seamless profile ══ */
+
+/* 1. Bottom nav returns to a floating, fully rounded capsule. */
+html[data-theme="night"] .vx-pill {
+  inset-inline: 10px !important;
+  left: 10px !important;
+  right: 10px !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+  height: 62px !important;
+  min-height: 0 !important;
+  padding: 6px !important;
+  border: 1px solid rgba(255, 255, 255, .07) !important;
+  border-radius: 999px !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .vx-pill-btn {
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"] {
+  background: rgba(62, 136, 247, .14) !important;
+}
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"] .lb,
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"] .icon { color: #3E88F7 !important; }
+html[data-theme="night"] .vx-pill-badge { background: #EB5545 !important; color: #fff !important; }
+
+/* 2. The chat-list "ویرایش" button is removed from the header entirely. */
+#cl-edit,
+.cl-head .cl-edit,
+.chatlist-head .cl-edit { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+
+/* 3. Composer textarea never shows a scrollbar. */
+#composer-input,
+.composer #composer-input {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+#composer-input::-webkit-scrollbar,
+.composer #composer-input::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* 4. Chat header is a floating capsule again. */
+html[data-theme="night"] .conv-head {
+  min-height: 58px !important;
+  padding: 7px 14px !important;
+  margin-inline-start: 58px !important;
+  margin-inline-end: 0 !important;
+  border: 1px solid rgba(255, 255, 255, .07) !important;
+  border-radius: 999px !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 5. Back button sits outside the header as its own circle. */
+html[data-theme="night"] #conv-back.back-btn {
+  position: absolute !important;
+  inset-inline-start: 0 !important;
+  top: 0 !important;
+  width: 46px !important;
+  height: 46px !important;
+  margin: 0 !important;
+  border: 1px solid rgba(255, 255, 255, .07) !important;
+  border-radius: 50% !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45) !important;
+  color: #3E88F7 !important;
+  z-index: 3 !important;
+}
+html[data-theme="night"] #conv-back.back-btn .icon { width: 22px !important; height: 22px !important; }
+
+/* 6 + 7. Profile: rounded hero, and one continuous column instead of loose chunks. */
+html[data-theme="night"] .vx-info-panel .vx-info-scroll {
+  padding: 0 0 30px !important;
+  background: #000000 !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-hero {
+  margin: 6px 8px 10px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-quick {
+  margin: 0 8px 10px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  border-radius: 18px !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-quick .vx-action-card {
+  border-radius: 14px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-info-scroll .vx-card {
+  margin: 0 8px 10px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-info-scroll .vx-card:last-of-type { margin-bottom: 0 !important; }
+html[data-theme="night"] .vx-info-panel .vx-info-row + .vx-info-row {
+  border-top: 1px solid rgba(255, 255, 255, .06) !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-tabs-sticky {
+  margin: 0 8px 10px !important;
+  border-radius: 16px !important;
+  border-bottom: 0 !important;
+  background: #1C1C1D !important;
+  overflow: hidden !important;
+}
+html[data-theme="night"] .vx-info-panel .vx-tabs { background: transparent !important; }
+html[data-theme="night"] .vx-info-panel .vx-media-grid { padding: 0 8px 10px !important; }
+
+/* Header row: real safe-area gap, and the capsule shrinks instead of overflowing. */
+html[data-theme="night"] .conv-top {
+  padding: calc(8px + env(safe-area-inset-top)) 10px 0 !important;
+  gap: 6px !important;
+}
+html[data-theme="night"] .conv-head {
+  width: auto !important;
+  margin-inline-start: 56px !important;
+  margin-inline-end: 0 !important;
+}
+html[data-theme="night"] #conv-back.back-btn {
+  top: 6px !important;
+  inset-inline-start: -56px !important;
+}
+
+/* ══ Section 20 — values read from Telegram-iOS source (see docs/parity/*.spec.md) ══ */
+
+html[data-theme="night"] {
+  --tg-accent: #3E88F7;
+  --tg-badge: #EB5545;
+  --tg-list-bg: #000000;
+  --tg-item-blocks: #1C1C1D;
+  --tg-item-secondary: #98989E;
+  --tg-separator: rgba(84, 84, 88, .55);
+  --tg-nav-blurred: rgba(29, 29, 29, .9);
+  --tg-search-fill: rgba(255, 255, 255, .1);
+  --tg-placeholder: #8F8F8F;
+  --tg-time: #8D8E93;
+  --tg-switch-on: #67CE67;
+  --tg-switch-off: #39393D;
+  --tg-destructive: #EB5545;
+  --tg-bubble-in: rgba(29, 29, 29, .9);
+  --tg-bubble-out-a: #61BCF9;
+  --tg-bubble-out-b: #0088FF;
+  --tg-menu-bg: rgba(37, 37, 37, .78);
+}
+
+/* Chat list: 60px avatar, 16/15/14 type, #8d8e93 meta, #545458 hairline. */
+html[data-theme="night"] .chat-item .ci-name,
+html[data-theme="night"] .chat-item .ci-title { font-size: 16px !important; font-weight: 600 !important; color: #ffffff !important; }
+html[data-theme="night"] .chat-item .ci-last { font-size: 15px !important; color: #8d8e93 !important; }
+html[data-theme="night"] .chat-item .ci-time,
+html[data-theme="night"] .chat-item .ci-date { font-size: 14px !important; color: #8d8e93 !important; }
+html[data-theme="night"] .chat-item .av,
+html[data-theme="night"] .chat-item .ci-avatar { width: 60px !important; height: 60px !important; }
+html[data-theme="night"] .chat-item { background: #000000 !important; }
+html[data-theme="night"] .chat-item.pinned,
+html[data-theme="night"] .chat-item.pinned .ci-surface { background: #1C1C1D !important; }
+html[data-theme="night"] .chat-item:not(.pinned) + .chat-item:not(.pinned) {
+  border-top: 1px solid var(--tg-separator) !important;
+}
+
+/* Thread: source bubble fills (incoming 90% #1d1d1d, outgoing #61bcf9 → #0088ff). */
+html[data-theme="night"] .msg.mine:not(:has(.media)) > .bubble,
+html[data-theme="night"] #messages .msg.mine:not(:has(.media)) > .bubble {
+  background: linear-gradient(180deg, #61BCF9 0%, #0088FF 100%) !important;
+  background-image: linear-gradient(180deg, #61BCF9 0%, #0088FF 100%) !important;
+  color: #ffffff !important;
+}
+html[data-theme="night"] .msg:not(.mine):not(:has(.media)) > .bubble,
+html[data-theme="night"] #messages .msg:not(.mine):not(:has(.media)) > .bubble {
+  background: rgba(29, 29, 29, .9) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  border-left-color: #0088FF !important;
+  border-right-color: transparent !important;
+}
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  border-right-color: rgba(29, 29, 29, .9) !important;
+  border-left-color: transparent !important;
+}
+html[data-theme="night"] #messages .bubble .meta,
+html[data-theme="night"] #messages .bubble .msg-time,
+html[data-theme="night"] #messages .bubble time { color: rgba(255, 255, 255, .5) !important; }
+html[data-theme="night"] #messages .bubble a { color: #ffffff !important; }
+
+/* Chat wallpaper: the four source colours, heavily darkened like the built-in night pattern. */
+html[data-theme="night"] #conversation,
+html[data-theme="night"] #conversation.chat-open {
+  background-color: #0b0b0c !important;
+  background-image:
+    radial-gradient(120% 90% at 12% 8%, rgba(89, 139, 246, .16) 0%, transparent 58%),
+    radial-gradient(110% 80% at 88% 22%, rgba(122, 94, 239, .14) 0%, transparent 60%),
+    radial-gradient(120% 90% at 70% 96%, rgba(214, 124, 255, .10) 0%, transparent 62%),
+    radial-gradient(120% 90% at 18% 92%, rgba(243, 139, 88, .08) 0%, transparent 60%) !important;
+  background-attachment: local, local, local, local !important;
+}
+
+/* Bars: #1d1d1d at 90% with a real blur and the #545458 hairline. */
+html[data-theme="night"] .conv-head,
+html[data-theme="night"] .cl-head,
+html[data-theme="night"] .view-head {
+  background: rgba(29, 29, 29, .9) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+  backdrop-filter: blur(18px) saturate(180%) !important;
+  border-color: var(--tg-separator) !important;
+}
+html[data-theme="night"] .vx-pill {
+  background: rgba(29, 29, 29, .9) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+  backdrop-filter: blur(18px) saturate(180%) !important;
+  border-color: var(--tg-separator) !important;
+}
+
+/* Search: 10% white field, #8f8f8f placeholder. */
+html[data-theme="night"] .cl-search input,
+html[data-theme="night"] .set-search input,
+html[data-theme="night"] #set-search {
+  background: var(--tg-search-fill) !important;
+  border: 0 !important;
+}
+html[data-theme="night"] .cl-search input::placeholder,
+html[data-theme="night"] .set-search input::placeholder {
+  color: var(--tg-placeholder) !important;
+}
+
+/* List rows: #98989e secondary, #545458 separators, #313135 pressed. */
+html[data-theme="night"] .settings-main .set-row-val,
+html[data-theme="night"] .settings-sub .set-row-val { color: var(--tg-item-secondary) !important; }
+html[data-theme="night"] .settings-main .set-row,
+html[data-theme="night"] .settings-sub .set-row { border-color: var(--tg-separator) !important; }
+html[data-theme="night"] .settings-main .set-row:active { background: #313135 !important; }
+html[data-theme="night"] .settings-main .set-row-danger,
+html[data-theme="night"] .settings-main .set-row-danger b { color: var(--tg-destructive) !important; }
+
+/* Switch: source colours (#39393d off, #67ce67 on). */
+html[data-theme="night"] .vx-toggle-ui,
+html[data-theme="night"] .vx-switch { background: var(--tg-switch-off) !important; border-color: transparent !important; }
+html[data-theme="night"] .vx-toggle input:checked + .vx-toggle-ui,
+html[data-theme="night"] .vx-switch.on { background: var(--tg-switch-on) !important; }
+html[data-theme="night"] .vx-toggle-ui::after { background: #ffffff !important; }
+
+/* Sheets and menus: action-sheet fill and context-menu fill. */
+html[data-theme="night"] .attach-pop.mobile-sheet,
+html[data-theme="night"] .mobile-sheet {
+  background: rgba(28, 28, 29, .8) !important;
+  border-color: var(--tg-separator) !important;
+}
+html[data-theme="night"] .ctx-menu,
+html[data-theme="night"] .context-menu {
+  background: var(--tg-menu-bg) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+}
+
+/* ══ Section 21 — chat list rows with the real class names and source metrics ══ */
+html[data-theme="night"] #cl-items .chat-item .ci-av,
+html[data-theme="night"] #cl-items .chat-item .ci-av .av {
+  width: 60px !important;
+  height: 60px !important;
+  min-width: 60px !important;
+  border-radius: 50% !important;
+}
+html[data-theme="night"] #cl-items .chat-item .ci-av .av { font-size: 22px !important; }
+html[data-theme="night"] #cl-items .chat-item .ci-name {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+html[data-theme="night"] #cl-items .chat-item .ci-last,
+html[data-theme="night"] #cl-items .chat-item .ci-last.draft,
+html[data-theme="night"] #cl-items .chat-item .ci-last.typing {
+  font-size: 15px !important;
+  color: #8d8e93 !important;
+}
+html[data-theme="night"] #cl-items .chat-item .ci-last.draft { color: #EB5545 !important; }
+html[data-theme="night"] #cl-items .chat-item .ci-time {
+  font-size: 14px !important;
+  color: #8d8e93 !important;
+}
+html[data-theme="night"] #cl-items .chat-item .ci-badge {
+  background: #EB5545 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+}
+html[data-theme="night"] #cl-items .chat-item .ci-badge.muted { background: #545458 !important; }
+html[data-theme="night"] #cl-items .chat-item .ci-surface { background: transparent !important; }
+html[data-theme="night"] #cl-items .chat-item:not(.pinned) .ci-surface {
+  box-shadow: inset 0 -1px 0 var(--tg-separator) !important;
+  border: 0 !important;
+}
+html[data-theme="night"] #cl-items .chat-item.pinned .ci-surface {
+  box-shadow: none !important;
+  background: #1C1C1D !important;
+}
+
+/* ══ Section 22 — settings rows follow the item-list order: icon (leading), text, chevron (trailing) ══ */
+html[data-theme="night"] .settings-main .set-cat .set-cat-ic,
+html[data-theme="night"] .settings-sub .set-cat .set-cat-ic { order: 0 !important; }
+html[data-theme="night"] .settings-main .set-cat .set-cat-txt,
+html[data-theme="night"] .settings-sub .set-cat .set-cat-txt { order: 1 !important; }
+html[data-theme="night"] .settings-main .set-cat .set-cat-go,
+html[data-theme="night"] .settings-sub .set-cat .set-cat-go { order: 2 !important; }
+html[data-theme="night"] .settings-main .set-cat .set-row-val { max-width: 48% !important; }

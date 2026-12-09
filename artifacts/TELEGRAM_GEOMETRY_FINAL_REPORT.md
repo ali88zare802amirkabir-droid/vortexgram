@@ -893,3 +893,48 @@ Final correction layer: `public/tg/telegram-parity.css` sections 17-18.
   the call overlay never mounts. All other 19 shots captured.
 - Asset versions: `app.js?v=285`, `tg/user-info.js?v=70`,
   `tg/telegram-parity.css?v=17`, service worker `vortex-v428`. No push.
+
+
+---
+
+## Pass 16 — source-driven tokens (Telegram-iOS) + review round
+
+Source of truth: `TelegramMessenger/Telegram-iOS` (blobless shallow clone at
+`D:\ref\Telegram-iOS`), files read with `git show HEAD:<path>`. Specs with
+`file:line` citations live in `docs/parity/`.
+
+### Values corrected against source
+- Outgoing bubble was flat `#3E88F7`; the source gradient is
+  `#61BCF9 → #0088FF` (DefaultDarkPresentationTheme.swift:568,584). Restored.
+- Incoming bubble `#1C1C1D` → `#1D1D1D` at alpha `0.9` (:524,530,546).
+- Bubble time/meta → `rgba(255,255,255,0.5)` (:562,170), links white.
+- Header / tab bar back to `rgba(29,29,29,0.9)` with a real blur plus the
+  `#545458` @0.55 hairline (:349,351); the previous flat, blur-free pass was wrong.
+- Chat list rows: avatar 60 (ChatListItem.swift:2294), title 16/600, preview 15,
+  date 14 (:2601-2604), colours `#fff`/`#8d8e93` (:491-495), pinned `#1c1c1d` (:487).
+- Search field `rgba(255,255,255,0.1)` with `#8f8f8f` placeholder (:378-380).
+- Switch `#39393d` off / `#67ce67` on (:409-411); action sheet `rgba(28,28,29,0.8)`
+  (:751); context menu `rgba(37,37,37,0.78)` (:772); destructive `#eb5545`.
+- Chat wallpaper: the four built-in night colours `#598bf6 #7a5eef #d67cff #f38b58`
+  (:334-339) darkened over `#0b0b0c`.
+- Settings rows reordered to the item-list order: icon leading, text, chevron trailing.
+
+### Review round (browser comments)
+- Bottom nav and chat header are floating capsules again (`border-radius:999px`).
+- Chat header back button is detached as its own 46px circle, outside the capsule.
+- `#cl-edit` ("ویرایش") removed from the chat list header.
+- Composer textarea scrollbar removed (`scrollbar-width:none` + webkit).
+- Profile hero rounded 18px; profile column unified (hero, action strip, info card,
+  toggle card, tabs and media grid share the 8px inset and 18px radius; rows use
+  inset hairlines) instead of loose chunks.
+
+### Verification
+- `node --check public/app.js` — clean.
+- `scripts/verify-final-panels.js` — 138/138; `scripts/test-telegram-native.js` — 111/111.
+- Screenshot pass `screenshots/parity-v283/` — 19 PNG + `computed-styles.json` +
+  `overflow.json`, packed to `screenshots/parity-v283.zip`.
+- Overflow probe across all shots: `{}` (nothing clipped or overflowing).
+- `docs/parity/diff.md`: every measured colour/type value matches the cited source line.
+- `19_call_screen` skipped: `LIVEKIT_ENABLED` is false, the call overlay never mounts.
+- Asset versions: `tg/telegram-parity.css?v=23`, `app.js?v=285`,
+  `tg/user-info.js?v=70`, service worker `vortex-v434`. No push.
