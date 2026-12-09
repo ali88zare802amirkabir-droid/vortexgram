@@ -34,8 +34,8 @@
 <link rel="stylesheet" href="tg/telegram-native.css?v=22" />
 <link rel="stylesheet" href="tg/tg-geometry.css?v=18" />
 <link rel="stylesheet" href="tg/glass.css?v=13" />
-<link rel="stylesheet" href="tg/telegram-parity.css?v=23" />
-  <script src="icons.js?v=97"></script>
+<link rel="stylesheet" href="tg/telegram-parity.css?v=24" />
+  <script src="icons.js?v=99"></script>
   <script src="design.js?v=8"></script>
 </head>
 <body>
@@ -265,10 +265,12 @@
       <div id="conv-main" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1">
         <div class="conv-top">
         <div class="conv-head">
-          <button class="icon-btn mobile-only back-btn" id="conv-back" aria-label="بازگشت"><i data-lucide="chevron-right" class="icon"></i></button>
-          <div class="av md" id="conv-av"></div>
-          <div class="ti"><div class="nm" id="conv-name"></div><div class="sub" id="conv-sub"></div></div>
-          <div class="head-actions">
+          <button class="icon-btn mobile-only back-btn tg-chrome-piece" id="conv-back" aria-label="بازگشت"><i data-lucide="chevron-right" class="icon"></i></button>
+          <div class="conv-title-pill tg-glass">
+            <div class="av md" id="conv-av"></div>
+            <div class="ti"><div class="nm" id="conv-name"></div><div class="sub" id="conv-sub"></div></div>
+          </div>
+          <div class="head-actions tg-glass">
             <button class="icon-btn" id="conv-search" title="جستجو" aria-label="جستجو در چت"><i data-lucide="search" class="icon"></i></button>
             <button class="icon-btn" id="conv-call" title="تماس صوتی" aria-label="تماس صوتی"><i data-lucide="phone" class="icon"></i></button>
 
@@ -302,16 +304,20 @@
         <div id="attach-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
         <div id="attach-pop" class="attach-pop hidden" role="menu" aria-label="پیوست فایل"></div>
         <div class="composer" id="composer">
-          <div class="tools">
-            <button class="icon-btn" id="composer-attach" title="پیوست" aria-label="پیوست فایل"><i data-lucide="paperclip" class="icon"></i></button>
-            <input type="file" id="file-input" class="hidden" />
-            <button class="icon-btn" id="composer-emoji" title="ایموجی" aria-label="انتخاب ایموجی"><i data-lucide="smile" class="icon"></i></button>
-            <button class="icon-btn" id="composer-sticker" title="استیکر" aria-label="ارسال استیکر"><i data-lucide="sticker" class="icon"></i></button>
-            <button class="icon-btn" id="composer-mic" title="ضبط صدا" aria-label="ضبط پیام صوتی"><i data-lucide="mic" class="icon"></i></button>
+          <button class="icon-btn composer-attach" id="composer-attach" title="پیوست" aria-label="پیوست فایل"><i data-lucide="paperclip" class="icon"></i></button>
+          <input type="file" id="file-input" class="hidden" />
+          <div class="composer-field" id="composer-field">
+            <textarea id="composer-input" placeholder="پیام بنویس..." rows="1"></textarea>
+            <div class="composer-field-tools">
+              <button class="icon-btn" id="composer-emoji" title="ایموجی" aria-label="انتخاب ایموجی"><i data-lucide="smile" class="icon"></i></button>
+              <button class="icon-btn" id="composer-sticker" title="استیکر" aria-label="ارسال استیکر"><i data-lucide="sticker" class="icon"></i></button>
+            </div>
+            <div id="mention-pop" class="mention-pop hidden"></div>
           </div>
-          <textarea id="composer-input" placeholder="پیام بنویس..." rows="1"></textarea>
-          <div id="mention-pop" class="mention-pop hidden"></div>
-          <button type="button" class="send-btn" id="composer-send"><i data-lucide="arrow-up" class="icon"></i></button>
+          <div class="composer-actions" id="composer-actions">
+            <button class="icon-btn" id="composer-mic" title="ضبط صدا" aria-label="ضبط پیام صوتی"><i data-lucide="mic" class="icon"></i></button>
+            <button type="button" class="send-btn" id="composer-send"><i data-lucide="arrow-up" class="icon"></i></button>
+          </div>
           <div id="rec-inline" class="rec-inline hidden">
             <button class="rec-inline-btn rec-inline-del" id="rec-inline-del" title="لغو"><i data-lucide="trash-2" class="icon"></i></button>
             <div class="rec-inline-center">
@@ -365,7 +371,7 @@
   <script src="sanitize.js?v=1"></script>
 <script src="vendor/livekit-client.umd.js?v=5"></script>
 <script src="auth-neural.js?v=4"></script>
-<script src="app.js?v=285"></script>
+<script src="app.js?v=286"></script>
 <script src="group-settings.js?v=11"></script>
 <script src="tg/group-info.js?v=42"></script>
 <script src="components/ConfirmModal.js?v=1"></script>

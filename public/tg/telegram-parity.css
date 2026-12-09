@@ -1773,22 +1773,6 @@ html[data-theme="night"] #composer {
   border-radius: 22px !important;
   align-items: flex-end !important;
 }
-html[data-theme="night"] .composer textarea,
-html[data-theme="night"] .composer textarea:focus,
-html[data-theme="night"] .composer > #composer-input,
-html[data-theme="night"] .composer > #composer-input:focus,
-html[data-theme="night"] #composer-input,
-html[data-theme="night"] #composer-input:focus {
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 8px 12px !important;
-  border-radius: 18px !important;
-  background: rgba(37, 37, 37, .95) !important;
-  border: 1px solid rgba(255, 255, 255, .1) !important;
-  color: #FFFFFF !important;
-  font-size: 17px !important;
-  line-height: 1.35 !important;
-}
 html[data-theme="night"] .composer textarea::placeholder,
 html[data-theme="night"] .composer > #composer-input::placeholder { color: rgba(255, 255, 255, .48) !important; }
 .composer > .tools > #composer-attach,
@@ -3012,3 +2996,541 @@ html[data-theme="night"] .settings-sub .set-cat .set-cat-txt { order: 1 !importa
 html[data-theme="night"] .settings-main .set-cat .set-cat-go,
 html[data-theme="night"] .settings-sub .set-cat .set-cat-go { order: 2 !important; }
 html[data-theme="night"] .settings-main .set-cat .set-row-val { max-width: 48% !important; }
+
+/* ══ Section 23 — Floating glass chrome (header, pinned, bottom bar, tab bar) ══
+   Material from Telegram-iOS: GlassBackgroundComponent (panel tint), LegacyGlassView
+   (blur + saturation matrix), GlassControlPanel (capsule = h/2, 8pt gaps).
+   Geometry from NavigationBarComponent (44pt pills, r22), ChatTitleView (44pt title
+   pill), ChatPinnedMessageTitlePanelNode (50pt pinned), ChatChannelSubscriberInputPanelNode
+   (8pt side inset, 8pt gaps). See docs/parity/*.spec.md. */
+
+html {
+  --tg-glass-bg: rgba(44, 48, 62, .56);
+  --tg-glass-blur: 24px;
+  --tg-glass-sat: 1.8;
+  --tg-glass-border: rgba(255, 255, 255, .13);
+  --tg-glass-highlight: rgba(255, 255, 255, .10);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .30);
+  --tg-chrome-fg: #ffffff;
+  --tg-chrome-fg2: rgba(255, 255, 255, .5);
+  --tg-chrome-h: 44px;
+  --tg-chrome-gap: 8px;
+  --tg-chrome-inset: 10px;
+  --tg-chrome-top: calc(8px + env(safe-area-inset-top));
+  --tg-bar-h: 44px;
+  --tg-bar-inset: 8px;
+  --cl-chrome-h: 152px;
+}
+html[data-theme="day"], html[data-theme="light"], html[data-theme="ios"] {
+  --tg-glass-bg: rgba(255, 255, 255, .64);
+  --tg-glass-border: rgba(0, 0, 0, .07);
+  --tg-glass-highlight: rgba(255, 255, 255, .6);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+  --tg-chrome-fg: #000000;
+  --tg-chrome-fg2: rgba(0, 0, 0, .45);
+}
+
+html .tg-glass,
+html[data-theme] .vx-pill,
+html[data-theme] .conv-head .conv-title-pill,
+html[data-theme] .conv-head .head-actions {
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html .tg-glass { border-radius: 999px !important; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html .tg-glass,
+  html[data-theme] .vx-pill,
+  html[data-theme] .conv-head .conv-title-pill,
+  html[data-theme] .conv-head .head-actions,
+  html[data-theme] .conv-head #conv-back.back-btn,
+  html[data-theme] .conv-top #pin-bar,
+  html[data-theme] .composer .composer-field,
+  html[data-theme] .composer .composer-attach,
+  html[data-theme] .composer .composer-actions,
+  html[data-theme] #scroll-fab {
+    background: rgba(28, 30, 38, .95) !important;
+  }
+}
+
+/* ── Header: three independent pieces, transparent space between them ── */
+html[data-theme] .conv-top {
+  padding: var(--tg-chrome-top) var(--tg-chrome-inset) 0 !important;
+  gap: var(--tg-chrome-gap) !important;
+  pointer-events: none !important;
+}
+html[data-theme] .conv-top > * { pointer-events: auto; }
+html[data-theme] .conv-head {
+  height: var(--tg-chrome-h) !important;
+  min-height: var(--tg-chrome-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: var(--tg-chrome-gap) !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html[data-theme] .conv-head #conv-back.back-btn {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  width: var(--tg-chrome-h) !important;
+  height: var(--tg-chrome-h) !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+  border-radius: 999px !important;
+  display: grid !important;
+  place-items: center;
+  color: var(--tg-chrome-fg) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .conv-head #conv-back.back-btn:active { transform: scale(.94); }
+html[data-theme] .conv-head #conv-back.back-btn .icon { width: 22px !important; height: 22px !important; }
+html[data-theme] .conv-head .conv-title-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--tg-chrome-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+html[data-theme] .conv-head .conv-title-pill .av {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  flex: none;
+  font-size: 13px !important;
+}
+html[data-theme] .conv-head .conv-title-pill .ti { flex: 1; min-width: 0; }
+html[data-theme] .conv-head .nm {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  color: var(--tg-chrome-fg) !important;
+}
+html[data-theme] .conv-head .sub {
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  color: var(--tg-chrome-fg2) !important;
+}
+html[data-theme] .conv-head .head-actions {
+  flex: 0 0 auto;
+  height: var(--tg-chrome-h);
+  padding: 0 2px;
+  margin: 0 !important;
+  gap: 0;
+  display: flex;
+  align-items: center;
+  border-radius: 999px !important;
+}
+html[data-theme] .conv-head .head-actions .icon-btn {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 999px !important;
+  color: var(--tg-chrome-fg) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html[data-theme] .conv-head .head-actions .icon-btn:active { background: rgba(255, 255, 255, .14) !important; }
+html[data-theme] .conv-head.sel-active #sel-toolbar {
+  height: var(--tg-chrome-h);
+  border-radius: 999px;
+  padding: 0 10px;
+  background: var(--tg-glass-bg);
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat));
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat));
+  border: 1px solid var(--tg-glass-border);
+  box-shadow: var(--tg-glass-shadow);
+}
+
+/* ── Pinned message: its own capsule under the header ── */
+html[data-theme] .conv-top #pin-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 50px;
+  min-height: 50px;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 6px;
+  border-radius: 999px !important;
+  overflow: hidden;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .conv-top #pin-bar.hidden { display: none !important; }
+html[data-theme] #pin-bar .pin-bar-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html[data-theme] #pin-bar .pin-bar-stripe {
+  width: 3px;
+  height: 28px;
+  border-radius: 2px;
+  flex: none;
+  background: linear-gradient(180deg, var(--tg-accent) 0 46%, rgba(62, 136, 247, .42) 46% 100%);
+}
+html[data-theme] #pin-bar .pin-bar-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  background: rgba(255, 255, 255, .08);
+}
+html[data-theme] #pin-bar .pin-bar-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html[data-theme] #pin-bar .pin-bar-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  text-align: start;
+}
+html[data-theme] #pin-bar .pin-bar-ttl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tg-accent) !important;
+}
+html[data-theme] #pin-bar .pin-bar-ttl .icon { width: 14px; height: 14px; }
+html[data-theme] #pin-bar .pin-bar-txt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--tg-chrome-fg2) !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+html[data-theme] #pin-bar .pin-bar-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] #pin-bar .pin-bar-txt .icon { width: 14px; height: 14px; flex: none; }
+html[data-theme] #pin-bar .pin-bar-nav,
+html[data-theme] #pin-bar .pin-bar-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--tg-chrome-fg) !important;
+}
+html[data-theme] #pin-bar .pin-bar-list {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--tg-chrome-fg2);
+}
+html[data-theme] #pin-bar .pin-bar-list .icon { width: 18px; height: 18px; }
+
+/* ── Message list: content runs behind the floating chrome ── */
+html[data-theme] #messages {
+  padding-top: calc(var(--tg-chrome-top) + var(--tg-chrome-h) + 14px) !important;
+  padding-bottom: calc(var(--tg-bar-h) + 28px + env(safe-area-inset-bottom)) !important;
+}
+html[data-theme] #conv-main:has(#pin-bar:not(.hidden)) #messages {
+  padding-top: calc(var(--tg-chrome-top) + var(--tg-chrome-h) + 50px + 24px) !important;
+}
+
+/* ── Bottom bar: attach circle + input capsule + send/mic circle ── */
+html[data-theme] #composer {
+  position: absolute !important;
+  inset-inline: var(--tg-bar-inset) !important;
+  bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+  z-index: 60 !important;
+  pointer-events: none;
+}
+html[data-theme] .composer > * { pointer-events: auto; }
+html[data-theme] .composer .composer-attach {
+  width: var(--tg-bar-h) !important;
+  height: var(--tg-bar-h) !important;
+  flex: 0 0 auto;
+  border-radius: 999px !important;
+  display: grid;
+  place-items: center;
+  color: var(--tg-chrome-fg) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .composer .composer-attach:active { transform: scale(.92); }
+html[data-theme] .composer .composer-attach .icon { width: 22px; height: 22px; }
+html[data-theme] .composer .composer-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tg-bar-h);
+  max-height: 140px;
+  display: flex;
+  align-items: flex-end;
+  padding: 2px 2px 2px 4px;
+  border-radius: calc(var(--tg-bar-h) / 2) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .composer .composer-field textarea,
+html[data-theme] .composer #composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 38px !important;
+  height: auto;
+  max-height: 132px !important;
+  margin: 0 !important;
+  padding: 9px 6px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  line-height: 20px !important;
+  color: var(--tg-chrome-fg) !important;
+  resize: none;
+  scrollbar-width: none;
+}
+html[data-theme] #composer-input::-webkit-scrollbar { width: 0; height: 0; }
+html[data-theme] #composer-input::placeholder { color: #8f8f8f !important; }
+html[data-theme] .composer .composer-field-tools {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  padding-bottom: 2px;
+}
+html[data-theme] .composer .composer-field-tools .icon-btn {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  color: var(--tg-chrome-fg2) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html[data-theme] .composer .composer-field-tools .icon-btn .icon { width: 21px; height: 21px; }
+/* Narrow phones keep a single accessory inside the field (Telegram drops the
+   sticker shortcut when the pill is tight). */
+@media (max-width: 719px) {
+  html[data-theme] .composer .composer-field-tools #composer-sticker { display: none !important; }
+}
+html[data-theme] .composer .composer-actions {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--tg-bar-h);
+  height: var(--tg-bar-h);
+  border-radius: 999px !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+  transition: background .18s var(--ease), border-color .18s var(--ease);
+}
+html[data-theme] .composer #composer-mic,
+html[data-theme] .composer #composer-send,
+html[data-theme] .composer .composer-actions .send-btn {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  width: 40px !important;
+  height: 40px !important;
+  flex: 0 0 auto !important;
+  display: grid !important;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  transition: opacity .16s var(--ease), transform .16s var(--ease);
+}
+html[data-theme] .composer .composer-actions .icon,
+html[data-theme] .composer #composer-mic .icon {
+  width: 21px !important;
+  height: 21px !important;
+}
+html[data-theme] .composer #composer-send .icon,
+html[data-theme] .composer .composer-actions .send-btn .icon { width: 20px !important; height: 20px !important; }
+html[data-theme] .composer.has-text .composer-actions {
+  background: linear-gradient(180deg, #61BCF9 0%, #0088FF 100%) !important;
+  border-color: transparent !important;
+}
+html[data-theme] .composer.has-text .composer-actions #composer-mic {
+  opacity: 0;
+  transform: scale(.6);
+  pointer-events: none;
+}
+html[data-theme] .composer:not(.has-text) .composer-actions .send-btn {
+  opacity: 0;
+  transform: scale(.6);
+  pointer-events: none;
+}
+
+/* Recording / locked composer: one full-width glass capsule. */
+html[data-theme] .composer.rec-mode .composer-attach,
+html[data-theme] .composer.rec-mode .composer-field,
+html[data-theme] .composer.rec-mode .composer-actions,
+html[data-theme] .composer.locked-mode .composer-attach,
+html[data-theme] .composer.locked-mode .composer-field,
+html[data-theme] .composer.locked-mode .composer-actions { display: none !important; }
+html[data-theme] .composer.rec-mode #rec-inline,
+html[data-theme] .composer.locked-mode #rec-inline {
+  flex: 1 1 auto;
+  height: var(--tg-bar-h);
+  border-radius: 999px;
+  padding: 0 6px;
+  align-items: center;
+  gap: 6px;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .composer.rec-mode #rec-inline .rec-inline-btn,
+html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px; height: 36px; }
+
+/* Reply bar and emoji sheet sit above the floating bottom bar. */
+html[data-theme] #reply-bar:not(.hidden) {
+  margin: 0 var(--tg-bar-inset) calc(var(--tg-bar-h) + 16px + env(safe-area-inset-bottom)) !important;
+  border-radius: 16px;
+  border: 1px solid var(--tg-glass-border);
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  box-shadow: var(--tg-glass-shadow);
+}
+html[data-theme] .emoji-pop:not(.hidden) {
+  margin-bottom: calc(var(--tg-bar-h) + 16px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Scroll to bottom: floating circle above the bar. */
+html[data-theme] #scroll-fab {
+  display: grid !important;
+  left: auto !important;
+  right: auto !important;
+  inset-inline-end: 12px !important;
+  bottom: calc(var(--tg-bar-h) + 26px + env(safe-area-inset-bottom)) !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 999px !important;
+  transform: none;
+  z-index: 55;
+  color: var(--tg-chrome-fg) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+  transition: opacity .18s var(--ease), transform .18s var(--ease) !important;
+}
+html[data-theme] #scroll-fab .icon { width: 20px; height: 20px; }
+html[data-theme] #scroll-fab.hidden {
+  opacity: 0 !important;
+  transform: translateY(8px) scale(.9) !important;
+  pointer-events: none !important;
+}
+html[data-theme] #scroll-fab .sf-badge {
+  background: var(--tg-badge) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+}
+
+/* ── Chat list: the top chrome blurs the list as it scrolls under it ── */
+@media (max-width: 900px) {
+  html[data-theme] #chat-list-column::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: var(--cl-chrome-h, 152px);
+    z-index: 2;
+    pointer-events: none;
+    background: rgba(29, 29, 29, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    border-bottom: 1px solid transparent;
+    transition: background .22s var(--ease), border-color .22s var(--ease), -webkit-backdrop-filter .22s var(--ease), backdrop-filter .22s var(--ease);
+  }
+  html[data-theme] #chat-list-column.is-scrolled::before {
+    background: rgba(29, 29, 29, .82);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    border-bottom-color: var(--tg-separator);
+  }
+  html[data-theme] .cl-head,
+  html[data-theme] .cl-search,
+  html[data-theme] .cl-tabs { position: relative; z-index: 3; }
+  html[data-theme] .cl-head {
+    background: transparent !important;
+    border-bottom-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] .cl-search { background: transparent !important; }
+  html[data-theme] .cl-tabs { background: transparent !important; }
+  html[data-theme] #cl-items {
+    margin-top: calc(-1 * var(--cl-chrome-h, 152px)) !important;
+    padding-top: calc(var(--cl-chrome-h, 152px) + 10px) !important;
+  }
+}
+
+/* Day theme: the list chrome is a light sheet, not a black one. */
+html[data-theme="day"] #chat-list-column.is-scrolled::before,
+html[data-theme="light"] #chat-list-column.is-scrolled::before,
+html[data-theme="ios"] #chat-list-column.is-scrolled::before {
+  background: rgba(255, 255, 255, .82);
+}

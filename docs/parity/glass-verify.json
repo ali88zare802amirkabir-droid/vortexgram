@@ -1,0 +1,475 @@
+{
+  "rows": [
+    {
+      "name": "list chrome height",
+      "expected": 152,
+      "actual": 152,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list chrome transparent at top",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list head has no own sheet",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list rows start under the chrome",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list first row clears the chrome",
+      "expected": 162,
+      "actual": 162,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list chrome gets the scroll state",
+      "expected": "is-scrolled",
+      "actual": "is-scrolled",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "list chrome opaque after scroll (alpha)",
+      "expected": 0.82,
+      "actual": 0.82,
+      "tol": 0.02,
+      "ok": true
+    },
+    {
+      "name": "list chrome blurs after scroll",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "tab bar height",
+      "expected": 62,
+      "actual": 62,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "tab bar capsule radius",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "tab bar glass blur",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "tab bar translucent (alpha)",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header piece height",
+      "expected": 44,
+      "actual": 44,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header piece height (title)",
+      "expected": 44,
+      "actual": 44,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header piece height (actions)",
+      "expected": 44,
+      "actual": 44,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header piece radius",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header gap (title<->back)",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header gap (actions<->title)",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header side inset",
+      "expected": 10,
+      "actual": 10,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header top inset",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header inner gap var",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header glass blur",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header glass translucent",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header row has no sheet of its own",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header row does not blur the page",
+      "expected": "none",
+      "actual": "none",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "header pieces are separate boxes",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned capsule height",
+      "expected": 50,
+      "actual": 50,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned capsule radius",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned capsule glass",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned stripe width",
+      "expected": 3,
+      "actual": 3,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned stripe height",
+      "expected": 28,
+      "actual": 28,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned thumbnail",
+      "expected": 34,
+      "actual": 34,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned thumbnail radius",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned title accent",
+      "expected": "rgb(62, 136, 247)",
+      "actual": "rgb(62, 136, 247)",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned text single line",
+      "expected": "nowrap",
+      "actual": "nowrap",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "pinned text ellipsis",
+      "expected": "ellipsis",
+      "actual": "ellipsis",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "composer is floating",
+      "expected": "absolute",
+      "actual": "absolute",
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "composer bottom inset",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "composer side inset",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "attach circle",
+      "expected": [
+        44,
+        44
+      ],
+      "actual": [
+        44,
+        44
+      ],
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "field height",
+      "expected": 44,
+      "actual": 44,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "field radius",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "actions circle",
+      "expected": [
+        44,
+        44
+      ],
+      "actual": [
+        44,
+        44
+      ],
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "piece gap (field<->attach)",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "piece gap (actions<->field)",
+      "expected": 8,
+      "actual": 8,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "attach glass translucent",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "field glass translucent",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "input has no own plate",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "mic visible when empty",
+      "expected": 1,
+      "actual": 1,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "send hidden when empty",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "messages top padding (pinned)",
+      "expected": 126,
+      "actual": 126,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "messages bottom padding",
+      "expected": 72,
+      "actual": 72,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "send visible when typing",
+      "expected": 1,
+      "actual": 1,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "mic hidden when typing",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "send fill is the accent gradient",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button size",
+      "expected": [
+        44,
+        44
+      ],
+      "actual": [
+        44,
+        44
+      ],
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button visible away from bottom",
+      "expected": 1,
+      "actual": 1,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button sits above the bar",
+      "expected": 70,
+      "actual": 70,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button carries the unread badge",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button glass",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "scroll button fades at the bottom",
+      "expected": 0,
+      "actual": 0,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "day glass is light (alpha)",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "day field is light (alpha)",
+      "expected": true,
+      "actual": true,
+      "tol": 0.5,
+      "ok": true
+    },
+    {
+      "name": "day header text is dark",
+      "expected": "rgb(0, 0, 0)",
+      "actual": "rgb(0, 0, 0)",
+      "tol": 0.5,
+      "ok": true
+    }
+  ],
+  "errs": [],
+  "summary": {
+    "passed": 64,
+    "total": 64
+  }
+}

@@ -3129,7 +3129,11 @@ function renderPinBar() {
   const many = msgs.length > 1;
   bar.dataset.count = String(msgs.length);
   bar.innerHTML = '<button type="button" class="pin-bar-main" data-a="jump" aria-label="رفتن به پیام سنجاق‌شده">'
-    + '<span class="pin-bar-body"><span class="pin-bar-ttl">' + ic("pin") + '<span>پیام سنجاق‌شده</span>' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span></button>"
+    + '<span class="pin-bar-stripe" aria-hidden="true"></span>'
+    + ((m.kind === "image" || m.kind === "video" || m.kind === "gif") && (m.url || m.src) ? '<span class="pin-bar-thumb" aria-hidden="true"><img src="' + escAttr(m.url || m.src) + '" alt=""></span>' : "")
+    + '<span class="pin-bar-body"><span class="pin-bar-ttl">' + ic("pin") + '<span>پیام سنجاق‌شده</span>' + (many ? ' <span class="pin-bar-count" dir="ltr">' + faNum(_pinIdx + 1) + "/" + faNum(msgs.length) + "</span>" : "") + '</span><span class="pin-bar-txt">' + pinPreview(m) + "</span></span>"
+    + (many ? '<span class="pin-bar-list" aria-hidden="true">' + ic("list") + "</span>" : "")
+    + "</button>"
     + (many ? '<button type="button" class="pin-bar-nav" data-a="prev" aria-label="سنجاق قبلی">' + ic("chevron-right") + "</button>" + '<button type="button" class="pin-bar-nav" data-a="next" aria-label="سنجاق بعدی">' + ic("chevron-left") + "</button>" : "")
     + '<button type="button" class="pin-bar-x" data-a="dismiss" aria-label="پنهان کردن نوار سنجاق">' + ic("x") + "</button>";
   applyIcons(bar);
@@ -3173,6 +3177,33 @@ function updateScrollFab() {
 $('scroll-fab').onclick = () => { scrollBottom(); };
 $('messages').addEventListener('scroll', updateScrollFab);
 try { new MutationObserver(updateScrollFab).observe($('messages'), { childList: true }); } catch (e) {}
+
+/* Chat list header: transparent at the top, glass once the list scrolls under it
+   (the source keeps the bar's material tied to the list's offset). */
+(function initClHeadGlass() {
+  const scroller = $('cl-items'), col = $('chat-list-column'), head = document.querySelector('.cl-head');
+  if (!scroller || !head) return;
+  let raf = 0;
+  const sync = () => {
+    raf = 0;
+    const on = scroller.scrollTop > 4;
+    head.classList.toggle('is-scrolled', on);
+    if (col) col.classList.toggle('is-scrolled', on);
+  };
+  /* The glass sheet must cover exactly the three chrome rows (head + search + tabs). */
+  const measure = () => {
+    if (!col) return;
+    const h = head ? head.offsetHeight : 0;
+    const search = document.querySelector('.cl-search');
+    const tabs = document.getElementById('cl-tabs');
+    const hh = h + (search ? search.offsetHeight + 8 : 0) + (tabs ? tabs.offsetHeight : 0);
+    if (hh > 20) col.style.setProperty('--cl-chrome-h', hh + 'px');
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  scroller.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+  sync();
+})();
 
 /* Back-swipe: a 20px edge strip (right in RTL) drags the chat aside and the
    list back in; past 80px it pops. A dedicated strip avoids fighting the
