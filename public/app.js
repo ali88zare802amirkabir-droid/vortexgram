@@ -2093,6 +2093,10 @@ function chatItemEl(r) {
   const time = r.lastTime ? fmt(r.lastTime) : '';
   const flags = (r.pinned ? '<span class="ci-flag pin" title="سنجاق‌شده">' + ic('pin') + '</span>' : '')
     + (r.muted ? '<span class="ci-flag mute" title="بی‌صدا">' + ic('volume-x') + '</span>' : '');
+  /* Telegram shows a draft or a live typing state in place of the preview. */
+  const draft = (typeof draftsMap === 'function' ? (draftsMap()[r.rid] || '') : '');
+  const typing = !!(state.typingRooms && state.typingRooms[r.rid]);
+  const previewText2 = draft ? ('پیش‌نویس: ' + draft) : (typing ? 'در حال نوشتن…' : r.lastMsg);
 
   const surf = document.createElement('div');
   surf.className = 'ci-surface';
@@ -2109,7 +2113,7 @@ function chatItemEl(r) {
     + '<div class="ci-body">'
     + '<div class="ci-row1"><div class="ci-name">' + esc(r.title) + tag + '</div></div>'
     + '<div class="ci-row2">' + flags
-    + '<div class="ci-last">' + esc(r.lastMsg) + '</div>'
+    + '<div class="ci-last' + (draft ? ' draft' : typing ? ' typing' : '') + '">' + esc(previewText2) + '</div>'
     + '</div></div>'
     + '<div class="ci-meta">'
     + '<div class="ci-time">' + esc(time) + '</div>'
@@ -3097,8 +3101,11 @@ function canPinMessages(rid) {
   return false;
 }
 function pinnedMsgs(rid) {
-  const globalIds = (state.pinned && state.pinned[rid]) || [];
-  const personalIds = (state.chatState && state.chatState[rid] && state.chatState[rid].pinned) || [];
+  const globalIds = Array.isArray(state.pinned && state.pinned[rid]) ? state.pinned[rid] : [];
+  /* chatState[rid].pinned doubles as the chat-list "pinned chat" boolean, so only
+     an array is a list of pinned message ids. */
+  const personalRaw = state.chatState && state.chatState[rid] && state.chatState[rid].pinned;
+  const personalIds = Array.isArray(personalRaw) ? personalRaw : [];
   const ids = globalIds.concat(personalIds.filter((x) => globalIds.indexOf(x) < 0));
   const all = ((state.rooms[rid] || {}).messages) || [];
   return ids.map((id) => all.find((m) => m.id === id)).filter(Boolean);
@@ -3437,12 +3444,9 @@ function renderMessagesBatch(messages) {
     // شمار بازدید یکتا — فقط عدد، نه هویت بیننده
     if (typeof m.views === 'number' && m.views > 0) extraMeta += '<span class="msg-views" title="تعداد بازدیدکننده">' + ic('gauge') + ' ' + m.views.toLocaleString('fa-IR') + '</span>';
     meta.innerHTML = extraMeta + ((m.edited || m.editedAt) ? '<span class="msg-ed">ویرایش‌شده</span>' + timeHtml : timeHtml);
-    /* Telegram floats the time inside the text block, so it sits at the end of
-       the last line instead of taking a line of its own. Media, polls and
-       other cards keep the meta under the card. */
-    const textOnly = (!m.kind || m.kind === 'text') && !bodyNode.querySelector('img, video, .poll, .file-row, .voice, .audio-row');
-    if (textOnly) bodyNode.appendChild(meta);
-    else bubble.appendChild(meta);
+    /* Telegram iOS keeps the time on its own line at the bubble's trailing
+       edge, never inline with the text. */
+    bubble.appendChild(meta);
     applyReplyBadge(wrap, m, rmap);
     wrap.appendChild(bubble);
     const hasReactions = (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions) && Object.keys(m.reactions).some((k) => (Array.isArray(m.reactions[k]) ? m.reactions[k].length > 0 : !!m.reactions[k])));
@@ -6131,16 +6135,13 @@ function buildAttachPopContent(pop, mobileSheet) {
     { type: 'music', icon: 'music', label: 'موسیقی' }
   ];
   if (mobileSheet) {
-    /* Telegram-mobile attachment sheet: drag handle, a camera-first media strip,
-       then a 7-tab bar whose panes swap in place. */
-    const tabs = [
-      { id: 'gallery', label: 'گالری', type: 'gallery', icon: 'image' },
-      { id: 'file', label: 'فایل', type: 'file', icon: 'file' },
-      { id: 'location', label: 'موقعیت', type: 'location', icon: 'map-pin' },
-      { id: 'article', label: 'مقاله', type: 'article', icon: 'file-text' },
-      { id: 'poll', label: 'نظرسنجی', type: 'poll', icon: 'bar-chart-2' },
-      { id: 'contact', label: 'مخاطب', type: 'contact', icon: 'user' },
-      { id: 'music', label: 'موسیقی', type: 'music', icon: 'music' }
+    /* Telegram-mobile attachment sheet: photo grid on top, one icon bar below. */
+    const barItems = [
+      { label: 'گالری', type: 'gallery', icon: 'image' },
+      { label: 'فایل', type: 'file', icon: 'file' },
+      { label: 'موقعیت', type: 'location', icon: 'map-pin' },
+      { label: 'مخاطب', type: 'contact', icon: 'user' },
+      { label: 'نظرسنجی', type: 'poll', icon: 'bar-chart-2' }
     ];
     const thumbs = [];
     try {
@@ -6150,43 +6151,18 @@ function buildAttachPopContent(pop, mobileSheet) {
         return thumbs.length >= 8;
       });
     } catch (e) {}
-    const strip = '<div class="attach-gallery" role="group" aria-label="دوربین و رسانه‌های اخیر">'
+    const grid = '<div class="attach-gallery" role="group" aria-label="دوربین و رسانه‌های اخیر">'
       + '<button type="button" class="attach-gitem attach-gcam" data-type="camera" aria-label="دوربین">' + ic('camera') + '<span>دوربین</span></button>'
-      + '<button type="button" class="attach-gitem attach-gpick" data-type="gallery" aria-label="انتخاب از گالری">' + ic('image') + '<span>گالری</span></button>'
       + thumbs.map((m) => '<button type="button" class="attach-gitem attach-gthumb" data-type="gallery" aria-label="ارسال رسانه">'
         + '<img src="' + esc(m.src) + '" alt="" loading="lazy" decoding="async">'
         + '</button>').join('')
       + '</div>';
-    const tabbar = '<div class="attach-tabs" role="tablist" aria-label="نوع پیوست">'
-      + tabs.map((t, i) => '<button type="button" class="attach-tab' + (i === 0 ? ' active' : '') + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-tab="' + t.id + '">'
+    const iconbar = '<div class="attach-tabs attach-iconbar" role="group" aria-label="نوع پیوست">'
+      + barItems.map((t) => '<button type="button" class="attach-tab" data-type="' + t.type + '">'
         + '<span class="attach-tab-ic" aria-hidden="true">' + ic(t.icon) + '</span>'
         + '<span class="attach-tab-lb">' + esc(t.label) + '</span></button>').join('')
       + '</div>';
-    const pad = (title, sub, type, icon) => '<div class="attach-pane-inner"><button type="button" class="attach-pane-action" data-type="' + type + '"><span class="attach-pane-ic">' + ic(icon) + '</span><span class="attach-pane-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button></div>';
-    const panes = tabs.map((t, i) => {
-      let body = '';
-      if (t.id === 'gallery') body = pad('ارسال از گالری', 'عکس یا ویدیو انتخاب کنید', 'gallery', 'image') + pad('دوربین', 'یک عکس یا ویدیو بگیرید', 'camera', 'camera');
-      else if (t.id === 'file') body = pad('ارسال فایل', 'هر نوع فایلی تا ۳۰ مگابایت', 'file', 'file');
-      else if (t.id === 'location') body = pad('ارسال موقعیت', 'موقعیت فعلی یا روی نقشه', 'location', 'map-pin');
-      else if (t.id === 'article') body = pad('ارسال لینک', 'پیش‌نمایش مقاله یا صفحه', 'article', 'link');
-      else if (t.id === 'poll') body = pad('ساخت نظرسنجی', 'پرسش و گزینه‌ها', 'poll', 'bar-chart-2');
-      else if (t.id === 'contact') body = pad('ارسال مخاطب', 'یک مخاطب را به اشتراک بگذارید', 'contact', 'user');
-      else if (t.id === 'music') body = pad('ارسال موسیقی', 'فایل صوتی از دستگاه', 'music', 'music');
-      return '<div class="attach-pane" role="tabpanel" data-pane="' + t.id + '"' + (i === 0 ? '' : ' hidden') + '>' + body + '</div>';
-    }).join('');
-    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>'
-      + strip
-      + tabbar
-      + '<div class="attach-panes">' + panes + '</div>';
-    pop.querySelectorAll('.attach-tab').forEach((tab) => {
-      tab.onclick = () => {
-        const id = tab.dataset.tab;
-        pop.querySelectorAll('.attach-tab').forEach((x) => { const on = x === tab; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
-        pop.querySelectorAll('.attach-pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
-        /* Seven tabs can overflow a 320px sheet; keep the chosen one visible. */
-        try { tab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
-      };
-    });
+    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>' + grid + iconbar;
   } else {
     pop.innerHTML = '<div class="attach-options" role="none">'
       + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
@@ -7406,6 +7382,13 @@ function updateMessage(d) {
 }
 let typingClearTimer = null;
 function showTyping(d) {
+  /* Track typing per room so the chat-list preview can show it too. */
+  state.typingRooms = state.typingRooms || {};
+  state._typingTimers = state._typingTimers || {};
+  clearTimeout(state._typingTimers[d.roomId]);
+  state.typingRooms[d.roomId] = !!d.on;
+  if (d.on) state._typingTimers[d.roomId] = setTimeout(() => { state.typingRooms[d.roomId] = false; scheduleChatListRefresh(80); }, 4000);
+  scheduleChatListRefresh(80);
   const sub = $('conv-sub');
   if (!sub || d.roomId !== state.room) return;
   clearTimeout(typingClearTimer);
@@ -10628,7 +10611,6 @@ function renderSettingsMain(wrap, activeCat) {
     + (me.phone ? '<div class="set-hero-sub" dir="ltr">' + esc(me.phone) + '</div>' : '')
     + '<div class="set-hero-sub" dir="ltr">@' + esc(me.username || '') + '</div>'
     + '</div>'
-    + '<button type="button" class="btn sm set-hero-edit" data-cat="profile-edit">' + ic('pencil') + '<span>ویرایش</span></button>'
     + '</section>';
 
   SETGRP_ORDER.forEach((g) => {

@@ -318,7 +318,9 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap">';
       h += '      <button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر پروفایل">';
-      h += '        <span class="vx-hero-av-ring' + (isSelf ? ' is-me' : '') + '"><span class="vx-hero-av-core" style="background:' + (u.avatar ? 'var(--surface)' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</span></span>';
+      /* The initial is always painted underneath; a photo, when present, covers it.
+         A broken image therefore falls back to the letter instead of an empty circle. */
+      h += '        <span class="vx-hero-av-ring' + (isSelf ? ' is-me' : '') + '"><span class="vx-hero-av-core" style="background:' + avGrad + '">' + escT(init) + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : '') + '</span></span>';
       if (u.online) h += '        <span class="vx-online-dot" aria-label="آنلاین"></span>';
       h += '      </button>';
       h += '    </div>';

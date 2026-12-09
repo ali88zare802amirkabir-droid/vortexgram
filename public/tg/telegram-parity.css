@@ -4,7 +4,7 @@
    and motion without touching the theme tokens of day / AMOLED / accents.
 
    Scope decisions:
-   · Exact Telegram dark values (#766AC8 sent, #182533 received, #2AABEE brand,
+   · Exact Telegram dark values (#766AC8 sent, #182533 received, #3E88F7 brand,
      #0AC630 online, #0E1621 page) apply to data-theme="night" only.
    · Other themes keep their own palette through the same --tgm-* variables.
    · The frosted chat header and the floating pill nav stay as shipped; the
@@ -31,7 +31,7 @@
 html[data-theme="night"] {
   --tgm-sent: #766AC8;
   --tgm-received: #1C2D3E;
-  --tgm-brand: #2AABEE;
+  --tgm-brand: #3E88F7;
   --tgm-online: #0AC630;
   --tgm-dot-ring: #0E1621;
   --tgm-meta-in: rgba(255, 255, 255, .4);
@@ -922,7 +922,7 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
     display: grid !important;
     place-items: center;
     border-radius: 8px !important;
-    background: #2AABEE !important;
+    background: #3E88F7 !important;
     box-shadow: none !important;
   }
   .settings-main .set-cat-ic .icon { width: 20px !important; height: 20px !important; color: #fff !important; }
@@ -949,12 +949,12 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
   }
 
   /* C4. Telegram iOS icon colours per category. */
-  .settings-main .set-cat[data-cat="profile-edit"] .set-cat-ic { background: #2AABEE !important; }
+  .settings-main .set-cat[data-cat="profile-edit"] .set-cat-ic { background: #3E88F7 !important; }
   .settings-main .set-cat[data-cat="notifications"] .set-cat-ic { background: #007AFF !important; }
   .settings-main .set-cat[data-cat="privacy"] .set-cat-ic { background: #8E8E93 !important; }
   .settings-main .set-cat[data-cat="data"] .set-cat-ic { background: #34C759 !important; }
   .settings-main .set-cat[data-cat="appearance"] .set-cat-ic,
-  .settings-main .set-cat[data-cat="skins"] .set-cat-ic { background: #2AABEE !important; }
+  .settings-main .set-cat[data-cat="skins"] .set-cat-ic { background: #3E88F7 !important; }
   .settings-main .set-cat[data-cat="general"] .set-cat-ic { background: #FF9500 !important; }
   .settings-main .set-cat[data-cat="ai"] .set-cat-ic { background: #AF52DE !important; }
   .settings-main .set-cat[data-cat="folders"] .set-cat-ic { background: #FF9500 !important; }
@@ -1416,7 +1416,7 @@ html[data-theme="night"] .vx-info-panel .vx-info-ic {
   width: 36px !important;
   height: 36px !important;
   border-radius: 8px !important;
-  background: #2AABEE !important;
+  background: #3E88F7 !important;
   color: #fff !important;
 }
 .vx-info-panel .vx-toggle {
@@ -1952,10 +1952,10 @@ html[data-theme="night"] .prof-page .prof-info-ic,
 html[data-theme="night"] .vx-info-panel .vx-info-ic { color: #FFFFFF !important; }
 html[data-theme="night"] .prof-page .prof-info-ic .icon { width: 22px !important; height: 22px !important; }
 html[data-theme="night"] .prof-page .prof-tab { font-size: 13px !important; }
-html[data-theme="night"] .prof-page .prof-tab.active { box-shadow: inset 0 -2px 0 #2AABEE !important; }
+html[data-theme="night"] .prof-page .prof-tab.active { box-shadow: inset 0 -2px 0 #3E88F7 !important; }
 html[data-theme="night"] .vx-info-panel .vx-tab { font-size: 13px !important; }
 html[data-theme="night"] .vx-info-panel .vx-tabs .active { color: #FFFFFF !important; }
-html[data-theme="night"] .vx-info-panel .vx-tab-underline { background: #2AABEE !important; }
+html[data-theme="night"] .vx-info-panel .vx-tab-underline { background: #3E88F7 !important; }
 
 /* ── Attach sheet ──────────────────────────────────────────────────────── */
 .attach-pop.mobile-sheet {
@@ -2017,11 +2017,11 @@ html[data-theme="night"] .attach-pop.mobile-sheet {
   display: grid !important;
   place-items: center;
   border-radius: 50% !important;
-  background: #2AABEE !important;
+  background: #3E88F7 !important;
   color: #FFFFFF !important;
 }
 .attach-pop.mobile-sheet .attach-tab-ic .icon { width: 24px !important; height: 24px !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="gallery"] .attach-tab-ic { background: #2AABEE !important; }
+.attach-pop.mobile-sheet .attach-tab[data-tab="gallery"] .attach-tab-ic { background: #3E88F7 !important; }
 .attach-pop.mobile-sheet .attach-tab[data-tab="file"] .attach-tab-ic { background: #FF9500 !important; }
 .attach-pop.mobile-sheet .attach-tab[data-tab="location"] .attach-tab-ic { background: #34C759 !important; }
 .attach-pop.mobile-sheet .attach-tab[data-tab="article"] .attach-tab-ic { background: #AF52DE !important; }
@@ -2035,3 +2035,652 @@ html[data-theme="night"] .attach-pop.mobile-sheet .attach-pane-action {
   border-radius: 10px !important;
   color: #FFFFFF !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   17. Accent correction (#3E88F7) and flat surfaces
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-theme="night"] {
+  --tgm-brand: #3E88F7;
+  --ios-accent: #3E88F7;
+}
+
+/* Unread badge: accent fill, white text. */
+html[data-theme="night"] .chat-item .ci-badge {
+  background: #3E88F7 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="night"] .chat-item .ci-badge.muted {
+  background: #666666 !important;
+  color: #000000 !important;
+}
+
+/* Nav / tab badges are red, not accent. */
+html[data-theme="night"] .vx-pill-badge {
+  background: #EB5545 !important;
+  color: #FFFFFF !important;
+  border-color: #1C1C1D !important;
+}
+
+/* Send button: accent circle, white arrow. */
+html[data-theme="night"] .composer #composer-send,
+html[data-theme="night"] .composer .send-btn {
+  background: #3E88F7 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="night"] .composer #composer-send .icon,
+html[data-theme="night"] .composer #composer-send svg {
+  color: #FFFFFF !important;
+}
+
+/* Nav buttons, selected tab, links, profile values, attach icons. */
+html[data-theme="night"] .cl-head .icon-btn,
+html[data-theme="night"] .cl-head .cl-edit,
+html[data-theme="night"] .conv-head .icon-btn { color: #3E88F7 !important; }
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"],
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"] .lb,
+html[data-theme="night"] .vx-pill-btn[aria-selected="true"] .icon { color: #3E88F7 !important; }
+html[data-theme="night"] .bubble a { color: #3E88F7 !important; }
+html[data-theme="night"] .vx-info-value,
+html[data-theme="night"] .prof-info-body small { color: #3E88F7 !important; }
+html[data-theme="night"] .attach-pop.mobile-sheet .attach-tab-ic { background: #3E88F7 !important; }
+
+/* ── Chat list ─────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* Folder tabs: plain text with an accent underline, no pills or strip. */
+  #cl-tabs {
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 16px !important;
+    gap: 22px !important;
+    background: transparent !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+  }
+  .vx-folder,
+  .vx-folder-add {
+    position: relative;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    color: #8D8E93 !important;
+  }
+  html[data-theme="night"] .vx-folder[aria-selected="true"] {
+    background: transparent !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+  }
+  .vx-folder[aria-selected="true"]::after {
+    content: "" !important;
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: #3E88F7;
+  }
+  .vx-folder .cnt {
+    background: transparent !important;
+    color: inherit !important;
+    font-size: 13px !important;
+    opacity: .7;
+  }
+  .vx-folder-add { width: 44px !important; color: #8D8E93 !important; }
+
+  /* Pinned rows: full width, flat block, square corners. */
+  #cl-items { padding: 0 !important; }
+  .chat-item,
+  .chat-item.active { width: 100% !important; margin: 0 !important; }
+  .chat-item.pinned,
+  .chat-item.pinned .ci-surface {
+    border-radius: 0 !important;
+    background: #1C1C1D !important;
+    background-image: none !important;
+    margin: 0 !important;
+  }
+  .chat-item .ci-surface { border-radius: 0 !important; }
+  .chat-item .ci-time { display: block !important; }
+
+  /* Draft and typing previews. */
+  html[data-theme="night"] .chat-item .ci-last.draft { color: #DD4B39 !important; }
+  html[data-theme="night"] .chat-item .ci-last.typing { color: #3E88F7 !important; }
+}
+
+/* ── Thread ───────────────────────────────────────────────────────────── */
+/* Outgoing on the physical right, incoming on the physical left, in RTL too. */
+html[dir="rtl"] .msg.mine {
+  align-self: flex-start !important;
+  align-items: flex-start !important;
+}
+html[dir="rtl"] .msg:not(.mine) {
+  align-self: flex-end !important;
+  align-items: flex-end !important;
+}
+html[data-theme="night"] .msg > .bubble,
+html[data-theme="night"] #messages .msg > .bubble { border: 0 !important; }
+
+/* Tail: outgoing bottom-right, incoming bottom-left in RTL. */
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  left: auto !important;
+  right: -8px !important;
+  border-right: 0 !important;
+  border-left: 8px solid #0088FF !important;
+  border-top: 8px solid transparent !important;
+}
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  right: auto !important;
+  left: -8px !important;
+  border-left: 0 !important;
+  border-right: 8px solid rgba(29, 29, 29, .9) !important;
+  border-top: 8px solid transparent !important;
+}
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble { border-radius: 18px 18px 4px 18px !important; }
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble { border-radius: 18px 18px 18px 4px !important; }
+
+/* Time: its own line at the trailing edge, 4px gap, never inline. */
+html[data-theme="night"] .msg:not(:has(.media)) > .bubble > .msg-meta {
+  float: none !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  width: 100% !important;
+  margin: 4px 0 0 !important;
+  padding: 0 4px 0 0 !important;
+  clear: both !important;
+}
+html[data-theme="night"] .msg .msg-meta .msg-time { font-size: 12px !important; line-height: 16px !important; }
+html[data-theme="night"] .msg .msg-meta .msg-time .icon,
+html[data-theme="night"] .msg .msg-meta .msg-time svg { width: 11px !important; height: 8px !important; }
+
+/* Full-width chat header instead of the floating pill. */
+@media (max-width: 767px) {
+  .conv-top {
+    padding: env(safe-area-inset-top) 0 0 !important;
+    gap: 0 !important;
+  }
+  .conv-head {
+    width: 100% !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(84, 84, 88, .55) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: rgba(29, 29, 29, .9) !important;
+  }
+  #messages { padding-top: calc(64px + env(safe-area-inset-top)) !important; }
+}
+
+/* ── Settings ─────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .settings-main .set-grp { display: none !important; }
+  .settings-main .set-hero-edit { display: none !important; }
+  .settings-main .set-profile-hero {
+    background: #1D1D1D !important;
+    border-radius: 0 !important;
+  }
+  .settings-main .set-hero-av,
+  .settings-main .set-hero-av .av {
+    border: 0 !important;
+    box-shadow: none !important;
+    background-clip: padding-box !important;
+  }
+  .settings-main .set-hero-av { background: transparent !important; }
+  /* One search pill: the wrapper is the flat header strip, the input is the pill. */
+  .settings-main .set-search {
+    margin: 0 !important;
+    padding: 8px 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #1D1D1D !important;
+    box-shadow: none !important;
+  }
+  .settings-main .set-search input {
+    height: 36px !important;
+    border-radius: 10px !important;
+    border: 0 !important;
+    background: #272728 !important;
+    box-shadow: none !important;
+  }
+  .settings-main .set-cat-txt {
+    align-items: flex-start !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+    text-align: start !important;
+  }
+  .settings-main .set-cat-txt b {
+    text-align: start !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .settings-main .set-row-val {
+    margin-inline-start: auto !important;
+    margin-inline-end: 8px !important;
+    max-width: 52% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: end !important;
+  }
+  .settings-main .set-cat-go { margin-inline-start: 0 !important; }
+}
+
+/* ── Profile (other) ──────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .tg-panel-new.vx-info-panel,
+  .vx-info-panel {
+    inset: 0 !important;
+    margin: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .tg-panel-new.vx-info-panel .vx-info-topbar { border-radius: 0 !important; }
+  body.tg-open .tg-panel-new.vx-info-panel { box-shadow: none !important; }
+  html[data-theme="night"] .vx-info-panel { background: #000000 !important; }
+  html[data-theme="night"] .vx-info-panel .vx-info-scroll { background: #000000 !important; }
+  html[data-theme="night"] .vx-info-panel .vx-info-topbar {
+    background: #1C1C1D !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero { background: #1C1C1D !important; background-image: none !important; }
+  html[data-theme="night"] .vx-info-panel .vx-card,
+  html[data-theme="night"] .vx-info-panel .vx-info-card,
+  html[data-theme="night"] .vx-info-panel .vx-action-card { background: #1C1C1D !important; background-image: none !important; }
+  html[data-theme="night"] .vx-info-panel .vx-info-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    min-height: 56px !important;
+    padding: 8px 16px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-ic { display: none !important; }
+  html[data-theme="night"] .vx-info-panel .vx-info-main {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    width: 100% !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-label { font-size: 12px !important; line-height: 16px !important; color: #8D8E93 !important; }
+  html[data-theme="night"] .vx-info-panel .vx-info-value { font-size: 17px !important; line-height: 22px !important; color: #3E88F7 !important; }
+  .vx-info-panel .vx-hero-av-core {
+    position: relative !important;
+    display: grid !important;
+    place-items: center;
+    overflow: hidden !important;
+    font-weight: 600;
+  }
+  .vx-info-panel .vx-hero-av-core img {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+}
+
+/* ── Attach sheet ─────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .attach-pop.mobile-sheet {
+    padding: 0 0 calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+  .attach-pop.mobile-sheet .attach-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 16px !important;
+    padding: 12px 16px 4px !important;
+    overflow-x: auto !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .attach-pop.mobile-sheet .attach-tab {
+    width: 72px !important;
+    min-width: 72px !important;
+    border: 0 !important;
+    border-bottom: 0 !important;
+    text-decoration: none !important;
+    background: transparent !important;
+  }
+  .attach-pop.mobile-sheet .attach-tab::after { display: none !important; content: none !important; }
+  .attach-pop.mobile-sheet .attach-tab-ic { background: #3E88F7 !important; }
+  .attach-pop.mobile-sheet .attach-tab-lb { margin-top: 0 !important; line-height: 14px !important; }
+  .attach-pop.mobile-sheet .attach-gitem {
+    border-radius: 4px !important;
+    background: #1C1C1D !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   18. Final pixel corrections — flat surfaces, real Telegram iOS layout
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Chat list: folders are plain text tabs with an accent underline ───── */
+html[data-theme="night"] .cl-tabs-wrap,
+.cl-tabs-wrap {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .vx-folder,
+html[data-theme="night"] .vx-folder-add {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .vx-folder::before,
+html[data-theme="night"] .vx-folder::after,
+html[data-theme="night"] .vx-folder-add::after {
+  display: none !important;
+  content: none !important;
+  background: transparent !important;
+}
+html[data-theme="night"] .vx-folder[aria-selected="true"]::after {
+  display: block !important;
+  content: "" !important;
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: #3E88F7 !important;
+}
+html[data-theme="night"] .vx-folder { color: #8D8E93 !important; }
+html[data-theme="night"] .vx-folder[aria-selected="true"] { color: #FFFFFF !important; }
+html[data-theme="night"] .vx-folder .cnt,
+html[data-theme="night"] .vx-folder[aria-selected="true"] .cnt {
+  background: transparent !important;
+  color: inherit !important;
+}
+#cl-tabs { gap: 18px !important; padding: 0 12px !important; }
+
+/* Rows are full-bleed; no leftover active bar. */
+#cl-items { padding: 0 !important; }
+.chat-item,
+.chat-item.active {
+  width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+.chat-item.active::before { content: none !important; display: none !important; }
+.chat-item.pinned,
+.chat-item.pinned .ci-surface {
+  border-radius: 0 !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+}
+
+/* Chat-list draft preview uses Telegram's red, not brown/orange. */
+html[data-theme="night"] .chat-item .ci-last.draft { color: #EB5545 !important; }
+
+/* ── Bottom tab bar: full width, flat, hairline on top ─────────────────── */
+html[data-theme="night"] .vx-pill {
+  inset-inline: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: auto !important;
+  min-height: 54px !important;
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-top: 1px solid #2C2C2E !important;
+  border-radius: 0 !important;
+  background: #1C1C1D !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .vx-pill-ind { display: none !important; }
+html[data-theme="night"] .vx-pill-btn { border-radius: 0 !important; background: transparent !important; }
+
+/* ── Thread: flat fills, tails, header, composer ──────────────────────── */
+html[data-theme="night"] .msg.mine:not(:has(.media)) > .bubble,
+html[data-theme="night"] #messages .msg.mine:not(:has(.media)) > .bubble {
+  background: #3E88F7 !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .msg:not(.mine):not(:has(.media)) > .bubble,
+html[data-theme="night"] #messages .msg:not(.mine):not(:has(.media)) > .bubble {
+  background: #1C1C1D !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  border-left-color: #3E88F7 !important;
+  border-right-color: transparent !important;
+}
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-last:not(:has(.media)) > .bubble::before,
+html[dir="rtl"][data-theme="night"] .msg:not(.mine).grp-only:not(:has(.media)) > .bubble::before {
+  border-right-color: #1C1C1D !important;
+  border-left-color: transparent !important;
+}
+html[data-theme="night"] .conv-head,
+html[data-theme="night"] .cl-head {
+  background: #1C1C1D !important;
+  background-image: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .composer,
+html[data-theme="night"] #composer,
+html[data-theme="night"] .composer:focus-within,
+html[data-theme="night"] #composer:focus-within {
+  background: #1C1C1D !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .composer #composer-input,
+html[data-theme="night"] #composer-input {
+  background: #2C2C2E !important;
+  border: 0 !important;
+}
+html[data-theme="night"] .view-head {
+  background: #1D1D1D !important;
+  background-image: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="night"] .conv-head .icon-btn,
+html[data-theme="night"] .cl-head .icon-btn,
+html[data-theme="night"] .view-head .icon-btn { color: #3E88F7 !important; }
+
+/* ── Settings: flat #1C1C1D cards, single-line rows, value at trailing ── */
+@media (max-width: 767px) {
+  .view-body:has(.settings-main),
+  .view-body:has(.settings-sub) { padding: 0 !important; }
+  .settings-main .set-cat-txt {
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+  .settings-main .set-cat-txt b { flex: 0 1 auto; min-width: 0; }
+  .settings-main .set-row-val {
+    margin-inline-start: auto !important;
+    margin-inline-end: 6px !important;
+    max-width: 55% !important;
+    text-align: end !important;
+  }
+}
+html[data-theme="night"] .settings-main .set-profile-hero { background: #1C1C1D !important; background-image: none !important; }
+html[data-theme="night"] .settings-main .set-rows {
+  background: #1C1C1D !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ── Profile: no ring, flat blocks, label above value, flat tabs/tiles ── */
+@media (max-width: 767px) {
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-ring {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    width: 100px !important;
+    height: 100px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-core {
+    background: #3E88F7 !important;
+    background-image: none !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-main .vx-info-label { order: 1; }
+  html[data-theme="night"] .vx-info-panel .vx-info-main .vx-info-value { order: 2; }
+  html[data-theme="night"] .vx-info-panel .vx-tabs-sticky {
+    background: #000000 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #1C1C1D !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-tabs { background: transparent !important; border: 0 !important; }
+  html[data-theme="night"] .vx-info-panel .vx-media-tile {
+    background: #1C1C1D !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .vx-info-topbar button,
+  html[data-theme="night"] .vx-info-topbar .icon-btn { color: #3E88F7 !important; }
+}
+
+/* ── Attach sheet: photo grid fits, one flat icon bar ─────────────────── */
+@media (max-width: 767px) {
+  .attach-pop.mobile-sheet .attach-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 8px 12px !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  .attach-pop.mobile-sheet .attach-gitem {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: #1C1C1D !important;
+  }
+  .attach-pop.mobile-sheet .attach-gcam { background: #1C1C1D !important; color: #8D8E93 !important; }
+  .attach-pop.mobile-sheet .attach-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    padding: 8px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+    overflow: visible !important;
+    justify-content: space-between !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .attach-pop.mobile-sheet .attach-tab {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 78px !important;
+  }
+  .attach-pop.mobile-sheet .attach-tab-lb { font-size: 11px !important; line-height: 13px !important; }
+}
+
+/* Settings: keep hidden search panels collapsed and tighten the top gap. */
+.settings-main #set-search-results[hidden],
+.settings-main .set-search-empty[hidden] { display: none !important; }
+.settings-main #set-default { padding-top: 8px !important; }
+
+/* True-black surfaces, even where an older navy wash was defined. */
+html[data-theme="night"] #conversation,
+html[data-theme="night"] #conversation.chat-open {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+html[data-theme="night"] .profile-view { background: #000000 !important; }
+html[data-theme="night"] .profile-view .profile-hero {
+  background: #1C1C1D !important;
+  background-image: none !important;
+}
+html[data-theme="night"] .profile-view .profile-bg::after { background: linear-gradient(transparent 35%, #000000) !important; }
+
+/* Profile: flat avatar (no story ring), toggle rows laid out as a real row. */
+@media (max-width: 767px) {
+  html[data-theme="night"] .vx-info-panel .vx-hero-av,
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-ring,
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-core {
+    width: 100px !important;
+    height: 100px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-ring::before,
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-ring::after {
+    background: none !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    content: none !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-core {
+    box-shadow: none !important;
+    border: 0 !important;
+    background: #3E88F7 !important;
+    background-image: none !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-row.vx-info-row-toggle {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    overflow: hidden !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-row-toggle .vx-info-main {
+    flex: 1 1 auto !important;
+    width: auto !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-row-toggle .vx-toggle { margin-inline-start: auto !important; }
+  html[data-theme="night"] .vx-info-panel .vx-tab-count,
+  html[data-theme="night"] .vx-info-panel .vx-tab-count[data-count] {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    color: #8D8E93 !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-tab.active .vx-tab-count { color: #8D8E93 !important; }
+  html[data-theme="night"] .vx-info-panel .vx-tab-fade { display: none !important; }
+}
+
+/* Attach sheet hugs its content instead of leaving an empty 40vh tail. */
+.attach-pop.mobile-sheet { min-height: 0 !important; }

@@ -840,3 +840,56 @@ floating pill nav stay as shipped, per the scope decision.
   service worker `vortex-v417`. No push performed.
 
 
+
+
+---
+
+## Pass 15 - accent #3E88F7 sweep, flat surfaces, real iOS layout
+
+Final correction layer: `public/tg/telegram-parity.css` sections 17-18.
+
+### Accent and surfaces
+- Single accent `#3E88F7` for unread badges, send button, nav/header buttons,
+  selected tab, links, profile info values and attach icons. Tab/nav badges are
+  `#EB5545`. No `#2AABEE` left in `public/` (grep: 0 hits), no navy strip,
+  no glass blur on header, composer, tab bar, profile tabs or chat cards.
+- Outgoing bubble is flat `#3E88F7` (gradient removed), incoming flat
+  `#1C1C1D`, both without border or shadow. Tail colours follow the flat fills.
+- Chat list: `#000` page, `#1D1D1D` header, folder strip transparent, labelled
+  text tabs with a 2px `#3E88F7` underline, pinned rows full-bleed `#1C1C1D`.
+- Bottom tab bar is full width, flat `#1C1C1D`, 1px `#2C2C2E` top hairline as
+  in iOS (the floating glass pill and its sliding accent indicator are gone).
+- Settings: `#1D1D1D` header, single search pill, single-line 52px rows with the
+  value pushed to the trailing edge, `#1C1C1D` cards.
+- Profile (other/group): full-screen panel, flat `#3E88F7` avatar with the
+  initial letter (story ring and its nav navy-glow removed), info rows show a
+  12px `#8D8E93` label above a 17px accent value, toggle rows keep a real row
+  layout, tabs strip flat black with plain count values, media tiles `#1C1C1D`.
+- Attach sheet: photo grid only (no list rows), `repeat(3, minmax(0,1fr))`
+  square tiles, one icon bar (Gallery, File, Location, Contact, Poll) with all
+  icons on the accent, no underline over labels, sheet height hugs its content.
+
+### Measured on the 390x844, DPR 2, night, RTL build
+- outgoing bubble `rgb(62,136,247)`, background-image none, radius
+  `18px 18px 4px`, tail bottom-right; incoming `rgb(28,28,29)`, tail
+  bottom-left, bubble border 0 and box-shadow none on both.
+- time block is a flex row inside the bubble, 4px above the bubble padding, at
+  the trailing edge (never inline with text).
+- chat header / composer / tab bar `rgb(28,28,29)`; settings header and search
+  strip `rgb(29,29,29)`; profile labels `#8D8E93`, values `#3E88F7`.
+- attach grid 3 x 120px square cells inside 390px, icon bar 5 x 71px (no
+  horizontal scroll: scrollWidth === clientWidth).
+- overflow probe across all 19 shots: empty object (no clipped or overflowing
+  element flagged).
+
+### Verification
+- `node --check public/app.js` - clean
+- `scripts/verify-final-panels.js` - **138/138**
+- `scripts/test-telegram-native.js` - **111/111**
+- Screenshot pass `screenshots/parity-v283/` (19 PNG) +
+  `computed-styles.json` + `overflow.json`, packed as
+  `screenshots/parity-v283.zip`.
+- `19_call_screen` skipped: `LIVEKIT_ENABLED` is false in this environment, so
+  the call overlay never mounts. All other 19 shots captured.
+- Asset versions: `app.js?v=285`, `tg/user-info.js?v=70`,
+  `tg/telegram-parity.css?v=17`, service worker `vortex-v428`. No push.
