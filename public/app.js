@@ -1415,6 +1415,9 @@ function updateBottomNav() {
 }
 function switchNav(id) {
   state.nav = id;
+  /* A profile panel can be stacked above the shell; close it before routing so
+     "settings" never renders behind (or instead of) the profile. */
+  try { if (window.VXUserInfo && window.VXUserInfo.close) window.VXUserInfo.close(); } catch (e) {}
   updateBottomNav();
   if (id === 'settings') {
     // Restore from URL if present, otherwise default to main
@@ -2073,7 +2076,7 @@ async function loadExploreRow(row) {
 function chatItemEl(r) {
   const it = document.createElement('div');
   const unread = (r.unread || 0) > 0;
-  it.className = 'chat-item swipe' + (state.room === r.rid ? ' active' : '') + (unread ? ' unread' : '');
+  it.className = 'chat-item swipe' + (state.room === r.rid ? ' active' : '') + (unread ? ' unread' : '') + (r.pinned ? ' pinned' : '');
   it.dataset.roomId = r.rid;
 
   let avSrc = null, kindIcon = null;
@@ -6155,7 +6158,9 @@ function buildAttachPopContent(pop, mobileSheet) {
         + '</button>').join('')
       + '</div>';
     const tabbar = '<div class="attach-tabs" role="tablist" aria-label="نوع پیوست">'
-      + tabs.map((t, i) => '<button type="button" class="attach-tab' + (i === 0 ? ' active' : '') + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-tab="' + t.id + '">' + esc(t.label) + '</button>').join('')
+      + tabs.map((t, i) => '<button type="button" class="attach-tab' + (i === 0 ? ' active' : '') + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-tab="' + t.id + '">'
+        + '<span class="attach-tab-ic" aria-hidden="true">' + ic(t.icon) + '</span>'
+        + '<span class="attach-tab-lb">' + esc(t.label) + '</span></button>').join('')
       + '</div>';
     const pad = (title, sub, type, icon) => '<div class="attach-pane-inner"><button type="button" class="attach-pane-action" data-type="' + type + '"><span class="attach-pane-ic">' + ic(icon) + '</span><span class="attach-pane-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button></div>';
     const panes = tabs.map((t, i) => {

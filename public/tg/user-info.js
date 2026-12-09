@@ -354,7 +354,9 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       if (uname) {
         infoRows += infoRowHTML('at-sign', 'نام کاربری', '@' + uname, 'ltr', true);
       }
-       infoRows += infoRowHTML('link', 'لینک پروفایل', location.origin + '/user/' + encodeURIComponent(username), 'ltr', true);
+       /* Show only the public path: the dev origin (localhost:3100) is not
+          part of the user's identity. */
+       infoRows += infoRowHTML('link', 'لینک پروفایل', '/user/' + encodeURIComponent(username), 'ltr', true);
       if (u.bio) {
         infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
       }
@@ -1419,7 +1421,7 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     });
   })();
 
-window.VXUserInfo = { open: openUserInfo };
+window.VXUserInfo = { open: openUserInfo, close: doClose };
 // Shared with group/channel info so every peer gets the same mute sheet.
 window.VXInfoMute = { open: openMuteSheetFor, apply: applyMute, mutedNow: mutedNow };
 
