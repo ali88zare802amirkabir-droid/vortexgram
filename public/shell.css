@@ -136,8 +136,7 @@
   padding: 6px;
   border-radius: calc(var(--vx-pill-h) / 2);
   background: var(--vx-glass-bg);
-  border: 1px solid var(--vx-glass-brd);
-  box-shadow: var(--vx-elev-3);
+  border: 1px solid var(--vx-glass-brd); box-shadow: none;
   -webkit-backdrop-filter: var(--vx-glass-filter);
   backdrop-filter: var(--vx-glass-filter);
   pointer-events: auto;
@@ -152,8 +151,7 @@
   left: 0; right: auto;
   border-radius: calc(var(--vx-pill-h) / 2 - 6px);
   background: rgba(var(--primary-rgb), .16);
-  border: 1px solid rgba(var(--primary-rgb), .22);
-  box-shadow: inset 0 1px 0 rgba(var(--white-rgb),.10);
+  border: 1px solid rgba(var(--primary-rgb), .22); box-shadow: none;
   transform: translateX(0);
   will-change: transform, width;
   transition: transform 320ms var(--vx-spring), width 320ms var(--vx-spring);
@@ -200,8 +198,7 @@
   border-radius: 8px;
   background: var(--danger); color: var(--pure-white);
   font-size: 9.5px; font-weight: 800; line-height: 16px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--surface-container-high);
+  text-align: center; box-shadow: none;
 }
 .vx-pill-badge[hidden] { display: none; }
 
@@ -291,8 +288,7 @@
   #nav-sidebar .nav-item .icon { width: 21px; height: 21px; }
   #nav-sidebar .nav-item .label { font-size: 10px; line-height: 1.1; text-align: center; }
   #nav-sidebar .nav-item.active {
-    background: rgba(var(--primary-rgb), .14);
-    box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .20);
+    background: rgba(var(--primary-rgb), .14); box-shadow: none;
   }
   /* Collapsed rail hides text, keeps icons — the classic desktop pattern. */
   #nav-sidebar:not(.expanded) .nav-item .label,
@@ -383,8 +379,7 @@ body.vx-room-open .vx-pill {
    ride on the tab so the bar doubles as a triage surface. */
 .cl-tabs-wrap {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--surface-container-low) 78%, transparent);
+  overflow: hidden; background: none;
 }
 #cl-tabs {
   padding: 2px 4px 0;
@@ -400,8 +395,8 @@ body.vx-room-open .vx-pill {
   position: absolute; top: 0; bottom: 0; width: 24px; z-index:var(--z-local-3); pointer-events: none;
   opacity: 0; transition: opacity .18s ease;
 }
-.cl-tab-fade-left { inset-inline-start: 0; background: linear-gradient(90deg, var(--surface-container-low) 0%, rgba(0,0,0,0) 100%); }
-.cl-tab-fade-right { inset-inline-end: 0; background: linear-gradient(270deg, var(--surface-container-low) 0%, rgba(0,0,0,0) 100%); }
+.cl-tab-fade-left { inset-inline-start: 0; background: none; }
+.cl-tab-fade-right { inset-inline-end: 0; background: none; }
 .cl-tab-fade.is-visible { opacity: 1; }
 #cl-tabs::-webkit-scrollbar { display: none; }
 .vx-folder {
@@ -456,8 +451,7 @@ body.vx-room-open .vx-pill {
   flex: none;
   width: 30px; height: 30px;
   margin: 3px 6px;
-  display: grid; place-items: center;
-  border: 1px dashed var(--border-hover);
+  display: grid; place-items: center; border: 1px solid var(--border-hover);
   border-radius: 9px;
   background: transparent;
   color: var(--outline);
@@ -547,10 +541,8 @@ body.vx-room-open .vx-pill {
   border-radius: 999px;
   font-size: 11px; font-weight: 700;
   font-variant-numeric: tabular-nums;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, var(--primary-500, #4f7cff), var(--primary-600, #2f54eb));
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(79,124,255,0.28);
+  display: inline-flex; align-items: center; justify-content: center; background: var(--tg-surface);
+  color: var(--vx-p-ffffff); box-shadow: none;
 }
 .ci-badge.muted { background: var(--outline); color: var(--surface-container-lowest); box-shadow: none; }
 .ci-flag { color: var(--outline); flex: none; display: inline-flex; }
@@ -711,7 +703,7 @@ button.set-cat {
 .set-cat:focus-visible { outline: 2px solid rgba(var(--primary-rgb), .75); outline-offset: 2px; }
 .set-cat.active, .set-cat[aria-current="true"] {
   background: var(--surface-active, var(--state-active, rgba(var(--primary-rgb), .12))) !important;
-  border-inline-start: 2px solid var(--primary, #3390ec) !important;
+  border-inline-start: 2px solid var(--primary, var(--vx-p-3390ec)) !important;
   border-color: var(--border);
   padding-inline-start: calc(var(--set-row-px, 16px) - 2px);
 }
@@ -740,10 +732,7 @@ button.set-cat.danger {
   width: 100%; box-sizing: border-box;
   text-align: start; font: inherit; color: inherit;
   padding: 10px 12px; border-radius: var(--set-card-radius, 12px);
-  border: 1px solid var(--border);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, transparent), transparent 62%),
-    var(--surface-container);
+  border: 1px solid var(--border); background: none;
   cursor: pointer;
   transition: border-color .16s var(--vx-ease), background-color .16s var(--vx-ease);
 }
@@ -907,8 +896,7 @@ body, #app, #chat-list-column, #conversation {
   border: 1px solid var(--vx-glass-stroke-strong);
   background: var(--vx-glass-bg, var(--surface-container));
   -webkit-backdrop-filter: var(--vx-glass-filter);
-  backdrop-filter: var(--vx-glass-filter);
-  box-shadow: var(--vx-shadow-4), var(--vx-glass-inner);
+  backdrop-filter: var(--vx-glass-filter); box-shadow: none;
   overflow: hidden;
   animation: vxPaletteIn var(--vx-dur-3) var(--vx-ease-decelerate);
 }
@@ -1072,7 +1060,7 @@ button.set-action .icon { width: 17px; height: 17px; }
 [dir="ltr"] .set-select { background-position: right 12px center; }
 .set-select:hover { border-color: var(--primary); }
 .set-select:focus,
-.set-select:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .18); }
+.set-select:focus-visible { outline: none; border-color: var(--primary); box-shadow: none; }
 .set-select option { background: var(--surface-container-high); color: var(--on-surface); font-size: 14px; }
 @media (max-width: 520px) {
   .set-select { max-width: 58%; min-width: 96px; font-size: 12.5px; }
@@ -1102,7 +1090,7 @@ a.settings-row.set-link .icon { width: 15px; height: 15px; margin-inline-start: 
 @keyframes vxSetHitFlash { 0%, 100% { background-color: transparent; } 30% { background-color: var(--primary-muted); } }
 .set-hit-flash { animation: vxSetHitFlash 1.4s var(--vx-ease); border-radius: var(--radius-lg); }
 @media (prefers-reduced-motion: reduce) {
-  .set-hit-flash { animation: none; box-shadow: inset 0 0 0 2px var(--primary); }
+  .set-hit-flash { animation: none; box-shadow: none; }
 }
 
 
@@ -1113,8 +1101,7 @@ a.settings-row.set-link .icon { width: 15px; height: 15px; margin-inline-start: 
   gap: 16px;
   padding: 16px 18px;
   margin: 4px 0 12px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--primary, #4f7cff) 14%, transparent), transparent 60%), var(--surface, var(--surface-container));
+  border-radius: 18px; background: none;
   border: 1px solid var(--border-soft, var(--border));
   cursor: pointer;
 }

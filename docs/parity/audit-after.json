@@ -1,0 +1,9893 @@
+{
+  "totals": {
+    "colours": 907,
+    "colourUses": 1314,
+    "gradients": 102,
+    "glows": 26,
+    "radii": 83,
+    "fontSizes": 84,
+    "fontWeights": 21,
+    "dashed": 0
+  },
+  "colours": [
+    {
+      "value": "rgba(var(--primary-rgb)",
+      "count": 90,
+      "files": [
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--black-rgb)",
+      "count": 70,
+      "files": [
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--white-rgb)",
+      "count": 40,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "#ffffff",
+      "count": 39,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000",
+      "count": 12,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0088ff",
+      "count": 9,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3e88f7",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#67ce67",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8d8e93",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8e8e93",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eb5545",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff3b30",
+      "count": 7,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#35c759",
+      "count": 6,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--primary-rgb,80,120,255)",
+      "count": 6,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "#14b8a6",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1c1d",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d1d1d@0.9",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#313135",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#545458@0.55",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#61bcf9",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b5cf6",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ec4899",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.1",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.5",
+      "count": 5,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c8c7cc",
+      "count": 4,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e1ffc7",
+      "count": 4,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e5e5ea",
+      "count": 4,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f09a37",
+      "count": 4,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.06",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.14",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.3",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1b1b1b",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2c2c2e",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2c303e@0.56",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#39393d",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3e88f7@0.14",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#98989e",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.13",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.64",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.75",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.8",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.94",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.95",
+      "count": 3,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--success-rgb)",
+      "count": 3,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "#000000@0.15",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@NaN",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#004bad",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0088ff@0.12",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#008c09@0.8",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00c900",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1c1d@0.92",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#252525@0.92",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#28b772",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#598bf6",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6d6d72",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#77828c",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7a5eef",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d67cff",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e9e9ea",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#efeff4",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f2f2f2@0.9",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f2f2f7",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f38b58",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f8f8f8",
+      "count": 2,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--danger-rgb,244,63,94)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--primary-rgb,110,168,254)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--warning-rgb)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "#000000@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.13",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.44",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.48",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.56",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.58",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.65",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.75",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.78",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#000000@0.95",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#002018",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00352f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#007aff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00897b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00897b@0.03",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00897b@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00a85a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00d4ff@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00e676",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#00e676@0.34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#02040a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#02060c@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#02060c@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#03060b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#03060e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#03060f@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#030612@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#030612@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#030612@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#030612@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#031427@0.78",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040408@0.66",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040508@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040508@0.8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04070c@0.6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04070c@0.86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04070e@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04070f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040810@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040810@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040810@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#040814",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04101f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04231a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#04231f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#042516",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#042f1f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#047857",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#050505",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#050810",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#050812@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#050812@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#050812@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#052016",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#059669",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#060a11",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#060a14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#060a14@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#060a14@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#060a14@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#062a30",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#06b6d4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b13@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b13@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b13@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b13@0.97",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070b16@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070c14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070c14@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#070c14@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#08080a@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#08090c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#080d16@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#080d1c@0.46",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#080e1c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090e17@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090e18@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090e18@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090e18@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090e1e@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090f19@0.9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#090f19@0.97",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0a@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0a@0.85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0c@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0c@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0c@0.68",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0a0f@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0b0d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0d12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a0f19@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a101a@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a101b@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a101c@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a1020",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a1020@0.58",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a1022",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a1226",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a4e86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a84ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a84ff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a84ff@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a84ff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0a84ff@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ac630",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b0b0c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b0e17",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b1018",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b1124@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b1220",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b1226",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b2b45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0b84ff@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c0c0c@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c0c0e@0.66",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c0c12@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c121e@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.76",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.84",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.98",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0c131f@0.99",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d0d0d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d1117",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d1117@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d1421@0.95",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d1421@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0d1421@0.99",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1013",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1116",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e152a@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1621",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1621@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1621@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1621@0.86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0e1624@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ea5e9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ea5e9@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ea5e9@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ea5e9@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0ea5e9@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f0f14@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1720",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1726",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1726@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f172a@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1730",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1730@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f1730@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f2313",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f766e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#0f9d58",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#101012@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#101114",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#101830@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#101a38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#102034@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#102034@0.44",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#102034@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#102a6b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#10b981@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#111111",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121212",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121214@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121316",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121830@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121830@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121830@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121830@0.13",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121830@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121a34@0.38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121a34@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121a34@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121a34@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121c2c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121c2c@0.86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121c2c@0.9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121c2c@0.97",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#121c2c@0.98",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#131d38@0.66",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14161c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#141820@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#141c34@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#141e30@0.98",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#141f29",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#142040",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14b8a6@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14b8a6@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14b8a6@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14b8a6@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#14b8a6@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#15171d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#151c34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#161108",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#161618@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#161618@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#16171b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#161a26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#162032@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#162235@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#17212b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#173a5e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#181818",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#181818@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#181818@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#181820@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#18223e@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#182340@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#182430",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#182533",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#18284d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#18b981",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#18b981@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#191919",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1a1a1a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1a1a21@0.96",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1a1c20",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1a2e05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1c1d@0.8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1c21@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1c21@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1e22@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c1e26@0.95",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c212b@0.97",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c2848@0.86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c2b3a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c2d3e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c2d3e@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c2d3e@0.9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1c8eea",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d1d1d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d1d1d@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d1d1d@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d1e23",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1d4ed8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e1934@0.94",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2433",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2433@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2433@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2433@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2a50@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2b38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e2d4b@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1e3a8a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1f1300",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1f1f1f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#1f6f66",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#202b38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#22d3ee",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#22d3ee@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#22d3ee@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#22d3ee@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#23262a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#232a37",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#243058@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#243058@0.38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#243241",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#252525@0.78",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2563eb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2563eb@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2563eb@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2563eb@0.5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#272728",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2a3140",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2aabee@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2aabee@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2b5278",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2b5278@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2b5278@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2e3a46",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#2f54eb@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#30d158@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#333333",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3390ec@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34a853",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34a853@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34a853@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34a853@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34a853@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34c759",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#34d399",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3a1500",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3a2600",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3a3a3c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3aa76d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b5bdb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b5bdb@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b63f0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b63f0@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b63f0@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b63f0@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b63f0@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b82f6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b82f6@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3b82f6@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ccb7f@0.5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3d2500",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3d6fe8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3d8ef0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3d95ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3d95ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3ddc84",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3e88f7@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#3fb35c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#410e0b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4338ca",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4597ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4a3610",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ad8a5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4cc91f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.03",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.09",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.11",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.13",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4ea1ff@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.65",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4fc3b9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4fc3b9@0.02",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4fc3b9@0.03",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#4fc3b9@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#50dcaa@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#545458",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#598bf6@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5a6478",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5aa0ff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5aa0ff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5aa0ff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5aacff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5ac2f0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5ad6c9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5b4b8a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5b6784",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5b86ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5b86ff@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5c0f18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5dc452",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5ee7ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5f6a85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5f8cff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5fd0ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5fd0ff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#5fd0ff@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#60a5fa",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#60a5fa@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#62b3ff@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6366f1@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#64d2ff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#64d2ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6658b7@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#666666",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#666e76",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6741d9@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#68b2ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#690005",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.03",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6ab2f2@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6b7280",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6b73d8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6b8f3c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#6fb7f3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#707579",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7083a0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#708499",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#74777f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#766ac8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#767680@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#78b4ff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#79b8ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7a5eef@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c4dff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c4dff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c4dff@0.11",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c4dff@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c8cff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c8cff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c8cff@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7c8cff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7d8b99",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7de8f7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7ee2a8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7f7f7f@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7f7f7f@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7fa2ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7fa2ff@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#7fa2ff@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#84cc16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#84cc16@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#84cc16@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#84cc16@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#84cc16@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#85898f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a6b1f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a8a8a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a94ad",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a94ad@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a94ad@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a98a6@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a98a6@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8a98a6@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b5cf6@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b5cf6@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b5cf6@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b7aa8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8b7aa8@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8cc4ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8cc4ff@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8cc4ff@0.85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8cc4ff@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8cc4ff@0.95",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8d97b0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8f8f8f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#8fd3ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#93000a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#9a9cf7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#9edfff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#9fd3ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a08eff@0.26",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a08eff@0.34",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a66a1f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a8832f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a8832f@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a8832f@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a8832f@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a8832f@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a98bff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a98bff@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a9a6c7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#a9b8d0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#aab6ce",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#abe05a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#aeb0c8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#aeb6cc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#af52de",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#b3261e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#b3261e@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#b3d4f0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#b69af9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#b8b8b8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#bdefff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#bfe0ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c0ece6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c4b5fd",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c4c6cf",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c4eeea",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9a961@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9bdff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#c9c6dd",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#cbd5e1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#cfcfcf",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d32f2f",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d4568b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d4ba7a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d65b5b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d67cff@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d7d5e6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d7dff2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d92d20",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d93a49",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d93a49@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d93a49@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d93a49@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d93a49@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d97706",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#d9a520",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dc3c3c@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dcebfb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dcedff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dd4b39",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dde5f7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dfe1e5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dfe7ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#dff0ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e06c75",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e0a45c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e0a45c@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e11d48",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e11d48@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e1e7f7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e5b94e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e65100",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e65100@0.02",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e65100@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e6f3ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e74c3c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e7e9ec",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e7ecf8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8a33d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8dcc0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8e8e8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8ecf5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8ecf5@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e8ecf5@0.85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#e9eef9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ea4335",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eaecef",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eaf4ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ebeffa",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ece7ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eef2fb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eef3fb",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#eeffde",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ef4444",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ef4444@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ef4444@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ef4444@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ef4444@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#efeff1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f04455",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f04455@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f04455@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f0616d",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f0616d@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f0616d@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f0616d@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f0616d@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f1f3f8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f2f2f2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f38b58@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3e6c8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.38",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.46",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.48",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.52",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.68",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.78",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f7ff@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f3f8ff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f43f5e@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f47c7c",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f4f4f5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f4f6fc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f4f7fc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f59e0b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f59e0b@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f59e0b@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f59e0b@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f59e0b@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f5f5f5",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f6f8fd@0.64",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f787bf",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f7e5cc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f87a8e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f8bc49",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f8faff",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f8faff@0.66",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f97316",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f97316@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f97316@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f97316@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f97316@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#f9dedc",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#fba15e",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#fbbf24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff2d55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff453a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff4757@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5a6a@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5a6a@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5c70",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5c70@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5c70@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5c70@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff5c70@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6380",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b7a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b7a@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b7a@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff6b7a@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff7887@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff788c@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff7b89",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff8a93",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff8b99",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff8d9a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff8e9b",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff919c@0.95",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9500",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9f43",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9f43@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9f43@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9f43@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ff9f43@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb340",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb340@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb340@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb340@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb4ab",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffb4ab@0.1",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffd08a",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffd9de",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffdad6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffdbc8",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.02",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.03",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.04",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.05",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.06",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.07",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.08",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.09",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.11",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.14",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.15",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.16",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.17",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.18",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.2",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.22",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.24",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.28",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.3",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.32",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.35",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.4",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.45",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.48",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.54",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.55",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.56",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.58",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.6",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.65",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.7",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.72",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.74",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.78",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.82",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.84",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.85",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.86",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.88",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.9",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "#ffffff@0.92",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--danger-rgb)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--map-glow-rgb)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--map-me-rgb)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "rgba(var(--primary-rgb,79,124,255)",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    }
+  ],
+  "gradients": [
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-61bcf9) 0%, var(--vx-p-0088ff) 100%) !important",
+      "count": 4,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, transparent 0, var(--vx-p-000000) 16px, var(--vx-p-000000) calc(100% - 16px), transparent 100%)",
+      "count": 4,
+      "files": [
+        "public/design-system.css",
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(var(--vx-p-000000) 0 0) content-box, linear-gradient(var(--vx-p-000000) 0 0)",
+      "count": 4,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-native.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-10b981), var(--vx-p-047857))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-14b8a6), var(--vx-p-0f766e))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-3b5bdb), var(--vx-p-1e3a8a))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-4f7cff), var(--vx-p-2f54eb))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-6366f1), var(--vx-p-4338ca))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-8b7aa8), var(--vx-p-5b4b8a))",
+      "count": 3,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, color-mix(in srgb, var(--tg-accent) 20%, transparent), transparent)",
+      "count": 2,
+      "files": [
+        "public/group-settings.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-5b86ff), var(--vx-p-2f54eb))",
+      "count": 2,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg,var(--vx-p-5b86ff),var(--vx-p-2f54eb)))",
+      "count": 2,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-ffffff-a10) 0%, var(--vx-p-ffffff-a02) 35%, transparent 55%)",
+      "count": 2,
+      "files": [
+        "public/design-system.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-34d399), var(--vx-p-18b981)) !important",
+      "count": 2,
+      "files": [
+        "public/future.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-ff6b7a), var(--vx-p-f04455)) !important",
+      "count": 2,
+      "files": [
+        "public/future.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, transparent 0, transparent 10px, var(--vx-p-000000) 34px, var(--vx-p-000000) 100%) !important",
+      "count": 2,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, transparent 0, var(--vx-p-000000) 12px, var(--vx-p-000000) calc(100% - 12px), transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/user-profile.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, transparent 0, var(--vx-p-000000) 24px, var(--vx-p-000000) calc(100% - 24px), transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/tg/telegram-native.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, var(--vx-p-000000) 0, var(--vx-p-000000) calc(100% - 34px), transparent calc(100% - 10px), transparent 100%) !important",
+      "count": 2,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, var(--vx-p-000000) 0, var(--vx-p-000000) calc(50% - 260px), transparent calc(50% - 220px), transparent calc(50% + 220px), var(--vx-p-000000) calc(50% + 260px), var(--vx-p-000000) 100%), linear-gradient(to bottom, transparent 0, transparent 4%, var(--vx-p-000000) 8%, var(--vx-p-000000) 22%, transparent 26%, transparent 74%, var(--vx-p-000000) 78%, var(--vx-p-000000) 92%, transparent 96%, transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to bottom,transparent 0,var(--mask-opaque) 14px,var(--mask-opaque) calc(100% - 14px),transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to bottom,transparent 0,var(--mask-opaque) 16px,var(--mask-opaque) calc(100% - 16px),transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to right, transparent 0, var(--tg-scrim-mask) 16px, var(--tg-scrim-mask) calc(100% - 16px), transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to right,transparent 0,var(--mask-opaque) 14px,var(--mask-opaque) calc(100% - 14px),transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to right,transparent 0,var(--mask-opaque) 16px,var(--mask-opaque) calc(100% - 16px),transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle at 50% 40%, var(--vx-p-000000-a90) 0%, var(--vx-p-000000-a25) 45%, transparent 75%)",
+      "count": 2,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle at 50% 45%, var(--vx-p-000000-a90) 0%, var(--vx-p-000000-a25) 45%, transparent 75%)",
+      "count": 2,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle at 50% 45%, var(--vx-p-000000) 0%, var(--vx-p-000000-a35) 35%, transparent 70%)",
+      "count": 2,
+      "files": [
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(farthest-side, transparent calc(100% - 3px), var(--vx-p-000000) calc(100% - 2px))",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "conic-gradient(from 0deg, transparent 0 58%, var(--vx-p-7c5cfc-a42) 78%, var(--vx-p-00d4ff-a32) 92%, transparent 100%) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "conic-gradient(from 0deg, transparent 0 68%, var(--vx-p-7c5cfc) 84%, var(--vx-p-00d4ff) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(0deg,var(--vx-p-000000-a72) 0%,var(--vx-p-000000-a42) 46%,transparent 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--primary-400, var(--vx-p-5b86ff)), var(--primary-600, var(--vx-p-2f54eb)))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--primary-400, var(--vx-p-7fa2ff)), var(--accent-gold, var(--vx-p-c9a961)))",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-2f54eb), var(--vx-p-4338ca))",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-4ea1ff-a18), transparent 35%, transparent 65%, var(--vx-p-7c8cff-a14))",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-4f7cff-a14), transparent 40%, transparent 62%, var(--vx-p-c9a961-a12))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg, var(--vx-p-5b86ff) 0%, var(--vx-p-2f54eb) 100%)",
+      "count": 1,
+      "files": [
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg,color-mix(in srgb,var(--secondary) 24%,var(--surface)) 0%,var(--surface) 45%,color-mix(in srgb,var(--primary) 24%,var(--surface)) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(135deg,var(--gradient-start),var(--gradient-end))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(140deg, var(--vx-p-ffffff-a18), var(--vx-p-ffffff-a02) 42%, rgba(var(--primary-rgb), .18))",
+      "count": 1,
+      "files": [
+        "public/tg/telegram-native.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-00e676), var(--vx-p-00a85a)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-4ea1ff-a28), var(--vx-p-7c8cff-a18)) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-4f7cff-a34), var(--vx-p-c9a961-a18)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-7c5cfc), var(--vx-p-00d4ff)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-ff6380), var(--vx-p-e11d48)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg, var(--vx-p-ffffff-a70) 0%, var(--vx-p-ffffff-a20) 35%, transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg,rgba(var(--primary-rgb,110,168,254),.34) 0%,rgba(var(--primary-rgb,110,168,254),.18) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg,rgba(var(--white-rgb),.07) 0%,rgba(var(--white-rgb),.02) 35%,transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg,rgba(var(--white-rgb),.14) 0%,rgba(var(--white-rgb),.04) 35%,transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg,rgba(var(--white-rgb),.70) 0%,rgba(var(--white-rgb),.20) 35%,transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(145deg,var(--gm-violet),var(--gm-cyan))",
+      "count": 1,
+      "files": [
+        "public/components.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(155deg,color-mix(in srgb,var(--tertiary) 26%,var(--surface)) 0%,var(--surface) 50%,color-mix(in srgb,var(--primary) 18%,var(--surface)) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(160deg,color-mix(in srgb,var(--primary) 22%,var(--surface)) 0%,var(--surface) 55%,color-mix(in srgb,var(--secondary) 16%,var(--surface)) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(160deg,color-mix(in srgb,var(--success) 22%,var(--surface)) 0%,var(--surface) 55%,color-mix(in srgb,var(--secondary) 16%,var(--surface)) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(164deg, var(--vx-p-1e1934-a94), var(--vx-p-0a0a0f-a96)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, color-mix(in srgb, var(--surface-container-high) 92%, transparent), color-mix(in srgb, var(--surface-container) 96%, transparent)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, color-mix(in srgb, var(--surface-container-high) 94%, transparent), color-mix(in srgb, var(--surface-container) 96%, transparent)) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--tg-bubble-out-from), var(--tg-bubble-out-to)) !important",
+      "count": 1,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--tg-scrim-start), var(--tg-scrim))",
+      "count": 1,
+      "files": [
+        "public/tg/tokens.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-000000-a70), transparent 85%)",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-00d4ff), var(--vx-p-7c5cfc))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-162032-a94), var(--vx-p-0c121e-a96)) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-2a3140), var(--vx-p-232a37)) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-4597ff) 0%, var(--vx-p-0b84ff) 100%) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-ffffff-a06), var(--vx-p-ffffff-a00) 46%)",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-ffffff-a09), var(--vx-p-ffffff-a04)) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-ffffff-a17), var(--vx-p-ffffff-a00) 44%), linear-gradient(135deg, var(--primary-400, var(--vx-p-5b86ff)), var(--primary-600, var(--vx-p-2f54eb))) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg, var(--vx-p-ffffff-a72), var(--vx-p-ffffff-a00) 50%)",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(180deg,var(--vx-p-000000-a62) 0%,var(--vx-p-000000-a32) 52%,transparent 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg, var(--vx-p-a98bff), var(--vx-p-5ee7ff))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg,transparent,rgba(var(--white-rgb),.14),transparent)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(90deg,var(--primary-400,var(--vx-p-5b86ff)),var(--accent-gold,var(--vx-p-c9a961)))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(95deg, var(--vx-p-7c5cfc-a20), var(--vx-p-00d4ff-a10)), var(--vx-p-0c0c12-a92) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(rgba(var(--white-rgb),.12) 1px,transparent 1px) 0 0/100% 33.333%,linear-gradient(90deg,rgba(var(--white-rgb),.12) 1px,transparent 1px) 0 0/33.333% 100%",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(transparent, var(--vx-p-000000-a50))",
+      "count": 1,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(var(--vx-p-0f172a-a05) 1px, transparent 1px), linear-gradient(90deg, var(--vx-p-0f172a-a05) 1px, transparent 1px)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(var(--vx-p-ffffff-a03) 1px, transparent 1px), linear-gradient(90deg, var(--vx-p-ffffff-a03) 1px, transparent 1px)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(120% 90% at 50% 40%,var(--vx-p-14161c) 0%,var(--vx-p-08090c) 68%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .12) 0%, transparent 64%), radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .07) 0%, transparent 66%), radial-gradient(54% 46% at 70% 92%, rgba(var(--primary-rgb), .05) 0%, transparent 68%), linear-gradient(180deg, var(--vx-p-000000) 0%, var(--vx-p-000000) 100%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .16) 0%, transparent 64%), radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .10) 0%, transparent 66%), radial-gradient(42% 40% at 18% 76%, var(--vx-p-c9a961-a07) 0%, transparent 70%), linear-gradient(180deg, var(--vx-p-f8faff) 0%, var(--vx-p-eef2fb) 58%, var(--vx-p-e7ecf8) 100%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(58% 50% at 16% 4%, rgba(var(--primary-rgb), .26) 0%, transparent 64%), radial-gradient(52% 48% at 88% 18%, rgba(var(--primary-rgb), .18) 0%, transparent 66%), radial-gradient(54% 46% at 70% 92%, var(--vx-p-2f54eb-a16) 0%, transparent 68%), radial-gradient(42% 40% at 18% 76%, var(--vx-p-c9a961-a10) 0%, transparent 70%), linear-gradient(180deg, var(--vx-p-0a1226) 0%, var(--vx-p-060a14) 56%, var(--vx-p-04070f) 100%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(680px 440px at 50% -8%, var(--vx-p-7c5cfc-a26), transparent 62%), radial-gradient(520px 380px at 12% 108%, var(--vx-p-00d4ff-a16), transparent 60%), radial-gradient(420px 320px at 92% 90%, var(--vx-p-ff4757-a10), transparent 60%), var(--vx-p-040408-a66) !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(900px 520px at 50% -10%, var(--vx-p-4ea1ff-a16), transparent 55%), radial-gradient(700px 420px at 15% 110%, var(--vx-p-7c8cff-a14), transparent 55%), radial-gradient(600px 380px at 100% 60%, var(--vx-p-5fd0ff-a08), transparent 55%), var(--vx-p-040810-a62) !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle at 18% 22%,color-mix(in srgb,var(--primary) 12%,transparent) 0 42px,transparent 43px),radial-gradient(circle at 72% 68%,color-mix(in srgb,var(--secondary) 10%,transparent) 0 64px,transparent 65px),radial-gradient(circle at 45% 90%,color-mix(in srgb,var(--tertiary) 8%,transparent) 0 30px,transparent 31px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle at 50% 0%, var(--vx-p-ffffff-a08), transparent 46%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, rgba(var(--primary-rgb), .10), transparent 70%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, rgba(var(--primary-rgb), .34), transparent 68%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, rgba(var(--primary-rgb), .50), transparent 66%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, var(--vx-aurora-a), transparent 68%)",
+      "count": 1,
+      "files": [
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, var(--vx-aurora-b), transparent 68%)",
+      "count": 1,
+      "files": [
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, var(--vx-aurora-c), transparent 68%)",
+      "count": 1,
+      "files": [
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(circle, var(--vx-p-c9a961-a18), transparent 70%) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse 60% 45% at 15% 15%, var(--vx-p-4f7cff-a22), transparent 60%), radial-gradient(ellipse 55% 40% at 85% 80%, var(--vx-p-2f54eb-a18), transparent 60%), radial-gradient(ellipse 40% 35% at 55% 30%, var(--vx-p-c9a961-a12), transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse 60% 45% at 15% 15%, var(--vx-p-4f7cff-a24), transparent 60%), radial-gradient(ellipse 55% 40% at 85% 80%, var(--vx-p-2f54eb-a18), transparent 60%), radial-gradient(ellipse 40% 35% at 55% 30%, var(--vx-p-a8832f-a14), transparent 55%)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse 70% 50% at 15% 10%, var(--vx-aurora-a), transparent 60%), radial-gradient(ellipse 60% 45% at 85% 90%, var(--vx-aurora-b), transparent 60%), radial-gradient(ellipse 40% 35% at 50% 60%, var(--vx-aurora-c), transparent 55%), linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%)",
+      "count": 1,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse at 20% 40%,var(--vx-p-3390ec-a04) 0%,transparent 50%),radial-gradient(ellipse at 80% 70%,var(--vx-p-00897b-a03) 0%,transparent 50%),radial-gradient(ellipse at 50% 10%,var(--vx-p-e65100-a02) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-f4f4f5) 0%,var(--vx-p-ffffff) 50%,var(--vx-p-efeff1) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse at 20% 50%,var(--vx-p-2b5278-a06) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,var(--vx-p-6ab2f2-a03) 0%,transparent 50%),radial-gradient(ellipse at 50% 90%,var(--vx-p-4fc3b9-a02) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-000000) 0%,var(--vx-p-0a0d12) 50%,var(--vx-p-000000) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse at 20% 50%,var(--vx-p-2b5278-a08) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,var(--vx-p-6ab2f2-a05) 0%,transparent 50%),radial-gradient(ellipse at 50% 90%,var(--vx-p-4fc3b9-a03) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-17212b) 0%,var(--vx-p-0e1621) 50%,var(--vx-p-141f29) 100%)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "radial-gradient(ellipse at 30% 70%, rgba(var(--primary-rgb), .10) 0%, transparent 55%), radial-gradient(ellipse at 70% 25%, var(--vx-p-2f54eb-a06) 0%, transparent 55%), linear-gradient(160deg, var(--vx-p-000000) 0%, var(--vx-p-050505) 50%, var(--vx-p-000000) 100%)",
+      "count": 1,
+      "files": [
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "repeating-linear-gradient(0deg,color-mix(in srgb,var(--on-surface) 6%,transparent) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--on-surface) 6%,transparent) 0 1px,transparent 1px 28px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "repeating-radial-gradient(circle at 8px 8px,color-mix(in srgb,var(--on-surface) 8%,transparent) 0 1.2px,transparent 1.4px 24px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    }
+  ],
+  "glows": [
+    {
+      "value": "0 -16px 56px rgba(var(--black-rgb),.48),0 -6px 20px rgba(var(--black-rgb),.3),0 -2px 8px rgba(var(--black-rgb),.2),inset 0 1px 0 rgba(var(--white-rgb),.15)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 0 rgba(var(--primary-rgb),.5)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 1.5px rgba(var(--primary-rgb), .35), 0 6px 14px -8px var(--vx-p-000000-a80) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "0 0 0 1.5px rgba(var(--primary-rgb),.35),0 2px 6px rgba(var(--black-rgb),.18)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 12px rgba(var(--primary-rgb),0)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 13px rgba(var(--primary-rgb),.1),0 0 46px rgba(var(--primary-rgb),.75)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 2px rgba(var(--primary-rgb),.3),0 6px 24px rgba(var(--black-rgb),.16)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 2px rgba(var(--primary-rgb),.32),0 0 0 7px rgba(var(--primary-rgb),.07)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 0 0 9999px rgba(var(--black-rgb),.5)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 14px 44px rgba(var(--black-rgb),.44),0 3px 12px rgba(var(--black-rgb),.28),0 1px 3px rgba(var(--black-rgb),.16)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 18px 38px -24px rgba(var(--primary-rgb), .8), inset 0 1px 0 var(--vx-p-ffffff-a24) !important",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "0 20px 60px rgba(var(--black-rgb),.5),0 2px 12px rgba(var(--black-rgb),.35),inset 0 1px 0 rgba(var(--white-rgb),.14)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 4px 14px rgba(var(--primary-rgb),.45)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 4px 16px rgba(var(--black-rgb),.35),inset 0 1px 0 rgba(var(--white-rgb),.12)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 4px 16px rgba(var(--primary-rgb),.28),inset 0 1px 0 rgba(var(--white-rgb),.22)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 6px 24px rgba(var(--black-rgb),.16)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 6px 24px rgba(var(--black-rgb),.16),0 1px 0 rgba(var(--white-rgb),.06) inset,0 -1px 0 rgba(var(--black-rgb),.10) inset",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 6px 26px rgba(var(--primary-rgb),.16), 0 1px 0 rgba(var(--white-rgb),.10) inset",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 6px 26px rgba(var(--primary-rgb),.16),0 1px 0 rgba(var(--white-rgb),.10) inset,0 -1px 0 rgba(var(--black-rgb),.06) inset",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0 8px 28px rgba(var(--black-rgb),.38),0 2px 8px rgba(var(--black-rgb),.24)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 0 6px rgba(var(--primary-rgb),.55))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 1px 2px rgba(var(--black-rgb),.35))",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 2px 5px rgba(var(--black-rgb),.45))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 2px 8px rgba(var(--primary-rgb), .5))",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 3px 6px rgba(var(--black-rgb),.45))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "filter: drop-shadow(0 8px 24px rgba(var(--black-rgb),.3))",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    }
+  ],
+  "radii": [
+    {
+      "value": "!important",
+      "count": 258,
+      "files": [
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/tg/unify.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "50%",
+      "count": 213,
+      "files": [
+        "public/components.css",
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/tg/unify.css",
+        "public/tokens.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "0",
+      "count": 110,
+      "files": [
+        "public/components.css",
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "12px",
+      "count": 104,
+      "files": [
+        "public/components.css",
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "10px",
+      "count": 89,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "18px",
+      "count": 73,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "999px",
+      "count": 66,
+      "files": [
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/user-profile.css"
+      ]
+    },
+    {
+      "value": "14px",
+      "count": 64,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "8px",
+      "count": 53,
+      "files": [
+        "public/future.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "16px",
+      "count": 52,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "20px",
+      "count": 33,
+      "files": [
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "6px",
+      "count": 29,
+      "files": [
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "var(--radius)",
+      "count": 28,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "2px",
+      "count": 21,
+      "files": [
+        "public/design-system.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "3px",
+      "count": 21,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "9px",
+      "count": 21,
+      "files": [
+        "public/future.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "4px",
+      "count": 17,
+      "files": [
+        "public/components.css",
+        "public/style.css",
+        "public/tg/telegram-parity.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "22px",
+      "count": 16,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "24px",
+      "count": 14,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "99px",
+      "count": 14,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-msg-radius)",
+      "count": 14,
+      "files": [
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "11px",
+      "count": 9,
+      "files": [
+        "public/future.css",
+        "public/landing.css",
+        "public/style.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "13px",
+      "count": 9,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "inherit",
+      "count": 8,
+      "files": [
+        "public/future.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/telegram-native.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "var(--radius-lg)",
+      "count": 8,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "16px)",
+      "count": 5,
+      "files": [
+        "public/telegram-tokens.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "var(--tg-r-card)",
+      "count": 5,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "28px",
+      "count": 4,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "5px",
+      "count": 4,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "7px",
+      "count": 4,
+      "files": [
+        "public/style.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "calc(var(--vx-pill-h)",
+      "count": 4,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--r-card)",
+      "count": 4,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "var(--r-item,",
+      "count": 4,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-modal-radius)",
+      "count": 4,
+      "files": [
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-msg-tail)",
+      "count": 4,
+      "files": [
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "-",
+      "count": 3,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "15.5px",
+      "count": 3,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "1px",
+      "count": 3,
+      "files": [
+        "public/style.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "2",
+      "count": 3,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "24px)",
+      "count": 3,
+      "files": [
+        "public/landing.css",
+        "public/legal.css",
+        "public/user-profile.css"
+      ]
+    },
+    {
+      "value": "var(--r-card,",
+      "count": 3,
+      "files": [
+        "public/landing.css",
+        "public/legal.css",
+        "public/user-profile.css"
+      ]
+    },
+    {
+      "value": "var(--r-card,24px)",
+      "count": 3,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "var(--r-item,16px)",
+      "count": 3,
+      "files": [
+        "public/landing.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--r-item)",
+      "count": 3,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "var(--radius-xl)",
+      "count": 3,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-bubble,22px)",
+      "count": 3,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "12px)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "14px)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "2)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "30px",
+      "count": 2,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css"
+      ]
+    },
+    {
+      "value": "32px",
+      "count": 2,
+      "files": [
+        "public/landing.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "6px)",
+      "count": 2,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--r-input,",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "var(--r-input,14px)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--radius-lg,20px)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--radius,12px)",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--set-card-radius,",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-menu-radius)",
+      "count": 2,
+      "files": [
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-sheet-radius)",
+      "count": 2,
+      "files": [
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "var(--tg-r-tile)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--tg-radius-sheet)",
+      "count": 2,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-xs)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/tokens.css"
+      ]
+    },
+    {
+      "value": "15px",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "17px",
+      "count": 1,
+      "files": [
+        "public/components.css"
+      ]
+    },
+    {
+      "value": "19px",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "21px",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "25px",
+      "count": 1,
+      "files": [
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "26px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "27px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "42px",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "8px)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "calc(var(--tg-bar-h)",
+      "count": 1,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "var(--r-input)",
+      "count": 1,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "var(--radius-sm,12px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--radius-sm)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--radius,18px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-geo-msg-radius,",
+      "count": 1,
+      "files": [
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "var(--tg-r-switch)",
+      "count": 1,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--tg-radius-modal)",
+      "count": 1,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-bubble-tail,8px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-bubble)",
+      "count": 1,
+      "files": [
+        "public/design-system.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-md)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--vx-r-xl)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    }
+  ],
+  "fontSizes": [
+    {
+      "value": "13px",
+      "count": 109,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/legal.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "12px",
+      "count": 89,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "11px",
+      "count": 74,
+      "files": [
+        "public/components.css",
+        "public/design-system.css",
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "14px",
+      "count": 68,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "12.5px",
+      "count": 55,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "15px",
+      "count": 43,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/legal.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "13.5px",
+      "count": 35,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "15px !important",
+      "count": 29,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "10px",
+      "count": 28,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "13px !important",
+      "count": 27,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "16px",
+      "count": 23,
+      "files": [
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "11.5px",
+      "count": 20,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "10.5px",
+      "count": 17,
+      "files": [
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "18px",
+      "count": 17,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "11px !important",
+      "count": 15,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "12px !important",
+      "count": 15,
+      "files": [
+        "public/future.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "16px !important",
+      "count": 13,
+      "files": [
+        "public/future.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "17px",
+      "count": 13,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "22px",
+      "count": 13,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "14px !important",
+      "count": 12,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "17px !important",
+      "count": 12,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "12.5px !important",
+      "count": 9,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "22px !important",
+      "count": 9,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "20px",
+      "count": 8,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/user-profile.css"
+      ]
+    },
+    {
+      "value": "var(--tg-font-body)",
+      "count": 8,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "14.5px",
+      "count": 7,
+      "files": [
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "30px",
+      "count": 7,
+      "files": [
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "24px",
+      "count": 6,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "34px",
+      "count": 6,
+      "files": [
+        "public/style.css",
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "9px",
+      "count": 6,
+      "files": [
+        "public/shell.css",
+        "public/style.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "19px",
+      "count": 5,
+      "files": [
+        "public/legal.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-font-small)",
+      "count": 5,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "10px !important",
+      "count": 4,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "13.5px !important",
+      "count": 4,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "20px !important",
+      "count": 4,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "26px",
+      "count": 4,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "44px",
+      "count": 4,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fs-15)",
+      "count": 4,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fs-17)",
+      "count": 4,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "9.5px",
+      "count": 3,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fs-13)",
+      "count": 3,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--vx-fs-xs)",
+      "count": 3,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "0",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "0.85em",
+      "count": 2,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "21px",
+      "count": 2,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "28px",
+      "count": 2,
+      "files": [
+        "public/style.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "30px !important",
+      "count": 2,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "32px",
+      "count": 2,
+      "files": [
+        "public/design-system.css",
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "34px !important",
+      "count": 2,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "38px",
+      "count": 2,
+      "files": [
+        "public/components.css",
+        "public/group-settings.css"
+      ]
+    },
+    {
+      "value": "40px",
+      "count": 2,
+      "files": [
+        "public/group-settings.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "60px",
+      "count": 2,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--set-row-sub, 12px)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--set-row-title, 14px)",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--tg-font-title)",
+      "count": 2,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "0.9em",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "11.5px !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "15.5px",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "15.5px !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "16.5px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "18px !important",
+      "count": 1,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "21px !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "23px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "24px !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "28px !important",
+      "count": 1,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "36px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "36px !important",
+      "count": 1,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "40px !important",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "42px",
+      "count": 1,
+      "files": [
+        "public/group-settings.css"
+      ]
+    },
+    {
+      "value": "46px",
+      "count": 1,
+      "files": [
+        "public/group-settings.css"
+      ]
+    },
+    {
+      "value": "48px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "8px",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "calc(var(--r-sz)*.21)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "clamp(24px, 3.4vw, 34px)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "clamp(28px, 4.5vw, 40px)",
+      "count": 1,
+      "files": [
+        "public/legal.css"
+      ]
+    },
+    {
+      "value": "clamp(34px, 5.5vw, 60px)",
+      "count": 1,
+      "files": [
+        "public/landing.css"
+      ]
+    },
+    {
+      "value": "var(--set-row-sub)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--set-row-title)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--set-sec-header, 12px)",
+      "count": 1,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "var(--set-sec-header)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--tg-font-cap)",
+      "count": 1,
+      "files": [
+        "public/telegram-tokens.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fs-12)",
+      "count": 1,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--vx-fs-lg)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "var(--vx-fs-md)",
+      "count": 1,
+      "files": [
+        "public/shell.css"
+      ]
+    }
+  ],
+  "fontWeights": [
+    {
+      "value": "700",
+      "count": 131,
+      "files": [
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/legal.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "600",
+      "count": 119,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-native.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "800",
+      "count": 49,
+      "files": [
+        "public/components.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/legal.css",
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "500",
+      "count": 36,
+      "files": [
+        "public/components.css",
+        "public/design-system.css",
+        "public/future.css",
+        "public/group-settings.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css",
+        "public/user-profile.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "600 !important",
+      "count": 25,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "400 !important",
+      "count": 20,
+      "files": [
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "700 !important",
+      "count": 17,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/telegram-parity.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "400",
+      "count": 12,
+      "files": [
+        "public/components.css",
+        "public/group-settings.css",
+        "public/style.css",
+        "public/telegram-tokens.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "500 !important",
+      "count": 9,
+      "files": [
+        "public/future.css",
+        "public/tg/telegram-parity.css"
+      ]
+    },
+    {
+      "value": "650 !important",
+      "count": 8,
+      "files": [
+        "public/future.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "800 !important",
+      "count": 8,
+      "files": [
+        "public/future.css",
+        "public/style.css",
+        "public/tg/tg-geometry.css"
+      ]
+    },
+    {
+      "value": "650",
+      "count": 5,
+      "files": [
+        "public/future.css",
+        "public/shell.css"
+      ]
+    },
+    {
+      "value": "900",
+      "count": 3,
+      "files": [
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "550",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/style.css"
+      ]
+    },
+    {
+      "value": "750",
+      "count": 2,
+      "files": [
+        "public/shell.css",
+        "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "750 !important",
+      "count": 2,
+      "files": [
+        "public/future.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fw-medium)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fw-regular)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fw-semibold)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "100 900",
+      "count": 1,
+      "files": [
+        "public/font-face.css"
+      ]
+    },
+    {
+      "value": "var(--tg-fw-bold)",
+      "count": 1,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    }
+  ],
+  "dashed": [],
+  "runtime": [
+    {
+      "value": "#ffffff",
+      "count": 21,
+      "files": [
+        "public/app.js",
+        "public/design.js",
+        "public/effects.js",
+        "public/lottie/lottie.min.js",
+        "public/photo-editor.js",
+        "public/qr.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.18",
+      "count": 13,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.75",
+      "count": 13,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.85",
+      "count": 11,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#000000@0",
+      "count": 9,
+      "files": [
+        "public/app.js",
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.72",
+      "count": 9,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#000000",
+      "count": 6,
+      "files": [
+        "public/effects.js",
+        "public/lottie/lottie.min.js",
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.18",
+      "count": 5,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#ff6b7a",
+      "count": 5,
+      "files": [
+        "public/components/AdminLog.js",
+        "public/components/GroupManagementPanel.js",
+        "public/components/InviteLinkManager.js",
+        "public/components/MemberList.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+bmfloor(e.c.v[0])",
+      "count": 4,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "#060a14",
+      "count": 3,
+      "files": [
+        "public/design.js",
+        "public/landing-theme.js",
+        "public/theme-boot.js"
+      ]
+    },
+    {
+      "value": "#3390ec",
+      "count": 3,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#3b82f6",
+      "count": 3,
+      "files": [
+        "public/app.js",
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#3d6fe8@NaN",
+      "count": 3,
+      "files": [
+        "public/auth-neural.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@NaN",
+      "count": 3,
+      "files": [
+        "public/auth-neural.js"
+      ]
+    },
+    {
+      "value": "#a8832f@NaN",
+      "count": 3,
+      "files": [
+        "public/auth-neural.js"
+      ]
+    },
+    {
+      "value": "#c9a961@NaN",
+      "count": 3,
+      "files": [
+        "public/auth-neural.js"
+      ]
+    },
+    {
+      "value": "#f4f6fc",
+      "count": 3,
+      "files": [
+        "public/design.js",
+        "public/landing-theme.js",
+        "public/theme-boot.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.06",
+      "count": 3,
+      "files": [
+        "public/user-profile.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.1",
+      "count": 3,
+      "files": [
+        "public/app.js",
+        "public/user-profile.js"
+      ]
+    },
+    {
+      "value": "#000000@0.35",
+      "count": 2,
+      "files": [
+        "public/app.js",
+        "public/user-profile.js"
+      ]
+    },
+    {
+      "value": "#000000@0.85",
+      "count": 2,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#000000@NaN",
+      "count": 2,
+      "files": [
+        "public/app.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#00d4ff",
+      "count": 2,
+      "files": [
+        "public/qr.js"
+      ]
+    },
+    {
+      "value": "#1a1a1a",
+      "count": 2,
+      "files": [
+        "public/app.js",
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#1e1e1e@0.92",
+      "count": 2,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#22d3ee",
+      "count": 2,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.14",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.62",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.7",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#7c5cfc",
+      "count": 2,
+      "files": [
+        "public/qr.js"
+      ]
+    },
+    {
+      "value": "#8b5cf6",
+      "count": 2,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.82",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.9",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#e53935",
+      "count": 2,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#ff4400",
+      "count": 2,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.12",
+      "count": 2,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.22",
+      "count": 2,
+      "files": [
+        "public/app.js",
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "#ffffff@NaN",
+      "count": 2,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "rgba('+gcols[0]+',0.48)",
+      "count": 2,
+      "files": [
+        "public/tg/group-info.js",
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#000000@0.3",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#00bcd4",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#00ff00",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "#031427",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#040810@0.62",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#0a0a0a",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#0a84ff",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#0b1226",
+      "count": 1,
+      "files": [
+        "public/design.js"
+      ]
+    },
+    {
+      "value": "#0d0d0f",
+      "count": 1,
+      "files": [
+        "public/qr.js"
+      ]
+    },
+    {
+      "value": "#0ea5e9",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#0f172a@0.12",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#0f172a@0.25",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#10b981",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#111111",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#141414",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#14b8a6",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#17212b",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#1a73e8",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "#1e1e1e@NaN",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#1e2a36",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#1e88e5",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#1f2c3a",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#222222",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#223040",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#22c55e",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#2ecc71",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#41ffd6@0.06",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#41ffd6@0.18",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#41ffd6@0.22",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#43a047",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.55",
+      "count": 1,
+      "files": [
+        "public/design.js"
+      ]
+    },
+    {
+      "value": "#6366f1",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#766ac8",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#7aa2ff@0.04",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#7aa2ff@0.1",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#7c3aed",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#7c5cfc@0.42",
+      "count": 1,
+      "files": [
+        "public/tg/bot-info.js"
+      ]
+    },
+    {
+      "value": "#7fa2ff",
+      "count": 1,
+      "files": [
+        "public/user-profile.js"
+      ]
+    },
+    {
+      "value": "#84cc16",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#8e24aa",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#8fd9ff",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#a3e635",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#a855f7",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#c8e6ff",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.55",
+      "count": 1,
+      "files": [
+        "public/design.js"
+      ]
+    },
+    {
+      "value": "#c9a961@0.8",
+      "count": 1,
+      "files": [
+        "public/tg/user-info.js"
+      ]
+    },
+    {
+      "value": "#d92d20",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "#e2e8f0@0.8",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "#e74c3c",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#e8ecff",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ec4899",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ef4444",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#f43f5e",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#f4f5f7",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#f59e0b",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#f5c518",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#f97316",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#fb8c00",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#fb923c",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#fdd835",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#ff0000",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ff3b5c",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ff5bd1",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ff6600",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ff6b57",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.12",
+      "count": 1,
+      "files": [
+        "public/tg/group-info.js"
+      ]
+    },
+    {
+      "value": "#ff6b6b@0.25",
+      "count": 1,
+      "files": [
+        "public/tg/group-info.js"
+      ]
+    },
+    {
+      "value": "#ff6f91",
+      "count": 1,
+      "files": [
+        "public/photo-editor.js"
+      ]
+    },
+    {
+      "value": "#ff7a59@0.03",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ff7a59@0.18",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ff9632@NaN",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffaa00",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffb6c1",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffc864@NaN",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffcc00",
+      "count": 1,
+      "files": [
+        "public/effects.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.04",
+      "count": 1,
+      "files": [
+        "public/user-profile.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.08",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.14",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "#ffffff@0.5",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "rgb('+shade+','+(shade+4)",
+      "count": 1,
+      "files": [
+        "public/map-picker.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+bmfloor(255*c[0])",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+bmfloor(r.c.v[0])",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+math.round(255*n[0])",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+math.round(255*q[0])",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+math.round(255*t[0])",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgb(\"+u[4*s+1]+\",\"+u[4*s+2]+\",\"+u[4*s+3]+\")",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgba('+r+','+g+','+b+','+(a==null?.35:a)",
+      "count": 1,
+      "files": [
+        "public/app.js"
+      ]
+    },
+    {
+      "value": "rgba(\"+y[4*a+1]+\",\"+y[4*a+2]+\",\"+y[4*a+3]+\",\"+g+\")",
+      "count": 1,
+      "files": [
+        "public/lottie/lottie.min.js"
+      ]
+    }
+  ]
+}

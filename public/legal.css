@@ -1,10 +1,10 @@
 /* Legal pages (privacy/terms) — URIDOX */
 .legal { position: relative; z-index:var(--z-local-1); padding: clamp(90px, 12vw, 120px) 0 40px; }
 .legal-inner { max-width: 780px; }
-.legal h1 { font-size: clamp(28px, 4.5vw, 40px); font-weight: 800; margin-bottom: 8px; letter-spacing: -.3px; color: var(--text-1, #E8ECF5); }
-.legal-updated { color: var(--text-3, #5F6A85); font-size: 13px; margin-bottom: 32px; }
-.legal section { margin-bottom: 28px; background: var(--surface, rgba(18,26,52,.55)); border: 1px solid var(--border-soft, rgba(255,255,255,.08)); border-radius: var(--r-card, 24px); padding: 20px 22px; backdrop-filter: blur(12px); }
-.legal h2 { font-size: 19px; font-weight: 700; margin-bottom: 10px; color: var(--text-1, #E8ECF5); }
-.legal p, .legal li { color: var(--text-2, #8A94AD); font-size: 15px; line-height: 2; margin-bottom: 8px; }
+.legal h1 { font-size: clamp(28px, 4.5vw, 40px); font-weight: 800; margin-bottom: 8px; letter-spacing: -.3px; color: var(--text-1, var(--vx-p-e8ecf5)); }
+.legal-updated { color: var(--text-3, var(--vx-p-5f6a85)); font-size: 13px; margin-bottom: 32px; }
+.legal section { margin-bottom: 28px; background: var(--surface, var(--vx-p-121a34-a55)); border: 1px solid var(--border-soft, var(--vx-p-ffffff-a08)); border-radius: var(--r-card, 24px); padding: 20px 22px; backdrop-filter: blur(12px); }
+.legal h2 { font-size: 19px; font-weight: 700; margin-bottom: 10px; color: var(--text-1, var(--vx-p-e8ecf5)); }
+.legal p, .legal li { color: var(--text-2, var(--vx-p-8a94ad)); font-size: 15px; line-height: 2; margin-bottom: 8px; }
 .legal ul { padding-inline-start: 22px; margin: 0; }
 .legal li { margin-bottom: 6px; }

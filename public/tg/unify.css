@@ -1,0 +1,477 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VORTEX — unification layer
+   Shared components for settings, profiles, groups, channels and the chat
+   surfaces. Every colour/radius/space value is a token from tg/tokens.css;
+   this file declares no literal colour.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── stacking: view screens sit above the wallpaper pseudo-elements ────── */
+#view-host,
+.view {
+  position: relative;
+  z-index: 1;
+}
+#view-host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+}
+#view-host .view-head {
+  background: var(--tg-nav-bg);
+  color: var(--tg-text);
+  border-bottom: 0.5px solid var(--tg-separator);
+}
+#view-host .view-body {
+  flex: 1;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+}
+
+/* ── pages: one flat background, no gradient ──────────────────────────── */
+.settings-main,
+.set-page-content,
+.set-page,
+.settings-page,
+.prof-page,
+.prof-scroll,
+.vx-info-panel,
+.vx-info-scroll,
+.tg-panel-new,
+.tg-panel-new .tg-scroll {
+  background: var(--tg-bg);
+  color: var(--tg-text);
+}
+
+/* ── section: iOS grouped list ────────────────────────────────────────── */
+.vxu-section {
+  margin: var(--tg-section-gap) var(--tg-card-inset);
+}
+.vxu-section-head {
+  padding: 0 var(--tg-inset-x) 6px;
+  font-size: var(--tg-fs-13);
+  font-weight: var(--tg-fw-regular);
+  color: var(--tg-text-3);
+  text-transform: none;
+}
+.vxu-block {
+  background: var(--tg-surface);
+  border-radius: var(--tg-r-card);
+  overflow: hidden;
+}
+
+/* ── row ──────────────────────────────────────────────────────────────── */
+.vxu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tg-space-3);
+  min-height: var(--tg-row-min-h);
+  padding: var(--tg-row-pad-y) var(--tg-inset-x);
+  background: var(--tg-surface);
+  color: var(--tg-text);
+  font-size: var(--tg-fs-17);
+  line-height: 1.25;
+  text-align: start;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vxu-row + .vxu-row::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: var(--tg-inset-x);
+  inset-inline-end: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--tg-separator);
+  pointer-events: none;
+}
+.vxu-row.is-pressed,
+.vxu-row:active {
+  background: var(--tg-hover);
+}
+.vxu-row-icon {
+  flex: none;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--tg-r-tile);
+  background: var(--tg-accent);
+  color: var(--tg-accent-text);
+}
+.vxu-row-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.vxu-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.vxu-row-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tg-fs-17);
+  font-weight: var(--tg-fw-regular);
+  color: var(--tg-text);
+}
+.vxu-row-sub {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tg-fs-13);
+  color: var(--tg-text-2);
+}
+.vxu-row-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tg-fs-17);
+  color: var(--tg-text-2);
+  text-align: end;
+}
+.vxu-row-value.is-accent {
+  color: var(--tg-accent);
+}
+.vxu-row-chevron {
+  flex: none;
+  width: 8px;
+  height: 13px;
+  color: var(--tg-text-3);
+}
+[dir='rtl'] .vxu-row-chevron {
+  transform: scaleX(-1);
+}
+.vxu-row.is-destructive .vxu-row-title,
+.vxu-row.is-destructive .vxu-row-value {
+  color: var(--tg-destructive);
+  text-align: center;
+}
+
+/* ── iOS switch (one implementation) ──────────────────────────────────── */
+.vxu-switch {
+  position: relative;
+  flex: none;
+  width: var(--tg-switch-w);
+  height: var(--tg-switch-h);
+  border-radius: var(--tg-r-switch);
+  background: var(--tg-switch-off);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.vxu-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: var(--tg-switch-knob-size);
+  height: var(--tg-switch-knob-size);
+  border-radius: 50%;
+  background: var(--tg-switch-knob);
+  box-shadow: var(--tg-shadow-knob);
+  transition: transform 0.2s ease;
+}
+.vxu-switch[aria-checked='true'] {
+  background: var(--tg-switch-on);
+}
+[dir='rtl'] .vxu-switch[aria-checked='true']::after {
+  transform: translateX(calc(-1 * (var(--tg-switch-w) - var(--tg-switch-knob-size) - 4px)));
+}
+[dir='ltr'] .vxu-switch[aria-checked='true']::after {
+  transform: translateX(calc(var(--tg-switch-w) - var(--tg-switch-knob-size) - 4px));
+}
+
+/* ── segmented tabs: horizontal scroll + edge fade, never cut ─────────── */
+.vxu-tabs {
+  position: relative;
+  display: flex;
+  gap: var(--tg-space-2);
+  padding: 0 var(--tg-inset-x);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  background: var(--tg-bg);
+  border-bottom: 0.5px solid var(--tg-separator);
+}
+.vxu-tabs::-webkit-scrollbar {
+  display: none;
+}
+.vxu-tab {
+  flex: none;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: var(--tg-text-2);
+  font: inherit;
+  font-size: var(--tg-fs-15);
+  font-weight: var(--tg-fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vxu-tab.is-active {
+  color: var(--tg-accent);
+}
+.vxu-tab-underline {
+  position: absolute;
+  inset-block-end: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tg-accent);
+  transition: transform 0.18s ease, width 0.18s ease;
+}
+.vxu-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--tg-scrim-mask) 16px, var(--tg-scrim-mask) calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, var(--tg-scrim-mask) 16px, var(--tg-scrim-mask) calc(100% - 16px), transparent 100%);
+}
+
+/* ── composer send: the one gradient button, from the outgoing bubble ─── */
+html[data-theme] .composer .send-btn,
+html[data-theme] #composer-send,
+html[data-theme] #send-btn,
+html[data-theme] #composer-actions {
+  background: linear-gradient(180deg, var(--tg-bubble-out-from), var(--tg-bubble-out-to)) !important;
+  color: var(--tg-bubble-text-out) !important;
+}
+
+/* ── settings screen: flat, semantic, both themes ─────────────────────── */
+html[data-theme] .settings-main,
+html[data-theme] .set-page-content {
+  background: var(--tg-bg) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-search,
+html[data-theme] .settings-main .set-search.ios-set-search,
+html[data-theme] .settings-main.tg-settings .set-search {
+  background: var(--tg-search-fill) !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-card) !important;
+}
+html[data-theme] .settings-main .set-search input {
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-search input::placeholder {
+  color: var(--tg-text-3) !important;
+}
+html[data-theme] .settings-main .set-search > .icon {
+  color: var(--tg-text-3) !important;
+}
+html[data-theme] .settings-main .set-profile-card,
+html[data-theme] .settings-main .set-profile-card.set-profile-hero {
+  background: var(--tg-surface) !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-card) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-hero-name,
+html[data-theme] .settings-main .set-hero-name b {
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-hero-sub {
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .settings-main .set-rows,
+html[data-theme] .settings-main .set-rows.ios-set-group,
+html[data-theme] .settings-main .set-rows.tg-set-section {
+  background: var(--tg-surface) !important;
+  border-radius: var(--tg-r-card) !important;
+  overflow: hidden;
+}
+html[data-theme] .settings-main .set-cat,
+html[data-theme] .settings-main .set-cat.ios-set-row {
+  background: transparent !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-cat:hover,
+html[data-theme] .settings-main .set-cat:active {
+  background: var(--tg-hover) !important;
+}
+html[data-theme] .settings-main .set-cat-txt b,
+html[data-theme] .settings-main .set-cat-txt.ios-set-txt b {
+  color: var(--tg-text) !important;
+}
+html[data-theme] .settings-main .set-cat-txt small {
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .settings-main .set-cat-go,
+html[data-theme] .settings-main .set-cat-go.ios-set-go {
+  color: var(--tg-text-3) !important;
+}
+html[data-theme] .settings-main .set-cat.danger b,
+html[data-theme] .settings-main .set-cat.ios-set-row.danger b {
+  color: var(--tg-destructive) !important;
+}
+html[data-theme] .settings-main .set-sec-title,
+html[data-theme] .settings-main .settings-sec-title {
+  color: var(--tg-text-3) !important;
+}
+
+/* ── avatar / hero ────────────────────────────────────────────────────── */
+.vxu-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px var(--tg-inset-x) 12px;
+  background: var(--tg-bg);
+  text-align: center;
+}
+.vxu-hero-av {
+  width: var(--tg-avatar-lg);
+  height: var(--tg-avatar-lg);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--tg-avatar);
+  color: var(--tg-avatar-text);
+  font-size: 34px;
+  font-weight: var(--tg-fw-semibold);
+}
+.vxu-hero-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vxu-hero-name {
+  font-size: 22px;
+  font-weight: var(--tg-fw-bold);
+  color: var(--tg-text);
+}
+.vxu-hero-sub {
+  font-size: var(--tg-fs-15);
+  color: var(--tg-text-2);
+}
+
+/* ── action row (message / mute / call …) ─────────────────────────────── */
+.vxu-actions {
+  display: flex;
+  gap: var(--tg-space-2);
+  padding: var(--tg-space-2) var(--tg-inset-x);
+  background: var(--tg-bg);
+}
+.vxu-action {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 4px;
+  border: 0;
+  border-radius: var(--tg-r-card);
+  background: var(--tg-surface);
+  color: var(--tg-accent);
+  font-size: var(--tg-fs-12);
+  font-weight: var(--tg-fw-medium);
+  cursor: pointer;
+}
+.vxu-action .icon {
+  width: 22px;
+  height: 22px;
+}
+.vxu-action.is-destructive {
+  color: var(--tg-destructive);
+}
+
+/* ── member row ───────────────────────────────────────────────────────── */
+.vxu-member {
+  display: flex;
+  align-items: center;
+  gap: var(--tg-space-3);
+  min-height: var(--tg-row-min-h);
+  padding: var(--tg-row-pad-y) var(--tg-inset-x);
+  background: var(--tg-surface);
+}
+.vxu-member-av {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tg-avatar);
+  color: var(--tg-avatar-text);
+  font-weight: var(--tg-fw-semibold);
+  overflow: hidden;
+}
+.vxu-member-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vxu-member-name {
+  font-size: var(--tg-fs-17);
+  color: var(--tg-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vxu-member-sub {
+  font-size: var(--tg-fs-13);
+  color: var(--tg-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vxu-member-role {
+  flex: none;
+  font-size: var(--tg-fs-15);
+  color: var(--tg-text-2);
+}
+
+/* ── empty state ──────────────────────────────────────────────────────── */
+.vxu-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tg-space-2);
+  padding: 32px var(--tg-inset-x);
+  color: var(--tg-text-2);
+  text-align: center;
+  font-size: var(--tg-fs-15);
+}
+.vxu-empty .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--tg-text-3);
+}
+
+/* ── media grid (2px gaps, spec corner radius) ────────────────────────── */
+.vxu-media {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--tg-r-media);
+  padding: var(--tg-r-media);
+  background: var(--tg-surface);
+}
+.vxu-media-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--tg-r-tile);
+  overflow: hidden;
+  background: var(--tg-surface-2);
+}
+.vxu-media-cell img,
+.vxu-media-cell video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

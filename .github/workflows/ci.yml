@@ -19,6 +19,8 @@ jobs:
         run: npm ci
       - name: Repository secret check
         run: node scripts/check-repo-secrets.js
+      - name: Theme token lint
+        run: node scripts/lint-theme.js
       - name: Lint
         run: npm run lint
       - name: Encoding check

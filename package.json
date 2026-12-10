@@ -11,6 +11,8 @@
     "db:migrate:down": "node server/db/migrate.js down",
     "db:status": "node server/db/migrate.js status",
     "db:seed": "node migrate-pg.js",
+    "lint:theme": "node scripts/lint-theme.js",
+    "tokens:build": "node scripts/build-tokens.js && node scripts/tokenize-css.js && node scripts/flatten-surfaces.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"server.js\" \"db.js\" \"server/**/*.js\" \"ai/**/*.js\" \"public/*.js\" \"public/tg/*.js\" \"scripts/*.js\" \"tests/*.js\"",

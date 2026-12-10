@@ -1,0 +1,1299 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VORTEX — Telegram iOS design tokens (single source of truth)
+
+   This is the ONLY stylesheet allowed to contain colour literals.
+   Every other stylesheet consumes var(--tg-*) / var(--vx-p-*).
+
+   Semantic values are traced to Telegram-iOS:
+     submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
+     submodules/TelegramPresentationData/Sources/DefaultDayPresentationTheme.swift
+   The trailing line reference on each token is the source line.
+   Values that are *not* in the source are marked "uncertain" in
+   docs/parity/theme-day.spec.md and docs/parity/unify.spec.md.
+
+   Load order: last of all stylesheets, so semantic tokens win over the
+   legacy VORTEX/URIDOX variable layers.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────────── 1. PALETTE ─────────────────────────────
+   Generated from docs/parity/audit-before.json. Kept so the codemod that
+   removed 2 988 literals is loss-free: every pre-existing value still
+   resolves to exactly the same colour, now through one indirection. */
+:root {
+  --vx-p-000000: #000000;
+  --vx-p-000000-a00: rgba(0, 0, 0, 0);
+  --vx-p-000000-a07: rgba(0, 0, 0, 0.07);
+  --vx-p-000000-a08: rgba(0, 0, 0, 0.08);
+  --vx-p-000000-a10: rgba(0, 0, 0, 0.1);
+  --vx-p-000000-a12: rgba(0, 0, 0, 0.12);
+  --vx-p-000000-a13: rgba(0, 0, 0, 0.13);
+  --vx-p-000000-a14: rgba(0, 0, 0, 0.14);
+  --vx-p-000000-a15: rgba(0, 0, 0, 0.15);
+  --vx-p-000000-a16: rgba(0, 0, 0, 0.16);
+  --vx-p-000000-a18: rgba(0, 0, 0, 0.18);
+  --vx-p-000000-a20: rgba(0, 0, 0, 0.2);
+  --vx-p-000000-a22: rgba(0, 0, 0, 0.22);
+  --vx-p-000000-a24: rgba(0, 0, 0, 0.24);
+  --vx-p-000000-a25: rgba(0, 0, 0, 0.25);
+  --vx-p-000000-a26: rgba(0, 0, 0, 0.26);
+  --vx-p-000000-a28: rgba(0, 0, 0, 0.28);
+  --vx-p-000000-a30: rgba(0, 0, 0, 0.3);
+  --vx-p-000000-a32: rgba(0, 0, 0, 0.32);
+  --vx-p-000000-a34: rgba(0, 0, 0, 0.34);
+  --vx-p-000000-a35: rgba(0, 0, 0, 0.35);
+  --vx-p-000000-a38: rgba(0, 0, 0, 0.38);
+  --vx-p-000000-a40: rgba(0, 0, 0, 0.4);
+  --vx-p-000000-a42: rgba(0, 0, 0, 0.42);
+  --vx-p-000000-a44: rgba(0, 0, 0, 0.44);
+  --vx-p-000000-a45: rgba(0, 0, 0, 0.45);
+  --vx-p-000000-a48: rgba(0, 0, 0, 0.48);
+  --vx-p-000000-a50: rgba(0, 0, 0, 0.5);
+  --vx-p-000000-a52: rgba(0, 0, 0, 0.52);
+  --vx-p-000000-a55: rgba(0, 0, 0, 0.55);
+  --vx-p-000000-a56: rgba(0, 0, 0, 0.56);
+  --vx-p-000000-a58: rgba(0, 0, 0, 0.58);
+  --vx-p-000000-a60: rgba(0, 0, 0, 0.6);
+  --vx-p-000000-a62: rgba(0, 0, 0, 0.62);
+  --vx-p-000000-a65: rgba(0, 0, 0, 0.65);
+  --vx-p-000000-a70: rgba(0, 0, 0, 0.7);
+  --vx-p-000000-a72: rgba(0, 0, 0, 0.72);
+  --vx-p-000000-a74: rgba(0, 0, 0, 0.74);
+  --vx-p-000000-a75: rgba(0, 0, 0, 0.75);
+  --vx-p-000000-a78: rgba(0, 0, 0, 0.78);
+  --vx-p-000000-a80: rgba(0, 0, 0, 0.8);
+  --vx-p-000000-a85: rgba(0, 0, 0, 0.85);
+  --vx-p-000000-a88: rgba(0, 0, 0, 0.88);
+  --vx-p-000000-a90: rgba(0, 0, 0, 0.9);
+  --vx-p-000000-a92: rgba(0, 0, 0, 0.92);
+  --vx-p-000000-a95: rgba(0, 0, 0, 0.95);
+  --vx-p-002018: #002018;
+  --vx-p-00352f: #00352f;
+  --vx-p-007aff: #007aff;
+  --vx-p-0088ff: #0088ff;
+  --vx-p-00897b: #00897b;
+  --vx-p-00897b-a03: rgba(0, 137, 123, 0.03);
+  --vx-p-00897b-a08: rgba(0, 137, 123, 0.08);
+  --vx-p-00a85a: #00a85a;
+  --vx-p-00d4ff: #00d4ff;
+  --vx-p-00d4ff-a07: rgba(0, 212, 255, 0.07);
+  --vx-p-00d4ff-a10: rgba(0, 212, 255, 0.1);
+  --vx-p-00d4ff-a16: rgba(0, 212, 255, 0.16);
+  --vx-p-00d4ff-a18: rgba(0, 212, 255, 0.18);
+  --vx-p-00d4ff-a22: rgba(0, 212, 255, 0.22);
+  --vx-p-00d4ff-a26: rgba(0, 212, 255, 0.26);
+  --vx-p-00d4ff-a32: rgba(0, 212, 255, 0.32);
+  --vx-p-00e676: #00e676;
+  --vx-p-00e676-a34: rgba(0, 230, 118, 0.34);
+  --vx-p-02040a: #02040a;
+  --vx-p-02060c-a42: rgba(2, 6, 12, 0.42);
+  --vx-p-02060c-a55: rgba(2, 6, 12, 0.55);
+  --vx-p-03060b: #03060b;
+  --vx-p-03060e: #03060e;
+  --vx-p-03060f-a52: rgba(3, 6, 15, 0.52);
+  --vx-p-030612-a20: rgba(3, 6, 18, 0.2);
+  --vx-p-030612-a25: rgba(3, 6, 18, 0.25);
+  --vx-p-030612-a35: rgba(3, 6, 18, 0.35);
+  --vx-p-030612-a55: rgba(3, 6, 18, 0.55);
+  --vx-p-031427-a78: rgba(3, 20, 39, 0.78);
+  --vx-p-040408-a66: rgba(4, 4, 8, 0.66);
+  --vx-p-040508-a72: rgba(4, 5, 8, 0.72);
+  --vx-p-040508-a80: rgba(4, 5, 8, 0.8);
+  --vx-p-04070c-a60: rgba(4, 7, 12, 0.6);
+  --vx-p-04070c-a86: rgba(4, 7, 12, 0.86);
+  --vx-p-04070e-a52: rgba(4, 7, 14, 0.52);
+  --vx-p-04070f: #04070f;
+  --vx-p-040810-a55: rgba(4, 8, 16, 0.55);
+  --vx-p-040810-a62: rgba(4, 8, 16, 0.62);
+  --vx-p-040810-a74: rgba(4, 8, 16, 0.74);
+  --vx-p-040814: #040814;
+  --vx-p-04101f: #04101f;
+  --vx-p-04231a: #04231a;
+  --vx-p-04231f: #04231f;
+  --vx-p-042516: #042516;
+  --vx-p-042f1f: #042f1f;
+  --vx-p-047857: #047857;
+  --vx-p-050505: #050505;
+  --vx-p-050810: #050810;
+  --vx-p-050812-a00: rgba(5, 8, 18, 0);
+  --vx-p-050812-a12: rgba(5, 8, 18, 0.12);
+  --vx-p-050812-a26: rgba(5, 8, 18, 0.26);
+  --vx-p-052016: #052016;
+  --vx-p-059669: #059669;
+  --vx-p-060a11: #060a11;
+  --vx-p-060a14: #060a14;
+  --vx-p-060a14-a25: rgba(6, 10, 20, 0.25);
+  --vx-p-060a14-a45: rgba(6, 10, 20, 0.45);
+  --vx-p-060a14-a55: rgba(6, 10, 20, 0.55);
+  --vx-p-062a30: #062a30;
+  --vx-p-06b6d4: #06b6d4;
+  --vx-p-070b13-a12: rgba(7, 11, 19, 0.12);
+  --vx-p-070b13-a28: rgba(7, 11, 19, 0.28);
+  --vx-p-070b13-a62: rgba(7, 11, 19, 0.62);
+  --vx-p-070b13-a97: rgba(7, 11, 19, 0.97);
+  --vx-p-070b16: #070b16;
+  --vx-p-070b16-a70: rgba(7, 11, 22, 0.7);
+  --vx-p-070c14: #070c14;
+  --vx-p-070c14-a35: rgba(7, 12, 20, 0.35);
+  --vx-p-070c14-a55: rgba(7, 12, 20, 0.55);
+  --vx-p-08080a-a74: rgba(8, 8, 10, 0.74);
+  --vx-p-08090c: #08090c;
+  --vx-p-080d16-a55: rgba(8, 13, 22, 0.55);
+  --vx-p-080d1c-a46: rgba(8, 13, 28, 0.46);
+  --vx-p-080e1c: #080e1c;
+  --vx-p-090e17-a94: rgba(9, 14, 23, 0.94);
+  --vx-p-090e18-a00: rgba(9, 14, 24, 0);
+  --vx-p-090e18-a18: rgba(9, 14, 24, 0.18);
+  --vx-p-090e18-a22: rgba(9, 14, 24, 0.22);
+  --vx-p-090e1e-a42: rgba(9, 14, 30, 0.42);
+  --vx-p-090f19-a90: rgba(9, 15, 25, 0.9);
+  --vx-p-090f19-a97: rgba(9, 15, 25, 0.97);
+  --vx-p-0a0a0a: #0a0a0a;
+  --vx-p-0a0a0a-a82: rgba(10, 10, 10, 0.82);
+  --vx-p-0a0a0a-a85: rgba(10, 10, 10, 0.85);
+  --vx-p-0a0a0c-a30: rgba(10, 10, 12, 0.3);
+  --vx-p-0a0a0c-a40: rgba(10, 10, 12, 0.4);
+  --vx-p-0a0a0c-a68: rgba(10, 10, 12, 0.68);
+  --vx-p-0a0a0f-a96: rgba(10, 10, 15, 0.96);
+  --vx-p-0a0b0d: #0a0b0d;
+  --vx-p-0a0d12: #0a0d12;
+  --vx-p-0a0f19-a52: rgba(10, 15, 25, 0.52);
+  --vx-p-0a101a-a62: rgba(10, 16, 26, 0.62);
+  --vx-p-0a101b-a55: rgba(10, 16, 27, 0.55);
+  --vx-p-0a101c-a72: rgba(10, 16, 28, 0.72);
+  --vx-p-0a1020: #0a1020;
+  --vx-p-0a1020-a58: rgba(10, 16, 32, 0.58);
+  --vx-p-0a1022: #0a1022;
+  --vx-p-0a1226: #0a1226;
+  --vx-p-0a4e86: #0a4e86;
+  --vx-p-0a84ff: #0a84ff;
+  --vx-p-0a84ff-a10: rgba(10, 132, 255, 0.1);
+  --vx-p-0a84ff-a15: rgba(10, 132, 255, 0.15);
+  --vx-p-0a84ff-a18: rgba(10, 132, 255, 0.18);
+  --vx-p-0a84ff-a32: rgba(10, 132, 255, 0.32);
+  --vx-p-0ac630: #0ac630;
+  --vx-p-0b0b0c: #0b0b0c;
+  --vx-p-0b0e17: #0b0e17;
+  --vx-p-0b1018: #0b1018;
+  --vx-p-0b1124-a52: rgba(11, 17, 36, 0.52);
+  --vx-p-0b1220: #0b1220;
+  --vx-p-0b1226: #0b1226;
+  --vx-p-0b2b45: #0b2b45;
+  --vx-p-0b84ff: #0b84ff;
+  --vx-p-0b84ff-a00: rgba(11, 132, 255, 0);
+  --vx-p-0b84ff-a20: rgba(11, 132, 255, 0.2);
+  --vx-p-0b84ff-a22: rgba(11, 132, 255, 0.22);
+  --vx-p-0b84ff-a26: rgba(11, 132, 255, 0.26);
+  --vx-p-0b84ff-a32: rgba(11, 132, 255, 0.32);
+  --vx-p-0c0c0c-a92: rgba(12, 12, 12, 0.92);
+  --vx-p-0c0c0e-a66: rgba(12, 12, 14, 0.66);
+  --vx-p-0c0c12-a92: rgba(12, 12, 18, 0.92);
+  --vx-p-0c121e-a96: rgba(12, 18, 30, 0.96);
+  --vx-p-0c131f-a55: rgba(12, 19, 31, 0.55);
+  --vx-p-0c131f-a72: rgba(12, 19, 31, 0.72);
+  --vx-p-0c131f-a76: rgba(12, 19, 31, 0.76);
+  --vx-p-0c131f-a82: rgba(12, 19, 31, 0.82);
+  --vx-p-0c131f-a84: rgba(12, 19, 31, 0.84);
+  --vx-p-0c131f-a94: rgba(12, 19, 31, 0.94);
+  --vx-p-0c131f-a98: rgba(12, 19, 31, 0.98);
+  --vx-p-0c131f-a99: rgba(12, 19, 31, 0.99);
+  --vx-p-0d0d0d: #0d0d0d;
+  --vx-p-0d1117: #0d1117;
+  --vx-p-0d1117-a88: rgba(13, 17, 23, 0.88);
+  --vx-p-0d1421-a95: rgba(13, 20, 33, 0.95);
+  --vx-p-0d1421-a96: rgba(13, 20, 33, 0.96);
+  --vx-p-0d1421-a99: rgba(13, 20, 33, 0.99);
+  --vx-p-0e1013: #0e1013;
+  --vx-p-0e1116: #0e1116;
+  --vx-p-0e152a-a70: rgba(14, 21, 42, 0.7);
+  --vx-p-0e1621: #0e1621;
+  --vx-p-0e1621-a12: rgba(14, 22, 33, 0.12);
+  --vx-p-0e1621-a18: rgba(14, 22, 33, 0.18);
+  --vx-p-0e1621-a86: rgba(14, 22, 33, 0.86);
+  --vx-p-0e1624-a94: rgba(14, 22, 36, 0.94);
+  --vx-p-0ea5e9: #0ea5e9;
+  --vx-p-0ea5e9-a10: rgba(14, 165, 233, 0.1);
+  --vx-p-0ea5e9-a15: rgba(14, 165, 233, 0.15);
+  --vx-p-0ea5e9-a18: rgba(14, 165, 233, 0.18);
+  --vx-p-0ea5e9-a32: rgba(14, 165, 233, 0.32);
+  --vx-p-0f0f14-a55: rgba(15, 15, 20, 0.55);
+  --vx-p-0f1720: #0f1720;
+  --vx-p-0f1726: #0f1726;
+  --vx-p-0f1726-a74: rgba(15, 23, 38, 0.74);
+  --vx-p-0f172a: #0f172a;
+  --vx-p-0f172a-a04: rgba(15, 23, 42, 0.04);
+  --vx-p-0f172a-a05: rgba(15, 23, 42, 0.05);
+  --vx-p-0f172a-a06: rgba(15, 23, 42, 0.06);
+  --vx-p-0f172a-a08: rgba(15, 23, 42, 0.08);
+  --vx-p-0f172a-a10: rgba(15, 23, 42, 0.1);
+  --vx-p-0f172a-a12: rgba(15, 23, 42, 0.12);
+  --vx-p-0f172a-a16: rgba(15, 23, 42, 0.16);
+  --vx-p-0f1730: #0f1730;
+  --vx-p-0f1730-a40: rgba(15, 23, 48, 0.4);
+  --vx-p-0f1730-a72: rgba(15, 23, 48, 0.72);
+  --vx-p-0f2313: #0f2313;
+  --vx-p-0f766e: #0f766e;
+  --vx-p-0f9d58: #0f9d58;
+  --vx-p-101012-a74: rgba(16, 16, 18, 0.74);
+  --vx-p-101114: #101114;
+  --vx-p-101830-a62: rgba(16, 24, 48, 0.62);
+  --vx-p-101a38: #101a38;
+  --vx-p-102034-a26: rgba(16, 32, 52, 0.26);
+  --vx-p-102034-a44: rgba(16, 32, 52, 0.44);
+  --vx-p-102034-a62: rgba(16, 32, 52, 0.62);
+  --vx-p-102a6b: #102a6b;
+  --vx-p-10b981: #10b981;
+  --vx-p-10b981-a10: rgba(16, 185, 129, 0.1);
+  --vx-p-10b981-a15: rgba(16, 185, 129, 0.15);
+  --vx-p-10b981-a18: rgba(16, 185, 129, 0.18);
+  --vx-p-10b981-a28: rgba(16, 185, 129, 0.28);
+  --vx-p-10b981-a32: rgba(16, 185, 129, 0.32);
+  --vx-p-111111: #111111;
+  --vx-p-121212: #121212;
+  --vx-p-121214-a94: rgba(18, 18, 20, 0.94);
+  --vx-p-121316: #121316;
+  --vx-p-121830-a04: rgba(18, 24, 48, 0.04);
+  --vx-p-121830-a07: rgba(18, 24, 48, 0.07);
+  --vx-p-121830-a08: rgba(18, 24, 48, 0.08);
+  --vx-p-121830-a13: rgba(18, 24, 48, 0.13);
+  --vx-p-121830-a18: rgba(18, 24, 48, 0.18);
+  --vx-p-121a34-a38: rgba(18, 26, 52, 0.38);
+  --vx-p-121a34-a42: rgba(18, 26, 52, 0.42);
+  --vx-p-121a34-a55: rgba(18, 26, 52, 0.55);
+  --vx-p-121a34-a72: rgba(18, 26, 52, 0.72);
+  --vx-p-121c2c: #121c2c;
+  --vx-p-121c2c-a86: rgba(18, 28, 44, 0.86);
+  --vx-p-121c2c-a90: rgba(18, 28, 44, 0.9);
+  --vx-p-121c2c-a97: rgba(18, 28, 44, 0.97);
+  --vx-p-121c2c-a98: rgba(18, 28, 44, 0.98);
+  --vx-p-131d38-a66: rgba(19, 29, 56, 0.66);
+  --vx-p-14161c: #14161c;
+  --vx-p-141820-a82: rgba(20, 24, 32, 0.82);
+  --vx-p-141c34-a28: rgba(20, 28, 52, 0.28);
+  --vx-p-141e30-a98: rgba(20, 30, 48, 0.98);
+  --vx-p-141f29: #141f29;
+  --vx-p-142040: #142040;
+  --vx-p-14b8a6: #14b8a6;
+  --vx-p-14b8a6-a10: rgba(20, 184, 166, 0.1);
+  --vx-p-14b8a6-a15: rgba(20, 184, 166, 0.15);
+  --vx-p-14b8a6-a18: rgba(20, 184, 166, 0.18);
+  --vx-p-14b8a6-a28: rgba(20, 184, 166, 0.28);
+  --vx-p-14b8a6-a32: rgba(20, 184, 166, 0.32);
+  --vx-p-15171d: #15171d;
+  --vx-p-151c34: #151c34;
+  --vx-p-161108: #161108;
+  --vx-p-161618-a82: rgba(22, 22, 24, 0.82);
+  --vx-p-161618-a92: rgba(22, 22, 24, 0.92);
+  --vx-p-16171b: #16171b;
+  --vx-p-161a26: #161a26;
+  --vx-p-162032-a94: rgba(22, 32, 50, 0.94);
+  --vx-p-162235-a92: rgba(22, 34, 53, 0.92);
+  --vx-p-17212b: #17212b;
+  --vx-p-173a5e: #173a5e;
+  --vx-p-181818: #181818;
+  --vx-p-181818-a94: rgba(24, 24, 24, 0.94);
+  --vx-p-181818-a96: rgba(24, 24, 24, 0.96);
+  --vx-p-181820-a96: rgba(24, 24, 32, 0.96);
+  --vx-p-18223e-a88: rgba(24, 34, 62, 0.88);
+  --vx-p-182340-a70: rgba(24, 35, 64, 0.7);
+  --vx-p-182430: #182430;
+  --vx-p-182533: #182533;
+  --vx-p-18284d: #18284d;
+  --vx-p-18b981: #18b981;
+  --vx-p-18b981-a26: rgba(24, 185, 129, 0.26);
+  --vx-p-191919: #191919;
+  --vx-p-1a1a1a: #1a1a1a;
+  --vx-p-1a1a21-a96: rgba(26, 26, 33, 0.96);
+  --vx-p-1a1c20: #1a1c20;
+  --vx-p-1a2e05: #1a2e05;
+  --vx-p-1b1b1b: #1b1b1b;
+  --vx-p-1c1c1d: #1c1c1d;
+  --vx-p-1c1c1d-a80: rgba(28, 28, 29, 0.8);
+  --vx-p-1c1c21-a92: rgba(28, 28, 33, 0.92);
+  --vx-p-1c1c21-a94: rgba(28, 28, 33, 0.94);
+  --vx-p-1c1e22-a72: rgba(28, 30, 34, 0.72);
+  --vx-p-1c1e26-a95: rgba(28, 30, 38, 0.95);
+  --vx-p-1c212b-a97: rgba(28, 33, 43, 0.97);
+  --vx-p-1c2848-a86: rgba(28, 40, 72, 0.86);
+  --vx-p-1c2b3a: #1c2b3a;
+  --vx-p-1c2d3e: #1c2d3e;
+  --vx-p-1c2d3e-a40: rgba(28, 45, 62, 0.4);
+  --vx-p-1c2d3e-a90: rgba(28, 45, 62, 0.9);
+  --vx-p-1c8eea: #1c8eea;
+  --vx-p-1d1d1d: #1d1d1d;
+  --vx-p-1d1d1d-a00: rgba(29, 29, 29, 0);
+  --vx-p-1d1d1d-a82: rgba(29, 29, 29, 0.82);
+  --vx-p-1d1d1d-a90: rgba(29, 29, 29, 0.9);
+  --vx-p-1d1e23: #1d1e23;
+  --vx-p-1d4ed8: #1d4ed8;
+  --vx-p-1e1934-a94: rgba(30, 25, 52, 0.94);
+  --vx-p-1e2433: #1e2433;
+  --vx-p-1e2433-a06: rgba(30, 36, 51, 0.06);
+  --vx-p-1e2433-a08: rgba(30, 36, 51, 0.08);
+  --vx-p-1e2433-a10: rgba(30, 36, 51, 0.1);
+  --vx-p-1e2a50-a35: rgba(30, 42, 80, 0.35);
+  --vx-p-1e2b38: #1e2b38;
+  --vx-p-1e2d4b-a72: rgba(30, 45, 75, 0.72);
+  --vx-p-1e3a8a: #1e3a8a;
+  --vx-p-1f1300: #1f1300;
+  --vx-p-1f1f1f: #1f1f1f;
+  --vx-p-1f6f66: #1f6f66;
+  --vx-p-202b38: #202b38;
+  --vx-p-22d3ee: #22d3ee;
+  --vx-p-22d3ee-a10: rgba(34, 211, 238, 0.1);
+  --vx-p-22d3ee-a15: rgba(34, 211, 238, 0.15);
+  --vx-p-22d3ee-a32: rgba(34, 211, 238, 0.32);
+  --vx-p-23262a: #23262a;
+  --vx-p-232a37: #232a37;
+  --vx-p-243058-a32: rgba(36, 48, 88, 0.32);
+  --vx-p-243058-a38: rgba(36, 48, 88, 0.38);
+  --vx-p-243241: #243241;
+  --vx-p-252525-a78: rgba(37, 37, 37, 0.78);
+  --vx-p-2563eb: #2563eb;
+  --vx-p-2563eb-a22: rgba(37, 99, 235, 0.22);
+  --vx-p-2563eb-a28: rgba(37, 99, 235, 0.28);
+  --vx-p-2563eb-a50: rgba(37, 99, 235, 0.5);
+  --vx-p-272728: #272728;
+  --vx-p-2a3140: #2a3140;
+  --vx-p-2aabee-a20: rgba(42, 171, 238, 0.2);
+  --vx-p-2aabee-a22: rgba(42, 171, 238, 0.22);
+  --vx-p-2b5278: #2b5278;
+  --vx-p-2b5278-a06: rgba(43, 82, 120, 0.06);
+  --vx-p-2b5278-a08: rgba(43, 82, 120, 0.08);
+  --vx-p-2c2c2e: #2c2c2e;
+  --vx-p-2c303e-a56: rgba(44, 48, 62, 0.56);
+  --vx-p-2e3a46: #2e3a46;
+  --vx-p-2f54eb: #2f54eb;
+  --vx-p-2f54eb-a06: rgba(47, 84, 235, 0.06);
+  --vx-p-2f54eb-a08: rgba(47, 84, 235, 0.08);
+  --vx-p-2f54eb-a10: rgba(47, 84, 235, 0.1);
+  --vx-p-2f54eb-a12: rgba(47, 84, 235, 0.12);
+  --vx-p-2f54eb-a14: rgba(47, 84, 235, 0.14);
+  --vx-p-2f54eb-a16: rgba(47, 84, 235, 0.16);
+  --vx-p-2f54eb-a18: rgba(47, 84, 235, 0.18);
+  --vx-p-2f54eb-a22: rgba(47, 84, 235, 0.22);
+  --vx-p-2f54eb-a28: rgba(47, 84, 235, 0.28);
+  --vx-p-2f54eb-a32: rgba(47, 84, 235, 0.32);
+  --vx-p-2f54eb-a55: rgba(47, 84, 235, 0.55);
+  --vx-p-30d158: #30d158;
+  --vx-p-30d158-a04: rgba(48, 209, 88, 0.04);
+  --vx-p-30d158-a08: rgba(48, 209, 88, 0.08);
+  --vx-p-30d158-a10: rgba(48, 209, 88, 0.1);
+  --vx-p-30d158-a14: rgba(48, 209, 88, 0.14);
+  --vx-p-30d158-a22: rgba(48, 209, 88, 0.22);
+  --vx-p-30d158-a35: rgba(48, 209, 88, 0.35);
+  --vx-p-313135: #313135;
+  --vx-p-333333: #333333;
+  --vx-p-3390ec: #3390ec;
+  --vx-p-3390ec-a04: rgba(51, 144, 236, 0.04);
+  --vx-p-3390ec-a10: rgba(51, 144, 236, 0.1);
+  --vx-p-3390ec-a12: rgba(51, 144, 236, 0.12);
+  --vx-p-3390ec-a15: rgba(51, 144, 236, 0.15);
+  --vx-p-3390ec-a18: rgba(51, 144, 236, 0.18);
+  --vx-p-3390ec-a28: rgba(51, 144, 236, 0.28);
+  --vx-p-3390ec-a32: rgba(51, 144, 236, 0.32);
+  --vx-p-3390ec-a35: rgba(51, 144, 236, 0.35);
+  --vx-p-34a853: #34a853;
+  --vx-p-34a853-a14: rgba(52, 168, 83, 0.14);
+  --vx-p-34a853-a16: rgba(52, 168, 83, 0.16);
+  --vx-p-34a853-a35: rgba(52, 168, 83, 0.35);
+  --vx-p-34a853-a55: rgba(52, 168, 83, 0.55);
+  --vx-p-34c759: #34c759;
+  --vx-p-34d399: #34d399;
+  --vx-p-39393d: #39393d;
+  --vx-p-3a1500: #3a1500;
+  --vx-p-3a2600: #3a2600;
+  --vx-p-3a3a3c: #3a3a3c;
+  --vx-p-3aa76d: #3aa76d;
+  --vx-p-3b5bdb: #3b5bdb;
+  --vx-p-3b5bdb-a30: rgba(59, 91, 219, 0.3);
+  --vx-p-3b63f0: #3b63f0;
+  --vx-p-3b63f0-a08: rgba(59, 99, 240, 0.08);
+  --vx-p-3b63f0-a10: rgba(59, 99, 240, 0.1);
+  --vx-p-3b63f0-a12: rgba(59, 99, 240, 0.12);
+  --vx-p-3b63f0-a28: rgba(59, 99, 240, 0.28);
+  --vx-p-3b82f6: #3b82f6;
+  --vx-p-3b82f6-a14: rgba(59, 130, 246, 0.14);
+  --vx-p-3b82f6-a28: rgba(59, 130, 246, 0.28);
+  --vx-p-3ccb7f: #3ccb7f;
+  --vx-p-3ccb7f-a00: rgba(60, 203, 127, 0);
+  --vx-p-3ccb7f-a12: rgba(60, 203, 127, 0.12);
+  --vx-p-3ccb7f-a18: rgba(60, 203, 127, 0.18);
+  --vx-p-3ccb7f-a45: rgba(60, 203, 127, 0.45);
+  --vx-p-3ccb7f-a50: rgba(60, 203, 127, 0.5);
+  --vx-p-3d2500: #3d2500;
+  --vx-p-3d6fe8: #3d6fe8;
+  --vx-p-3d8ef0: #3d8ef0;
+  --vx-p-3d95ff: #3d95ff;
+  --vx-p-3d95ff-a22: rgba(61, 149, 255, 0.22);
+  --vx-p-3ddc84: #3ddc84;
+  --vx-p-3e88f7: #3e88f7;
+  --vx-p-3e88f7-a14: rgba(62, 136, 247, 0.14);
+  --vx-p-3e88f7-a42: rgba(62, 136, 247, 0.42);
+  --vx-p-3fb35c: #3fb35c;
+  --vx-p-410e0b: #410e0b;
+  --vx-p-4338ca: #4338ca;
+  --vx-p-4597ff: #4597ff;
+  --vx-p-4a3610: #4a3610;
+  --vx-p-4ad8a5: #4ad8a5;
+  --vx-p-4cc91f: #4cc91f;
+  --vx-p-4ea1ff: #4ea1ff;
+  --vx-p-4ea1ff-a00: rgba(78, 161, 255, 0);
+  --vx-p-4ea1ff-a03: rgba(78, 161, 255, 0.03);
+  --vx-p-4ea1ff-a04: rgba(78, 161, 255, 0.04);
+  --vx-p-4ea1ff-a05: rgba(78, 161, 255, 0.05);
+  --vx-p-4ea1ff-a06: rgba(78, 161, 255, 0.06);
+  --vx-p-4ea1ff-a07: rgba(78, 161, 255, 0.07);
+  --vx-p-4ea1ff-a08: rgba(78, 161, 255, 0.08);
+  --vx-p-4ea1ff-a09: rgba(78, 161, 255, 0.09);
+  --vx-p-4ea1ff-a10: rgba(78, 161, 255, 0.1);
+  --vx-p-4ea1ff-a11: rgba(78, 161, 255, 0.11);
+  --vx-p-4ea1ff-a12: rgba(78, 161, 255, 0.12);
+  --vx-p-4ea1ff-a13: rgba(78, 161, 255, 0.13);
+  --vx-p-4ea1ff-a14: rgba(78, 161, 255, 0.14);
+  --vx-p-4ea1ff-a15: rgba(78, 161, 255, 0.15);
+  --vx-p-4ea1ff-a16: rgba(78, 161, 255, 0.16);
+  --vx-p-4ea1ff-a18: rgba(78, 161, 255, 0.18);
+  --vx-p-4ea1ff-a20: rgba(78, 161, 255, 0.2);
+  --vx-p-4ea1ff-a22: rgba(78, 161, 255, 0.22);
+  --vx-p-4ea1ff-a24: rgba(78, 161, 255, 0.24);
+  --vx-p-4ea1ff-a28: rgba(78, 161, 255, 0.28);
+  --vx-p-4ea1ff-a30: rgba(78, 161, 255, 0.3);
+  --vx-p-4ea1ff-a34: rgba(78, 161, 255, 0.34);
+  --vx-p-4ea1ff-a35: rgba(78, 161, 255, 0.35);
+  --vx-p-4ea1ff-a38: rgba(78, 161, 255, 0.38);
+  --vx-p-4ea1ff-a40: rgba(78, 161, 255, 0.4);
+  --vx-p-4ea1ff-a42: rgba(78, 161, 255, 0.42);
+  --vx-p-4ea1ff-a45: rgba(78, 161, 255, 0.45);
+  --vx-p-4ea1ff-a50: rgba(78, 161, 255, 0.5);
+  --vx-p-4ea1ff-a55: rgba(78, 161, 255, 0.55);
+  --vx-p-4ea1ff-a88: rgba(78, 161, 255, 0.88);
+  --vx-p-4f7cff: #4f7cff;
+  --vx-p-4f7cff-a04: rgba(79, 124, 255, 0.04);
+  --vx-p-4f7cff-a06: rgba(79, 124, 255, 0.06);
+  --vx-p-4f7cff-a07: rgba(79, 124, 255, 0.07);
+  --vx-p-4f7cff-a08: rgba(79, 124, 255, 0.08);
+  --vx-p-4f7cff-a10: rgba(79, 124, 255, 0.1);
+  --vx-p-4f7cff-a12: rgba(79, 124, 255, 0.12);
+  --vx-p-4f7cff-a14: rgba(79, 124, 255, 0.14);
+  --vx-p-4f7cff-a18: rgba(79, 124, 255, 0.18);
+  --vx-p-4f7cff-a20: rgba(79, 124, 255, 0.2);
+  --vx-p-4f7cff-a22: rgba(79, 124, 255, 0.22);
+  --vx-p-4f7cff-a24: rgba(79, 124, 255, 0.24);
+  --vx-p-4f7cff-a28: rgba(79, 124, 255, 0.28);
+  --vx-p-4f7cff-a30: rgba(79, 124, 255, 0.3);
+  --vx-p-4f7cff-a34: rgba(79, 124, 255, 0.34);
+  --vx-p-4f7cff-a35: rgba(79, 124, 255, 0.35);
+  --vx-p-4f7cff-a40: rgba(79, 124, 255, 0.4);
+  --vx-p-4f7cff-a45: rgba(79, 124, 255, 0.45);
+  --vx-p-4f7cff-a55: rgba(79, 124, 255, 0.55);
+  --vx-p-4f7cff-a60: rgba(79, 124, 255, 0.6);
+  --vx-p-4f7cff-a65: rgba(79, 124, 255, 0.65);
+  --vx-p-4f7cff-a70: rgba(79, 124, 255, 0.7);
+  --vx-p-4fc3b9: #4fc3b9;
+  --vx-p-4fc3b9-a02: rgba(79, 195, 185, 0.02);
+  --vx-p-4fc3b9-a03: rgba(79, 195, 185, 0.03);
+  --vx-p-4fc3b9-a10: rgba(79, 195, 185, 0.1);
+  --vx-p-50dcaa-a35: rgba(80, 220, 170, 0.35);
+  --vx-p-545458: #545458;
+  --vx-p-545458-a55: rgba(84, 84, 88, 0.55);
+  --vx-p-598bf6-a16: rgba(89, 139, 246, 0.16);
+  --vx-p-5a6478: #5a6478;
+  --vx-p-5aa0ff-a08: rgba(90, 160, 255, 0.08);
+  --vx-p-5aa0ff-a10: rgba(90, 160, 255, 0.1);
+  --vx-p-5aa0ff-a14: rgba(90, 160, 255, 0.14);
+  --vx-p-5aacff: #5aacff;
+  --vx-p-5ac2f0: #5ac2f0;
+  --vx-p-5ad6c9: #5ad6c9;
+  --vx-p-5b4b8a: #5b4b8a;
+  --vx-p-5b6784: #5b6784;
+  --vx-p-5b86ff: #5b86ff;
+  --vx-p-5b86ff-a25: rgba(91, 134, 255, 0.25);
+  --vx-p-5c0f18: #5c0f18;
+  --vx-p-5dc452: #5dc452;
+  --vx-p-5ee7ff: #5ee7ff;
+  --vx-p-5f6a85: #5f6a85;
+  --vx-p-5f8cff: #5f8cff;
+  --vx-p-5fd0ff: #5fd0ff;
+  --vx-p-5fd0ff-a08: rgba(95, 208, 255, 0.08);
+  --vx-p-5fd0ff-a35: rgba(95, 208, 255, 0.35);
+  --vx-p-60a5fa: #60a5fa;
+  --vx-p-60a5fa-a12: rgba(96, 165, 250, 0.12);
+  --vx-p-61bcf9: #61bcf9;
+  --vx-p-62b3ff-a55: rgba(98, 179, 255, 0.55);
+  --vx-p-6366f1: #6366f1;
+  --vx-p-6366f1-a10: rgba(99, 102, 241, 0.1);
+  --vx-p-6366f1-a15: rgba(99, 102, 241, 0.15);
+  --vx-p-6366f1-a18: rgba(99, 102, 241, 0.18);
+  --vx-p-6366f1-a30: rgba(99, 102, 241, 0.3);
+  --vx-p-6366f1-a32: rgba(99, 102, 241, 0.32);
+  --vx-p-64d2ff-a10: rgba(100, 210, 255, 0.1);
+  --vx-p-64d2ff-a22: rgba(100, 210, 255, 0.22);
+  --vx-p-6658b7-a08: rgba(102, 88, 183, 0.08);
+  --vx-p-666666: #666666;
+  --vx-p-666e76: #666e76;
+  --vx-p-6741d9-a30: rgba(103, 65, 217, 0.3);
+  --vx-p-67ce67: #67ce67;
+  --vx-p-68b2ff: #68b2ff;
+  --vx-p-690005: #690005;
+  --vx-p-6ab2f2: #6ab2f2;
+  --vx-p-6ab2f2-a03: rgba(106, 178, 242, 0.03);
+  --vx-p-6ab2f2-a05: rgba(106, 178, 242, 0.05);
+  --vx-p-6ab2f2-a10: rgba(106, 178, 242, 0.1);
+  --vx-p-6ab2f2-a16: rgba(106, 178, 242, 0.16);
+  --vx-p-6ab2f2-a18: rgba(106, 178, 242, 0.18);
+  --vx-p-6ab2f2-a20: rgba(106, 178, 242, 0.2);
+  --vx-p-6ab2f2-a24: rgba(106, 178, 242, 0.24);
+  --vx-p-6ab2f2-a30: rgba(106, 178, 242, 0.3);
+  --vx-p-6ab2f2-a35: rgba(106, 178, 242, 0.35);
+  --vx-p-6b7280: #6b7280;
+  --vx-p-6b73d8: #6b73d8;
+  --vx-p-6b8f3c: #6b8f3c;
+  --vx-p-6fb7f3: #6fb7f3;
+  --vx-p-707579: #707579;
+  --vx-p-7083a0: #7083a0;
+  --vx-p-708499: #708499;
+  --vx-p-74777f: #74777f;
+  --vx-p-766ac8: #766ac8;
+  --vx-p-767680-a24: rgba(118, 118, 128, 0.24);
+  --vx-p-78b4ff-a14: rgba(120, 180, 255, 0.14);
+  --vx-p-79b8ff: #79b8ff;
+  --vx-p-7a5eef-a14: rgba(122, 94, 239, 0.14);
+  --vx-p-7c4dff-a08: rgba(124, 77, 255, 0.08);
+  --vx-p-7c4dff-a10: rgba(124, 77, 255, 0.1);
+  --vx-p-7c4dff-a11: rgba(124, 77, 255, 0.11);
+  --vx-p-7c4dff-a24: rgba(124, 77, 255, 0.24);
+  --vx-p-7c5cfc: #7c5cfc;
+  --vx-p-7c5cfc-a14: rgba(124, 92, 252, 0.14);
+  --vx-p-7c5cfc-a16: rgba(124, 92, 252, 0.16);
+  --vx-p-7c5cfc-a18: rgba(124, 92, 252, 0.18);
+  --vx-p-7c5cfc-a20: rgba(124, 92, 252, 0.2);
+  --vx-p-7c5cfc-a22: rgba(124, 92, 252, 0.22);
+  --vx-p-7c5cfc-a26: rgba(124, 92, 252, 0.26);
+  --vx-p-7c5cfc-a28: rgba(124, 92, 252, 0.28);
+  --vx-p-7c5cfc-a42: rgba(124, 92, 252, 0.42);
+  --vx-p-7c5cfc-a45: rgba(124, 92, 252, 0.45);
+  --vx-p-7c5cfc-a55: rgba(124, 92, 252, 0.55);
+  --vx-p-7c8cff: #7c8cff;
+  --vx-p-7c8cff-a14: rgba(124, 140, 255, 0.14);
+  --vx-p-7c8cff-a16: rgba(124, 140, 255, 0.16);
+  --vx-p-7c8cff-a18: rgba(124, 140, 255, 0.18);
+  --vx-p-7d8b99: #7d8b99;
+  --vx-p-7de8f7: #7de8f7;
+  --vx-p-7ee2a8: #7ee2a8;
+  --vx-p-7f7f7f-a18: rgba(127, 127, 127, 0.18);
+  --vx-p-7f7f7f-a20: rgba(127, 127, 127, 0.2);
+  --vx-p-7fa2ff: #7fa2ff;
+  --vx-p-7fa2ff-a12: rgba(127, 162, 255, 0.12);
+  --vx-p-7fa2ff-a16: rgba(127, 162, 255, 0.16);
+  --vx-p-84cc16: #84cc16;
+  --vx-p-84cc16-a10: rgba(132, 204, 22, 0.1);
+  --vx-p-84cc16-a15: rgba(132, 204, 22, 0.15);
+  --vx-p-84cc16-a18: rgba(132, 204, 22, 0.18);
+  --vx-p-84cc16-a32: rgba(132, 204, 22, 0.32);
+  --vx-p-85898f: #85898f;
+  --vx-p-8a6b1f: #8a6b1f;
+  --vx-p-8a8a8a: #8a8a8a;
+  --vx-p-8a94ad: #8a94ad;
+  --vx-p-8a94ad-a55: rgba(138, 148, 173, 0.55);
+  --vx-p-8a94ad-a72: rgba(138, 148, 173, 0.72);
+  --vx-p-8a98a6-a12: rgba(138, 152, 166, 0.12);
+  --vx-p-8a98a6-a14: rgba(138, 152, 166, 0.14);
+  --vx-p-8a98a6-a28: rgba(138, 152, 166, 0.28);
+  --vx-p-8b5cf6: #8b5cf6;
+  --vx-p-8b5cf6-a15: rgba(139, 92, 246, 0.15);
+  --vx-p-8b5cf6-a18: rgba(139, 92, 246, 0.18);
+  --vx-p-8b5cf6-a32: rgba(139, 92, 246, 0.32);
+  --vx-p-8b7aa8: #8b7aa8;
+  --vx-p-8b7aa8-a30: rgba(139, 122, 168, 0.3);
+  --vx-p-8cc4ff: #8cc4ff;
+  --vx-p-8cc4ff-a82: rgba(140, 196, 255, 0.82);
+  --vx-p-8cc4ff-a85: rgba(140, 196, 255, 0.85);
+  --vx-p-8cc4ff-a92: rgba(140, 196, 255, 0.92);
+  --vx-p-8cc4ff-a95: rgba(140, 196, 255, 0.95);
+  --vx-p-8d8e93: #8d8e93;
+  --vx-p-8d97b0: #8d97b0;
+  --vx-p-8e8e93: #8e8e93;
+  --vx-p-8f8f8f: #8f8f8f;
+  --vx-p-8fd3ff: #8fd3ff;
+  --vx-p-93000a: #93000a;
+  --vx-p-98989e: #98989e;
+  --vx-p-9a9cf7: #9a9cf7;
+  --vx-p-9edfff: #9edfff;
+  --vx-p-9fd3ff: #9fd3ff;
+  --vx-p-a08eff-a26: rgba(160, 142, 255, 0.26);
+  --vx-p-a08eff-a34: rgba(160, 142, 255, 0.34);
+  --vx-p-a66a1f: #a66a1f;
+  --vx-p-a8832f: #a8832f;
+  --vx-p-a8832f-a06: rgba(168, 131, 47, 0.06);
+  --vx-p-a8832f-a10: rgba(168, 131, 47, 0.1);
+  --vx-p-a8832f-a14: rgba(168, 131, 47, 0.14);
+  --vx-p-a8832f-a30: rgba(168, 131, 47, 0.3);
+  --vx-p-a98bff: #a98bff;
+  --vx-p-a98bff-a42: rgba(169, 139, 255, 0.42);
+  --vx-p-a9a6c7: #a9a6c7;
+  --vx-p-a9b8d0: #a9b8d0;
+  --vx-p-aab6ce: #aab6ce;
+  --vx-p-abe05a: #abe05a;
+  --vx-p-aeb0c8: #aeb0c8;
+  --vx-p-aeb6cc: #aeb6cc;
+  --vx-p-af52de: #af52de;
+  --vx-p-b3261e: #b3261e;
+  --vx-p-b3261e-a10: rgba(179, 38, 30, 0.1);
+  --vx-p-b3d4f0: #b3d4f0;
+  --vx-p-b69af9: #b69af9;
+  --vx-p-b8b8b8: #b8b8b8;
+  --vx-p-bdefff: #bdefff;
+  --vx-p-bfe0ff: #bfe0ff;
+  --vx-p-c0ece6: #c0ece6;
+  --vx-p-c4b5fd: #c4b5fd;
+  --vx-p-c4c6cf: #c4c6cf;
+  --vx-p-c4eeea: #c4eeea;
+  --vx-p-c9a961: #c9a961;
+  --vx-p-c9a961-a05: rgba(201, 169, 97, 0.05);
+  --vx-p-c9a961-a06: rgba(201, 169, 97, 0.06);
+  --vx-p-c9a961-a07: rgba(201, 169, 97, 0.07);
+  --vx-p-c9a961-a08: rgba(201, 169, 97, 0.08);
+  --vx-p-c9a961-a10: rgba(201, 169, 97, 0.1);
+  --vx-p-c9a961-a12: rgba(201, 169, 97, 0.12);
+  --vx-p-c9a961-a14: rgba(201, 169, 97, 0.14);
+  --vx-p-c9a961-a15: rgba(201, 169, 97, 0.15);
+  --vx-p-c9a961-a16: rgba(201, 169, 97, 0.16);
+  --vx-p-c9a961-a18: rgba(201, 169, 97, 0.18);
+  --vx-p-c9a961-a20: rgba(201, 169, 97, 0.2);
+  --vx-p-c9a961-a22: rgba(201, 169, 97, 0.22);
+  --vx-p-c9a961-a25: rgba(201, 169, 97, 0.25);
+  --vx-p-c9a961-a28: rgba(201, 169, 97, 0.28);
+  --vx-p-c9a961-a32: rgba(201, 169, 97, 0.32);
+  --vx-p-c9a961-a35: rgba(201, 169, 97, 0.35);
+  --vx-p-c9a961-a45: rgba(201, 169, 97, 0.45);
+  --vx-p-c9bdff: #c9bdff;
+  --vx-p-c9c6dd: #c9c6dd;
+  --vx-p-cbd5e1: #cbd5e1;
+  --vx-p-cfcfcf: #cfcfcf;
+  --vx-p-d32f2f: #d32f2f;
+  --vx-p-d4568b: #d4568b;
+  --vx-p-d4ba7a: #d4ba7a;
+  --vx-p-d65b5b: #d65b5b;
+  --vx-p-d67cff-a10: rgba(214, 124, 255, 0.1);
+  --vx-p-d7d5e6: #d7d5e6;
+  --vx-p-d7dff2: #d7dff2;
+  --vx-p-d92d20: #d92d20;
+  --vx-p-d93a49: #d93a49;
+  --vx-p-d93a49-a10: rgba(217, 58, 73, 0.1);
+  --vx-p-d93a49-a12: rgba(217, 58, 73, 0.12);
+  --vx-p-d93a49-a30: rgba(217, 58, 73, 0.3);
+  --vx-p-d93a49-a35: rgba(217, 58, 73, 0.35);
+  --vx-p-d97706: #d97706;
+  --vx-p-d9a520: #d9a520;
+  --vx-p-dc3c3c-a12: rgba(220, 60, 60, 0.12);
+  --vx-p-dcebfb: #dcebfb;
+  --vx-p-dcedff: #dcedff;
+  --vx-p-dd4b39: #dd4b39;
+  --vx-p-dde5f7: #dde5f7;
+  --vx-p-dfe1e5: #dfe1e5;
+  --vx-p-dfe7ff: #dfe7ff;
+  --vx-p-dff0ff: #dff0ff;
+  --vx-p-e06c75: #e06c75;
+  --vx-p-e0a45c: #e0a45c;
+  --vx-p-e0a45c-a10: rgba(224, 164, 92, 0.1);
+  --vx-p-e11d48: #e11d48;
+  --vx-p-e11d48-a42: rgba(225, 29, 72, 0.42);
+  --vx-p-e1e7f7: #e1e7f7;
+  --vx-p-e5b94e: #e5b94e;
+  --vx-p-e65100: #e65100;
+  --vx-p-e65100-a02: rgba(230, 81, 0, 0.02);
+  --vx-p-e65100-a08: rgba(230, 81, 0, 0.08);
+  --vx-p-e6f3ff: #e6f3ff;
+  --vx-p-e74c3c: #e74c3c;
+  --vx-p-e7e9ec: #e7e9ec;
+  --vx-p-e7ecf8: #e7ecf8;
+  --vx-p-e8a33d: #e8a33d;
+  --vx-p-e8dcc0: #e8dcc0;
+  --vx-p-e8e8e8: #e8e8e8;
+  --vx-p-e8ecf5: #e8ecf5;
+  --vx-p-e8ecf5-a70: rgba(232, 236, 245, 0.7);
+  --vx-p-e8ecf5-a85: rgba(232, 236, 245, 0.85);
+  --vx-p-e9eef9: #e9eef9;
+  --vx-p-ea4335: #ea4335;
+  --vx-p-eaecef: #eaecef;
+  --vx-p-eaf4ff: #eaf4ff;
+  --vx-p-eb5545: #eb5545;
+  --vx-p-ebeffa: #ebeffa;
+  --vx-p-ec4899: #ec4899;
+  --vx-p-ece7ff: #ece7ff;
+  --vx-p-eef2fb: #eef2fb;
+  --vx-p-eef3fb: #eef3fb;
+  --vx-p-eeffde: #eeffde;
+  --vx-p-ef4444: #ef4444;
+  --vx-p-ef4444-a10: rgba(239, 68, 68, 0.1);
+  --vx-p-ef4444-a15: rgba(239, 68, 68, 0.15);
+  --vx-p-ef4444-a18: rgba(239, 68, 68, 0.18);
+  --vx-p-ef4444-a32: rgba(239, 68, 68, 0.32);
+  --vx-p-efeff1: #efeff1;
+  --vx-p-f04455: #f04455;
+  --vx-p-f04455-a30: rgba(240, 68, 85, 0.3);
+  --vx-p-f04455-a32: rgba(240, 68, 85, 0.32);
+  --vx-p-f0616d: #f0616d;
+  --vx-p-f0616d-a12: rgba(240, 97, 109, 0.12);
+  --vx-p-f0616d-a18: rgba(240, 97, 109, 0.18);
+  --vx-p-f0616d-a30: rgba(240, 97, 109, 0.3);
+  --vx-p-f0616d-a35: rgba(240, 97, 109, 0.35);
+  --vx-p-f1f3f8: #f1f3f8;
+  --vx-p-f2f2f2: #f2f2f2;
+  --vx-p-f38b58-a08: rgba(243, 139, 88, 0.08);
+  --vx-p-f3e6c8: #f3e6c8;
+  --vx-p-f3f7ff: #f3f7ff;
+  --vx-p-f3f7ff-a22: rgba(243, 247, 255, 0.22);
+  --vx-p-f3f7ff-a28: rgba(243, 247, 255, 0.28);
+  --vx-p-f3f7ff-a38: rgba(243, 247, 255, 0.38);
+  --vx-p-f3f7ff-a42: rgba(243, 247, 255, 0.42);
+  --vx-p-f3f7ff-a46: rgba(243, 247, 255, 0.46);
+  --vx-p-f3f7ff-a48: rgba(243, 247, 255, 0.48);
+  --vx-p-f3f7ff-a50: rgba(243, 247, 255, 0.5);
+  --vx-p-f3f7ff-a52: rgba(243, 247, 255, 0.52);
+  --vx-p-f3f7ff-a55: rgba(243, 247, 255, 0.55);
+  --vx-p-f3f7ff-a62: rgba(243, 247, 255, 0.62);
+  --vx-p-f3f7ff-a68: rgba(243, 247, 255, 0.68);
+  --vx-p-f3f7ff-a72: rgba(243, 247, 255, 0.72);
+  --vx-p-f3f7ff-a78: rgba(243, 247, 255, 0.78);
+  --vx-p-f3f7ff-a88: rgba(243, 247, 255, 0.88);
+  --vx-p-f3f8ff: #f3f8ff;
+  --vx-p-f43f5e: #f43f5e;
+  --vx-p-f43f5e-a10: rgba(244, 63, 94, 0.1);
+  --vx-p-f43f5e-a15: rgba(244, 63, 94, 0.15);
+  --vx-p-f43f5e-a16: rgba(244, 63, 94, 0.16);
+  --vx-p-f43f5e-a18: rgba(244, 63, 94, 0.18);
+  --vx-p-f43f5e-a32: rgba(244, 63, 94, 0.32);
+  --vx-p-f47c7c: #f47c7c;
+  --vx-p-f4f4f5: #f4f4f5;
+  --vx-p-f4f6fc: #f4f6fc;
+  --vx-p-f4f7fc: #f4f7fc;
+  --vx-p-f59e0b: #f59e0b;
+  --vx-p-f59e0b-a10: rgba(245, 158, 11, 0.1);
+  --vx-p-f59e0b-a15: rgba(245, 158, 11, 0.15);
+  --vx-p-f59e0b-a18: rgba(245, 158, 11, 0.18);
+  --vx-p-f59e0b-a32: rgba(245, 158, 11, 0.32);
+  --vx-p-f5f5f5: #f5f5f5;
+  --vx-p-f6f8fd-a64: rgba(246, 248, 253, 0.64);
+  --vx-p-f787bf: #f787bf;
+  --vx-p-f7e5cc: #f7e5cc;
+  --vx-p-f87a8e: #f87a8e;
+  --vx-p-f8bc49: #f8bc49;
+  --vx-p-f8faff: #f8faff;
+  --vx-p-f8faff-a66: rgba(248, 250, 255, 0.66);
+  --vx-p-f97316: #f97316;
+  --vx-p-f97316-a10: rgba(249, 115, 22, 0.1);
+  --vx-p-f97316-a15: rgba(249, 115, 22, 0.15);
+  --vx-p-f97316-a18: rgba(249, 115, 22, 0.18);
+  --vx-p-f97316-a32: rgba(249, 115, 22, 0.32);
+  --vx-p-f9dedc: #f9dedc;
+  --vx-p-fba15e: #fba15e;
+  --vx-p-fbbf24: #fbbf24;
+  --vx-p-ff2d55: #ff2d55;
+  --vx-p-ff3b30: #ff3b30;
+  --vx-p-ff453a: #ff453a;
+  --vx-p-ff4757-a10: rgba(255, 71, 87, 0.1);
+  --vx-p-ff5a6a-a16: rgba(255, 90, 106, 0.16);
+  --vx-p-ff5a6a-a22: rgba(255, 90, 106, 0.22);
+  --vx-p-ff5c70: #ff5c70;
+  --vx-p-ff5c70-a08: rgba(255, 92, 112, 0.08);
+  --vx-p-ff5c70-a10: rgba(255, 92, 112, 0.1);
+  --vx-p-ff5c70-a18: rgba(255, 92, 112, 0.18);
+  --vx-p-ff5c70-a22: rgba(255, 92, 112, 0.22);
+  --vx-p-ff6380: #ff6380;
+  --vx-p-ff6b6b: #ff6b6b;
+  --vx-p-ff6b6b-a12: rgba(255, 107, 107, 0.12);
+  --vx-p-ff6b6b-a14: rgba(255, 107, 107, 0.14);
+  --vx-p-ff6b6b-a16: rgba(255, 107, 107, 0.16);
+  --vx-p-ff6b6b-a35: rgba(255, 107, 107, 0.35);
+  --vx-p-ff6b6b-a55: rgba(255, 107, 107, 0.55);
+  --vx-p-ff6b7a: #ff6b7a;
+  --vx-p-ff6b7a-a07: rgba(255, 107, 122, 0.07);
+  --vx-p-ff6b7a-a16: rgba(255, 107, 122, 0.16);
+  --vx-p-ff6b7a-a62: rgba(255, 107, 122, 0.62);
+  --vx-p-ff7887-a35: rgba(255, 120, 135, 0.35);
+  --vx-p-ff788c-a45: rgba(255, 120, 140, 0.45);
+  --vx-p-ff7b89: #ff7b89;
+  --vx-p-ff8a93: #ff8a93;
+  --vx-p-ff8b99: #ff8b99;
+  --vx-p-ff8d9a: #ff8d9a;
+  --vx-p-ff8e9b: #ff8e9b;
+  --vx-p-ff919c-a95: rgba(255, 145, 156, 0.95);
+  --vx-p-ff9500: #ff9500;
+  --vx-p-ff9f43: #ff9f43;
+  --vx-p-ff9f43-a14: rgba(255, 159, 67, 0.14);
+  --vx-p-ff9f43-a16: rgba(255, 159, 67, 0.16);
+  --vx-p-ff9f43-a35: rgba(255, 159, 67, 0.35);
+  --vx-p-ff9f43-a55: rgba(255, 159, 67, 0.55);
+  --vx-p-ffb340: #ffb340;
+  --vx-p-ffb340-a08: rgba(255, 179, 64, 0.08);
+  --vx-p-ffb340-a10: rgba(255, 179, 64, 0.1);
+  --vx-p-ffb340-a22: rgba(255, 179, 64, 0.22);
+  --vx-p-ffb4ab: #ffb4ab;
+  --vx-p-ffb4ab-a10: rgba(255, 180, 171, 0.1);
+  --vx-p-ffd08a: #ffd08a;
+  --vx-p-ffd9de: #ffd9de;
+  --vx-p-ffdad6: #ffdad6;
+  --vx-p-ffdbc8: #ffdbc8;
+  --vx-p-ffffff: #ffffff;
+  --vx-p-ffffff-a00: rgba(255, 255, 255, 0);
+  --vx-p-ffffff-a02: rgba(255, 255, 255, 0.02);
+  --vx-p-ffffff-a03: rgba(255, 255, 255, 0.03);
+  --vx-p-ffffff-a04: rgba(255, 255, 255, 0.04);
+  --vx-p-ffffff-a05: rgba(255, 255, 255, 0.05);
+  --vx-p-ffffff-a06: rgba(255, 255, 255, 0.06);
+  --vx-p-ffffff-a07: rgba(255, 255, 255, 0.07);
+  --vx-p-ffffff-a08: rgba(255, 255, 255, 0.08);
+  --vx-p-ffffff-a09: rgba(255, 255, 255, 0.09);
+  --vx-p-ffffff-a10: rgba(255, 255, 255, 0.1);
+  --vx-p-ffffff-a11: rgba(255, 255, 255, 0.11);
+  --vx-p-ffffff-a12: rgba(255, 255, 255, 0.12);
+  --vx-p-ffffff-a13: rgba(255, 255, 255, 0.13);
+  --vx-p-ffffff-a14: rgba(255, 255, 255, 0.14);
+  --vx-p-ffffff-a15: rgba(255, 255, 255, 0.15);
+  --vx-p-ffffff-a16: rgba(255, 255, 255, 0.16);
+  --vx-p-ffffff-a17: rgba(255, 255, 255, 0.17);
+  --vx-p-ffffff-a18: rgba(255, 255, 255, 0.18);
+  --vx-p-ffffff-a20: rgba(255, 255, 255, 0.2);
+  --vx-p-ffffff-a22: rgba(255, 255, 255, 0.22);
+  --vx-p-ffffff-a24: rgba(255, 255, 255, 0.24);
+  --vx-p-ffffff-a25: rgba(255, 255, 255, 0.25);
+  --vx-p-ffffff-a28: rgba(255, 255, 255, 0.28);
+  --vx-p-ffffff-a30: rgba(255, 255, 255, 0.3);
+  --vx-p-ffffff-a32: rgba(255, 255, 255, 0.32);
+  --vx-p-ffffff-a35: rgba(255, 255, 255, 0.35);
+  --vx-p-ffffff-a40: rgba(255, 255, 255, 0.4);
+  --vx-p-ffffff-a42: rgba(255, 255, 255, 0.42);
+  --vx-p-ffffff-a45: rgba(255, 255, 255, 0.45);
+  --vx-p-ffffff-a48: rgba(255, 255, 255, 0.48);
+  --vx-p-ffffff-a50: rgba(255, 255, 255, 0.5);
+  --vx-p-ffffff-a54: rgba(255, 255, 255, 0.54);
+  --vx-p-ffffff-a55: rgba(255, 255, 255, 0.55);
+  --vx-p-ffffff-a56: rgba(255, 255, 255, 0.56);
+  --vx-p-ffffff-a58: rgba(255, 255, 255, 0.58);
+  --vx-p-ffffff-a60: rgba(255, 255, 255, 0.6);
+  --vx-p-ffffff-a62: rgba(255, 255, 255, 0.62);
+  --vx-p-ffffff-a64: rgba(255, 255, 255, 0.64);
+  --vx-p-ffffff-a65: rgba(255, 255, 255, 0.65);
+  --vx-p-ffffff-a70: rgba(255, 255, 255, 0.7);
+  --vx-p-ffffff-a72: rgba(255, 255, 255, 0.72);
+  --vx-p-ffffff-a74: rgba(255, 255, 255, 0.74);
+  --vx-p-ffffff-a75: rgba(255, 255, 255, 0.75);
+  --vx-p-ffffff-a78: rgba(255, 255, 255, 0.78);
+  --vx-p-ffffff-a80: rgba(255, 255, 255, 0.8);
+  --vx-p-ffffff-a82: rgba(255, 255, 255, 0.82);
+  --vx-p-ffffff-a84: rgba(255, 255, 255, 0.84);
+  --vx-p-ffffff-a85: rgba(255, 255, 255, 0.85);
+  --vx-p-ffffff-a86: rgba(255, 255, 255, 0.86);
+  --vx-p-ffffff-a88: rgba(255, 255, 255, 0.88);
+  --vx-p-ffffff-a90: rgba(255, 255, 255, 0.9);
+  --vx-p-ffffff-a92: rgba(255, 255, 255, 0.92);
+  --vx-p-ffffff-a94: rgba(255, 255, 255, 0.94);
+  --vx-p-ffffff-a95: rgba(255, 255, 255, 0.95);
+}
+
+/* ───────────────────────────── 2. SEMANTIC ──────────────────────────── */
+:root,
+:root[data-theme="night"],
+:root[data-theme="dark"],
+:root[data-theme="amoled"],
+:root[data-theme="cyber"],
+:root[data-theme="midnight"],
+:root[data-theme="midnight-rose"],
+:root[data-theme="matrix"],
+:root[data-theme="synthwave"],
+:root[data-theme="sunset"],
+:root[data-theme="forest"] {
+  /* Night — DefaultDarkPresentationTheme.swift */
+  --tg-bg: #000000;                          /* list.blocksBackgroundColor :417,:419 */
+  --tg-chat-bg: #000000;                     /* chatList background :484 */
+  --tg-surface: #1c1c1d;                     /* list.itemBlocksBackgroundColor :428 */
+  --tg-surface-2: #2c2c2e;                   /* list.itemModalBlocksBackgroundColor :429 */
+  --tg-surface-3: #313135;                   /* list.itemHighlightedBackgroundColor :430 */
+  --tg-hover: #313135;                       /* highlighted row :430 */
+  --tg-text: #ffffff;                        /* itemPrimaryTextColor :421 */
+  --tg-text-2: #98989e;                      /* itemSecondaryTextColor :422 */
+  --tg-text-3: #8d8e93;                      /* sectionHeaderTextColor :434 */
+  --tg-hint: #8d8e93;                        /* freeTextColor :435 */
+  --tg-accent: #3e88f7;                      /* default dark tinted accent :7 */
+  --tg-accent-soft: rgba(62, 136, 247, .14);
+  --tg-accent-text: #ffffff;
+  --tg-destructive: #eb5545;                 /* itemDestructiveColor :426 */
+  --tg-success: #67ce67;                     /* switch.contentColor :411 */
+  --tg-separator: rgba(84, 84, 88, .55);     /* itemBlocksSeparatorColor :431-432 */
+  --tg-separator-inset: rgba(84, 84, 88, .55);
+  --tg-search-fill: rgba(255, 255, 255, .1); /* navigationSearchBar.inputFillColor :378 */
+  --tg-nav-bg: rgba(29, 29, 29, .9);         /* navigationBar.blurredBackgroundColor :349 */
+  --tg-nav-opaque: #1b1b1b;                  /* :350 (1d1d1d mixed 10% black) */
+  --tg-sheet-bg: rgba(28, 28, 29, .92);      /* actionSheet :750-751 */
+  --tg-menu-bg: rgba(37, 37, 37, .92);       /* context menu :772 */
+  --tg-bubble-in: rgba(29, 29, 29, .9);      /* chat.message.incoming :530,:546 */
+  --tg-bubble-out-from: #61bcf9;             /* chat.message.outgoing :568,:584 */
+  --tg-bubble-out-to: #0088ff;               /* :568,:584 */
+  --tg-bubble-text-in: #ffffff;              /* :562 */
+  --tg-bubble-text-out: #ffffff;             /* :169 */
+  --tg-time-in: rgba(255, 255, 255, .5);     /* :562 */
+  --tg-time-out: rgba(255, 255, 255, .5);    /* :170 */
+  --tg-bubble-link: #61bcf9;                 /* outgoing link :169-170 */
+  --tg-switch-on: #67ce67;                   /* :411 */
+  --tg-switch-off: #39393d;                  /* :409 */
+  --tg-switch-knob: #ffffff;                 /* iOS knob; theme handle is #121212 (:410) */
+  --tg-badge: #eb5545;                       /* unread badge :86 */
+  --tg-badge-text: #ffffff;                  /* :87 */
+  --tg-online: #67ce67;                      /* online dot; switch content :411 */
+  --tg-avatar: #3e88f7;                      /* flat avatar fill */
+  --tg-avatar-text: #ffffff;
+  --tg-wallpaper-a: #598bf6;                 /* defaultDarkWallpaperGradientColors :334-339 */
+  --tg-wallpaper-b: #7a5eef;
+  --tg-wallpaper-c: #d67cff;
+  --tg-wallpaper-d: #f38b58;
+  --tg-tone-blue: #3e88f7;
+  --tg-tone-orange: #f09a37;                 /* itemDisclosureActions.neutral2 (day; :498) */
+  --tg-tone-green: #28b772;                  /* dark positive */
+  --tg-tone-red: #eb5545;
+  --tg-tone-purple: #8b5cf6;
+  --tg-tone-pink: #ec4899;
+  --tg-tone-teal: #14b8a6;
+  --tg-tone-gray: #8d8e93;
+  --tg-glass-bg: rgba(44, 48, 62, .56);      /* approximation — iOS exposes no blur radius */
+  --tg-glass-border: rgba(255, 255, 255, .13);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+  --tg-glass-blur: 24px;
+  --tg-glass-sat: 1.8;
+  --tg-glass-fallback: #1c1c1d;
+}
+
+:root[data-theme="day"],
+:root[data-theme="light"],
+:root[data-theme="ios"] {
+  /* Day — DefaultDayPresentationTheme.swift */
+  --tg-bg: #efeff4;                          /* list.blocksBackgroundColor :473-474 */
+  --tg-chat-bg: #ffffff;                     /* chat wallpaper .color(0xffffff) :1010 */
+  --tg-surface: #ffffff;                     /* list.itemBlocksBackgroundColor :484 */
+  --tg-surface-2: #f2f2f7;                   /* modal plain :476 */
+  --tg-surface-3: #e5e5ea;                   /* itemHighlightedBackgroundColor :486 */
+  --tg-hover: #e5e5ea;                       /* :486 */
+  --tg-text: #000000;                        /* itemPrimaryTextColor :477 */
+  --tg-text-2: #8e8e93;                      /* itemSecondaryTextColor :478 */
+  --tg-text-3: #6d6d72;                      /* sectionHeaderTextColor :490 */
+  --tg-hint: #8e8e93;
+  --tg-accent: #0088ff;                      /* defaultDayAccentColor :56 */
+  --tg-accent-soft: rgba(0, 136, 255, .12);
+  --tg-accent-text: #ffffff;
+  --tg-destructive: #ff3b30;                 /* itemDestructiveColor :482 */
+  --tg-success: #35c759;                     /* switch.contentColor :467 */
+  --tg-separator: #c8c7cc;                   /* itemBlocksSeparatorColor :487-488 */
+  --tg-separator-inset: #c8c7cc;
+  --tg-search-fill: rgba(0, 0, 0, .06);      /* navigationSearchBar.inputFillColor :448 */
+  --tg-nav-bg: rgba(242, 242, 242, .9);      /* navigationBar.blurredBackgroundColor :419 */
+  --tg-nav-opaque: #f8f8f8;                  /* :420 */
+  --tg-sheet-bg: rgba(255, 255, 255, .94);
+  --tg-menu-bg: rgba(255, 255, 255, .95);
+  --tg-bubble-in: #ffffff;                   /* chat.message.incoming :591,:607 */
+  --tg-bubble-out-from: #e1ffc7;             /* chat.message.outgoing :646,:662 */
+  --tg-bubble-out-to: #e1ffc7;               /* flat in the day theme */
+  --tg-bubble-text-in: #000000;              /* :623 */
+  --tg-bubble-text-out: #000000;             /* :678 */
+  --tg-time-in: #77828c;                     /* :624 */
+  --tg-time-out: rgba(0, 140, 9, .8);        /* :679 */
+  --tg-bubble-link: #004bad;                 /* :625,:680 */
+  --tg-switch-on: #35c759;                   /* :467 */
+  --tg-switch-off: #e9e9ea;                  /* :465 */
+  --tg-switch-knob: #ffffff;                 /* :466 */
+  --tg-badge: #ff3b30;                       /* :422 */
+  --tg-badge-text: #ffffff;                  /* :424 */
+  --tg-online: #35c759;
+  --tg-avatar: #0088ff;
+  --tg-avatar-text: #ffffff;
+  --tg-wallpaper-a: #ffffff;                 /* day wallpaper :1010 */
+  --tg-wallpaper-b: #ffffff;
+  --tg-wallpaper-c: #ffffff;
+  --tg-wallpaper-d: #ffffff;
+  --tg-tone-blue: #0088ff;
+  --tg-tone-orange: #f09a37;                 /* :498 */
+  --tg-tone-green: #00c900;                  /* :468 */
+  --tg-tone-red: #ff3b30;
+  --tg-tone-purple: #8b5cf6;
+  --tg-tone-pink: #ec4899;
+  --tg-tone-teal: #14b8a6;
+  --tg-tone-gray: #8e8e93;
+  --tg-glass-bg: rgba(255, 255, 255, .64);   /* approximation — see Night */
+  --tg-glass-border: rgba(255, 255, 255, .75);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .8);
+  --tg-glass-blur: 24px;
+  --tg-glass-sat: 1.8;
+  --tg-glass-fallback: #ffffff;
+}
+
+/* Auto follows the OS until the app writes data-theme. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+  /* Day — DefaultDayPresentationTheme.swift */
+  --tg-bg: #efeff4;                          /* list.blocksBackgroundColor :473-474 */
+  --tg-chat-bg: #ffffff;                     /* chat wallpaper .color(0xffffff) :1010 */
+  --tg-surface: #ffffff;                     /* list.itemBlocksBackgroundColor :484 */
+  --tg-surface-2: #f2f2f7;                   /* modal plain :476 */
+  --tg-surface-3: #e5e5ea;                   /* itemHighlightedBackgroundColor :486 */
+  --tg-hover: #e5e5ea;                       /* :486 */
+  --tg-text: #000000;                        /* itemPrimaryTextColor :477 */
+  --tg-text-2: #8e8e93;                      /* itemSecondaryTextColor :478 */
+  --tg-text-3: #6d6d72;                      /* sectionHeaderTextColor :490 */
+  --tg-hint: #8e8e93;
+  --tg-accent: #0088ff;                      /* defaultDayAccentColor :56 */
+  --tg-accent-soft: rgba(0, 136, 255, .12);
+  --tg-accent-text: #ffffff;
+  --tg-destructive: #ff3b30;                 /* itemDestructiveColor :482 */
+  --tg-success: #35c759;                     /* switch.contentColor :467 */
+  --tg-separator: #c8c7cc;                   /* itemBlocksSeparatorColor :487-488 */
+  --tg-separator-inset: #c8c7cc;
+  --tg-search-fill: rgba(0, 0, 0, .06);      /* navigationSearchBar.inputFillColor :448 */
+  --tg-nav-bg: rgba(242, 242, 242, .9);      /* navigationBar.blurredBackgroundColor :419 */
+  --tg-nav-opaque: #f8f8f8;                  /* :420 */
+  --tg-sheet-bg: rgba(255, 255, 255, .94);
+  --tg-menu-bg: rgba(255, 255, 255, .95);
+  --tg-bubble-in: #ffffff;                   /* chat.message.incoming :591,:607 */
+  --tg-bubble-out-from: #e1ffc7;             /* chat.message.outgoing :646,:662 */
+  --tg-bubble-out-to: #e1ffc7;               /* flat in the day theme */
+  --tg-bubble-text-in: #000000;              /* :623 */
+  --tg-bubble-text-out: #000000;             /* :678 */
+  --tg-time-in: #77828c;                     /* :624 */
+  --tg-time-out: rgba(0, 140, 9, .8);        /* :679 */
+  --tg-bubble-link: #004bad;                 /* :625,:680 */
+  --tg-switch-on: #35c759;                   /* :467 */
+  --tg-switch-off: #e9e9ea;                  /* :465 */
+  --tg-switch-knob: #ffffff;                 /* :466 */
+  --tg-badge: #ff3b30;                       /* :422 */
+  --tg-badge-text: #ffffff;                  /* :424 */
+  --tg-online: #35c759;
+  --tg-avatar: #0088ff;
+  --tg-avatar-text: #ffffff;
+  --tg-wallpaper-a: #ffffff;                 /* day wallpaper :1010 */
+  --tg-wallpaper-b: #ffffff;
+  --tg-wallpaper-c: #ffffff;
+  --tg-wallpaper-d: #ffffff;
+  --tg-tone-blue: #0088ff;
+  --tg-tone-orange: #f09a37;                 /* :498 */
+  --tg-tone-green: #00c900;                  /* :468 */
+  --tg-tone-red: #ff3b30;
+  --tg-tone-purple: #8b5cf6;
+  --tg-tone-pink: #ec4899;
+  --tg-tone-teal: #14b8a6;
+  --tg-tone-gray: #8e8e93;
+  --tg-glass-bg: rgba(255, 255, 255, .64);   /* approximation — see Night */
+  --tg-glass-border: rgba(255, 255, 255, .75);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .8);
+  --tg-glass-blur: 24px;
+  --tg-glass-sat: 1.8;
+  --tg-glass-fallback: #ffffff;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+  /* Night — DefaultDarkPresentationTheme.swift */
+  --tg-bg: #000000;                          /* list.blocksBackgroundColor :417,:419 */
+  --tg-chat-bg: #000000;                     /* chatList background :484 */
+  --tg-surface: #1c1c1d;                     /* list.itemBlocksBackgroundColor :428 */
+  --tg-surface-2: #2c2c2e;                   /* list.itemModalBlocksBackgroundColor :429 */
+  --tg-surface-3: #313135;                   /* list.itemHighlightedBackgroundColor :430 */
+  --tg-hover: #313135;                       /* highlighted row :430 */
+  --tg-text: #ffffff;                        /* itemPrimaryTextColor :421 */
+  --tg-text-2: #98989e;                      /* itemSecondaryTextColor :422 */
+  --tg-text-3: #8d8e93;                      /* sectionHeaderTextColor :434 */
+  --tg-hint: #8d8e93;                        /* freeTextColor :435 */
+  --tg-accent: #3e88f7;                      /* default dark tinted accent :7 */
+  --tg-accent-soft: rgba(62, 136, 247, .14);
+  --tg-accent-text: #ffffff;
+  --tg-destructive: #eb5545;                 /* itemDestructiveColor :426 */
+  --tg-success: #67ce67;                     /* switch.contentColor :411 */
+  --tg-separator: rgba(84, 84, 88, .55);     /* itemBlocksSeparatorColor :431-432 */
+  --tg-separator-inset: rgba(84, 84, 88, .55);
+  --tg-search-fill: rgba(255, 255, 255, .1); /* navigationSearchBar.inputFillColor :378 */
+  --tg-nav-bg: rgba(29, 29, 29, .9);         /* navigationBar.blurredBackgroundColor :349 */
+  --tg-nav-opaque: #1b1b1b;                  /* :350 (1d1d1d mixed 10% black) */
+  --tg-sheet-bg: rgba(28, 28, 29, .92);      /* actionSheet :750-751 */
+  --tg-menu-bg: rgba(37, 37, 37, .92);       /* context menu :772 */
+  --tg-bubble-in: rgba(29, 29, 29, .9);      /* chat.message.incoming :530,:546 */
+  --tg-bubble-out-from: #61bcf9;             /* chat.message.outgoing :568,:584 */
+  --tg-bubble-out-to: #0088ff;               /* :568,:584 */
+  --tg-bubble-text-in: #ffffff;              /* :562 */
+  --tg-bubble-text-out: #ffffff;             /* :169 */
+  --tg-time-in: rgba(255, 255, 255, .5);     /* :562 */
+  --tg-time-out: rgba(255, 255, 255, .5);    /* :170 */
+  --tg-bubble-link: #61bcf9;                 /* outgoing link :169-170 */
+  --tg-switch-on: #67ce67;                   /* :411 */
+  --tg-switch-off: #39393d;                  /* :409 */
+  --tg-switch-knob: #ffffff;                 /* iOS knob; theme handle is #121212 (:410) */
+  --tg-badge: #eb5545;                       /* unread badge :86 */
+  --tg-badge-text: #ffffff;                  /* :87 */
+  --tg-online: #67ce67;                      /* online dot; switch content :411 */
+  --tg-avatar: #3e88f7;                      /* flat avatar fill */
+  --tg-avatar-text: #ffffff;
+  --tg-wallpaper-a: #598bf6;                 /* defaultDarkWallpaperGradientColors :334-339 */
+  --tg-wallpaper-b: #7a5eef;
+  --tg-wallpaper-c: #d67cff;
+  --tg-wallpaper-d: #f38b58;
+  --tg-tone-blue: #3e88f7;
+  --tg-tone-orange: #f09a37;                 /* itemDisclosureActions.neutral2 (day; :498) */
+  --tg-tone-green: #28b772;                  /* dark positive */
+  --tg-tone-red: #eb5545;
+  --tg-tone-purple: #8b5cf6;
+  --tg-tone-pink: #ec4899;
+  --tg-tone-teal: #14b8a6;
+  --tg-tone-gray: #8d8e93;
+  --tg-glass-bg: rgba(44, 48, 62, .56);      /* approximation — iOS exposes no blur radius */
+  --tg-glass-border: rgba(255, 255, 255, .13);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+  --tg-glass-blur: 24px;
+  --tg-glass-sat: 1.8;
+  --tg-glass-fallback: #1c1c1d;
+  }
+}
+
+/* ───────────────────────── 3. TYPE / SPACE / RADIUS ─────────────────── */
+:root {
+  --tg-font: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, Roboto, sans-serif;
+  --tg-fs-11: 11px;
+  --tg-fs-12: 12px;
+  --tg-fs-13: 13px;
+  --tg-fs-14: 14px;
+  --tg-fs-15: 15px;
+  --tg-fs-16: 16px;
+  --tg-fs-17: 17px;
+  --tg-fs-20: 20px;
+  --tg-fs-22: 22px;
+  --tg-fw-regular: 400;
+  --tg-fw-medium: 500;
+  --tg-fw-semibold: 600;
+  --tg-fw-bold: 700;
+
+  --tg-space-1: 4px;
+  --tg-space-2: 8px;
+  --tg-space-3: 12px;
+  --tg-space-4: 16px;
+  --tg-space-5: 20px;
+  --tg-space-6: 24px;
+
+  /* Radius: Telegram group cards are 10pt (ItemList block radius); the value is
+     not in the fetched theme files — flagged uncertain in the spec. */
+  --tg-r-card: 10px;
+  --tg-r-row: 10px;
+  --tg-r-pill: 999px;
+  --tg-r-tile: 8px;
+  --tg-r-hero: 10px;
+  --tg-r-bubble: 18px;
+  --tg-r-bubble-tail: 4px;
+  --tg-r-sheet: 16px;
+  --tg-r-media: 2px;
+  --tg-r-switch: 999px;
+
+  --tg-row-min-h: 52px;
+  --tg-row-pad-y: 9px;
+  --tg-inset-x: 16px;
+  --tg-card-inset: 16px;
+  --tg-section-gap: 8px;
+  --tg-avatar: 60px;
+  --tg-avatar-lg: 96px;
+  --tg-hit: 44px;
+  --tg-switch-w: 51px;
+  --tg-switch-h: 31px;
+  --tg-switch-knob-size: 27px;
+
+  /* Scrims: one black, alpha driven by the legacy wallpaper switch. */
+  --tg-scrim: rgba(0, 0, 0, var(--vx-scrim-opacity, .5));
+  --tg-scrim-start: rgba(0, 0, 0, calc(var(--vx-scrim-opacity, .5) * .5));
+  --tg-scrim-gradient: linear-gradient(180deg, var(--tg-scrim-start), var(--tg-scrim));
+  --tg-scrim-mask: rgba(0, 0, 0, 1);
+  --tg-shadow-knob: 0 3px 8px rgba(0, 0, 0, .15);
+  --tg-sub: var(--tg-text-2);
+}
+
+/* ───────────────────────── 4. LEGACY BRIDGE ───────────────────────────
+   Existing components read the VORTEX/URIDOX names. Point them at the same
+   semantic values instead of leaving a second palette alive.
+   :root[data-theme] is deliberate: it out-ranks html[data-theme="day"] rules
+   that still set the old names. */
+:root,
+:root[data-theme] {
+  --bg-0: var(--tg-bg);
+  --bg-1: var(--tg-bg);
+  --bg-2: var(--tg-surface-2);
+  --bg-3: var(--tg-surface);
+  --surface: var(--tg-surface);
+  --surface-solid: var(--tg-surface);
+  --surface-container: var(--tg-surface);
+  --surface-container-high: var(--tg-surface-2);
+  --surface-hover: var(--tg-hover);
+  --text-1: var(--tg-text);
+  --text-2: var(--tg-text-2);
+  --on-surface: var(--tg-text);
+  --on-surface-variant: var(--tg-text-2);
+  --outline: var(--tg-hint);
+  --border-soft: var(--tg-separator);
+  --border: var(--tg-separator);
+  --primary-400: var(--tg-accent);
+  --primary-500: var(--tg-accent);
+  --primary-600: var(--tg-accent);
+  --primary: var(--tg-accent);
+  --primary-rgb: 62, 136, 247;
+  --danger: var(--tg-destructive);
+  --success: var(--tg-online);
+  --tg-primary: var(--tg-accent);
+  --tg-divider: var(--tg-separator);
+  --tg-card: var(--tg-surface);
+  --tg-ease: cubic-bezier(.22, 1, .36, 1);
+  --vx-glass-fill: var(--tg-glass-bg);
+  --vx-glass-fill-strong: var(--tg-glass-bg);
+  --vx-glass-fill-soft: var(--tg-glass-bg);
+  --vx-glass-stroke: var(--tg-glass-border);
+  --vx-glass-blur: var(--tg-glass-blur);
+  --vx-glass-sat: 180%;
+  --vx-r-card: var(--tg-r-card);
+  --vx-r-lg: var(--tg-r-card);
+  --vx-r-bubble: var(--tg-r-bubble);
+  --vx-r-pill: var(--tg-r-pill);
+
+  /* Chrono layer used by the settings/profile screens: dark-only in
+     future.css, re-pointed here so Day mirrors Night structurally. */
+  --chrono-bg-0: var(--tg-bg);
+  --chrono-bg-1: var(--tg-bg);
+  --chrono-bg-2: var(--tg-surface-2);
+  --chrono-bg-3: var(--tg-surface);
+  --chrono-surface: var(--tg-surface);
+  --chrono-surface-solid: var(--tg-surface);
+  --chrono-surface-raised: var(--tg-surface-2);
+  --chrono-elevated: var(--tg-surface-2);
+  --chrono-border: var(--tg-separator);
+  --chrono-border-strong: var(--tg-separator);
+  --chrono-text: var(--tg-text);
+  --chrono-text-2: var(--tg-text-2);
+  --chrono-text-3: var(--tg-text-3);
+  --chrono-ion: var(--tg-accent);
+  --chrono-ion-2: var(--tg-accent);
+  --chrono-ion-dim: var(--tg-accent-soft);
+  --chrono-ion-glow: transparent;
+  --chrono-mint: var(--tg-online);
+  --chrono-amber: var(--tg-tone-orange);
+  --chrono-danger: var(--tg-destructive);
+  --chrono-shadow: var(--tg-glass-shadow);
+  --chrono-shadow-sm: var(--tg-glass-shadow);
+  --chrono-shadow-xs: none;
+}
+
+:root[data-theme="day"],
+:root[data-theme="light"],
+:root[data-theme="ios"] {
+  --primary-rgb: 0, 136, 255;
+  --primary-glow: transparent;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .06);
+}
+:root,
+:root[data-theme="night"],
+:root[data-theme="dark"],
+:root[data-theme="amoled"],
+:root[data-theme="cyber"],
+:root[data-theme="midnight"],
+:root[data-theme="midnight-rose"],
+:root[data-theme="matrix"] {
+  --primary-glow: transparent;
+  --shadow-card: none;
+}

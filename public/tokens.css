@@ -82,10 +82,10 @@
   --vx-spring-soft: cubic-bezier(.22, 1, .36, 1);
 
   /* ───────────────────────── 5. ELEVATION / Z ───────────────────────── */
-  --vx-shadow-1: 0 1px 2px rgba(0, 0, 0, .22);
-  --vx-shadow-2: 0 4px 14px rgba(0, 0, 0, .26), 0 1px 3px rgba(0, 0, 0, .18);
-  --vx-shadow-3: 0 12px 36px rgba(0, 0, 0, .34), 0 2px 8px rgba(0, 0, 0, .20);
-  --vx-shadow-4: 0 24px 64px rgba(0, 0, 0, .44), 0 6px 18px rgba(0, 0, 0, .26);
+  --vx-shadow-1: 0 1px 2px var(--vx-p-000000-a22);
+  --vx-shadow-2: 0 4px 14px var(--vx-p-000000-a26), 0 1px 3px var(--vx-p-000000-a18);
+  --vx-shadow-3: 0 12px 36px var(--vx-p-000000-a34), 0 2px 8px var(--vx-p-000000-a20);
+  --vx-shadow-4: 0 24px 64px var(--vx-p-000000-a44), 0 6px 18px var(--vx-p-000000-a26);
 
   --vx-z-sticky: var(--z-sticky);
   --vx-z-nav: var(--z-sticky);
@@ -112,12 +112,12 @@
      and reduce-glass flip to 0. */
   --vx-glass-blur: 28px;
   --vx-glass-sat: 160%;
-  --vx-glass-fill: rgba(16, 32, 52, .44);
-  --vx-glass-fill-strong: rgba(16, 32, 52, .62);
-  --vx-glass-fill-soft: rgba(16, 32, 52, .26);
-  --vx-glass-stroke: rgba(255, 255, 255, .16);
-  --vx-glass-stroke-strong: rgba(255, 255, 255, .22);
-  --vx-glass-inner: inset 0 1px 0 rgba(255, 255, 255, .20);
+  --vx-glass-fill: var(--vx-p-102034-a44);
+  --vx-glass-fill-strong: var(--vx-p-102034-a62);
+  --vx-glass-fill-soft: var(--vx-p-102034-a26);
+  --vx-glass-stroke: var(--vx-p-ffffff-a16);
+  --vx-glass-stroke-strong: var(--vx-p-ffffff-a22);
+  --vx-glass-inner: inset 0 1px 0 var(--vx-p-ffffff-a20);
   --vx-glass-filter: blur(var(--vx-glass-blur)) saturate(var(--vx-glass-sat));
 
   /* Grain. An inline SVG so there is no extra request; imag src allows data:. */
@@ -128,8 +128,8 @@
      Three slow colour blobs behind the glass. Animated with transform only
      (compositor-friendly); frozen by reduced-motion / saver. */
   --vx-aurora-a: rgba(var(--primary-rgb), .30);
-  --vx-aurora-b: rgba(47, 84, 235, .14);
-  --vx-aurora-c: rgba(201, 169, 97, .08);
+  --vx-aurora-b: var(--vx-p-2f54eb-a14);
+  --vx-aurora-c: var(--vx-p-c9a961-a08);
   --vx-aurora-dur: 46s;
 
   /* ───────────────────────── 10. A11Y ───────────────────────── */
@@ -141,32 +141,32 @@
    True black so OLED pixels switch off, maximum contrast, minimal glow.
    Uses pure #000 surfaces and dark translucent glass. */
 [data-theme="amoled"] {
-  --surface: #000000; --surface-dim: #000000; --surface-bright: #181818;
-  --surface-container-lowest: #000000; --surface-container-low: #050505;
-  --surface-container: #0a0a0a; --surface-container-high: #121212;
-  --surface-container-highest: #1a1a1a;
-  --on-surface: #f2f2f2; --on-surface-variant: #b8b8b8;
-  --inverse-surface: #f2f2f2; --inverse-on-surface: #0a0a0a;
-  --outline: #8a8a8a; --outline-variant: #333333;
-  --border: rgba(255, 255, 255, .10); --border-hover: rgba(255, 255, 255, .22);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .8);
-  --shadow: 0 4px 12px rgba(0, 0, 0, .8);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .9);
-  --glass-bg: rgba(0, 0, 0, .55); --glass-border: rgba(255, 255, 255, .14);
-  --glass-bg-in: rgba(0, 0, 0, .62); --glass-border-in: rgba(255, 255, 255, .12);
-  --glass-shine: linear-gradient(145deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 35%, transparent 55%);
-  --vx-glass-fill: rgba(0, 0, 0, .55);
-  --vx-glass-fill-strong: rgba(0, 0, 0, .72);
-  --vx-glass-fill-soft: rgba(0, 0, 0, .34);
-  --vx-glass-inner: inset 0 1px 0 rgba(255, 255, 255, .12);
+  --surface: var(--vx-p-000000); --surface-dim: var(--vx-p-000000); --surface-bright: var(--vx-p-181818);
+  --surface-container-lowest: var(--vx-p-000000); --surface-container-low: var(--vx-p-050505);
+  --surface-container: var(--vx-p-0a0a0a); --surface-container-high: var(--vx-p-121212);
+  --surface-container-highest: var(--vx-p-1a1a1a);
+  --on-surface: var(--vx-p-f2f2f2); --on-surface-variant: var(--vx-p-b8b8b8);
+  --inverse-surface: var(--vx-p-f2f2f2); --inverse-on-surface: var(--vx-p-0a0a0a);
+  --outline: var(--vx-p-8a8a8a); --outline-variant: var(--vx-p-333333);
+  --border: var(--vx-p-ffffff-a10); --border-hover: var(--vx-p-ffffff-a22);
+  --shadow-sm: 0 1px 3px var(--vx-p-000000-a80);
+  --shadow: 0 4px 12px var(--vx-p-000000-a80);
+  --shadow-lg: 0 12px 32px var(--vx-p-000000-a90);
+  --glass-bg: var(--vx-p-000000-a55); --glass-border: var(--vx-p-ffffff-a14);
+  --glass-bg-in: var(--vx-p-000000-a62); --glass-border-in: var(--vx-p-ffffff-a12);
+  --glass-shine: linear-gradient(145deg, var(--vx-p-ffffff-a10) 0%, var(--vx-p-ffffff-a02) 35%, transparent 55%);
+  --vx-glass-fill: var(--vx-p-000000-a55);
+  --vx-glass-fill-strong: var(--vx-p-000000-a72);
+  --vx-glass-fill-soft: var(--vx-p-000000-a34);
+  --vx-glass-inner: inset 0 1px 0 var(--vx-p-ffffff-a12);
   --vx-aurora-a: rgba(var(--primary-rgb), .16);
-  --vx-aurora-b: rgba(47, 84, 235, .08);
-  --vx-aurora-c: rgba(168, 131, 47, .06);
-  --msg-out: var(--primary); --msg-in: #0d0d0d;
-  --chat-bg: #000000; --sb: rgba(255, 255, 255, .10);
+  --vx-aurora-b: var(--vx-p-2f54eb-a08);
+  --vx-aurora-c: var(--vx-p-a8832f-a06);
+  --msg-out: var(--primary); --msg-in: var(--vx-p-0d0d0d);
+  --chat-bg: var(--vx-p-000000); --sb: var(--vx-p-ffffff-a10);
   --chat-gradient: radial-gradient(ellipse at 30% 70%, rgba(var(--primary-rgb), .10) 0%, transparent 55%),
-                   radial-gradient(ellipse at 70% 25%, rgba(47, 84, 235, .06) 0%, transparent 55%),
-                   linear-gradient(160deg, #000000 0%, #050505 50%, #000000 100%);
+                   radial-gradient(ellipse at 70% 25%, var(--vx-p-2f54eb-a06) 0%, transparent 55%),
+                   linear-gradient(160deg, var(--vx-p-000000) 0%, var(--vx-p-050505) 50%, var(--vx-p-000000) 100%);
   --vx-scrim-opacity: .30;
 }
 
@@ -286,7 +286,7 @@
 .vx-scrimmed::before {
   content: "";
   position: absolute; inset: 0;
-  background: rgba(0, 0, 0, var(--vx-scrim-opacity));
+  background: var(--tg-scrim);
   pointer-events: none;
   z-index:var(--z-local-0);
 }
@@ -317,9 +317,7 @@
 }
 [data-glass="on"]:not(.reduce-glass)[data-wallpaper="none"] #conversation {
   background-color: transparent;
-  background-image: linear-gradient(180deg, rgba(0, 0, 0, calc(var(--vx-scrim-opacity) * .5)), rgba(0, 0, 0, var(--vx-scrim-opacity))),
-                    radial-gradient(ellipse at 18% 42%, rgba(var(--primary-rgb), .10) 0%, transparent 55%),
-                    radial-gradient(ellipse at 82% 18%, rgba(47, 84, 235, .06) 0%, transparent 55%);
+  background-image: var(--tg-scrim-gradient);
 }
 /* A wallpaper is a direct composition: keep the aurora, drop the gradient. */
 [data-wallpaper="set"] #vx-aurora i { display: none; }
@@ -334,64 +332,64 @@
 /* ───────── Stage 1 neutral/content constants (single source) ─────────
    Consumed by component rules in style.css and shell.css. Values stay here. */
 :root {
-  --pure-white: #ffffff;
+  --pure-white: var(--vx-p-ffffff);
   --black-rgb: 0, 0, 0;
   --white-rgb: 255, 255, 255;
   /* Text color that stays readable on the success/warning fills */
-  --on-success: #04231a;
-  --on-warning: #3a2600;
+  --on-success: var(--vx-p-04231a);
+  --on-warning: var(--vx-p-3a2600);
   /* Decorative aurora + map glow hues (component rules only reference these) */
   --aurora-2-rgb: 47, 84, 235;
   --aurora-3-rgb: 201, 169, 97;
   --aurora-4-rgb: 201, 169, 97;
   --map-glow-rgb: 120, 180, 255;
-  --media-bar: rgba(12, 12, 12, .92);
+  --media-bar: var(--vx-p-0c0c0c-a92);
   /* Media/mask constants — backgrounds that are always dark by design */
-  --media-bg: #000000;
-  --mask-opaque: #000000;
-  --scrim-strong: rgba(3, 20, 39, .78);
+  --media-bg: var(--vx-p-000000);
+  --mask-opaque: var(--vx-p-000000);
+  --scrim-strong: var(--vx-p-031427-a78);
   /* Decorative avatar gradient presets (data palette, components read only) */
-  --av-grad-0: linear-gradient(135deg, #4F7CFF, #2F54EB); /* blue */
-  --av-grad-1: linear-gradient(135deg, #6366F1, #4338CA); /* indigo */
-  --av-grad-2: linear-gradient(135deg, #14B8A6, #0F766E); /* dark turquoise */
-  --av-grad-3: linear-gradient(135deg, #10B981, #047857); /* warm gold, lightened */
-  --av-grad-4: linear-gradient(135deg, #8B7AA8, #5B4B8A); /* dark emerald */
-  --av-grad-5: linear-gradient(135deg, #3B5BDB, #1E3A8A); /* grayish purple */
-  --media-scrim-top: rgba(10, 10, 10, .82);
-  --media-scrim-bar: rgba(10, 10, 10, .85);
-  --media-panel: rgba(24, 24, 24, .94);
-  --media-panel-2: rgba(24, 24, 24, .96);
-  --media-text: #e8e8e8;
-  --media-text-dim: #cfcfcf;
-  --map-bg: #0f1720;
-  --map-plane-dark: #0e1116;
-  --map-cbtn: rgba(20, 24, 32, .82);
+  --av-grad-0: linear-gradient(135deg, var(--vx-p-4f7cff), var(--vx-p-2f54eb)); /* blue */
+  --av-grad-1: linear-gradient(135deg, var(--vx-p-6366f1), var(--vx-p-4338ca)); /* indigo */
+  --av-grad-2: linear-gradient(135deg, var(--vx-p-14b8a6), var(--vx-p-0f766e)); /* dark turquoise */
+  --av-grad-3: linear-gradient(135deg, var(--vx-p-10b981), var(--vx-p-047857)); /* warm gold, lightened */
+  --av-grad-4: linear-gradient(135deg, var(--vx-p-8b7aa8), var(--vx-p-5b4b8a)); /* dark emerald */
+  --av-grad-5: linear-gradient(135deg, var(--vx-p-3b5bdb), var(--vx-p-1e3a8a)); /* grayish purple */
+  --media-scrim-top: var(--vx-p-0a0a0a-a82);
+  --media-scrim-bar: var(--vx-p-0a0a0a-a85);
+  --media-panel: var(--vx-p-181818-a94);
+  --media-panel-2: var(--vx-p-181818-a96);
+  --media-text: var(--vx-p-e8e8e8);
+  --media-text-dim: var(--vx-p-cfcfcf);
+  --map-bg: var(--vx-p-0f1720);
+  --map-plane-dark: var(--vx-p-0e1116);
+  --map-cbtn: var(--vx-p-141820-a82);
   --map-me-rgb: 26, 115, 232;
-  --map-pin: #d92d20;
+  --map-pin: var(--vx-p-d92d20);
   --map-pin-rgb: 217, 45, 32;
-  --map-attrib: #cbd5e1;
+  --map-attrib: var(--vx-p-cbd5e1);
   --map-glow-rgb: 120, 180, 255;
-  --vxmp-scrim: rgba(4, 7, 12, .86);
-  --vxmp-sheet-scrim: rgba(4, 7, 12, .6);
-  --map-brand-neshan: #0f9d58;
-  --map-brand-google: #ea4335;
-  --map-brand-waze: #1c8eea;
-  --map-brand-osm: #6b8f3c;
+  --vxmp-scrim: var(--vx-p-04070c-a86);
+  --vxmp-sheet-scrim: var(--vx-p-04070c-a60);
+  --map-brand-neshan: var(--vx-p-0f9d58);
+  --map-brand-google: var(--vx-p-ea4335);
+  --map-brand-waze: var(--vx-p-1c8eea);
+  --map-brand-osm: var(--vx-p-6b8f3c);
   --mut: var(--text-muted);
   /* Accent swatches - single source for picker chips + design tests. */
-  --a-blue: #3390EC;
-  --a-cyan: #22D3EE;
-  --a-green: #10B981;
-  --a-pink: #EC4899;
-  --a-orange: #F97316;
-  --a-red: #EF4444;
-  --a-ios: #0A84FF;
-  --a-indigo: #6366F1;
-  --a-teal: #14B8A6;
-  --a-amber: #F59E0B;
-  --a-rose: #F43F5E;
-  --a-violet: #8B5CF6;
-  --a-sky: #0EA5E9;
-  --a-lime: #84CC16;
+  --a-blue: var(--vx-p-3390ec);
+  --a-cyan: var(--vx-p-22d3ee);
+  --a-green: var(--vx-p-10b981);
+  --a-pink: var(--vx-p-ec4899);
+  --a-orange: var(--vx-p-f97316);
+  --a-red: var(--vx-p-ef4444);
+  --a-ios: var(--vx-p-0a84ff);
+  --a-indigo: var(--vx-p-6366f1);
+  --a-teal: var(--vx-p-14b8a6);
+  --a-amber: var(--vx-p-f59e0b);
+  --a-rose: var(--vx-p-f43f5e);
+  --a-violet: var(--vx-p-8b5cf6);
+  --a-sky: var(--vx-p-0ea5e9);
+  --a-lime: var(--vx-p-84cc16);
   --map-glow-rgb-extra: 120, 170, 255;
 }
