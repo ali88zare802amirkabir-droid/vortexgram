@@ -44,6 +44,23 @@
   color: var(--tg-text);
 }
 
+/* A chat is a wallpaper surface, not a list page: Day is white behind the
+   messages, Night is black, and neither uses the grouped #efeff4 page fill. */
+html[data-theme] #conversation,
+html[data-theme] #conv-main {
+  background: var(--tg-chat-bg) !important;
+  background-image: none !important;
+}
+
+/* The floating bottom pill covers the last 84 px of a page; every scroll body
+   reserves that height so the final row is reachable. */
+.settings-main,
+.set-page-content,
+.settings-page,
+.prof-scroll {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+}
+
 /* ── section: iOS grouped list ────────────────────────────────────────── */
 .vxu-section {
   margin: var(--tg-section-gap) var(--tg-card-inset);
@@ -234,7 +251,7 @@
   position: absolute;
   inset-block-end: 0;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--tg-r-2);
   background: var(--tg-accent);
   transition: transform 0.18s ease, width 0.18s ease;
 }
@@ -243,13 +260,110 @@
   mask-image: linear-gradient(to right, transparent 0, var(--tg-scrim-mask) 16px, var(--tg-scrim-mask) calc(100% - 16px), transparent 100%);
 }
 
+/* ── channel bar (ref-bottom.png) ──────────────────────────────────────
+   [search circle] [Mute/Unmute pill] [menu circle]. The ref measures 63 px
+   for both circles and the pill; the ratios are gap 0.27 d, side inset 0.4 d,
+   bottom inset 0.2 d. Applied to the user's 44 px control height they become
+   12 px / 16 px / 9 px; the side margin follows the composer (12 px). */
+#channel-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+}
+.chb-circle,
+.chb-pill {
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat));
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat));
+  background: var(--tg-glass-bg);
+  border: 0.5px solid var(--tg-glass-border);
+  box-shadow: var(--tg-glass-shadow);
+  color: var(--tg-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.chb-circle:active,
+.chb-pill:active {
+  transform: scale(0.96);
+  background: var(--tg-hover);
+}
+.chb-circle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.chb-circle .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--tg-text);
+}
+.chb-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--tg-space-4);
+  border-radius: var(--tg-r-pill);
+  font-size: var(--tg-fs-17);
+  font-weight: var(--tg-fw-semibold);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#chb-main[data-mode='join'] {
+  color: var(--tg-accent);
+}
+/* The legacy bottom-bar rule (telegram-parity.css, `html[data-theme] #composer`)
+   forces display:flex !important, which outranks `.hidden`; the channel bar
+   replaces the composer and needs to win. */
+html[data-theme] #composer.hidden {
+  display: none !important;
+}
+
 /* ── composer send: the one gradient button, from the outgoing bubble ─── */
-html[data-theme] .composer .send-btn,
-html[data-theme] #composer-send,
-html[data-theme] #send-btn,
-html[data-theme] #composer-actions {
+html[data-theme] #composer .send-btn,
+html[data-theme] #composer #composer-send,
+html[data-theme] #send-btn {
   background: linear-gradient(180deg, var(--tg-bubble-out-from), var(--tg-bubble-out-to)) !important;
   color: var(--tg-bubble-text-out) !important;
+}
+/* The actions row is a container, not a button: it must not inherit the send
+   gradient, otherwise the mic circle turns bubble-green (day) on the channel
+   composer. */
+html[data-theme] #composer-actions,
+html[data-theme] .composer-actions {
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* ── primary buttons are flat, like iOS tinted buttons ─────────────────── */
+html[data-theme] .btn.primary,
+html[data-theme] button.primary,
+html[data-theme] .vx-btn-primary,
+html[data-theme] .vx-action-card.vx-action-primary {
+  background: var(--tg-accent) !important;
+  background-image: none !important;
+  color: var(--tg-accent-text) !important;
+  box-shadow: none !important;
+}
+
+/* ── the page is one flat surface; the animated aurora is a gradient page
+      background (banned by docs/parity/unify.spec.md §2). ───────────────── */
+#vx-aurora,
+#vx-aurora i {
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
 }
 
 /* ── settings screen: flat, semantic, both themes ─────────────────────── */
@@ -265,7 +379,14 @@ html[data-theme] .settings-main.tg-settings .set-search {
   border: 0 !important;
   border-radius: var(--tg-r-card) !important;
 }
-html[data-theme] .settings-main .set-search input {
+/* The wrapper paints the pill; the input inside it must stay transparent, or
+   the legacy night rule (telegram-parity.css:2227, #272728) makes the field
+   black in Day. */
+html[data-theme] .settings-main .set-search input,
+html[data-theme] .settings-main #set-search {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
   color: var(--tg-text) !important;
 }
 html[data-theme] .settings-main .set-search input::placeholder {
@@ -308,7 +429,69 @@ html[data-theme] .settings-main .set-cat-txt b,
 html[data-theme] .settings-main .set-cat-txt.ios-set-txt b {
   color: var(--tg-text) !important;
 }
+/* ── settings top bar: a root tab, so no back arrow and a centred title
+      (same shape as the contacts topbar above). ─────────────────────────── */
+html[data-theme] #view-host .view-head.tg-head-center {
+  padding-inline: 16px !important;
+  justify-content: center !important;
+}
+html[data-theme] #view-host .view-head.tg-head-center.has-back {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  padding-inline: 10px !important;
+}
+html[data-theme] #view-host .view-head.tg-head-center.has-back .view-back {
+  grid-column: 1;
+}
+html[data-theme] #view-host .view-head.tg-head-center.has-back .tg-head-title {
+  grid-column: 2;
+}
+html[data-theme] #view-host .view-head.tg-head-center .tg-head-title {
+  margin: 0;
+  flex: 0 1 auto !important;
+  justify-content: center !important;
+  text-align: center !important;
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  color: var(--tg-text) !important;
+}
+/* Search field: an inset 36 px pill on the page background, as on iOS. The
+   wrapper owns the fill so the input inside stays transparent. */
+html[data-theme] .settings-main .set-search,
+html[data-theme] .settings-main .set-search.ios-set-search,
+html[data-theme] .settings-main.tg-settings .set-search {
+  margin: 8px 16px 14px !important;
+  padding: 0 10px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  background: var(--tg-search-fill) !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-10) !important;
+}
+html[data-theme] .settings-main .set-search > .icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+/* A long label and a long value truncate independently, so neither runs under
+   the chevron nor over the other. */
+html[data-theme] .settings-main .set-cat-txt {
+  min-width: 0 !important;
+}
+html[data-theme] .settings-main .set-cat-txt b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 html[data-theme] .settings-main .set-cat-txt small {
+  min-width: 0;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
   color: var(--tg-text-2) !important;
 }
 html[data-theme] .settings-main .set-cat-go,
@@ -322,6 +505,124 @@ html[data-theme] .settings-main .set-cat.ios-set-row.danger b {
 html[data-theme] .settings-main .set-sec-title,
 html[data-theme] .settings-main .settings-sec-title {
   color: var(--tg-text-3) !important;
+}
+
+/* ── own profile (prof-page) ──────────────────────────────────────────── */
+html[data-theme] .prof-page,
+html[data-theme] .prof-page .prof-scroll {
+  background: var(--tg-bg) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .prof-page .prof-bar {
+  background: var(--tg-nav-bg) !important;
+  border-bottom: 0.5px solid var(--tg-separator) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .prof-page .prof-bar-title {
+  color: var(--tg-text) !important;
+}
+html[data-theme] .prof-page .prof-bar-btn {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-dot {
+  background: var(--tg-online) !important;
+}
+html[data-theme] .prof-page .prof-name {
+  color: var(--tg-text) !important;
+}
+html[data-theme] .prof-page .prof-status {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-acts {
+  background: transparent !important;
+}
+html[data-theme] .prof-page .prof-act {
+  background: var(--tg-surface) !important;
+  border-radius: var(--tg-r-card) !important;
+  color: var(--tg-accent) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .prof-page .prof-act span {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-card {
+  background: var(--tg-surface) !important;
+  border-radius: var(--tg-r-card) !important;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+html[data-theme] .prof-page .prof-info-row {
+  background: transparent !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .prof-page .prof-info-row + .prof-info-row {
+  border-top: 0.5px solid var(--tg-separator) !important;
+}
+html[data-theme] .prof-page .prof-info-ic {
+  background: transparent !important;
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-info-body b {
+  color: var(--tg-text-2) !important;
+  font-weight: var(--tg-fw-regular) !important;
+}
+html[data-theme] .prof-page .prof-info-body small {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-tabs {
+  background: var(--tg-bg) !important;
+  border-bottom: 0.5px solid var(--tg-separator) !important;
+}
+html[data-theme] .prof-page .prof-tab {
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .prof-page .prof-tab.active {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-fab {
+  background: var(--tg-accent) !important;
+  color: var(--tg-accent-text) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+}
+html[data-theme] .prof-page .prof-pane {
+  background: var(--tg-bg) !important;
+}
+
+/* ── info rows: one geometry in both themes ────────────────────────────
+   The legacy day rules stack the icon above the label; iOS keeps icon +
+   label + value on one line. */
+html[data-theme] .vx-info-panel .vx-info-row {
+  flex-direction: row !important;
+  align-items: center !important;
+}
+/* No ring around the hero avatar: the avatar is the identity, flat. */
+html[data-theme] .vx-hero-av-ring::before {
+  display: none !important;
+}
+html[data-theme] .vx-hero-av-ring,
+html[data-theme] .vx-hero-av-ring.is-me {
+  padding: 0 !important;
+  background: none !important;
+  background-image: none !important;
+}
+/* Telegram iOS marks presence with the status word, not a badge on the photo. */
+html[data-theme] .vx-online-dot {
+  display: none !important;
+}
+html[data-theme] .vx-info-panel .vx-status-dot {
+  display: none !important;
+}
+
+/* ── user-info sheet: media placeholders follow the theme ─────────────── */
+html[data-theme] .vx-media-cell,
+html[data-theme] .vx-media-grid > *,
+html[data-theme] .vx-info-panel .vx-media-ph {
+  background: var(--tg-surface-2) !important;
+}
+html[data-theme] .vx-info-panel,
+html[data-theme] .vx-info-scroll {
+  background: var(--tg-bg) !important;
+  color: var(--tg-text) !important;
 }
 
 /* ── avatar / hero ────────────────────────────────────────────────────── */
@@ -352,7 +653,7 @@ html[data-theme] .settings-main .settings-sec-title {
   object-fit: cover;
 }
 .vxu-hero-name {
-  font-size: 22px;
+  font-size: var(--tg-fs-22);
   font-weight: var(--tg-fw-bold);
   color: var(--tg-text);
 }
@@ -474,4 +775,307 @@ html[data-theme] .settings-main .settings-sec-title {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* ── info panel: one geometry in both themes ────────────────────────────
+   The rounded hero, inset cards and inset tabs only existed for Night
+   (telegram-parity.css:2745-2790). These mirror them with tokens so Day gets
+   the same column instead of a flush, borderless stack. */
+html[data-theme] .vx-info-panel .vx-info-scroll {
+  padding: 0 0 30px !important;
+  background: var(--tg-bg) !important;
+}
+html[data-theme] .vx-info-panel .vx-hero {
+  margin: 6px 8px 10px !important;
+  border-radius: var(--tg-r-18) !important;
+  overflow: hidden !important;
+  background: var(--tg-surface) !important;
+}
+html[data-theme] .vx-info-panel .vx-quick {
+  margin: 0 8px 10px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  border-radius: var(--tg-r-18) !important;
+  background: var(--tg-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme] .vx-info-panel .vx-quick .vx-action-card {
+  border-radius: var(--tg-r-14) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--tg-accent) !important;
+}
+/* The action row is tinted like an iOS button: icon and label share the accent. */
+html[data-theme] .vx-info-panel .vx-quick .vx-action-card .vx-action-ic,
+html[data-theme] .vx-info-panel .vx-quick .vx-action-card .vx-action-label {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .vx-info-panel .vx-info-scroll .vx-card {
+  margin: 0 8px 10px !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-18) !important;
+  background: var(--tg-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html[data-theme] .vx-info-panel .vx-info-scroll .vx-card:last-of-type {
+  margin-bottom: 0 !important;
+}
+html[data-theme] .vx-info-panel .vx-info-row + .vx-info-row {
+  border-top: 1px solid var(--tg-separator) !important;
+}
+html[data-theme] .vx-info-panel .vx-tabs-sticky {
+  margin: 0 8px 10px !important;
+  border-radius: var(--tg-r-16) !important;
+  border-bottom: 0 !important;
+  background: var(--tg-surface) !important;
+  overflow: hidden !important;
+}
+html[data-theme] .vx-info-panel .vx-tabs {
+  background: transparent !important;
+}
+/* Selection is the accent in both themes; Night used to paint the active tab
+   white while Day used blue, so the same control read differently. */
+html[data-theme] .vx-info-panel .vx-tab.active {
+  color: var(--tg-accent) !important;
+}
+/* Only the scroll-end edge fades, so the next chip dissolves instead of being
+   sliced mid-word while the first (active) tab stays at full strength. */
+html[dir="rtl"] .vx-info-panel .vx-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(to left, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to left, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important;
+}
+html[dir="ltr"] .vx-info-panel .vx-tabs.is-scrollable {
+  -webkit-mask-image: linear-gradient(to right, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important;
+}
+html[data-theme] .vx-info-panel .vx-media-grid {
+  padding: 0 8px 10px !important;
+}
+/* Topbar floats over the hero without a plate of its own; it only gains a
+   background once the column scrolls under it. */
+html[data-theme] .vx-info-panel .vx-info-topbar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme] .vx-info-panel.is-scrolled .vx-info-topbar {
+  background: var(--tg-nav-bg) !important;
+  border-bottom: 0.5px solid var(--tg-separator) !important;
+}
+/* Member rows: one card, flat role text. The legacy owner pill painted white
+   text on --tg-surface, which is invisible in Day. */
+html[data-theme] .vx-info-panel .vx-members-list {
+  margin: 0 8px 10px !important;
+  border-radius: var(--tg-r-18) !important;
+  background: var(--tg-surface) !important;
+  overflow: hidden !important;
+}
+html[data-theme] .vx-info-panel .vx-members-list .vx-list-row {
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html[data-theme] .vx-info-panel .vx-members-list .vx-list-row + .vx-list-row {
+  border-top: 0.5px solid var(--tg-separator) !important;
+}
+html[data-theme] .vx-info-panel .vx-role-badge,
+html[data-theme] .vx-info-panel .vx-role-badge.vx-role-owner,
+html[data-theme] .vx-info-panel .vx-role-badge[data-role='owner'] {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--tg-text-2) !important;
+  font-size: var(--tg-fs-13) !important;
+  font-weight: var(--tg-fw-regular) !important;
+}
+/* An online member reads as accent text, not a coloured dot. */
+html[data-theme] .vx-info-panel .vx-list-sub.is-online,
+html[data-theme] .vx-info-panel .vx-list-sub[data-online='1'] {
+  color: var(--tg-accent) !important;
+}
+/* Info values are labels, not links: Night painted every value accent blue
+   (telegram-parity.css:2305) while Day used primary text. One rule now. */
+html[data-theme] .vx-info-panel .vx-info-value {
+  color: var(--tg-text) !important;
+}
+/* Value above label in both themes; Night used to flip the visual order. */
+html[data-theme] .vx-info-panel .vx-info-main {
+  align-items: stretch !important;
+}
+html[data-theme] .vx-info-panel .vx-info-main .vx-info-value {
+  order: 1 !important;
+}
+html[data-theme] .vx-info-panel .vx-info-main .vx-info-label {
+  order: 2 !important;
+}
+/* An LTR value (handle, phone, link) still sits on the row's leading edge. */
+html[dir='rtl'] .vx-info-panel .vx-info-value bdi {
+  text-align: right !important;
+}
+html[dir='ltr'] .vx-info-panel .vx-info-value bdi {
+  text-align: left !important;
+}
+html[data-theme] .vx-info-panel .vx-info-value[dir='ltr'] {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-theme] .vx-info-panel .vx-hero-status {
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .vx-info-panel .vx-hero-status.is-online {
+  color: var(--tg-accent) !important;
+}
+/* Night hid the row icon tiles (telegram-parity.css:2296) while Day painted
+   light-blue accent tiles. One treatment: the same tile in both themes. */
+html[data-theme] .vx-info-panel .vx-info-ic {
+  display: grid !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: var(--tg-r-8) !important;
+  background: var(--tg-accent-soft) !important;
+  color: var(--tg-accent) !important;
+}
+
+/* ── chat list: one shape in both themes ────────────────────────────────
+   The header title carried a blue glow shadow (glass.css) and the compose
+   button was accent in Night but secondary grey in Day. The row name was
+   16/600 in Night and 17/500 in Day. */
+html[data-theme] .cl-title {
+  text-shadow: none !important;
+  color: var(--tg-text) !important;
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+}
+html[data-theme] .cl-head .icon-btn {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .ci-name {
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .ci-last {
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .cl-search input,
+html[data-theme] #cl-search-input {
+  background: var(--tg-search-fill) !important;
+  border-color: transparent !important;
+  border-radius: var(--tg-r-10) !important;
+  color: var(--tg-text) !important;
+}
+html[data-theme] .cl-search input::placeholder,
+html[data-theme] #cl-search-input::placeholder {
+  color: var(--tg-text-3) !important;
+}
+/* The filter chips row starts at the screen edge, so the active chip lost its
+   inline padding on the leading side. */
+html[data-theme] .cl-tabs {
+  padding-inline: 12px !important;
+}
+
+/* ── switches: the one iOS control ──────────────────────────────────────
+   51 × 31 with a 27 px knob, fill from the theme tokens. The appearance
+   page's reduce-glass switch was falling back to a dark legacy track in Day
+   because only the Night variant of this control had been themed. */
+html[data-theme] .switch {
+  width: 51px !important;
+  min-width: 51px !important;
+  height: 31px !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-switch-off) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .switch .slider {
+  top: 2px !important;
+  inset-inline-start: 2px !important;
+  width: 27px !important;
+  height: 27px !important;
+  background: var(--tg-switch-knob) !important;
+}
+html[data-theme] .switch input:checked + .slider {
+  transform: translateX(20px) !important;
+  background: var(--tg-switch-knob) !important;
+}
+html[data-theme] .switch:has(input:checked) {
+  background: var(--tg-switch-on) !important;
+}
+
+/* ── settings sub-pages ────────────────────────────────────────────────
+   The floating tab bar stays visible while a settings sub-page is open, so
+   the scroll column needs the same bottom inset as the chat list or the last
+   control (a blue Save button on profile edit) sits under the glass. */
+body .settings-sub,
+body:not(.vx-room-open) .settings-main {
+  padding-bottom: 104px !important;
+}
+/* Edit profile: one card per group. The page nested a bordered section, a
+   bordered row and a bordered field, so every field read as a card inside a
+   card inside a card. */
+html[data-theme] .pe-page .settings-sec {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+html[data-theme] .pe-page .settings-sec > h3 {
+  margin: 0 12px 8px !important;
+}
+html[data-theme] .pe-page .settings-row {
+  padding: 10px 12px !important;
+  margin-inline: 12px !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-14) !important;
+  background: var(--tg-surface) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .pe-page .pe-field-card {
+  padding: 4px 12px 12px !important;
+}
+html[data-theme] .pe-page .inp {
+  border: 0 !important;
+  border-radius: var(--tg-r-10) !important;
+  background: var(--tg-search-fill) !important;
+}
+
+/* Own profile: the same shape as the user-info action row — one card with
+   equal columns — instead of three separate floating tiles. */
+html[data-theme] .prof-page .prof-acts {
+  gap: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--tg-r-16) !important;
+  background: var(--tg-surface) !important;
+  overflow: hidden !important;
+}
+html[data-theme] .prof-page .prof-act {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-theme] .prof-page .prof-act + .prof-act {
+  border-inline-start: 1px solid var(--tg-separator) !important;
+}
+html[data-theme] .prof-page .prof-act .icon,
+html[data-theme] .prof-page .prof-act span {
+  color: var(--tg-accent) !important;
+}
+html[data-theme] .prof-page .prof-dot {
+  display: none !important;
+}
+
+/* One composer capsule: the inner field is not a second outlined control. */
+html[data-theme] .composer .composer-field {
+  border-color: transparent !important;
 }

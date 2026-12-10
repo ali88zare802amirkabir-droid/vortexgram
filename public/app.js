@@ -2736,6 +2736,7 @@ function openRoom(rid, opts) {
   updateMessagesEmpty();
   insertUnreadDivider(rid);
   renderPinBar();
+  updateChannelBar();
 }
 /* ---------- Per-chat auto-translate (2.2) ---------- */
 function autoTrKey() { return 'vx_autotr_' + (state.me ? state.me.username : 'anon'); }
@@ -2841,7 +2842,7 @@ function openAutoTranslatePicker(rid) {
   setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
 }
 function roomTitle(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.name : rid; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return BOT_NAME; const u = state.users.find((x) => x.username === other); return u ? (u.displayName || other) : (getContacts()[other] || other); }
-function roomOnline(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.members.length + ' عضو' : ''; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return 'آنلاین'; const u = state.users.find((x) => x.username === other); if (state.me.isAdmin) return u ? (u.online && !u.banned ? 'آنلاین' : 'آفلاین') : ''; return ''; }
+function roomOnline(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.members.length + ((g.type || 'group') === 'channel' ? ' مشترک' : ' عضو') : ''; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return 'آنلاین'; const u = state.users.find((x) => x.username === other); if (state.me.isAdmin) return u ? (u.online && !u.banned ? 'آنلاین' : 'آفلاین') : ''; return ''; }
 /* ---------- UID طرف مقابل ----------
    ربات UID رزروشده دارد و هرگز fetch نمی‌شود.
    لیست کاربران فقط برای ادمین پر می‌شود، پس برای بقیهٔ کاربران UID را
@@ -3381,7 +3382,7 @@ function updateMessagesEmpty() {
     wrap.appendChild(avatarEl(avSrc ? { avatar: avSrc, displayName: title } : { displayName: title }, 'lg'));
     const h = document.createElement('h3'); h.textContent = title;
     const sub = document.createElement('p');
-    sub.textContent = (isGroup ? 'اولین پیام این گفت‌وگو را بفرست.' : 'هنوز پیامی نیست. اولین پیام را بفرست.');
+    sub.textContent = (isGroup && !roomCanPost(rid)) ? 'هنوز پیامی در این کانال منتشر نشده است.' : (isGroup ? 'اولین پیام این گفت‌وگو را بفرست.' : 'هنوز پیامی نیست. اولین پیام را بفرست.');
     wrap.append(h, sub);
     p.appendChild(wrap);
   }
@@ -4799,6 +4800,100 @@ function syncComposerState() {
   box.classList.toggle('has-text', !!inp.value.trim());
   if (!inp.value) inp.style.height = '';
 }
+
+/* ── channel bottom bar ────────────────────────────────────────────────────
+   A channel the viewer cannot post in has no composer. Telegram replaces it
+   with a glass bar: [search] [Mute/Unmute or Join] [menu], measured from
+   docs/parity/ref/ref-bottom.png. Posting permission mirrors the server's
+   canPost(): only the owner and admins may post in a channel. */
+function roomGroupOf(rid) {
+  if (!rid || rid.indexOf('group:') !== 0) return null;
+  return (state.groups || []).find((g) => 'group:' + g.id === rid) || null;
+}
+function isChannelRoom(rid) {
+  const g = roomGroupOf(rid);
+  return !!g && (g.type || 'group') === 'channel';
+}
+function roomCanPost(rid) {
+  const g = roomGroupOf(rid);
+  if (!g || (g.type || 'group') !== 'channel') return true;
+  if (g.myRole === 'owner' || g.myRole === 'admin') return true;
+  return !!(g.owner && state.me && g.owner === state.me.username);
+}
+function roomMutedNow(rid) {
+  if (window.VXInfoMute && window.VXInfoMute.mutedNow) return !!window.VXInfoMute.mutedNow(rid);
+  const f = chatFlags(rid) || {};
+  if (f.mutedUntil === 'forever') return true;
+  if (typeof f.mutedUntil === 'number' && f.mutedUntil > Date.now()) return true;
+  return !f.mutedUntil && f.muted === true;
+}
+function updateChannelBar() {
+  const bar = $('channel-bar');
+  const comp = $('composer');
+  if (!bar || !comp) return;
+  const rid = state.room;
+  const show = !!rid && isChannelRoom(rid) && !roomCanPost(rid);
+  bar.classList.toggle('hidden', !show);
+  comp.classList.toggle('hidden', show);
+  if (!show) return;
+  const g = roomGroupOf(rid);
+  const member = !!(g && (g.myRole || (g.owner && state.me && g.owner === state.me.username)));
+  const main = $('chb-main'), label = $('chb-label');
+  if (!main || !label) return;
+  if (!member) {
+    main.dataset.mode = 'join';
+    label.textContent = 'عضویت';
+    main.setAttribute('aria-label', 'عضویت در کانال');
+  } else if (roomMutedNow(rid)) {
+    main.dataset.mode = 'unmute';
+    label.textContent = 'صدا دار';
+    main.setAttribute('aria-label', 'روشن کردن اعلان‌ها');
+  } else {
+    main.dataset.mode = 'mute';
+    label.textContent = 'بی‌صدا';
+    main.setAttribute('aria-label', 'بی‌صدا کردن کانال');
+  }
+}
+(function initChannelBar() {
+  const bar = $('channel-bar');
+  if (!bar) return;
+  $('chb-search').addEventListener('click', () => {
+    const convSearch = $('conv-search');
+    if (convSearch) convSearch.click();
+  });
+  $('chb-more').addEventListener('click', () => { if (state.room) openRoomInfo(state.room); });
+  $('chb-main').addEventListener('click', async () => {
+    const rid = state.room;
+    const main = $('chb-main');
+    if (!rid || !main) return;
+    const mode = main.dataset.mode;
+    if (mode === 'join') {
+      const g = roomGroupOf(rid);
+      if (!g) return;
+      try {
+        const d = await api('/api/groups/' + encodeURIComponent(g.id) + '/join', { method: 'POST' }).then((r) => r.json());
+        if (d && d.ok === false) toast(d.error || 'عضویت انجام نشد');
+        else { toast('عضو شدید'); updateChannelBar(); }
+      } catch (e) { toast('خطا در عضویت'); }
+      return;
+    }
+    if (mode === 'unmute') {
+      try {
+        if (window.VXInfoMute) await window.VXInfoMute.apply(rid, null, null);
+        else setFlag(rid, 'muted', false);
+      } catch (e) { toast('خطا در ذخیره تنظیم اعلان'); }
+      buildChatList();
+      updateChannelBar();
+      return;
+    }
+    if (window.VXInfoMute && window.VXInfoMute.open) {
+      window.VXInfoMute.open(rid, { refresh: () => { buildChatList(); updateChannelBar(); } });
+    } else {
+      setFlag(rid, 'muted', true);
+      updateChannelBar();
+    }
+  });
+})();
 /* long-press / right-click the send button for silent & scheduled send (2.5) */
 (function bindSendMenu() {
   const btn = $('composer-send');
@@ -10143,7 +10238,19 @@ function renderView(id, opts) {
       + '<button class="icon-btn tg-head-btn" id="ct-head-sort" aria-label="مرتب‌سازی مخاطبین" title="مرتب‌سازی">' + ic('arrow-up-down') + '</button>';
   } else {
     viewHost.classList.remove('vx-view-contacts');
-    h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
+    /* Settings keeps one header shape: a centred title, the back affordance at
+       the inline start on sub-pages, and no decorative category icon (iOS puts
+       the icon in the row, not in the nav bar). */
+    if (isSettings && isMobile()) {
+      h.classList.add('tg-head-center');
+      if (showBackToSettings) h.classList.add('has-back');
+      h.innerHTML = (showBackToSettings
+        ? '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>'
+        : '')
+        + '<h2 class="tg-head-title">' + esc(headerLabel) + '</h2>';
+    } else {
+      h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
+    }
   }
   viewHost.appendChild(h);
   const back = h.querySelector('#view-back');
@@ -10635,7 +10742,7 @@ function renderSettingsMain(wrap, activeCat) {
     + '<div id="set-default">';
 
   // Profile card
-  h += '<section class="set-profile-card set-profile-hero" aria-label="پروفایل">'
+  h += '<section class="set-profile-card set-profile-hero" role="button" tabindex="0" aria-label="پروفایل — ویرایش">'
     + '<button type="button" class="set-hero-av set-hero-av-btn" id="set-hero-avatar" aria-label="تغییر عکس پروفایل" aria-haspopup="menu">' + avatarEl(me, 'lg', { noFlags: true }).outerHTML + '</button>'
     + '<div class="set-hero-meta">'
     + '<div class="set-hero-name">' + esc(me.displayName || me.username || '') + '</div>'
@@ -10645,7 +10752,9 @@ function renderSettingsMain(wrap, activeCat) {
     + '</section>';
 
   SETGRP_ORDER.forEach((g) => {
-    const keys = Object.keys(SETCATS).filter((k) => SETCATS[k].grp === g);
+    /* The profile card above is the edit-profile entry point (as in Telegram);
+       a second "ویرایش پروفایل" row duplicated it and clipped its subtitle. */
+    const keys = Object.keys(SETCATS).filter((k) => SETCATS[k].grp === g && k !== 'profile-edit');
     if (!keys.length) return;
     h += '<div class="set-grp"><span>' + esc(g) + '</span></div><div class="set-rows">' + keys.map(function(k){ return setCatRow(k, activeCat); }).join('') + '</div>';
   });
@@ -10668,6 +10777,12 @@ function renderSettingsMain(wrap, activeCat) {
   if (hero) hero.addEventListener('click', (e) => {
     if (e.target.closest('[data-cat],[data-action]')) return;
     if (e.target.closest('#set-hero-avatar')) return; // avatar button handles its own menu
+    settingsNavigate('profile-edit', null);
+  });
+  if (hero) hero.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('#set-hero-avatar')) return;
+    e.preventDefault();
     settingsNavigate('profile-edit', null);
   });
   const heroAv = body.querySelector('#set-hero-avatar');
@@ -11545,6 +11660,7 @@ function bindAvatarDropPaste(el) {
    ═══════════════════════════════════════════════════════════════ */
 
 function renderProfileEditPage(body) {
+  if (body && body.classList) body.classList.add('pe-page');
   const me = state.me || {};
   const bio = String(me.bio || '');
   const birthday = String(me.birthday || '');

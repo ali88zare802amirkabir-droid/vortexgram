@@ -112,7 +112,7 @@
 
   function infoRowHTML(icon, label, value, dir, copyable){
     var val = String(value == null ? '' : value);
-    return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '">'
+    return '<button type="button" class="vx-info-row" title="' + escA(val) + '" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '">'
       + '<div class="vx-info-ic">' + I(icon) + '</div>'
       + '<div class="vx-info-main"><div class="vx-info-label">' + escT(label) + '</div><div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</div></div>'
       + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
@@ -144,6 +144,12 @@
       var d = await svc().getInfo();      try { if (fallback && window.localStorage) localStorage.setItem('vx_group_info_' + gidFromRid, JSON.stringify({ info: d.info, settings: d.settings, isStaff: d.isStaff })); } catch(e){}
 
       if (S()) { S().info = d.info; S().settings = d.settings || {}; S().isStaff = !!d.isStaff; S().isOwner = d.info && d.info.myRole === 'owner'; S().isChannel = d.info && (d.info.type || 'group') === 'channel'; }
+      /* "Recent actions" only exists when the log has entries: the row is a
+         doorway to the management log, not a placeholder. Owner-only endpoint. */
+      var hasLog = false;
+      if (S() && S().isOwner) {
+        try { var lg = await svc().getLog(); hasLog = !!(lg && lg.log && lg.log.length); } catch(e){}
+      }
       var info = d.info || {};
       var isCh = (info.type || (g && g.type) || 'group') === 'channel';
       panel.dataset.entityType = isCh ? 'channel' : 'group';
@@ -188,8 +194,9 @@
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
-       h += '<section class="vx-hero" style="--vx-cover-a: rgba(79,124,255,0.62); --vx-cover-b: rgba(' + gcols[0] + ',0.48);">';
-       h += '  <div class="vx-hero-aura" aria-hidden="true"></div>';
+       /* Flat hero: the page is a single --tg-bg surface, the avatar carries the
+          identity colour. No cover/aura gradient (see docs/parity/unify.spec.md). */
+       h += '<section class="vx-hero">';
       h += '  <div class="vx-hero-inner">';
       h += '    <div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="hero-av" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core" style="background:' + (info.avatar?'var(--surface)':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</span></span></button></div>';
       h += '    <h1 class="vx-hero-name">' + escT(display) + '</h1>';
@@ -234,7 +241,10 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
          memberStack = '<span class="vx-stack">' + info.members.slice(0, 3).map(function(m){ var n = String(m.displayName || m.username || 'U'); return '<i style="background:' + gradOf(n) + '">' + escT(initial(n)) + '</i>'; }).join('') + '</span>';
        }
       manage += mgRow('manage-members', 'اعضا', 'user', memberStack + faNum(count));
-      if (S() && S().isStaff) {
+      /* Groups get the plain "add member" row Telegram shows under the member
+         list; channels have no member list to add to, so it is group-only. */
+      if (!isCh && S() && S().isStaff) manage += mgRow('add-member', 'افزودن عضو', 'user-plus');
+      if (hasLog) {
         manage += mgRow('manage-log', 'اقدامات اخیر', 'clock', '');
       }
       h += '<section class="vx-card vx-info-card" data-stagger="1">' + manage + '</section>';
@@ -256,7 +266,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       h += '<div class="vx-info-bottom-space"></div></div>';
 
       panel.innerHTML = h;
-      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');      var heroEl = panel.querySelector('.vx-hero'); if (heroEl) { heroEl.style.setProperty('--vx-hero-rgb', '79, 124, 255'); sampleAvatarColor(info.avatar, heroEl); }
+      var firstInfoCardEl = panel.querySelector('.vx-info-card'); if (firstInfoCardEl) firstInfoCardEl.classList.add('vx-glass-card');
       panel.style.setProperty('--vx-c', '0');
        var scTop = panel.querySelector('.vx-info-scroll'); var heroAvEl = panel.querySelector('.vx-hero-av');
        if (scTop) { scTop.scrollTop = 0; requestAnimationFrame(function(){ scTop.scrollTop = 0; if (heroAvEl) heroAvEl.style.transform = 'none'; }); }
