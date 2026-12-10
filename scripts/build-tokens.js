@@ -235,6 +235,8 @@ ${night}
 /* ───────────────────────── 3. TYPE / SPACE / RADIUS ─────────────────── */
 :root {
   --tg-font: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, Roboto, sans-serif;
+  --tg-fs-9: 9px;
+  --tg-fs-10: 10px;
   --tg-fs-11: 11px;
   --tg-fs-12: 12px;
   --tg-fs-13: 13px;
@@ -255,6 +257,23 @@ ${night}
   --tg-space-4: 16px;
   --tg-space-5: 20px;
   --tg-space-6: 24px;
+
+  /* Numeric radius scale: every literal radius still in the component
+     stylesheets is normalised onto these steps (scripts/normalize-scale.js),
+     so a page never invents its own corner. */
+  --tg-r-2: 2px;
+  --tg-r-3: 3px;
+  --tg-r-4: 4px;
+  --tg-r-6: 6px;
+  --tg-r-8: 8px;
+  --tg-r-10: 10px;
+  --tg-r-12: 12px;
+  --tg-r-14: 14px;
+  --tg-r-16: 16px;
+  --tg-r-18: 18px;
+  --tg-r-20: 20px;
+  --tg-r-22: 22px;
+  --tg-r-24: 24px;
 
   /* Radius: Telegram group cards are 10pt (ItemList block radius); the value is
      not in the fetched theme files — flagged uncertain in the spec. */

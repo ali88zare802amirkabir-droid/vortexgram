@@ -2,11 +2,11 @@
   "totals": {
     "colours": 907,
     "colourUses": 1314,
-    "gradients": 102,
+    "gradients": 100,
     "glows": 26,
-    "radii": 83,
-    "fontSizes": 84,
-    "fontWeights": 21,
+    "radii": 34,
+    "fontSizes": 30,
+    "fontWeights": 7,
     "dashed": 0
   },
   "colours": [
@@ -6536,7 +6536,21 @@
       ]
     },
     {
+      "value": "linear-gradient(to left, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
       "value": "linear-gradient(to right, transparent 0, var(--tg-scrim-mask) 16px, var(--tg-scrim-mask) calc(100% - 16px), transparent 100%)",
+      "count": 2,
+      "files": [
+        "public/tg/unify.css"
+      ]
+    },
+    {
+      "value": "linear-gradient(to right, var(--tg-text) 0, var(--tg-text) calc(100% - 28px), transparent 100%) !important",
       "count": 2,
       "files": [
         "public/tg/unify.css"
@@ -6886,13 +6900,6 @@
       ]
     },
     {
-      "value": "linear-gradient(90deg,var(--primary-400,var(--vx-p-5b86ff)),var(--accent-gold,var(--vx-p-c9a961)))",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
       "value": "linear-gradient(95deg, var(--vx-p-7c5cfc-a20), var(--vx-p-00d4ff-a10)), var(--vx-p-0c0c12-a92) !important",
       "count": 1,
       "files": [
@@ -7051,27 +7058,6 @@
       "count": 1,
       "files": [
         "public/design-system.css"
-      ]
-    },
-    {
-      "value": "radial-gradient(ellipse at 20% 40%,var(--vx-p-3390ec-a04) 0%,transparent 50%),radial-gradient(ellipse at 80% 70%,var(--vx-p-00897b-a03) 0%,transparent 50%),radial-gradient(ellipse at 50% 10%,var(--vx-p-e65100-a02) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-f4f4f5) 0%,var(--vx-p-ffffff) 50%,var(--vx-p-efeff1) 100%)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "radial-gradient(ellipse at 20% 50%,var(--vx-p-2b5278-a06) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,var(--vx-p-6ab2f2-a03) 0%,transparent 50%),radial-gradient(ellipse at 50% 90%,var(--vx-p-4fc3b9-a02) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-000000) 0%,var(--vx-p-0a0d12) 50%,var(--vx-p-000000) 100%)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "radial-gradient(ellipse at 20% 50%,var(--vx-p-2b5278-a08) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,var(--vx-p-6ab2f2-a05) 0%,transparent 50%),radial-gradient(ellipse at 50% 90%,var(--vx-p-4fc3b9-a03) 0%,transparent 40%),linear-gradient(135deg,var(--vx-p-17212b) 0%,var(--vx-p-0e1621) 50%,var(--vx-p-141f29) 100%)",
-      "count": 1,
-      "files": [
-        "public/style.css"
       ]
     },
     {
@@ -7282,24 +7268,8 @@
   ],
   "radii": [
     {
-      "value": "!important",
-      "count": 258,
-      "files": [
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/tg/unify.css",
-        "public/vortex.css"
-      ]
-    },
-    {
       "value": "50%",
-      "count": 213,
+      "count": 214,
       "files": [
         "public/components.css",
         "public/design-system.css",
@@ -7321,7 +7291,7 @@
     },
     {
       "value": "0",
-      "count": 110,
+      "count": 112,
       "files": [
         "public/components.css",
         "public/design-system.css",
@@ -7334,173 +7304,7 @@
         "public/tg/telegram-native.css",
         "public/tg/telegram-parity.css",
         "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "12px",
-      "count": 104,
-      "files": [
-        "public/components.css",
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "10px",
-      "count": 89,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "18px",
-      "count": 73,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "999px",
-      "count": 66,
-      "files": [
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/user-profile.css"
-      ]
-    },
-    {
-      "value": "14px",
-      "count": 64,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "8px",
-      "count": 53,
-      "files": [
-        "public/future.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "16px",
-      "count": 52,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "20px",
-      "count": 33,
-      "files": [
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "6px",
-      "count": 29,
-      "files": [
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "var(--radius)",
-      "count": 28,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "2px",
-      "count": 21,
-      "files": [
-        "public/design-system.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "3px",
-      "count": 21,
-      "files": [
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
+        "public/tg/unify.css",
         "public/vortex.css"
       ]
     },
@@ -7513,54 +7317,6 @@
         "public/style.css",
         "public/tg/glass.css",
         "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "4px",
-      "count": 17,
-      "files": [
-        "public/components.css",
-        "public/style.css",
-        "public/tg/telegram-parity.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "22px",
-      "count": 16,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "24px",
-      "count": 14,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "99px",
-      "count": 14,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-msg-radius)",
-      "count": 14,
-      "files": [
-        "public/tg/tg-geometry.css"
       ]
     },
     {
@@ -7594,26 +7350,11 @@
       ]
     },
     {
-      "value": "var(--radius-lg)",
-      "count": 8,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
       "value": "16px)",
       "count": 5,
       "files": [
         "public/telegram-tokens.css",
         "public/tg/glass.css"
-      ]
-    },
-    {
-      "value": "var(--tg-r-card)",
-      "count": 5,
-      "files": [
-        "public/tg/unify.css"
       ]
     },
     {
@@ -7647,34 +7388,6 @@
       ]
     },
     {
-      "value": "var(--r-card)",
-      "count": 4,
-      "files": [
-        "public/design-system.css"
-      ]
-    },
-    {
-      "value": "var(--r-item,",
-      "count": 4,
-      "files": [
-        "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-modal-radius)",
-      "count": 4,
-      "files": [
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-msg-tail)",
-      "count": 4,
-      "files": [
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
       "value": "-",
       "count": 3,
       "files": [
@@ -7682,10 +7395,10 @@
       ]
     },
     {
-      "value": "15.5px",
+      "value": "12px",
       "count": 3,
       "files": [
-        "public/tg/telegram-parity.css"
+        "public/telegram-tokens.css"
       ]
     },
     {
@@ -7713,49 +7426,10 @@
       ]
     },
     {
-      "value": "var(--r-card,",
+      "value": "2px",
       "count": 3,
       "files": [
-        "public/landing.css",
-        "public/legal.css",
-        "public/user-profile.css"
-      ]
-    },
-    {
-      "value": "var(--r-card,24px)",
-      "count": 3,
-      "files": [
-        "public/landing.css"
-      ]
-    },
-    {
-      "value": "var(--r-item,16px)",
-      "count": 3,
-      "files": [
-        "public/landing.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--r-item)",
-      "count": 3,
-      "files": [
-        "public/design-system.css"
-      ]
-    },
-    {
-      "value": "var(--radius-xl)",
-      "count": 3,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-bubble,22px)",
-      "count": 3,
-      "files": [
-        "public/style.css"
+        "public/telegram-tokens.css"
       ]
     },
     {
@@ -7806,76 +7480,10 @@
       ]
     },
     {
-      "value": "var(--r-input,",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "var(--r-input,14px)",
-      "count": 2,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--radius-lg,20px)",
-      "count": 2,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--radius,12px)",
-      "count": 2,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--set-card-radius,",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-menu-radius)",
-      "count": 2,
-      "files": [
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-sheet-radius)",
-      "count": 2,
-      "files": [
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "var(--tg-r-tile)",
-      "count": 2,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--tg-radius-sheet)",
+      "value": "999px",
       "count": 2,
       "files": [
         "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-xs)",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/tokens.css"
       ]
     },
     {
@@ -7947,249 +7555,31 @@
       "files": [
         "public/tg/telegram-parity.css"
       ]
-    },
-    {
-      "value": "var(--r-input)",
-      "count": 1,
-      "files": [
-        "public/design-system.css"
-      ]
-    },
-    {
-      "value": "var(--radius-sm,12px)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--radius-sm)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--radius,18px)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-geo-msg-radius,",
-      "count": 1,
-      "files": [
-        "public/tg/glass.css"
-      ]
-    },
-    {
-      "value": "var(--tg-r-switch)",
-      "count": 1,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--tg-radius-modal)",
-      "count": 1,
-      "files": [
-        "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-bubble-tail,8px)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-bubble)",
-      "count": 1,
-      "files": [
-        "public/design-system.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-md)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
-    },
-    {
-      "value": "var(--vx-r-xl)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
     }
   ],
   "fontSizes": [
     {
-      "value": "13px",
-      "count": 109,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/legal.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/user-profile.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "12px",
-      "count": 89,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "11px",
-      "count": 74,
-      "files": [
-        "public/components.css",
-        "public/design-system.css",
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "14px",
-      "count": 68,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/user-profile.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "12.5px",
-      "count": 55,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "15px",
-      "count": 43,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/legal.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/user-profile.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "13.5px",
-      "count": 35,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css"
-      ]
-    },
-    {
-      "value": "15px !important",
-      "count": 29,
-      "files": [
-        "public/future.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "10px",
-      "count": 28,
-      "files": [
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "13px !important",
-      "count": 27,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "16px",
-      "count": 23,
-      "files": [
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
       "value": "11.5px",
-      "count": 20,
+      "count": 21,
       "files": [
+        "public/future.css",
         "public/group-settings.css",
         "public/shell.css",
         "public/style.css",
         "public/tg/glass.css"
+      ]
+    },
+    {
+      "value": "18px",
+      "count": 18,
+      "files": [
+        "public/future.css",
+        "public/group-settings.css",
+        "public/landing.css",
+        "public/shell.css",
+        "public/style.css",
+        "public/tg/glass.css",
+        "public/tg/telegram-parity.css"
       ]
     },
     {
@@ -8202,201 +7592,32 @@
       ]
     },
     {
-      "value": "18px",
-      "count": 17,
-      "files": [
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css"
-      ]
-    },
-    {
-      "value": "11px !important",
-      "count": 15,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "12px !important",
-      "count": 15,
-      "files": [
-        "public/future.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "16px !important",
-      "count": 13,
-      "files": [
-        "public/future.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "17px",
-      "count": 13,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "22px",
-      "count": 13,
-      "files": [
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "14px !important",
-      "count": 12,
-      "files": [
-        "public/future.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "17px !important",
-      "count": 12,
-      "files": [
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "12.5px !important",
-      "count": 9,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "22px !important",
-      "count": 9,
-      "files": [
-        "public/future.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "20px",
-      "count": 8,
-      "files": [
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/user-profile.css"
-      ]
-    },
-    {
-      "value": "var(--tg-font-body)",
-      "count": 8,
-      "files": [
-        "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "14.5px",
-      "count": 7,
-      "files": [
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css"
-      ]
-    },
-    {
       "value": "30px",
-      "count": 7,
+      "count": 9,
       "files": [
         "public/group-settings.css",
         "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "24px",
-      "count": 6,
-      "files": [
-        "public/group-settings.css",
         "public/style.css",
-        "public/vortex.css"
+        "public/tg/telegram-parity.css"
       ]
     },
     {
       "value": "34px",
-      "count": 6,
+      "count": 8,
       "files": [
+        "public/future.css",
         "public/style.css",
+        "public/tg/telegram-parity.css",
         "public/tg/unify.css"
       ]
     },
     {
-      "value": "9px",
-      "count": 6,
+      "value": "24px",
+      "count": 7,
       "files": [
-        "public/shell.css",
+        "public/group-settings.css",
         "public/style.css",
         "public/vortex.css"
-      ]
-    },
-    {
-      "value": "19px",
-      "count": 5,
-      "files": [
-        "public/legal.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-font-small)",
-      "count": 5,
-      "files": [
-        "public/telegram-tokens.css"
-      ]
-    },
-    {
-      "value": "10px !important",
-      "count": 4,
-      "files": [
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "13.5px !important",
-      "count": 4,
-      "files": [
-        "public/future.css"
-      ]
-    },
-    {
-      "value": "20px !important",
-      "count": 4,
-      "files": [
-        "public/future.css",
-        "public/tg/telegram-parity.css"
       ]
     },
     {
@@ -8415,17 +7636,29 @@
       ]
     },
     {
-      "value": "var(--tg-fs-15)",
-      "count": 4,
+      "value": "21px",
+      "count": 3,
       "files": [
-        "public/tg/unify.css"
+        "public/group-settings.css",
+        "public/style.css"
       ]
     },
     {
-      "value": "var(--tg-fs-17)",
-      "count": 4,
+      "value": "28px",
+      "count": 3,
       "files": [
-        "public/tg/unify.css"
+        "public/future.css",
+        "public/style.css",
+        "public/vortex.css"
+      ]
+    },
+    {
+      "value": "40px",
+      "count": 3,
+      "files": [
+        "public/group-settings.css",
+        "public/style.css",
+        "public/tg/glass.css"
       ]
     },
     {
@@ -8434,20 +7667,6 @@
       "files": [
         "public/shell.css",
         "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-fs-13)",
-      "count": 3,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--vx-fs-xs)",
-      "count": 3,
-      "files": [
-        "public/shell.css"
       ]
     },
     {
@@ -8465,26 +7684,11 @@
       ]
     },
     {
-      "value": "21px",
+      "value": "15.5px",
       "count": 2,
       "files": [
-        "public/group-settings.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "28px",
-      "count": 2,
-      "files": [
-        "public/style.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "30px !important",
-      "count": 2,
-      "files": [
-        "public/tg/telegram-parity.css"
+        "public/future.css",
+        "public/landing.css"
       ]
     },
     {
@@ -8496,10 +7700,10 @@
       ]
     },
     {
-      "value": "34px !important",
+      "value": "36px",
       "count": 2,
       "files": [
-        "public/future.css",
+        "public/style.css",
         "public/tg/telegram-parity.css"
       ]
     },
@@ -8512,42 +7716,11 @@
       ]
     },
     {
-      "value": "40px",
-      "count": 2,
-      "files": [
-        "public/group-settings.css",
-        "public/tg/glass.css"
-      ]
-    },
-    {
       "value": "60px",
       "count": 2,
       "files": [
         "public/group-settings.css",
         "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--set-row-sub, 12px)",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--set-row-title, 14px)",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--tg-font-title)",
-      "count": 2,
-      "files": [
-        "public/telegram-tokens.css"
       ]
     },
     {
@@ -8558,84 +7731,14 @@
       ]
     },
     {
-      "value": "11.5px !important",
+      "value": "15px",
       "count": 1,
       "files": [
-        "public/future.css"
-      ]
-    },
-    {
-      "value": "15.5px",
-      "count": 1,
-      "files": [
-        "public/landing.css"
-      ]
-    },
-    {
-      "value": "15.5px !important",
-      "count": 1,
-      "files": [
-        "public/future.css"
-      ]
-    },
-    {
-      "value": "16.5px",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "18px !important",
-      "count": 1,
-      "files": [
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "21px !important",
-      "count": 1,
-      "files": [
-        "public/style.css"
+        "public/telegram-tokens.css"
       ]
     },
     {
       "value": "23px",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "24px !important",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "28px !important",
-      "count": 1,
-      "files": [
-        "public/future.css"
-      ]
-    },
-    {
-      "value": "36px",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "36px !important",
-      "count": 1,
-      "files": [
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "40px !important",
       "count": 1,
       "files": [
         "public/style.css"
@@ -8696,207 +7799,46 @@
       "files": [
         "public/landing.css"
       ]
-    },
+    }
+  ],
+  "fontWeights": [
     {
-      "value": "var(--set-row-sub)",
-      "count": 1,
+      "value": "650",
+      "count": 13,
       "files": [
-        "public/shell.css"
+        "public/future.css",
+        "public/shell.css",
+        "public/tg/glass.css"
       ]
     },
     {
-      "value": "var(--set-row-title)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
-    },
-    {
-      "value": "var(--set-sec-header, 12px)",
-      "count": 1,
-      "files": [
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "var(--set-sec-header)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
-    },
-    {
-      "value": "var(--tg-font-cap)",
-      "count": 1,
+      "value": "600",
+      "count": 6,
       "files": [
         "public/telegram-tokens.css"
       ]
     },
     {
-      "value": "var(--tg-fs-12)",
-      "count": 1,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--vx-fs-lg)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
-    },
-    {
-      "value": "var(--vx-fs-md)",
-      "count": 1,
-      "files": [
-        "public/shell.css"
-      ]
-    }
-  ],
-  "fontWeights": [
-    {
-      "value": "700",
-      "count": 131,
-      "files": [
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/legal.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "600",
-      "count": 119,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-native.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css",
-        "public/user-profile.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "800",
-      "count": 49,
-      "files": [
-        "public/components.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/landing.css",
-        "public/legal.css",
-        "public/shell.css",
-        "public/style.css"
-      ]
-    },
-    {
-      "value": "500",
-      "count": 36,
-      "files": [
-        "public/components.css",
-        "public/design-system.css",
-        "public/future.css",
-        "public/group-settings.css",
-        "public/shell.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css",
-        "public/user-profile.css",
-        "public/vortex.css"
-      ]
-    },
-    {
-      "value": "600 !important",
-      "count": 25,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/glass.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "400 !important",
-      "count": 20,
-      "files": [
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "700 !important",
-      "count": 17,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/telegram-parity.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
       "value": "400",
-      "count": 12,
+      "count": 4,
       "files": [
-        "public/components.css",
-        "public/group-settings.css",
-        "public/style.css",
-        "public/telegram-tokens.css",
-        "public/tg/telegram-parity.css"
+        "public/telegram-tokens.css"
       ]
     },
     {
-      "value": "500 !important",
-      "count": 9,
+      "value": "750",
+      "count": 4,
       "files": [
         "public/future.css",
-        "public/tg/telegram-parity.css"
-      ]
-    },
-    {
-      "value": "650 !important",
-      "count": 8,
-      "files": [
-        "public/future.css",
+        "public/shell.css",
         "public/tg/glass.css"
       ]
     },
     {
-      "value": "800 !important",
-      "count": 8,
-      "files": [
-        "public/future.css",
-        "public/style.css",
-        "public/tg/tg-geometry.css"
-      ]
-    },
-    {
-      "value": "650",
-      "count": 5,
-      "files": [
-        "public/future.css",
-        "public/shell.css"
-      ]
-    },
-    {
-      "value": "900",
+      "value": "500",
       "count": 3,
       "files": [
-        "public/style.css"
+        "public/telegram-tokens.css"
       ]
     },
     {
@@ -8908,53 +7850,10 @@
       ]
     },
     {
-      "value": "750",
-      "count": 2,
-      "files": [
-        "public/shell.css",
-        "public/tg/glass.css"
-      ]
-    },
-    {
-      "value": "750 !important",
-      "count": 2,
-      "files": [
-        "public/future.css"
-      ]
-    },
-    {
-      "value": "var(--tg-fw-medium)",
-      "count": 2,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--tg-fw-regular)",
-      "count": 2,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
-      "value": "var(--tg-fw-semibold)",
-      "count": 2,
-      "files": [
-        "public/tg/unify.css"
-      ]
-    },
-    {
       "value": "100 900",
       "count": 1,
       "files": [
         "public/font-face.css"
-      ]
-    },
-    {
-      "value": "var(--tg-fw-bold)",
-      "count": 1,
-      "files": [
-        "public/tg/unify.css"
       ]
     }
   ],
@@ -9184,14 +8083,6 @@
       ]
     },
     {
-      "value": "#4f7cff@0.62",
-      "count": 2,
-      "files": [
-        "public/tg/group-info.js",
-        "public/tg/user-info.js"
-      ]
-    },
-    {
       "value": "#4f7cff@0.7",
       "count": 2,
       "files": [
@@ -9263,14 +8154,6 @@
       "count": 2,
       "files": [
         "public/effects.js"
-      ]
-    },
-    {
-      "value": "rgba('+gcols[0]+',0.48)",
-      "count": 2,
-      "files": [
-        "public/tg/group-info.js",
-        "public/tg/user-info.js"
       ]
     },
     {
@@ -9488,6 +8371,13 @@
       "count": 1,
       "files": [
         "public/design.js"
+      ]
+    },
+    {
+      "value": "#4f7cff@0.62",
+      "count": 1,
+      "files": [
+        "public/tg/user-info.js"
       ]
     },
     {
@@ -9873,6 +8763,13 @@
       "count": 1,
       "files": [
         "public/lottie/lottie.min.js"
+      ]
+    },
+    {
+      "value": "rgba('+gcols[0]+',0.48)",
+      "count": 1,
+      "files": [
+        "public/tg/user-info.js"
       ]
     },
     {

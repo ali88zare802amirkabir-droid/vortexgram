@@ -226,7 +226,8 @@ function check(name, expected, actual, tol) {
   });
   check('send visible when typing', 1, typing.send.opacity);
   check('mic hidden when typing', 0, typing.mic.opacity);
-  check('send fill is the accent gradient', true, /linear-gradient/.test(typing.actions.bgi));
+  check('send fill is the accent gradient', true, /linear-gradient/.test(typing.send.bgi));
+  check('actions row stays flat behind the send circle', true, typing.actions.bgi === 'none');
   await page.evaluate(() => {
     const ta = document.getElementById('composer-input');
     ta.value = '';

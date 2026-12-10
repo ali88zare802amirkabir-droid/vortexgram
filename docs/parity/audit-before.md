@@ -13,10 +13,23 @@ Report only: no file was modified.
 | gradient declarations | 332 |
 | unique coloured shadows / glows | 247 |
 | glow declarations | 271 |
-| unique radii | 80 |
-| unique font sizes | 80 |
-| unique font weights | 17 |
+| unique radii | 47 |
+| unique font sizes | 45 |
+| unique font weights | 10 |
 | dashed-border declarations | 14 |
+
+### Where the vocabulary lives
+
+Literal declarations recorded in `public/tg/tokens.css` (the single allowed value source) versus everywhere else, and declarations that already read a token.
+
+| Metric | Literal in `tokens.css` | Literal elsewhere (declarations / values) | Token references |
+|---|---|---|---|
+| colour declarations | 0 | 2988 / 887 | 0 |
+| gradient declarations | 0 | 332 / 266 | 0 |
+| glow declarations | 0 | 271 / 247 | 0 |
+| radius declarations | 0 | 1090 / 47 | 112 |
+| font-size declarations | 0 | 852 / 45 | 29 |
+| font-weight declarations | 0 | 449 / 10 | 0 |
 
 ## 1. Colours
 
@@ -1439,7 +1452,6 @@ Normalised to `#rrggbb` or `#rrggbb@alpha`.
 
 | Value | Uses | Files |
 |---|---|---|
-| `!important` | 255 | `public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
 | `50%` | 210 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/tokens.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
 | `0` | 110 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
 | `12px` | 104 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
@@ -1451,7 +1463,6 @@ Normalised to `#rrggbb` or `#rrggbb@alpha`.
 | `16px` | 52 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
 | `20px` | 33 | `public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
 | `6px` | 29 | `public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
-| `var(--radius)` | 28 | `public/shell.css`<br>`public/style.css` |
 | `3px` | 21 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/vortex.css` |
 | `9px` | 21 | `public/future.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
 | `2px` | 20 | `public/design-system.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/telegram-parity.css` |
@@ -1459,46 +1470,25 @@ Normalised to `#rrggbb` or `#rrggbb@alpha`.
 | `22px` | 16 | `public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css` |
 | `24px` | 14 | `public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/vortex.css` |
 | `99px` | 14 | `public/style.css` |
-| `var(--tg-geo-msg-radius)` | 14 | `public/tg/tg-geometry.css` |
 | `11px` | 9 | `public/future.css`<br>`public/landing.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css` |
 | `13px` | 9 | `public/future.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css` |
 | `inherit` | 8 | `public/future.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/telegram-native.css`<br>`public/tokens.css` |
-| `var(--radius-lg)` | 8 | `public/shell.css`<br>`public/style.css` |
 | `16px)` | 5 | `public/telegram-tokens.css`<br>`public/tg/glass.css` |
 | `28px` | 4 | `public/group-settings.css`<br>`public/style.css` |
 | `5px` | 4 | `public/style.css` |
 | `7px` | 4 | `public/style.css`<br>`public/tg/telegram-parity.css` |
 | `calc(var(--vx-pill-h)` | 4 | `public/shell.css` |
-| `var(--r-card)` | 4 | `public/design-system.css` |
-| `var(--r-item,` | 4 | `public/telegram-tokens.css` |
-| `var(--tg-geo-modal-radius)` | 4 | `public/tg/tg-geometry.css` |
-| `var(--tg-geo-msg-tail)` | 4 | `public/tg/tg-geometry.css` |
 | `-` | 3 | `public/shell.css` |
 | `15.5px` | 3 | `public/tg/telegram-parity.css` |
 | `1px` | 3 | `public/style.css`<br>`public/tg/telegram-parity.css` |
 | `2` | 3 | `public/shell.css` |
 | `24px)` | 3 | `public/landing.css`<br>`public/legal.css`<br>`public/user-profile.css` |
-| `var(--r-card,` | 3 | `public/landing.css`<br>`public/legal.css`<br>`public/user-profile.css` |
-| `var(--r-card,24px)` | 3 | `public/landing.css` |
-| `var(--r-item,16px)` | 3 | `public/landing.css`<br>`public/style.css` |
-| `var(--r-item)` | 3 | `public/design-system.css` |
-| `var(--radius-xl)` | 3 | `public/shell.css`<br>`public/style.css` |
-| `var(--vx-r-bubble,22px)` | 3 | `public/style.css` |
 | `12px)` | 2 | `public/shell.css`<br>`public/style.css` |
 | `14px)` | 2 | `public/shell.css`<br>`public/telegram-tokens.css` |
 | `2)` | 2 | `public/shell.css`<br>`public/tg/telegram-parity.css` |
 | `30px` | 2 | `public/future.css`<br>`public/group-settings.css` |
 | `32px` | 2 | `public/landing.css`<br>`public/style.css` |
 | `6px)` | 2 | `public/shell.css` |
-| `var(--r-input,` | 2 | `public/shell.css`<br>`public/telegram-tokens.css` |
-| `var(--r-input,14px)` | 2 | `public/style.css` |
-| `var(--radius-lg,20px)` | 2 | `public/style.css` |
-| `var(--radius,12px)` | 2 | `public/style.css` |
-| `var(--set-card-radius,` | 2 | `public/shell.css`<br>`public/style.css` |
-| `var(--tg-geo-menu-radius)` | 2 | `public/tg/tg-geometry.css` |
-| `var(--tg-geo-sheet-radius)` | 2 | `public/tg/tg-geometry.css` |
-| `var(--tg-radius-sheet)` | 2 | `public/telegram-tokens.css` |
-| `var(--vx-r-xs)` | 2 | `public/shell.css`<br>`public/tokens.css` |
 | `15px` | 1 | `public/future.css` |
 | `17px` | 1 | `public/components.css` |
 | `19px` | 1 | `public/future.css` |
@@ -1509,86 +1499,48 @@ Normalised to `#rrggbb` or `#rrggbb@alpha`.
 | `42px` | 1 | `public/landing.css` |
 | `8px)` | 1 | `public/shell.css` |
 | `calc(var(--tg-bar-h)` | 1 | `public/tg/telegram-parity.css` |
-| `var(--r-input)` | 1 | `public/design-system.css` |
-| `var(--radius-sm,12px)` | 1 | `public/style.css` |
-| `var(--radius-sm)` | 1 | `public/style.css` |
-| `var(--radius,18px)` | 1 | `public/style.css` |
-| `var(--tg-geo-msg-radius,` | 1 | `public/tg/glass.css` |
-| `var(--tg-radius-modal)` | 1 | `public/telegram-tokens.css` |
-| `var(--vx-r-bubble-tail,8px)` | 1 | `public/style.css` |
-| `var(--vx-r-bubble)` | 1 | `public/design-system.css` |
-| `var(--vx-r-md)` | 1 | `public/shell.css` |
-| `var(--vx-r-xl)` | 1 | `public/shell.css` |
 
 ## 5. Font sizes
 
 | Value | Uses | Files |
 |---|---|---|
-| `13px` | 109 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
-| `12px` | 89 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
-| `11px` | 74 | `public/components.css`<br>`public/design-system.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css` |
-| `14px` | 68 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
-| `12.5px` | 55 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `15px` | 43 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
-| `13.5px` | 35 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
-| `15px !important` | 29 | `public/future.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `10px` | 28 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/vortex.css` |
-| `13px !important` | 27 | `public/future.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `16px` | 23 | `public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `11.5px` | 20 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
+| `13px` | 136 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
+| `12px` | 104 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/vortex.css` |
+| `11px` | 89 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
+| `14px` | 80 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
+| `15px` | 72 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
+| `12.5px` | 64 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
+| `13.5px` | 39 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
+| `16px` | 36 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
+| `10px` | 32 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/vortex.css` |
+| `17px` | 25 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
+| `11.5px` | 21 | `public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
+| `22px` | 21 | `public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
+| `18px` | 18 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
 | `10.5px` | 17 | `public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
-| `18px` | 17 | `public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
-| `11px !important` | 15 | `public/future.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `12px !important` | 15 | `public/future.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `16px !important` | 13 | `public/future.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
-| `17px` | 13 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
-| `14px !important` | 12 | `public/future.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `17px !important` | 12 | `public/tg/telegram-parity.css` |
-| `22px` | 12 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
-| `12.5px !important` | 9 | `public/future.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/tg-geometry.css` |
-| `22px !important` | 9 | `public/future.css`<br>`public/tg/telegram-parity.css` |
-| `20px` | 8 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/user-profile.css` |
-| `var(--tg-font-body)` | 8 | `public/telegram-tokens.css` |
+| `20px` | 12 | `public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css`<br>`public/user-profile.css` |
+| `30px` | 9 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css` |
 | `14.5px` | 7 | `public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css` |
-| `30px` | 7 | `public/group-settings.css`<br>`public/shell.css`<br>`public/style.css` |
-| `24px` | 6 | `public/group-settings.css`<br>`public/style.css`<br>`public/vortex.css` |
+| `24px` | 7 | `public/group-settings.css`<br>`public/style.css`<br>`public/vortex.css` |
+| `34px` | 7 | `public/future.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css` |
 | `9px` | 6 | `public/shell.css`<br>`public/style.css`<br>`public/vortex.css` |
 | `19px` | 5 | `public/legal.css`<br>`public/style.css` |
-| `34px` | 5 | `public/style.css` |
-| `var(--tg-font-small)` | 5 | `public/telegram-tokens.css` |
-| `10px !important` | 4 | `public/tg/telegram-parity.css` |
-| `13.5px !important` | 4 | `public/future.css` |
-| `20px !important` | 4 | `public/future.css`<br>`public/tg/telegram-parity.css` |
 | `26px` | 4 | `public/style.css` |
 | `44px` | 4 | `public/group-settings.css`<br>`public/style.css` |
+| `21px` | 3 | `public/group-settings.css`<br>`public/style.css` |
+| `28px` | 3 | `public/future.css`<br>`public/style.css`<br>`public/vortex.css` |
+| `40px` | 3 | `public/group-settings.css`<br>`public/style.css`<br>`public/tg/glass.css` |
 | `9.5px` | 3 | `public/shell.css`<br>`public/style.css` |
-| `var(--vx-fs-xs)` | 3 | `public/shell.css` |
 | `0` | 2 | `public/style.css` |
 | `0.85em` | 2 | `public/style.css` |
-| `21px` | 2 | `public/group-settings.css`<br>`public/style.css` |
-| `28px` | 2 | `public/style.css`<br>`public/vortex.css` |
-| `30px !important` | 2 | `public/tg/telegram-parity.css` |
+| `15.5px` | 2 | `public/future.css`<br>`public/landing.css` |
 | `32px` | 2 | `public/design-system.css`<br>`public/future.css` |
-| `34px !important` | 2 | `public/future.css`<br>`public/tg/telegram-parity.css` |
+| `36px` | 2 | `public/style.css`<br>`public/tg/telegram-parity.css` |
 | `38px` | 2 | `public/components.css`<br>`public/group-settings.css` |
-| `40px` | 2 | `public/group-settings.css`<br>`public/tg/glass.css` |
 | `60px` | 2 | `public/group-settings.css`<br>`public/style.css` |
-| `var(--set-row-sub, 12px)` | 2 | `public/shell.css`<br>`public/style.css` |
-| `var(--set-row-title, 14px)` | 2 | `public/shell.css`<br>`public/style.css` |
-| `var(--tg-font-title)` | 2 | `public/telegram-tokens.css` |
 | `0.9em` | 1 | `public/style.css` |
-| `11.5px !important` | 1 | `public/future.css` |
-| `15.5px` | 1 | `public/landing.css` |
-| `15.5px !important` | 1 | `public/future.css` |
 | `16.5px` | 1 | `public/style.css` |
-| `18px !important` | 1 | `public/tg/telegram-parity.css` |
-| `21px !important` | 1 | `public/style.css` |
 | `23px` | 1 | `public/style.css` |
-| `24px !important` | 1 | `public/style.css` |
-| `28px !important` | 1 | `public/future.css` |
-| `36px` | 1 | `public/style.css` |
-| `36px !important` | 1 | `public/tg/telegram-parity.css` |
-| `40px !important` | 1 | `public/style.css` |
 | `42px` | 1 | `public/group-settings.css` |
 | `46px` | 1 | `public/group-settings.css` |
 | `48px` | 1 | `public/style.css` |
@@ -1597,34 +1549,20 @@ Normalised to `#rrggbb` or `#rrggbb@alpha`.
 | `clamp(24px, 3.4vw, 34px)` | 1 | `public/landing.css` |
 | `clamp(28px, 4.5vw, 40px)` | 1 | `public/legal.css` |
 | `clamp(34px, 5.5vw, 60px)` | 1 | `public/landing.css` |
-| `var(--set-row-sub)` | 1 | `public/shell.css` |
-| `var(--set-row-title)` | 1 | `public/shell.css` |
-| `var(--set-sec-header, 12px)` | 1 | `public/style.css` |
-| `var(--set-sec-header)` | 1 | `public/shell.css` |
-| `var(--tg-font-cap)` | 1 | `public/telegram-tokens.css` |
-| `var(--vx-fs-lg)` | 1 | `public/shell.css` |
-| `var(--vx-fs-md)` | 1 | `public/shell.css` |
 
 ## 6. Font weights
 
 | Value | Uses | Files |
 |---|---|---|
-| `700` | 131 | `public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `600` | 119 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
-| `800` | 49 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css` |
-| `500` | 36 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
-| `600 !important` | 25 | `public/future.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css` |
-| `400 !important` | 20 | `public/tg/telegram-parity.css` |
-| `700 !important` | 17 | `public/future.css`<br>`public/style.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
-| `400` | 12 | `public/components.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/telegram-parity.css` |
-| `500 !important` | 9 | `public/future.css`<br>`public/tg/telegram-parity.css` |
-| `650 !important` | 8 | `public/future.css`<br>`public/tg/glass.css` |
-| `800 !important` | 8 | `public/future.css`<br>`public/style.css`<br>`public/tg/tg-geometry.css` |
-| `650` | 5 | `public/future.css`<br>`public/shell.css` |
+| `700` | 148 | `public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css` |
+| `600` | 144 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-native.css`<br>`public/tg/telegram-parity.css`<br>`public/tg/tg-geometry.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
+| `800` | 57 | `public/components.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/landing.css`<br>`public/legal.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/tg/tg-geometry.css` |
+| `500` | 45 | `public/components.css`<br>`public/design-system.css`<br>`public/future.css`<br>`public/group-settings.css`<br>`public/shell.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/glass.css`<br>`public/tg/telegram-parity.css`<br>`public/user-profile.css`<br>`public/vortex.css` |
+| `400` | 32 | `public/components.css`<br>`public/group-settings.css`<br>`public/style.css`<br>`public/telegram-tokens.css`<br>`public/tg/telegram-parity.css` |
+| `650` | 13 | `public/future.css`<br>`public/shell.css`<br>`public/tg/glass.css` |
+| `750` | 4 | `public/future.css`<br>`public/shell.css`<br>`public/tg/glass.css` |
 | `900` | 3 | `public/style.css` |
 | `550` | 2 | `public/shell.css`<br>`public/style.css` |
-| `750` | 2 | `public/shell.css`<br>`public/tg/glass.css` |
-| `750 !important` | 2 | `public/future.css` |
 | `100 900` | 1 | `public/font-face.css` |
 
 ## 7. Dashed borders
