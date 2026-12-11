@@ -958,11 +958,16 @@ body, #app, #chat-list-column, #conversation {
 /* Defensively: own messages must never reserve avatar space either. */
 .msg.mine > .msg-av { display: none; }
 /* Incoming sender avatar: Telegram mirror layout - bottom-aligned to the
-   last bubble, floating on the outer (inline-start) side of the cluster.
-   The cluster shifts inward so the avatar owns real space instead of
-   overflowing the scroll container. DMs (no avatar node) are untouched. */
-.msg:not(.mine) > .msg-av { position: absolute; inset-block-end: 2px; inset-inline-start: 0; margin: 0; }
-.msg:where(.grp-only, .grp-last):not(.mine):has(> .msg-av) { padding-inline-start: 30px; }
+   last bubble, floating on the outer side of the cluster. Bubble alignment in
+   this thread is physical (mine right, theirs left) in both directions, so the
+   avatar and its reserved gutter are physical too; using inline-start would
+   put the avatar on the inner edge in RTL and overlap the bubble. */
+.msg:not(.mine) > .msg-av { position: absolute; inset-block-end: 2px; left: 0; right: auto; margin: 0; }
+/* The whole cluster shares the avatar gutter, the way Telegram aligns every
+   bubble of a group to the same text column; only the closing bubble carries
+   the avatar itself. */
+.msg:where(.grp-only, .grp-last):not(.mine):has(> .msg-av) { padding-left: 30px; padding-inline-start: 0; }
+.msg:where(.grp-first, .grp-mid):not(.mine):has(~ .msg:where(.grp-last, .grp-only) > .msg-av) { padding-left: 30px; padding-inline-start: 0; }
 
 /* Composer morph: show send only when text exists, otherwise mic */
 .composer .send-btn { transition: transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s, box-shadow .18s; transform-origin: center; }

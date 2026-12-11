@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="telegram-tokens.css?v=11" />
 <link rel="stylesheet" href="design-system.css?v=22" />
   <link rel="stylesheet" href="tokens.css?v=11" />
-  <link rel="stylesheet" href="shell.css?v=30" />
+  <link rel="stylesheet" href="shell.css?v=31" />
 <link rel="stylesheet" href="group-settings.css?v=21" />
 <link rel="stylesheet" href="components.css?v=10" />
   <link rel="stylesheet" href="user-profile.css?v=5" />
@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="tg/telegram-parity.css?v=27" />
 <link rel="stylesheet" href="tg/tokens.css?v=4" />
 <link rel="stylesheet" href="tg/unify.css?v=5" />
+<link rel="stylesheet" href="tg/screenshell.css?v=2" />
   <script src="icons.js?v=101"></script>
   <script src="design.js?v=10"></script>
 </head>
@@ -242,15 +243,17 @@
     </aside>
 
     <section id="chat-list-column">
-      <div class="cl-head">
-        <div class="cl-title">چت‌ها</div>
-        <button class="cl-edit mobile-only" id="cl-edit" type="button" aria-label="ویرایش فهرست گفتگوها">ویرایش</button>
-        <button class="icon-btn" id="cl-new" title="چت جدید" aria-label="شروع چت جدید"><i data-lucide="square-pen" class="icon"></i></button>
-        <button class="icon-btn" id="vx-palette-open" title="جست‌وجوی سریع (Ctrl+K)" aria-label="جست‌وجوی سریع و دستورها" aria-keyshortcuts="Control+K Meta+K"><i data-lucide="search" class="icon"></i></button>
-        <button class="icon-btn mobile-only" id="cl-menu" title="منو" aria-label="باز کردن فهرست ناوبری" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
+      <div class="cl-top">
+        <div class="cl-head">
+          <button class="cl-edit mobile-only" id="cl-edit" type="button" aria-label="ویرایش فهرست گفتگوها">ویرایش</button>
+          <button class="icon-btn mobile-only" id="cl-menu" title="منو" aria-label="باز کردن فهرست ناوبری" aria-controls="nav-sidebar"><i data-lucide="menu" class="icon"></i></button>
+          <div class="cl-title">چت‌ها</div>
+          <button class="icon-btn" id="cl-new" title="چت جدید" aria-label="شروع چت جدید"><i data-lucide="square-pen" class="icon"></i></button>
+          <button class="icon-btn" id="vx-palette-open" title="جست‌وجوی سریع (Ctrl+K)" aria-label="جست‌وجوی سریع و دستورها" aria-keyshortcuts="Control+K Meta+K"><i data-lucide="search" class="icon"></i></button>
+        </div>
+        <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجوی چت‌ها..." /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
+        <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="پوشه‌های چت"></div>
       </div>
-      <div class="cl-search"><i data-lucide="search" class="icon" aria-hidden="true"></i><input id="cl-search-input" type="text" aria-label="جستجو در چت‌ها، مخاطبین و گروه‌ها" placeholder="جستجوی چت‌ها..." /><button type="button" id="cl-search-x" class="cl-search-x" aria-label="پاک کردن جستجو" hidden><i data-lucide="x" class="icon" aria-hidden="true"></i></button></div>
-      <div class="cl-tabs" id="cl-tabs" role="tablist" aria-label="پوشه‌های چت"></div>
       <div id="now-playing" class="now-playing hidden" aria-live="polite" style="position:stackbar;top:0;left:0;width:100%;z-index:var(--z-sticky);background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;">
         <div class="np-art"><i data-lucide="music" class="icon"></i></div>
         <div class="np-meta"><div class="np-title">در حال پخش</div><div class="np-sub"></div></div>

@@ -110,9 +110,9 @@
     return map[kind] || 'هنوز چیزی به اشتراک گذاشته نشده';
   }
 
-  function infoRowHTML(icon, label, value, dir, copyable){
+  function infoRowHTML(icon, label, value, dir, copyable, extraClass){
     var val = String(value == null ? '' : value);
-    return '<button type="button" class="vx-info-row" title="' + escA(val) + '" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '">'
+    return '<button type="button" class="vx-info-row' + (extraClass ? ' ' + escA(extraClass) : '') + '" title="' + escA(val) + '" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '">'
       + '<div class="vx-info-ic">' + I(icon) + '</div>'
       + '<div class="vx-info-main"><div class="vx-info-label">' + escT(label) + '</div><div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</div></div>'
       + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
@@ -186,11 +186,14 @@
   }
       var h = '';
       h += '<div class="vx-info-topbar">';
-      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
-      h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div><span class="vx-topbar-title">' + escT(display) + '</span></div>';
-      h += '    <div class="vx-topbar-sub">' + escT(subtitle) + '</div>';
+      h += '  <button type="button" class="vx-topbar-btn vxs-hbtn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
+      h += '  <div class="vx-topbar-center"><div class="vx-topbar-mini-av" style="background:' + (info.avatar?'transparent':avGrad) + '">' + (info.avatar ? '<img src="' + escA(info.avatar) + '" alt="">' : escT(init)) + '</div>';
+      h += '    <div class="vx-topbar-txt"><span class="vx-topbar-title">' + escT(display) + '</span><div class="vx-topbar-sub">' + escT(subtitle) + '</div></div>';
+      h += '  </div>';
+      h += '  <div class="vxs-actions">';
       if (S() && S().isStaff) h += '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش">' + I('pencil') + '</button>';
       if (mobile()) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      h += '  </div>';
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
@@ -221,7 +224,7 @@
       h += '</section>';
 
       var infoRows = '';
-      if (info.description) infoRows += infoRowHTML('info', 'توضیحات', info.description, '', true);
+      if (info.description) infoRows += infoRowHTML('info', 'توضیحات', info.description, '', true, 'vx-info-row-multiline');
       if (linkVal) infoRows += infoRowHTML('link', isCh ? 'لینک کانال' : 'لینک دعوت', linkVal, 'ltr', true);
       /* channel-info-rows: Telegram-style channel facts, no fake actions */
       if (isCh) {
@@ -230,7 +233,7 @@
         infoRows += chRow('نوع کانال', info.visibility === 'public' ? 'عمومی' : 'خصوصی');
         if (info.username) infoRows += chRow('لینک', '@' + info.username);
       }
-      var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-value"><bdi>' + (isMutedRoom ? 'بیصدا' : 'فعال') + '</bdi></div><div class="vx-info-label">اعلانها</div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
+      var notifRow = '<div class="vx-info-row vx-info-row-toggle"><div class="vx-info-ic">' + I('bell') + '</div><div class="vx-info-main"><div class="vx-info-label">اعلانها</div><div class="vx-info-value"><bdi>' + (isMutedRoom ? 'بیصدا' : 'فعال') + '</bdi></div></div><label class="vx-toggle"><input type="checkbox"' + (isMutedRoom ? '' : ' checked') + ' data-toggle="mute"><span class="vx-toggle-ui"></span></label></div>';
 if (infoRows) h += '<section class="vx-card vx-info-card" data-stagger="1">' + infoRows + '</section>';
 if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + notifRow + '</section>';
       /* Telegram-style management entry points — all wired to real components */

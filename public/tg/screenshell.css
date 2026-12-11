@@ -1,0 +1,795 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VORTEX — one shell for every screen
+   The chat room's floating chrome is the reference: three independent glass
+   pieces at the top (leading circle, title capsule, trailing capsule), the
+   page background behind them, content scrolling underneath, and a floating
+   footer. Every page opts in with the `.vxs-*` slots below; no page paints a
+   full-width opaque bar.
+   Geometry mirrors docs/parity/shell.spec.md (44 px pieces, 8 px gaps,
+   10 px side inset, 8 px + safe-area top inset).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --vxs-h: 44px;
+  --vxs-gap: 8px;
+  --vxs-inset: 10px;
+  --vxs-top: calc(8px + env(safe-area-inset-top, 0px));
+  --vxs-head-space: calc(var(--vxs-top) + var(--vxs-h));
+  --vxs-body-space: calc(var(--vxs-head-space) + 12px);
+}
+
+/* ── glass pieces: the one material every floating piece uses ─────────────── */
+html[data-theme] .vxs-glass,
+html[data-theme] .vxs-hbtn,
+html[data-theme] .vxs-title,
+html[data-theme] .vxs-actions,
+html[data-theme] .cl-search,
+html[data-theme] .set-search {
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+}
+/* Day needs a touch more separation than the light glass alone gives on white;
+   the shadow token already carries that, this only hardens the hairline. */
+html[data-theme="day"] .vxs-hbtn,
+html[data-theme="day"] .vxs-title,
+html[data-theme="day"] .vxs-actions,
+html[data-theme="day"] .cl-search,
+html[data-theme="day"] .set-search {
+  border-color: var(--tg-separator) !important;
+}
+
+/* ── header slots ─────────────────────────────────────────────────────────── */
+.vxs-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vxs-gap);
+  height: var(--vxs-h);
+  width: auto;
+  pointer-events: none;
+}
+.vxs-head > * { pointer-events: auto; min-width: 0; }
+
+.vxs-hbtn {
+  flex: 0 0 var(--vxs-h);
+  width: var(--vxs-h);
+  height: var(--vxs-h);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--tg-r-pill) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vxs-hbtn .icon { width: 22px !important; height: 22px !important; }
+.vxs-hbtn:active { transform: scale(.94); }
+
+.vxs-spacer { flex: 0 0 var(--vxs-h); width: var(--vxs-h); height: var(--vxs-h); }
+
+.vxs-title {
+  flex: 1 1 auto;
+  height: var(--vxs-h);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--tg-r-pill) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-17);
+  font-weight: var(--tg-fw-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vxs-title .vxs-tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vxs-title .vxs-ts { font-size: var(--tg-fs-13); font-weight: var(--tg-fw-regular); color: var(--tg-chrome-fg2, var(--tg-text-2)); }
+
+.vxs-actions {
+  flex: 0 0 auto;
+  height: var(--vxs-h);
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-radius: var(--tg-r-pill) !important;
+}
+.vxs-actions .icon-btn,
+.vxs-actions .vxs-hbtn {
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px;
+  border-radius: var(--tg-r-pill) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+}
+.vxs-actions .icon-btn .icon { width: 22px !important; height: 22px !important; }
+.vxs-actions .icon-btn:active { background: var(--tg-hover) !important; }
+
+/* ── chat list: floating header, search capsule, chips under it ───────────── */
+#chat-list-column { position: relative; border: 0 !important; background: var(--tg-bg) !important; }
+
+#chat-list-column .cl-top {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vxs-gap);
+  padding: var(--vxs-top) var(--vxs-inset) 0;
+  pointer-events: none;
+}
+#chat-list-column .cl-top > * { pointer-events: auto; }
+
+#chat-list-column .cl-head {
+  position: static !important;
+  display: flex !important;
+  align-items: center;
+  gap: var(--vxs-gap) !important;
+  height: var(--vxs-h) !important;
+  min-height: var(--vxs-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#chat-list-column .cl-head::before,
+#chat-list-column .cl-head::after { display: none !important; content: none !important; }
+
+#chat-list-column .cl-head .cl-title {
+  order: 2;
+  flex: 1 1 auto;
+  height: var(--vxs-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#chat-list-column .cl-head .icon-btn,
+#chat-list-column .cl-head .cl-edit {
+  height: var(--vxs-h) !important;
+  min-height: var(--vxs-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-15) !important;
+  font-weight: var(--tg-fw-semibold);
+  white-space: nowrap;
+  padding: 0 14px;
+  width: auto !important;
+  min-width: var(--vxs-h);
+}
+#chat-list-column .cl-head #cl-menu { order: 1; padding: 0; width: var(--vxs-h) !important; }
+#chat-list-column .cl-head #cl-new  { order: 3; padding: 0; width: var(--vxs-h) !important; }
+#chat-list-column .cl-head #cl-edit { order: 1; }
+#chat-list-column .cl-head #vx-palette-open { display: none !important; }
+
+/* Search is the same glass capsule, not a flat grey rectangle. */
+#chat-list-column .cl-search {
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border-radius: var(--tg-r-pill) !important;
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+#chat-list-column .cl-search input,
+#chat-list-column .cl-search input:focus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  height: 38px !important;
+  color: var(--tg-text) !important;
+}
+#chat-list-column .cl-search .icon { color: var(--tg-text-2) !important; }
+
+/* Chips: one row, no plate, active chip in accent for both themes. */
+#chat-list-column .cl-tabs-wrap {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--vx-p-000000) 12px, var(--vx-p-000000) calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, var(--vx-p-000000) 12px, var(--vx-p-000000) calc(100% - 12px), transparent 100%);
+}
+#chat-list-column .cl-tabs {
+  margin: 0 !important;
+  padding: 0 2px 2px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#chat-list-column .cl-tabs button,
+#chat-list-column .cl-tab {
+  color: var(--tg-text-2) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#chat-list-column .cl-tabs button.active,
+#chat-list-column .cl-tab.active,
+#chat-list-column .cl-tabs [aria-selected="true"] {
+  color: var(--tg-accent) !important;
+  background: transparent !important;
+}
+#chat-list-column .cl-tabs button.active::after,
+#chat-list-column .cl-tab.active::after { background: var(--tg-accent) !important; }
+/* Day system blue on #efeff4 is 3.0:1; the Day link colour (a Telegram token)
+   clears 4.5:1 and keeps the same hue family. Night accent already passes. */
+html[data-theme="day"] #chat-list-column .cl-tabs button.active,
+html[data-theme="day"] #chat-list-column .cl-tab.active,
+html[data-theme="day"] #chat-list-column .cl-tabs [aria-selected="true"] {
+  color: var(--tg-bubble-link) !important;
+}
+html[data-theme="day"] #chat-list-column .cl-tabs button.active::after,
+html[data-theme="day"] #chat-list-column .cl-tab.active::after {
+  background: var(--tg-bubble-link) !important;
+}
+
+/* The list scrolls under the floating stack; this reserves its height. */
+#chat-list-column::before { display: none !important; content: none !important; }
+#chat-list-column .cl-items,
+#chat-list-column #cl-items {
+  margin-top: 0 !important;
+  padding-top: var(--cl-chrome-h, 152px) !important;
+}
+
+/* ── view pages (settings, contacts, channels, communities…) ──────────────── */
+#view-host { position: relative; }
+#view-host > .view-head {
+  position: absolute !important;
+  top: var(--vxs-top);
+  inset-inline: var(--vxs-inset);
+  z-index: 40;
+  width: auto !important;
+  height: var(--vxs-h) !important;
+  min-height: var(--vxs-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--vxs-gap) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+}
+#view-host > .view-head > * { pointer-events: auto; }
+
+#view-host > .view-head h2,
+#view-host > .view-head .tg-head-title {
+  order: 2;
+  flex: 1 1 auto !important;
+  height: var(--vxs-h);
+  min-height: var(--vxs-h);
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-host > .view-head .view-back {
+  order: 1;
+  flex: 0 0 var(--vxs-h);
+  width: var(--vxs-h) !important;
+  height: var(--vxs-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  display: grid !important;
+  place-items: center;
+}
+#view-host > .view-head .view-back .icon { width: 22px !important; height: 22px !important; }
+
+#view-host > .view-head .tg-head-btn,
+#view-host > .view-head > .icon-btn:not(.view-back) {
+  order: 3;
+  flex: 0 0 var(--vxs-h);
+  width: var(--vxs-h) !important;
+  height: var(--vxs-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+}
+#view-host > .view-head > .icon:not(.icon-btn) { display: none !important; }
+
+/* Content clears the floating header and the floating tab bar. */
+#view-host > .view-body {
+  padding-top: 0 !important;
+  background: var(--tg-bg) !important;
+}
+#view-host > .view-body::before {
+  content: "";
+  display: block;
+  height: var(--vxs-body-space);
+  flex: none;
+}
+body.has-bottom-nav #view-host > .view-body::after {
+  content: "";
+  display: block;
+  height: calc(84px + env(safe-area-inset-bottom, 0px));
+  flex: none;
+}
+
+/* Also cover the legacy centred-header variant used by settings/contacts.
+   unify.css lays the has-back header out as a 3-column grid; the shell is a
+   flex row of three independent pieces, so the grid is neutralised with the
+   same specificity (html[data-theme] + #id) so this later file wins. */
+html[data-theme] #view-host > .view-head,
+html[data-theme] #view-host > .view-head.tg-head-center,
+html[data-theme] #view-host > .view-head.tg-head-center.has-back {
+  display: flex !important;
+  justify-content: initial !important;
+  grid-template-columns: none !important;
+  gap: var(--vxs-gap) !important;
+  padding: 0 !important;
+}
+html[data-theme] #view-host > .view-head.tg-head-center.has-back .view-back,
+html[data-theme] #view-host > .view-head.tg-head-center .tg-head-title {
+  grid-column: auto !important;
+}
+/* The trailing spacer / action group must sit on the inline-end side (left
+   in RTL). Without this the leading spacer wins the RTL start slot and the
+   title capsule is pushed against the left edge. */
+html[data-theme] #view-host > .view-head > .vxs-spacer:last-child { order: 3; }
+html[data-theme] #view-host > .view-head > .vxs-actions { order: 3; }
+/* Contacts has two trailing circles; balance the leading slot with the same
+   width so the title capsule stays dead centre instead of drifting left. */
+html[data-theme] #view-host > .view-head.tg-contacts-head > .vxs-spacer {
+  flex: 0 0 94px;
+  width: 94px;
+}
+/* unify.css pins the centred title to its content width; the shell capsule
+   takes the middle slot and stretches between the leading circle and the
+   trailing spacer at the same specificity. */
+html[data-theme] #view-host > .view-head.tg-head-center .tg-head-title {
+  flex: 1 1 auto !important;
+}
+
+/* ── own profile page ─────────────────────────────────────────────────────── */
+.prof-page { position: relative; background: var(--tg-bg) !important; }
+html[data-theme] .prof-page .prof-bar {
+  position: absolute !important;
+  top: var(--vxs-top) !important;
+  inset-inline: var(--vxs-inset) !important;
+  z-index: 40;
+  width: auto !important;
+  height: var(--vxs-h) !important;
+  min-height: var(--vxs-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: center;
+  gap: var(--vxs-gap) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html[data-theme] .prof-page .prof-bar .prof-bar-title {
+  flex: 1 1 auto;
+  height: var(--vxs-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+}
+html[data-theme] .prof-page .prof-bar .prof-bar-btn {
+  flex: 0 0 var(--vxs-h) !important;
+  width: var(--vxs-h) !important;
+  height: var(--vxs-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  order: 1;
+}
+html[data-theme] .prof-page .prof-bar .prof-bar-title { order: 2; }
+html[data-theme] .prof-page .prof-bar .prof-bar-btn:last-child { order: 3; }
+.prof-page .prof-scroll { padding-top: var(--vxs-body-space) !important; }
+body.has-bottom-nav .prof-page .prof-scroll { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
+.prof-page .prof-hero { background: none !important; border: 0 !important; box-shadow: none !important; }
+.prof-page .prof-hero::before,
+.prof-page .prof-hero::after { display: none !important; content: none !important; }
+/* The profile is a root tab: the pill stays under it. */
+body.has-bottom-nav:has(#view-host[data-view="profile"]) .vx-pill { display: flex !important; }
+
+/* ── user / group / channel info panels ───────────────────────────────────── */
+/* The panel is a fixed full-height sheet (group-settings.css .tg-panel-new);
+   only its material changes here. */
+.vx-info-panel {
+  background: var(--tg-bg) !important;
+}
+.vx-info-panel .vx-info-topbar {
+  position: absolute !important;
+  top: var(--vxs-top) !important;
+  inset-inline: var(--vxs-inset) !important;
+  z-index: 40;
+  height: var(--vxs-h) !important;
+  min-height: var(--vxs-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: initial !important;
+  gap: var(--vxs-gap) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+.vx-info-panel .vx-info-topbar .vx-topbar-btn {
+  flex: 0 0 var(--vxs-h) !important;
+  width: var(--vxs-h) !important;
+  height: var(--vxs-h) !important;
+  min-width: var(--vxs-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  display: grid !important;
+  place-items: center;
+}
+.vx-info-panel .vx-info-topbar > .vx-topbar-btn { order: 1; }
+.vx-info-panel .vx-info-topbar .vx-topbar-center {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--vxs-h);
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  overflow: hidden;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+.vx-info-panel .vx-info-topbar .vx-topbar-mini-av {
+  width: 30px !important;
+  height: 30px !important;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: var(--tg-fs-13);
+  font-weight: var(--tg-fw-semibold);
+  color: var(--tg-accent-text);
+}
+.vx-info-panel .vx-info-topbar .vx-topbar-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+}
+.vx-info-panel .vx-info-topbar .vx-topbar-title {
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-16) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vx-info-panel .vx-info-topbar .vx-topbar-sub {
+  color: var(--tg-chrome-fg2, var(--tg-text-2)) !important;
+  font-size: var(--tg-fs-13) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Trailing actions form one capsule at the far end. */
+.vx-info-panel .vx-info-topbar .vxs-actions { order: 3; }
+.vx-info-panel .vx-info-topbar .vxs-actions .vx-topbar-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  flex: 0 0 38px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--tg-r-pill) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+}
+
+html[data-theme] .vx-info-panel .vx-info-scroll { padding-top: var(--vxs-body-space) !important; }
+html[data-theme] .vx-info-panel.is-scrolled .vx-info-topbar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Hero sits on the page background: no card, no ring, no aura. */
+html[data-theme] .vx-info-panel .vx-hero {
+  margin: 0 !important;
+  padding: 10px 16px 14px !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+html[data-theme] .vx-info-panel .vx-hero-aura,
+html[data-theme] .vx-info-panel .vx-hero-cover { display: none !important; }
+html[data-theme] .vx-info-panel .vx-hero-av-ring,
+html[data-theme] .vx-info-panel .vx-hero-av-ring.is-me {
+  padding: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html[data-theme] .vx-info-panel .vx-hero-av-ring::before,
+html[data-theme] .vx-info-panel .vx-hero-av-ring::after { display: none !important; content: none !important; }
+
+/* Info rows: one structure everywhere — label above value
+   (ItemListTextWithLabelItem.swift:274-276), no tinted icon tile (the source
+   row has no icon), separators inset to the text edge, long descriptions wrap
+   over several lines, machine-readable values stay on one line. */
+html[data-theme] .vx-info-panel .vx-info-row {
+  height: auto !important;
+  min-height: 56px !important;
+  padding: 9px 16px !important;
+}
+html[data-theme] .vx-info-panel .vx-info-row + .vx-info-row::before {
+  inset-inline-start: 16px !important;
+  inset-inline-end: 16px !important;
+  height: 0.5px !important;
+  background: var(--tg-separator) !important;
+}
+html[data-theme] .vx-info-panel .vx-info-row .vx-info-ic { display: none !important; }
+html[data-theme] .vx-info-panel .vx-info-main { align-items: stretch !important; gap: 2px !important; }
+html[data-theme] .vx-info-panel .vx-info-main .vx-info-label { order: 1 !important; }
+html[data-theme] .vx-info-panel .vx-info-main .vx-info-value { order: 2 !important; }
+html[data-theme] .vx-info-panel .vx-info-row:not(.vx-info-row-toggle) .vx-info-label {
+  color: var(--tg-text-2) !important;
+  font-size: var(--tg-fs-13) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  line-height: 1.3 !important;
+}
+html[data-theme] .vx-info-panel .vx-info-row:not(.vx-info-row-toggle) .vx-info-value {
+  color: var(--tg-text) !important;
+  font-size: var(--tg-fs-16) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  line-height: 1.35 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-theme] .vx-info-panel .vx-info-row:not(.vx-info-row-toggle) .vx-info-value[dir="ltr"] {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100%;
+}
+html[data-theme] .vx-info-panel .vx-info-row-multiline .vx-info-value {
+  white-space: pre-wrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+html[data-theme] .vx-info-panel .vx-info-copy {
+  display: grid !important;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--tg-r-pill);
+  color: var(--tg-accent) !important;
+  opacity: 0.7 !important;
+}
+
+/* Action row: one card, equal columns, accent icon+label. */
+html[data-theme] .vx-info-panel .vx-quick { background: var(--tg-surface) !important; }
+html[data-theme] .vx-info-panel .vx-quick .vx-action-card { color: var(--tg-accent) !important; }
+
+/* ── settings search inside the body ──────────────────────────────────────── */
+html[data-theme] .settings-main .set-search,
+html[data-theme] .settings-main .set-search.ios-set-search {
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 16px 14px !important;
+  padding: 0 12px !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+}
+html[data-theme] .settings-main .set-profile-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  margin: 0 10px 16px !important;
+  padding: 12px 14px !important;
+  border-radius: var(--tg-r-card) !important;
+  background: var(--tg-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: start !important;
+}
+html[data-theme] .settings-main .set-profile-card .set-hero-av .av,
+html[data-theme] .settings-main .set-profile-card .set-hero-av {
+  width: 54px !important;
+  height: 54px !important;
+  font-size: var(--tg-fs-20) !important;
+  border-radius: 50% !important;
+}
+html[data-theme] .settings-main .set-profile-card .set-hero-meta {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  align-items: flex-start !important;
+  text-align: start !important;
+  gap: 1px !important;
+}
+html[data-theme] .settings-main .set-profile-card .set-hero-name {
+  font-size: var(--tg-fs-17) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-theme] .settings-main .set-profile-card .set-hero-sub {
+  font-size: var(--tg-fs-13) !important;
+  color: var(--tg-text-2) !important;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-theme] .settings-main .set-profile-card .set-hero-go {
+  flex: 0 0 auto;
+  color: var(--tg-text-3) !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* ── footer: the tab bar only exists on root pages ────────────────────────── */
+/* One pill geometry in both themes (docs/parity/shell.spec.md): 62 px tall,
+   10 px side inset, 8 px off the safe-area edge. The material comes from the
+   glass tokens; only the box changes here. */
+html[data-theme] .vx-pill {
+  display: none !important;
+  inset-inline: var(--vxs-inset) !important;
+  left: var(--vxs-inset) !important;
+  right: var(--vxs-inset) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+  height: 62px !important;
+  min-height: 0 !important;
+  padding: 6px !important;
+  border-radius: var(--tg-r-pill) !important;
+}
+/* The tab bar belongs to root screens only (updateBottomNav owns the class). */
+body.has-bottom-nav .vx-pill { display: flex !important; }
+/* A full-screen entity panel is a pushed surface, not a root: the tab bar
+   must not be part of its layer stack even though the shell behind it is a
+   root tab. */
+body.tg-open .vx-pill { display: none !important; }
+body.vxs-inner .vx-pill { display: none !important; }
+body.vxs-inner #view-host > .view-body::after { content: none !important; }
+
+/* Room composer stays a floating three-piece bar (reference surface). */
+html[data-theme] .composer { background: transparent !important; }
+
+/* ── own profile: rows carry no decorative icon tile (the source row is
+   label-over-value text, ItemListTextWithLabelItem.swift), and the FAB clears
+   the tab bar instead of sitting behind it. ─────────────────────────────── */
+html[data-theme] .prof-page .prof-info-row .prof-info-ic { display: none !important; }
+html[data-theme] .prof-page .prof-info-row { gap: 10px !important; padding: 11px 16px !important; }
+html[data-theme] .prof-page .prof-info-body b { color: var(--tg-text-2) !important; font-size: var(--tg-fs-13) !important; font-weight: var(--tg-fw-regular) !important; }
+html[data-theme] .prof-page .prof-info-body small { color: var(--tg-text) !important; font-size: var(--tg-fs-16) !important; }
+/* The empty state sits between the tabs and the tab bar, not under it. */
+html[data-theme] .prof-page .prof-empty { padding: 16px 20px 8px !important; }
+body.has-bottom-nav:has(#view-host[data-view="profile"]) .prof-page .prof-scroll {
+  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.has-bottom-nav:has(#view-host[data-view="profile"]) .prof-fab {
+  inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* ── chat list: the menu lives in the leading slot; edit text is a selection
+   affordance we no longer surface in the bar. ─────────────────────────────── */
+#chat-list-column .cl-head #cl-menu {
+  display: grid !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+#chat-list-column .cl-head #cl-menu .icon { width: 22px !important; height: 22px !important; }
+
+/* ── info rows at the end of the file were merged into the block above ────── */
+/* The media tab strip is content, not chrome: it scrolls with the page and
+   keeps one hairline instead of a full-width tinted sheet. */
+html[data-theme] .vx-info-panel .vx-tabs-sticky {
+  position: static !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 0.5px solid var(--tg-separator) !important;
+  margin: 2px 0 0 !important;
+}

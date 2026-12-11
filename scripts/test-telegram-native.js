@@ -37,34 +37,37 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
         row:row?Math.round(row.getBoundingClientRect().height):null,
         accent:btn?getComputedStyle(btn).backgroundColor:'',text:(el.textContent||'').slice(0,1500)};
     },sel);
-    const identity=(name,m,glassy)=>{
+    const identity=(name,m,glassy,minTop)=>{
       rec(name+'-vortex-surface-'+tag,m.bg!=='rgb(255, 255, 255)',{bg:m.bg});
       rec(name+'-vortex-font-'+tag,m.font.toLowerCase().includes('vazirmatn'),{font:m.font});
       if(glassy) rec(name+'-glass-'+tag,m.glass||m.blur.includes('blur'),{glass:m.glass,blur:m.blur});
       rec(name+'-not-telegram-blue-'+tag,m.accent!=='rgb(51, 144, 236)',{accent:m.accent});
-      rec(name+'-topbar-'+tag,m.topbar>=50&&m.topbar<=62,{topbar:m.topbar});
+      /* Entity info pages wear the shared floating shell header (44px, same as
+         every other screen); the management/edit sheets keep the taller 56px
+         bar. */
+      rec(name+'-topbar-'+tag,m.topbar>=(minTop===undefined?50:minTop)&&m.topbar<=62,{topbar:m.topbar});
       if(m.avatar!==null) rec(name+'-avatar-'+tag,m.avatar>=36,{avatar:m.avatar});
       if(m.row!==null) rec(name+'-row-'+tag,m.row>=56,{row:m.row});
     };
     const open=async(fn,arg)=>{await p.evaluate(fn,arg);await wait(700)};
     await p.evaluate(()=>{document.querySelectorAll('.tg-panel-new,.tg-scrim-new,.gm-sheet').forEach(x=>x.remove());});
     await open(()=>window.VXUserInfo.open(JSON.parse(localStorage.getItem('ft_me')).username));
-    let m=await measure('.tg-panel-new'); identity('user-info',m,true); rec('user-entity-'+tag,m.entity==='user',{entity:m.entity});
+    let m=await measure('.tg-panel-new'); identity('user-info',m,true,44); rec('user-entity-'+tag,m.entity==='user',{entity:m.entity});
     await p.evaluate(()=>{const b=document.querySelector('.tg-panel-new [data-act="edit"]');if(b)b.click()}); await wait(450);
     m=await measure('.gm-sheet-card'); identity('user-edit',m,false);
     await p.evaluate(()=>{document.querySelectorAll('.gm-sheet').forEach(x=>x.remove())});
     await open(r=>window.VXGroupSettings.openInfo(r),'group:'+gid);
-    m=await measure('.tg-panel-new'); identity('group-info',m,true); rec('group-entity-'+tag,m.entity==='group',{entity:m.entity});
+    m=await measure('.tg-panel-new'); identity('group-info',m,true,44); rec('group-entity-'+tag,m.entity==='group',{entity:m.entity});
     await open(r=>window.VXComponents.GroupManagementPanel.open(r,'group'),'group:'+gid);
     m=await measure('.gm-panel'); identity('group-edit',m,false); rec('group-edit-distinct-'+tag,!m.text.includes('امضای پیامها')&&m.text.includes('نوع گروه'),{});
     await p.evaluate(()=>{if(window.VXComponents&&window.VXComponents.GroupManagementPanel) window.VXComponents.GroupManagementPanel.close();}); await wait(350);
     await open(r=>window.VXGroupSettings.openInfo(r),'group:'+cid);
-    m=await measure('.tg-panel-new'); identity('channel-info',m,true); rec('channel-entity-'+tag,m.entity==='channel',{entity:m.entity});
+    m=await measure('.tg-panel-new'); identity('channel-info',m,true,44); rec('channel-entity-'+tag,m.entity==='channel',{entity:m.entity});
     await open(r=>window.VXComponents.GroupManagementPanel.open(r,'channel'),'group:'+cid);
     m=await measure('.gm-panel'); identity('channel-edit',m,false); rec('channel-edit-distinct-'+tag,m.text.includes('امضای پیامها')&&!m.text.includes('تاپیکها'),{});
     await p.evaluate(()=>{if(window.VXComponents&&window.VXComponents.GroupManagementPanel) window.VXComponents.GroupManagementPanel.close();document.querySelectorAll('.tg-panel-new,.tg-scrim-new').forEach(x=>x.remove());var u=JSON.parse(localStorage.getItem('ft_me')||'{}');u.isAdmin=true;localStorage.setItem('ft_me',JSON.stringify(u));if(window.state&&window.state.me)window.state.me.isAdmin=true;}); await wait(350);
     await open(()=>window.VXBotInfo.open('vortex_bot'));
-    m=await measure('.tg-panel-new'); identity('bot-info',m,true); rec('bot-entity-'+tag,m.entity==='bot',{entity:m.entity});
+    m=await measure('.tg-panel-new'); identity('bot-info',m,true,44); rec('bot-entity-'+tag,m.entity==='bot',{entity:m.entity});
     await p.evaluate(()=>{const ps=[...document.querySelectorAll('.tg-panel-new')];const b=ps[ps.length-1]&&ps[ps.length-1].querySelector('[data-act="edit"]');if(b)b.click()}); await wait(400);
     m=await measure('.gm-sheet-card'); identity('bot-edit',m,false);
     await c.close();

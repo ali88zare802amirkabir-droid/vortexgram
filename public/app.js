@@ -3191,17 +3191,20 @@ try { new MutationObserver(updateScrollFab).observe($('messages'), { childList: 
     head.classList.toggle('is-scrolled', on);
     if (col) col.classList.toggle('is-scrolled', on);
   };
-  /* The glass sheet must cover exactly the three chrome rows (head + search + tabs). */
+  /* The list must clear the whole floating stack: header + search + chips,
+     including the safe-area top inset and the gaps between the pieces. */
   const measure = () => {
     if (!col) return;
-    const h = head ? head.offsetHeight : 0;
-    const search = document.querySelector('.cl-search');
-    const tabs = document.getElementById('cl-tabs');
-    const hh = h + (search ? search.offsetHeight + 8 : 0) + (tabs ? tabs.offsetHeight : 0);
-    if (hh > 20) col.style.setProperty('--cl-chrome-h', hh + 'px');
+    const top = document.querySelector('.cl-top');
+    const hh = top ? top.offsetHeight : 0;
+    if (hh > 20) col.style.setProperty('--cl-chrome-h', (hh + 8) + 'px');
   };
   measure();
   window.addEventListener('resize', measure);
+  const topEl = document.querySelector('.cl-top');
+  if (topEl && typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(measure).observe(topEl); } catch (e) {}
+  }
   scroller.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
   sync();
 })();
@@ -10225,32 +10228,31 @@ function renderView(id, opts) {
     }
   }
 
-  const h = document.createElement('div'); h.className = 'view-head';
+  const h = document.createElement('div'); h.className = 'view-head vxs-head';
   const backLabel = (isSettings && showBackToSettings) ? 'بازگشت' : 'بازگشت';
+  const spacer = '<span class="vxs-spacer" aria-hidden="true"></span>';
+  const backHtml = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>';
   if (id === 'contacts') {
-    /* Telegram-mobile contacts topbar: centred title with search + sort
-       actions. No back arrow on phones — the bottom pill owns navigation. */
+    /* Contacts root: centred title, search + sort in a trailing capsule. No
+       back arrow on phones — the bottom pill owns navigation. */
     viewHost.classList.add('vx-view-contacts');
     h.classList.add('tg-contacts-head');
-    h.innerHTML = (isMobile() ? '' : '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>')
+    h.innerHTML = (isMobile() ? spacer : backHtml)
+      + '<h2 class="tg-head-title">مخاطبین</h2>'
+      + '<div class="vxs-actions">'
       + '<button class="icon-btn tg-head-btn" id="ct-head-search" aria-label="جستجوی مخاطب" title="جستجو">' + ic('search') + '</button>'
-      + '<h2>مخاطبین</h2>'
-      + '<button class="icon-btn tg-head-btn" id="ct-head-sort" aria-label="مرتب‌سازی مخاطبین" title="مرتب‌سازی">' + ic('arrow-up-down') + '</button>';
+      + '<button class="icon-btn tg-head-btn" id="ct-head-sort" aria-label="مرتب‌سازی مخاطبین" title="مرتب‌سازی">' + ic('arrow-up-down') + '</button>'
+      + '</div>';
   } else {
     viewHost.classList.remove('vx-view-contacts');
-    /* Settings keeps one header shape: a centred title, the back affordance at
-       the inline start on sub-pages, and no decorative category icon (iOS puts
-       the icon in the row, not in the nav bar). */
-    if (isSettings && isMobile()) {
-      h.classList.add('tg-head-center');
-      if (showBackToSettings) h.classList.add('has-back');
-      h.innerHTML = (showBackToSettings
-        ? '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>'
-        : '')
-        + '<h2 class="tg-head-title">' + esc(headerLabel) + '</h2>';
-    } else {
-      h.innerHTML = '<button class="icon-btn view-back" id="view-back" aria-label="' + escAttr(backLabel) + '"><i data-lucide="chevron-right" class="icon"></i></button>' + ic(headerIcon) + '<h2>' + esc(headerLabel) + '</h2>';
-    }
+    /* Every other view uses the chat header's three slots: a leading circle
+       (back on sub-pages), a title capsule, and a trailing slot. */
+    const hasBack = !isSettings || showBackToSettings;
+    h.classList.add('tg-head-center');
+    if (hasBack) h.classList.add('has-back');
+    h.innerHTML = (hasBack ? backHtml : spacer)
+      + '<h2 class="tg-head-title">' + esc(headerLabel) + '</h2>'
+      + spacer;
   }
   viewHost.appendChild(h);
   const back = h.querySelector('#view-back');
@@ -10741,7 +10743,7 @@ function renderSettingsMain(wrap, activeCat) {
     + '<div class="set-search-empty" id="set-search-empty" hidden>نتیجه‌ای پیدا نشد</div>'
     + '<div id="set-default">';
 
-  // Profile card
+  // Profile card — one compact row: avatar, name + handle, chevron.
   h += '<section class="set-profile-card set-profile-hero" role="button" tabindex="0" aria-label="پروفایل — ویرایش">'
     + '<button type="button" class="set-hero-av set-hero-av-btn" id="set-hero-avatar" aria-label="تغییر عکس پروفایل" aria-haspopup="menu">' + avatarEl(me, 'lg', { noFlags: true }).outerHTML + '</button>'
     + '<div class="set-hero-meta">'
@@ -10749,6 +10751,7 @@ function renderSettingsMain(wrap, activeCat) {
     + (me.phone ? '<div class="set-hero-sub" dir="ltr">' + esc(me.phone) + '</div>' : '')
     + '<div class="set-hero-sub" dir="ltr">@' + esc(me.username || '') + '</div>'
     + '</div>'
+    + '<i data-lucide="chevron-left" class="icon set-cat-go set-hero-go" aria-hidden="true"></i>'
     + '</section>';
 
   SETGRP_ORDER.forEach((g) => {

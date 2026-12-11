@@ -167,9 +167,9 @@ const day = `  /* Day — DefaultDayPresentationTheme.swift */
   --tg-tone-pink: #ec4899;
   --tg-tone-teal: #14b8a6;
   --tg-tone-gray: #8e8e93;
-  --tg-glass-bg: rgba(255, 255, 255, .64);   /* approximation — see Night */
-  --tg-glass-border: rgba(255, 255, 255, .75);
-  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .8);
+  --tg-glass-bg: rgba(242, 242, 247, .88);   /* navigationBar.blurredBackgroundColor #f2f2f2@0.9 :419 */
+  --tg-glass-border: rgba(0, 0, 0, .08);
+  --tg-glass-shadow: 0 8px 22px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .8);
   --tg-glass-blur: 24px;
   --tg-glass-sat: 1.8;
   --tg-glass-fallback: #ffffff;`;

@@ -299,16 +299,17 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
 
       // topbar (collapsing)
       h += '<div class="vx-info-topbar">';
-      h += '  <button type="button" class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
+      h += '  <button type="button" class="vx-topbar-btn vxs-hbtn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button>';
       h += '  <div class="vx-topbar-center">';
       h += '    <div class="vx-topbar-mini-av" style="background:' + (u.avatar ? 'transparent' : avGrad) + '">' + (u.avatar ? '<img src="' + escA(u.avatar) + '" alt="">' : escT(init)) + '</div>';
-      h += '    <span class="vx-topbar-title">' + escT(display) + '</span>';
-      h += '    <div class="vx-topbar-sub">' + escT(topStatus) + '</div>';
+      h += '    <div class="vx-topbar-txt"><span class="vx-topbar-title">' + escT(display) + '</span><div class="vx-topbar-sub">' + escT(topStatus) + '</div></div>';
       h += '  </div>';
+      h += '  <div class="vxs-actions">';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
       // Web K keeps the profile topbar to back + title; the contextual menu is
       // only in the mobile header, so no desktop "more" button here.
       if (window.innerWidth < 768) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      h += '  </div>';
       h += '</div>';
 
       h += '<div class="vx-info-scroll tg-scroll">';
@@ -360,11 +361,11 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
           part of the user's identity. */
        infoRows += infoRowHTML('link', 'لینک پروفایل', '/user/' + encodeURIComponent(username), 'ltr', true);
       if (u.bio) {
-        infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true);
+        infoRows += infoRowHTML('info', 'درباره', String(u.bio), '', true, 'vx-info-row-multiline');
       }
       if (u.birthday) infoRows += infoRowHTML('cake', 'تاریخ تولد', String(u.birthday), 'ltr', false);
-      if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false);
-      if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false);
+      if (cd.note) infoRows += infoRowHTML('info', 'یادداشت', String(cd.note), '', false, 'vx-info-row-multiline');
+      if (cd.privateNote) infoRows += infoRowHTML('lock', 'یادداشت خصوصی', String(cd.privateNote), '', false, 'vx-info-row-multiline');
        var notifRow = '';
        if (!isSelf) {
          // notifications toggle row
@@ -544,13 +545,13 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     } catch(e) { toastMsg('خطا در بارگذاری عکسها'); }
   }
 
-  function infoRowHTML(icon, label, value, dir, copyable) {
+  function infoRowHTML(icon, label, value, dir, copyable, extraClass) {
     var val = String(value == null ? '' : value);
-    return '<button type="button" class="vx-info-row" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '" data-stagger="1">'
+    return '<button type="button" class="vx-info-row' + (extraClass ? ' ' + escA(extraClass) : '') + '" data-copy="' + escA(val) + '" data-copy-label="' + escA(label) + '" data-stagger="1">'
       + '<div class="vx-info-ic">' + I(icon) + '</div>'
       + '<div class="vx-info-main">'
-      +   '<div class="vx-info-value"><bdi' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</bdi></div>'
       +   '<div class="vx-info-label">' + escT(label) + '</div>'
+      +   '<div class="vx-info-value"' + (dir ? ' dir="' + escA(dir) + '"' : '') + '><bdi' + (dir ? ' dir="' + escA(dir) + '"' : '') + '>' + escT(val) + '</bdi></div>'
       + '</div>'
       + (copyable ? '<span class="vx-info-copy" aria-hidden="true">' + I('copy') + '</span>' : '')
       + '</button>';

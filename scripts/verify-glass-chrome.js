@@ -69,6 +69,7 @@ function check(name, expected, actual, tol) {
     const pre = getComputedStyle(col, '::before');
     const items = document.getElementById('cl-items');
     return {
+      topH: document.querySelector('.cl-top').getBoundingClientRect().height,
       chromeH: parseFloat(getComputedStyle(col).getPropertyValue('--cl-chrome-h')),
       preAlpha: Number((pre.backgroundColor.match(/[\d.]+\)$/) || ['0)'])[0].replace(')', '')),
       preBlur: pre.backdropFilter,
@@ -88,11 +89,14 @@ function check(name, expected, actual, tol) {
       preBlur: pre.backdropFilter,
     };
   });
-  check('list chrome height', 152, listTop.chromeH);
+  /* The list must clear the whole floating stack (header + search + chips)
+     plus the same 8px inter-piece gap the header itself uses, so the first row
+     never touches the chips capsule. */
+  check('list chrome height', listTop.topH + 8, listTop.chromeH);
   check('list chrome transparent at top', 0, listTop.preAlpha);
   check('list head has no own sheet', 0, listTop.headAlpha);
   check('list rows start under the chrome', 0, listTop.itemsTop);
-  check('list first row clears the chrome', 162, listTop.itemsPadTop);
+  check('list first row clears the chrome', listTop.chromeH, listTop.itemsPadTop);
   check('list chrome gets the scroll state', 'is-scrolled', listScrolled.cls);
   check('list chrome opaque after scroll (alpha)', 0.82, listScrolled.preAlpha, 0.02);
   check('list chrome blurs after scroll', true, /blur\((?!0px)/.test(listScrolled.preBlur));
