@@ -115,27 +115,29 @@
     });
   }
   function openBotGroupMenu(botUsername, anchor){
-    document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
+    if (!window.VXMenu) return;
     var groups = botEligibleGroups();
-    var menu = document.createElement('div'); menu.className = 'vx-more-menu'; menu.setAttribute('role','menu');
-    menu.innerHTML = '<div class="vx-more-group"><button type="button" class="vx-more-item" data-root="1">' + I('user-plus') + '<span>اضافه کردن به گروه ها یا کانال ها</span><span class="vx-more-caret">⌄</span></button>' +
-      '<div class="vx-more-children">' + (groups.length ? groups.map(function(g,i){ return '<button type="button" class="vx-more-child" data-gi="' + i + '">' + esc(g.name || 'گروه') + '</button>'; }).join('') : '<button type="button" class="vx-more-child" disabled>گروه یا کانالی با دسترسی شما یافت نشد</button>') + '</div></div>';
-    document.body.appendChild(menu); requestAnimationFrame(function(){ menu.classList.add('is-open'); });
-    var r = anchor.getBoundingClientRect(), w = menu.offsetWidth;
-    menu.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
-    var top = Math.min(window.innerHeight - 60, r.bottom + 8);
-    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
-    menu.style.overflowY = 'auto';
-    menu.style.top = top + 'px';
-    function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); },140); document.removeEventListener('pointerdown',outside,true); }
-    function outside(e){ if(!menu.contains(e.target)&&!anchor.contains(e.target)) close(); }
-    setTimeout(function(){ document.addEventListener('pointerdown',outside,true); },0);
-    menu.querySelector('[data-root]').onclick = function(){ this.parentElement.classList.toggle('is-expanded'); };
-    menu.addEventListener('pointerover', function(e){ if(e.target.closest('[data-root]')) menu.querySelector('.vx-more-group').classList.add('is-expanded'); }, true);
-    menu.querySelectorAll('[data-gi]').forEach(function(b){ b.onclick = async function(){
-      var g = groups[+b.dataset.gi]; if(!g) return; b.disabled = true;
-      try { var r = await fetch('/api/groups/' + encodeURIComponent(g.id) + '/members', { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ username: botUsername }) }); var d = await r.json().catch(function(){return{};}); if(!r.ok) throw new Error(d.error||'خطا'); toast('ربات اضافه شد'); close(); } catch(e){ toast(e.message||'خطا'); b.disabled = false; }
-    }; });
+    var children = groups.length ? groups.map(function(g){
+      return {
+        label: g.name || 'گروه',
+        icon: 'users',
+        run: async function(){
+          try {
+            var r = await fetch('/api/groups/' + encodeURIComponent(g.id) + '/members', { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ username: botUsername }) });
+            var d = await r.json().catch(function(){ return {}; });
+            if (!r.ok) throw new Error(d.error || 'خطا');
+            toast('ربات اضافه شد');
+          } catch (e) { toast(e.message || 'خطا'); }
+        }
+      };
+    }) : [{ label: 'گروه یا کانالی با دسترسی شما یافت نشد', icon: 'info', run: null }];
+    VXMenu.open({
+      id: 'bot-group',
+      anchor: anchor || null,
+      ariaLabel: 'افزودن به گروه یا کانال',
+      items: [{ label: 'اضافه کردن به گروه ها یا کانال ها', icon: 'user-plus', children: children }]
+    });
   }
+
   window.VXBotInfo = { open: openBot };
 })();

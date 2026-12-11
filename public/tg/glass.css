@@ -377,36 +377,13 @@ html[dir="ltr"] .msg.grp-mid:not(:has(.media)) > .bubble {
 .composer .send-btn:active { transform: scale(.94); }
 
 /* ---------- Menus, dialogs and sheets ---------- */
-.vx-more-menu {
-  background: var(--vxg-menu) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(190%) !important;
-  backdrop-filter: blur(34px) saturate(190%) !important;
-  border: 1px solid var(--vxg-hairline-strong) !important;
-  border-radius: var(--tg-r-14) !important; box-shadow: none;
-  padding: 6px !important;
-}
-.vx-more-item { border-radius: var(--tg-r-10) !important; transition: background .14s ease, color .14s ease; }
-.vx-more-item:hover, .vx-more-item:focus-visible { background: var(--vxg-control-2) !important; }
-.vx-more-sep { background: var(--vxg-hairline) !important; margin: 5px 10px !important; }
-.vx-more-children {
-  background: var(--vxg-control) !important;
-  border: 1px solid var(--vxg-hairline) !important;
-  border-radius: var(--tg-r-12) !important;
-}
-.vx-more-child { border-radius: var(--tg-r-8) !important; }
-.vx-more-child:hover { background: var(--vxg-control-2) !important; }
-
-.u-pop-box, .u-pop .u-pop-box, .msg-ctx:not(.mobile), .attach-pop, .emoji-pop, .gm-sheet-card, .vx-palette-box {
+.u-pop-box, .u-pop .u-pop-box, .emoji-pop, .gm-sheet-card, .vx-palette-box {
   background: var(--vxg-menu) !important;
   -webkit-backdrop-filter: blur(32px) saturate(185%) !important;
   backdrop-filter: blur(32px) saturate(185%) !important;
   border: 1px solid var(--vxg-hairline-strong) !important;
   box-shadow: var(--tg-glass-shadow), var(--tg-glass-border) !important;
 }
-.msg-ctx:not(.mobile) { border-radius: var(--tg-r-14) !important; }
-.msg-ctx.mobile, .msg-sheet { background: var(--vxg-menu) !important; border-top: 1px solid var(--vxg-hairline-strong) !important; }
-.ctx-item { transition: background .14s ease; }
-.attach-pop .attach-opt:hover { background: var(--vxg-control-2) !important; }
 
 .tg-dialog {
   background: var(--vxg-menu) !important;
@@ -600,7 +577,7 @@ html[data-theme="ios"] .vx-info-panel .vx-info-topbar { background: none; box-sh
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .composer, .bubble, .chat-item, .vx-more-menu, .tg-dialog { transition-duration: .001ms !important; }
+  .composer, .bubble, .chat-item, .tg-dialog { transition-duration: .001ms !important; }
 }
 
 /* ── Floating chat header (Telegram-mobile parity): the thread scrolls under a
@@ -637,8 +614,6 @@ html[data-lowend="1"] .conv-head,
 html[data-lowend="1"] #chat-list-column,
 html[data-lowend="1"] #nav-sidebar,
 html[data-lowend="1"] .composer,
-html[data-lowend="1"] .msg-ctx,
-html[data-lowend="1"] .attach-pop,
 html[data-lowend="1"] .modal-ov,
 html[data-lowend="1"] .tg-scrim-new {
   -webkit-backdrop-filter: none !important;
@@ -1176,11 +1151,6 @@ body.vxm-active .pwa-banner { margin-bottom: 78px; }
     backdrop-filter: none !important;
   }
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Attach sheet — handle, camera-first gallery strip, seven switchable tabs.
-   ═══════════════════════════════════════════════════════════════════════════ */
-#attach-pop.mobile-sheet { max-height: min(82vh, 640px); }
 .attach-gallery {
   display: flex;
   gap: 8px;
@@ -1366,4 +1336,3 @@ body.vxm-active .pwa-banner { margin-bottom: 78px; }
 }
 .attach-gpick .icon { width: 22px; height: 22px; }
 .attach-panes { overflow-y: auto; overscroll-behavior: contain; }
-#attach-pop.mobile-sheet { overflow: hidden; }

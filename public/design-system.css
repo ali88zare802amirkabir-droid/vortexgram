@@ -652,8 +652,8 @@ svg.vx-ic.icon { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
   }
 }
 
-/* Context menus & pops */
-.ctx-menu, .u-pop, .popover, .dropdown-menu, .pencil-menu-inner {
+/* Popovers */
+.u-pop, .popover, .dropdown-menu {
   background: var(--surface-solid) !important;
   border: 1px solid var(--border-soft) !important;
   border-radius: var(--r-item) !important; box-shadow: none;

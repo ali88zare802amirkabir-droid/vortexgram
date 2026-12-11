@@ -30,6 +30,64 @@ root tabs. Values are computed CSS from the running build, not constants.
 | glass blur | `blur(24px) saturate(1.8)` | `blur(24px) saturate(1.8)` |
 | pill fill | `rgba(44, 48, 62, 0.56)` | `rgba(242, 242, 247, 0.88)` |
 
+## Surface ladder
+
+Four levels, one set of tokens (`public/tg/tokens.css`), no screen-local fills.
+
+| Level | Role | Night | Day |
+|---|---|---|---|
+| L0 | page / thread canvas | `#000000` | `#efeff4` |
+| L1 | solid panels (list, sidebar, info) | `#1c1c1d` | `#ffffff` |
+| L2 | floating glass chrome (headers, toolbars) | `rgba(44,48,62,.56)` + `blur(24px) saturate(1.8)` | `rgba(242,242,247,.88)` + `blur(24px) saturate(1.8)` |
+| L3 | menus / sheets | `rgba(20,22,30,.72)` + `blur(24px) saturate(1.4)` | `rgba(255,255,255,.78)` + `blur(24px) saturate(1.4)` |
+
+Hairline: `rgba(255,255,255,.08)` night / `rgba(0,0,0,.08)` day; the strong
+variant `.13` / `.12` is reserved for the glass pieces. Radii: `999` chrome,
+`20` menus, `14` rows inside a menu, `28` sheet top. The blue→indigo accent
+gradient (`#3e88f7 → #5b5be6` night, `#0088ff → #4b4bd6` day) is used only by
+the active nav row and primary actions.
+
+## Menus — one component (`VXMenu`)
+
+Every menu and action sheet is `public/tg/menu.js` + `public/tg/menu.css`.
+No screen owns a menu surface.
+
+| Property | Desktop `>= 700px` | Mobile `< 700px` |
+|---|---|---|
+| surface | popover anchored to the trigger / pointer | bottom sheet |
+| width | `264px` (`max: 100vw - 16px`) | full width |
+| radius | `20px` | `28px` top, `0` bottom |
+| max height | `min(82vh, 660px)`, scrolled to a whole-row cut | `82vh` |
+| placement | below the anchor, flips above, clamped 8px to the viewport; RTL flips the inline edge | anchored to the bottom edge |
+| item | `44px` row, 20px icon at inline-start, 12px gap, label `text-align:start` | same |
+| separators | one hairline between groups, never per item | same |
+| destructive | red text + icon, tinted red hover | same |
+| enter | `scale(.96) → 1`, 140ms from the anchor origin | `translateY(14px) → 0`, 140ms |
+| exit | 110ms fade | 220ms slide down |
+| grabber | — | 36×4px, 22% text |
+| dismissal | Esc, outside `pointerdown`, anchor-aware | Esc, scrim tap, drag > 90px |
+| keyboard | Tab/Shift+Tab cycle, ↑/↓ move, Home/End, Enter/Space | same |
+| roles | `menu` + `menuitem` / `menuitemcheckbox`, `aria-checked`, `aria-disabled` | `dialog` + `aria-modal` |
+| motion | disabled under `prefers-reduced-motion` | same |
+
+The panel is a programmatic focus target (`tabindex=-1`, no outline) so a
+pointer-opened menu never paints a focus ring on its first row; a keyboard
+open lands on the first item.
+
+## Desktop layout
+
+| Breakpoint | Columns | Notes |
+|---|---|---|
+| `< 700px` | mobile shell | floating pill on root tabs only; drawer `min(300px,84vw)` with scrim + `blur(3px)` |
+| `>= 700px` | `72px` icon rail + `clamp(300px,26vw,360px)` list + `minmax(0,1fr)` thread | no bottom pill, no drawer; 56px glass toolbar per pane |
+| `>= 1100px` | `240px` sidebar + list + thread + `340px` docked info | sidebar rows are 44px with the label; logo mark hidden in the 72px rail |
+| `>= 1500px` | capped at `1440px`, centred | L0 surrounds the capped frame |
+
+Settings is master/detail: the list stays in the rail/list region, the detail
+pane is capped at `720px`. The empty thread state is an ambient gradient
+(`--vx-empty-grad`) with the vortex mark. Chat bubbles stay physical in both
+directions; only the chrome mirrors.
+
 ## Pages
 
 | Page | Header | Page surface | Root tab |
@@ -597,7 +655,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row vx-stagger-in",
               "label": "نام کاربری",
-              "value": "@mbjo21r",
+              "value": "@mb4qe32",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -609,7 +667,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row vx-stagger-in",
               "label": "لینک پروفایل",
-              "value": "/user/mbjo21r",
+              "value": "/user/mb4qe32",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -662,7 +720,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row vx-stagger-in",
               "label": "نام کاربری",
-              "value": "@mbjo21r",
+              "value": "@mb4qe32",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -674,7 +732,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row vx-stagger-in",
               "label": "لینک پروفایل",
-              "value": "/user/mbjo21r",
+              "value": "/user/mb4qe32",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -749,7 +807,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row",
               "label": "لینک کانال",
-              "value": "http://127.0.0.1:3561/join/eaf551bff9acfcc7",
+              "value": "http://127.0.0.1:3561/join/f699ac65df7b611b",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -846,7 +904,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row",
               "label": "لینک کانال",
-              "value": "http://127.0.0.1:3561/join/eaf551bff9acfcc7",
+              "value": "http://127.0.0.1:3561/join/f699ac65df7b611b",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -941,7 +999,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row",
               "label": "لینک دعوت",
-              "value": "http://127.0.0.1:3561/join/f97b63f920db9ee9",
+              "value": "http://127.0.0.1:3561/join/3ac4ac6384dfe668",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [
@@ -1017,7 +1075,7 @@ Header boxes measured at Night / Day (x, y, w, h):
             {
               "cls": "vx-info-row",
               "label": "لینک دعوت",
-              "value": "http://127.0.0.1:3561/join/f97b63f920db9ee9",
+              "value": "http://127.0.0.1:3561/join/3ac4ac6384dfe668",
               "labelBeforeValue": true,
               "labelAboveValue": true,
               "kids": [

@@ -15,11 +15,136 @@ commit `08a6efd`.
 | D | Screens rebuilt: settings root + sub-pages, own profile, other-user profile, group info, channel info, bot/user sheets, channel bottom bar (Mute/Unmute replaces the composer when the viewer cannot post) | `public/tg/unify.css` · `public/tg/user-info.js` · `public/tg/group-info.js` · `public/app.js` |
 | E | 52-shot matrix (13 screens × Night/Day × RTL/LTR × 390×844 @2), token-membership + clipping + contrast gates, re-audit, zip | `screenshots/unify-1.0.0/` · `docs/parity/consistency.json` · `docs/parity/contrast.md` · `docs/parity/audit-after.md` |
 | F | **One floating shell on every screen** — three glass pieces (leading / title capsule / trailing) over a page surface that scrolls underneath, plus the floating tab pill on root screens only. Replaces the full-width opaque headers, the grey search rectangle and the per-screen bars | `public/tg/screenshell.css` · `public/app.js` · `public/index.html` |
+| G | **One menu / sheet component** — `VXMenu` replaces every ad-hoc popover: new-chat “+”, channel “…”, profile sheet, chat-row and contact menus, message context / send / attach / forward / pencil / avatar menus, group-info “more”, folder flyout. Desktop popover anchored to the trigger, mobile bottom sheet, one L3 glass surface | `public/tg/menu.js` · `public/tg/menu.css` |
+| H | **Desktop layout** — `>=700px` icon rail + list + thread (no bottom pill), `>=1100px` 240 sidebar + 340 docked info, `>=1500px` capped/centred 1440; 56px glass toolbar per pane; settings master/detail max 720 | `public/tg/desktop.css` · `public/tg/tokens.css` |
+| I | **Visual language** — L0–L3 surface ladder, 999/20/14/28 radii, one hairline spec, blue→indigo accent gradient only for the active row and primary actions; normative in the shell spec | `public/tg/tokens.css` · `docs/parity/shell.spec.md` |
 
 Versions bumped so the service worker cannot serve stale assets:
-`vortex-v439`, the shell/chat-list stylesheets (`shell.css?v=31`,
-`tg/screenshell.css?v=2`) and the SW precache list re-pointed at the real
-`index.html` URLs.
+`vortex-v442`, the shell/chat-list stylesheets (`shell.css?v=31`,
+`tg/screenshell.css?v=2`, `tg/menu.css?v=3`, `tg/menu.js?v=3`,
+`tg/desktop.css?v=3`) and the SW precache list rebuilt from the real
+`index.html` URLs (it had drifted one version behind and was missing
+`tg/menu.*` / `tg/desktop.css`, which makes `cache.addAll` reject and leaves
+no offline shell).
+
+## Phase 2 — menus, desktop, one visual language
+
+### A. Every menu is the same component
+
+`VXMenu.open({ id, anchor, point, rect, placement, ariaLabel, headerHTML,
+prefixNode, bodyNode, className, items, onClose })` is the only menu API
+(`public/tg/menu.js`). Items carry `icon`, `label`, `danger`, `primary`,
+`checked`, `disabled`, `cancel`, `separatorBefore`, `children`/`onChildren` and
+`onSelect`. Behaviour:
+
+- desktop (`>=700px`): popover placed below the anchor, flipped above when
+  there is no room, clamped 8px inside the viewport; RTL mirrors the inline
+  edge; `placement:'side'` is used by the folder flyout; it scales in from the
+  anchor origin (`scale(.96) → 1`, 140ms);
+- mobile (`<700px`): bottom sheet with a 36×4 grabber, 28px top radius,
+  drag-to-dismiss (>90px) and a scrim;
+- one focus trap: `Tab`/`Shift+Tab` cycle, `↑`/`↓` move, `Home`/`End` jump,
+  `Enter`/`Space` activate; `Esc`, outside `pointerdown` and a resize across
+  the breakpoint close it; the panel is a programmatic focus target with no
+  outline, so pointer-opened menus do not paint a ring on their first row;
+- roles: `menu`/`menuitem` on desktop, `dialog`+`aria-modal` on the sheet;
+- destructive rows are red text + icon with a tinted red hover; only a primary
+  action may use the accent gradient; separators are hairlines, never
+  per-item borders; every label is `text-align:start` with the icon at the
+  inline start; reduced-motion disables the scale/slide.
+
+Every previous menu builder was migrated (`openPencilMenu`, `openNewMenu`,
+`openSendMenu`, `openChatMenu`, `openOwnProfileMenu`, `contactActionSheet`,
+`openMsgCtx`, `openAvatarMenu`, `openAttachPop`, `openForward`,
+`openAutoTranslatePicker`, `openMoreMenu`, group-info `anchoredMenu`,
+`folder-flyout.js`, `bot-info.js`). The old `#pencil-menu`, `#attach-pop`,
+`#av-pop`, `#av-backdrop` DOM and the legacy helper wiring were deleted.
+
+Two real bugs were found by the new gate and fixed:
+
+- a document-level `click` handler (and the `contextmenu` `else` branch) ran
+  `closeMsgCtx(); closeCtxMenus();` on the same click that opened a menu, so
+  the contact sheet, group “more” card and avatar menu closed immediately.
+  Both handlers no longer close menus; `VXMenu`’s anchor-aware `pointerdown`
+  is the only outside-click path.
+- the branding mark (`.nav-logo .mark`, the “U” chip) survived in the 72px
+  icon rail as a floating stray glyph. It is hidden in the rail and kept in
+  the 240px sidebar where the wordmark is shown.
+
+### B. Desktop
+
+| Width | Grid | Verified |
+|---|---|---|
+| 768×1024 | `72 + 299 + 396` | no horizontal overflow, no pill, title capsules at content width |
+| 1024×768 | `72 + 299 + 652` | same |
+| 1280×800 | `240 + 332 + 707` | docked info panel 340px |
+| 1440×900 | `240 + 359 + 840` | same |
+| 1920×1080 | capped `1440`, centred at `x=241` | L0 surrounds the frame |
+
+All widths/sizes are tokens (`--vx-rail`, `--vx-sidebar`, `--vx-list-w`,
+`--vx-info-w`, `--vx-toolbar-h`, `--vx-content-max`); no magic numbers in the
+layout rules. The `<700px` drawer is `min(300px,84vw)` with a scrim and a 3px
+blur and never overlaps the list; the narrow desktop is a persistent 72px rail,
+so it has no drawer to overlap. Each pane has a 56px glass toolbar; settings
+is master/detail with the detail capped at 720px; the empty thread is the
+ambient gradient plus the vortex mark.
+
+### C. Visual language
+
+- L0 `#000` page/thread, L1 `#1c1c1d` solid panels, L2 floating glass
+  (`rgba(44,48,62,.56)` + `blur(24px) saturate(1.8)`), L3 menus
+  (`rgba(20,22,30,.72)`); Day overrides `#efeff4` / `#fff` /
+  `rgba(242,242,247,.88)` / `rgba(255,255,255,.78)`.
+- Radii: 999 chrome, 20 menus, 14 rows, 28 sheet top. One hairline spec
+  (`.08`, strong `.13`). The accent gradient is used only by the active nav
+  row and primary actions.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `node scripts/verify-menus.js` | **24 runs** (6 viewports × Night/Day × RTL/LTR), **288 menu opens**, **144 screenshots**; every menu fully inside the viewport, no horizontal overflow, no clipped menu, no pill `>=700`, header controls never overlap, source grep **0** legacy menu classes in `public/**/*.{js,html}`, runtime DOM has no legacy-class element |
+| `node scripts/verify-shell.js` | 44 / 44 |
+| `node scripts/verify-final-panels.js` | 138 / 138 |
+| `node scripts/test-telegram-native.js` | 111 / 111 |
+| `node scripts/verify-glass-chrome.js` | 65 / 65 |
+| `node scripts/verify-consistency.js` | 52 screens, 0 off-token colour/radius/type, 0 clipped rows, 0 page errors |
+| `node scripts/lint-theme.js` | 22 files, 0 violations |
+| `node --check` (public + scripts + server) | clean |
+
+Menu screenshots: `screenshots/phase2-menus/<viewport>-<theme>/<menu>.png`
+(12 menus × 6 viewports × 2 themes) assembled by
+`python scripts/build-menu-contact-sheet.py` into
+`docs/parity/menu-contact-night.png` and `menu-contact-day.png`.
+
+### Deliberate keep / known gaps
+
+- **Reaction pickers and the attach grid kept their own CSS.** The live
+  in-bubble reaction popover (`react-pop`, `rr-pop`, `emoji-pop`, `reac-pop`,
+  `reacts-*`, `rs-*`) and the attach gallery (`attach-gallery`, `attach-gitem`,
+  `attach-gcam`, `attach-thumb`) are not menus in the `VXMenu` sense; their
+  rules were not deleted. Dead `.ctx-*`, `.pencil-menu*`, `.msg-ctx`,
+  `.attach-pop`/`#attach-pop`, `.av-pop`, `.vx-more-menu*` rules were removed
+  from `style.css`, `telegram-parity.css`, `tg-geometry.css`, `glass.css` and
+  `design-system.css`; a final pass stripped the last 43 `.attach-pop`
+  selectors (including the ones nested in `@media` blocks), so no stylesheet
+  targets a legacy menu class any more.
+- **The menu source gate scans JS/HTML only.** Any dead menu *CSS* that no
+  longer matches a live class is reported here rather than failing the gate;
+  the live DOM is asserted to contain no legacy class.
+- **Contacts and settings still render as a full view.** On desktop they use
+  the list + thread region as one page, so the thread pane is not shown beside
+  contacts; a split contacts/preview layout was not part of this phase.
+- **`verify-glass-chrome` needs its fixture.** It reads the `glaqrmsq` token
+  from `seed-tokens.json` and expects the 8-user fixture on `:3100`; the run
+  above used the saved `.tmp-glass-gate` fixture. It is not a no-fixture gate.
+- **The shared menu is capped at `min(82vh,660px)`.** A very long message menu
+  scrolls with a whole-row cut instead of shrinking rows below 44px; some
+  lower actions require scrolling on short landscape screens.
+- **The desktop composer mic still looks detached.** The round mic button sits
+  in its own glass piece a few pixels away from the input pill (visible in the
+  1280/1440/1920 shots). It is a pre-existing composer layout, not a menu, and
+  was left alone rather than restyled inside a menu phase.
 
 ## Measured evidence
 
@@ -153,6 +278,8 @@ node scripts/measure-shell.js             # writes docs/parity/shell.spec.md
 node scripts/verify-shell.js              # 44 shell runs
 node scripts/capture-shell.js             # screenshots/shell-1.0.0/
 python scripts/build-contact-sheet.py     # docs/parity/contact-night.png + contact-day.png
+node scripts/verify-menus.js              # 24 runs / 288 menu opens / 144 shots
+python scripts/build-menu-contact-sheet.py # docs/parity/menu-contact-night.png + day
 node scripts/verify-final-panels.js && node scripts/test-telegram-native.js && node scripts/verify-glass-chrome.js
 ```
 

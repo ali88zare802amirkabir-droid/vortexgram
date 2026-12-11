@@ -190,12 +190,7 @@
 
 /* ---------- Compact more menu, inline editor, centered dialog ---------- */
 .vx-quick { display: grid !important; grid-template-columns: repeat(var(--vx-quick-cols, 5), minmax(0, 1fr)) !important; justify-content: stretch !important; gap: 8px !important; padding: 8px 12px 12px !important; }
-.vx-more-menu {
-  position: fixed; z-index: 1200; min-width: 208px; max-width: min(280px, calc(100vw - 16px));
-  padding: 6px; border-radius: var(--tg-geo-menu-radius);
-  background: var(--surface-container-high, var(--surface)); border: 1px solid var(--border); box-shadow: none; opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease;
-}
-.vx-more-menu.is-open { opacity: 1; transform: none; }
+/* Rows inside confirm dialogs (auto-delete etc.) — menus themselves are VXMenu. */
 .vx-more-item {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
   padding: 8px 10px; border: 0; border-radius: var(--tg-r-8); background: transparent;
@@ -223,14 +218,6 @@
 .tg-dialog-title { font-size: var(--tg-fs-16); font-weight: var(--tg-fw-bold); margin-bottom: 8px; }
 .tg-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px 16px; }
 
-.vx-more-caret { margin-inline-start: auto; font-size: var(--tg-fs-16); opacity: .7; transition: transform .14s ease; }
-.vx-more-group.is-expanded .vx-more-caret { transform: rotate(180deg); }
-.vx-more-children { display: none; padding: 2px 6px 6px 6px; margin: 0 4px 4px; border-radius: var(--tg-r-10); background: color-mix(in srgb, var(--surface-container-highest) 70%, transparent); border: 1px solid var(--border); }
-.vx-more-group.is-expanded .vx-more-children { display: block; }
-.vx-more-child { display: block; width: 100%; min-height: 38px; padding: 6px 10px; border: 0; border-radius: var(--tg-r-8); background: transparent; color: var(--on-surface); font: inherit; font-size: var(--tg-fs-12); text-align: start; cursor: pointer; }
-.vx-more-child:hover { background: var(--surface-container-high); }
-.vx-more-child:disabled { opacity: .6; cursor: default; }
-
 /* Keep at most four active backdrop layers: secondary cards use the solid Vortex surface. */
 .vx-info-panel .vx-card, .vx-info-panel .vx-tabs-sticky, .vx-info-panel .vx-hero { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .vx-info-panel .vx-glass-card { backdrop-filter: blur(18px) saturate(1.5) !important; -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; }
@@ -253,9 +240,6 @@
 .vx-info-panel.is-scrolled .vx-topbar-mini-av { opacity: 0 !important; visibility: hidden !important; }
 
 /* Group/channel menus and centered modals (VortexGram surfaces only). */
-.vx-more-sep { height: 1px; margin: 6px 4px; background: var(--border); }
-.vx-more-item small { margin-inline-start: auto; color: var(--success); font-size: var(--tg-fs-12); }
-.vx-more-spacer { width: 20px; flex: 0 0 20px; }
 .tg-dialog.is-wide { width: min(460px, calc(100vw - 32px)); }
 .tg-modal-note { margin: 6px 0 12px; color: var(--on-surface-variant); font-size: var(--tg-fs-13); line-height: 1.7; }
 .tg-modal-list { max-height: min(46vh, 360px); overflow-y: auto; margin-top: 4px; }
@@ -274,9 +258,7 @@
 /* ---------- Dialogs, menus, sheets ---------- */
 .modal { border-radius: var(--tg-geo-modal-radius) !important; padding: 20px !important; width: min(420px, 92vw) !important; }
 .u-pop-box { border-radius: var(--tg-geo-modal-radius) !important; }
-.msg-ctx:not(.mobile) { border-radius: var(--tg-geo-menu-radius) !important; width: min(280px, calc(100vw - 16px)) !important; }
-.msg-ctx.mobile { border-radius: var(--tg-r-16) !important; }
-.msg-sheet, .gm-sheet-card { border-radius: var(--tg-geo-sheet-radius) var(--tg-geo-sheet-radius) 0 0 !important; }
+.gm-sheet-card { border-radius: var(--tg-geo-sheet-radius) var(--tg-geo-sheet-radius) 0 0 !important; }
 .vx-palette-box { border-radius: var(--tg-geo-modal-radius) !important; }
 
 /* ---------- Tablet and mobile: intentional, not shrunken desktop ---------- */
@@ -317,8 +299,7 @@
 
 .vx-retry { min-height: 40px; padding: 0 16px; margin-top: 14px; border: 1px solid var(--border); border-radius: var(--tg-r-10); background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: var(--tg-fs-13); cursor: pointer; }
 
-/* Menus opened from the user panel sit at the bottom-right corner. */
-.vx-more-menu-bottom { left: auto !important; top: auto !important; right: 16px !important; bottom: 16px !important; }
+/* Menus opened from the user panel are VXMenu popovers anchored to their row. */
 .vx-info-panel .vx-hero { padding-top: 84px !important; }
 .vx-info-panel .vx-topbar-mini-av { display: none !important; }
 

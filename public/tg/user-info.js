@@ -911,39 +911,35 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     if (onMount) onMount(scrim, close);
   }
   function openMoreMenu(anchor, u, isSelf, username, sd) {
-    document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
+    if (!window.VXMenu) return;
     var items = moreItems(u, isSelf, username, sd);
     var rid = dmRid(username);
-    var menu = document.createElement('div');
-    menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
-    menu.innerHTML = items.map(function(it, i){
-      if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
-      var kids = '';
-      return '<div class="vx-more-group"><button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + I(it.icon) + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
-    }).join('');
-    document.body.appendChild(menu);
-    requestAnimationFrame(function(){ menu.classList.add('is-open'); });
-    var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, right: 8, bottom: 56, top: 56 };
-    var w = menu.offsetWidth || 260;
-    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
-    // Telegram always drops the menu below its trigger; scroll inside if the
-    // viewport is short instead of flipping the menu upward.
-    var top = Math.min(window.innerHeight - 60, r.bottom + 10);
-    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
-    menu.style.overflowY = 'auto';
-    menu.style.left = left + 'px'; menu.style.top = top + 'px';
-    function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
-    function outside(e){ if (!menu.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }
-    function key(e){ if (e.key === 'Escape') close(); }
-    setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
-    document.addEventListener('keydown', key);
-    menu.addEventListener('click', function(e){
-      var f = e.target.closest('[data-folder]'); if (f) { var fo = readUserFolders().find(function(x){ return x.id === f.dataset.folder; }); close(); if (fo) toggleUserFolder(rid, fo); return; }
-      var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi];
-      if (it.children) { if (window.VXFolderFlyout) window.VXFolderFlyout.open(b, rid); return; }
-      close(); runMoreAction(it.value, u, isSelf, username, sd);
+    var out = [];
+    var sepPending = false;
+    items.forEach(function (it) {
+      if (it.sep) { sepPending = true; return; }
+      var entry = {
+        id: it.value,
+        icon: it.icon,
+        label: escT(it.label),
+        danger: !!it.danger,
+        separatorBefore: sepPending && out.length > 0,
+        onSelect: function () { runMoreAction(it.value, u, isSelf, username, sd); },
+      };
+      if (it.children) {
+        entry.caret = true;
+        entry.onSelect = null;
+        entry.onChildren = function (btn) { if (window.VXFolderFlyout) window.VXFolderFlyout.open(btn, rid); };
+      }
+      out.push(entry);
+      sepPending = false;
     });
-    menu.addEventListener('pointerover', function(e){ var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.dataset.mi]; if (it.children) b.parentElement.classList.add('is-expanded'); }, true);
+    VXMenu.open({
+      id: 'user-more',
+      anchor: anchor || null,
+      ariaLabel: 'بیشتر',
+      items: out,
+    });
   }
 
   async function handleMore(u, isSelf, username, sd, anchorBtn) {

@@ -1316,3 +1316,80 @@
   --primary-glow: transparent;
   --shadow-card: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PHASE 2 — SURFACE LADDER, MENUS, DESKTOP GEOMETRY
+
+   One ladder for every surface, one radius scale, one hairline, one accent
+   gradient. Values are approximations rather than Telegram-iOS source lines;
+   the menu/sheet material is matched to the reference photos (docs/parity/
+   ref/) the same way the shell glass is. Consumers use var() only.
+
+     L0 page      L1 panels      L2 floating glass      L3 menus / sheets
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --vx-l0: #000000;
+  --vx-l1: #1c1c1d;
+  --vx-l2: rgba(44, 48, 62, .56);
+  --vx-l3: rgba(20, 22, 30, .72);
+
+  --vx-l3-highlight: rgba(255, 255, 255, .08);
+  --vx-hairline: rgba(255, 255, 255, .08);
+  --vx-hairline-strong: rgba(255, 255, 255, .13);
+  --vx-scrim: rgba(0, 0, 0, .46);
+
+  --vx-menu-blur: 24px;
+  --vx-menu-sat: 1.4;
+
+  --vx-accent-a: #3e88f7;
+  --vx-accent-b: #5b5be6;
+  --vx-accent-grad: linear-gradient(135deg, #3e88f7 0%, #5b5be6 100%);
+
+  --vx-empty-grad:
+    radial-gradient(120% 80% at 50% -10%, rgba(62, 136, 247, .30), rgba(0, 0, 0, 0) 62%),
+    radial-gradient(90% 60% at 50% 110%, rgba(91, 91, 230, .22), rgba(0, 0, 0, 0) 60%);
+
+  /* Radius scale: chrome pill / menus / rows / sheet top. */
+  --vx-r-chrome: 999px;
+  --vx-r-menu: 20px;
+  --vx-r-row: 14px;
+  --vx-r-sheet-top: 28px;
+
+  /* Menu geometry. */
+  --vx-menu-w: 264px;
+  --vx-menu-item-h: 44px;
+  --vx-menu-pad: 6px;
+  --vx-menu-gap: 6px;
+  --vx-menu-max: min(82vh, 660px);
+  --vx-sheet-max: 82vh;
+
+  /* Desktop panes. */
+  --vx-rail: 72px;
+  --vx-sidebar: 240px;
+  --vx-list-w: clamp(300px, 26vw, 360px);
+  --vx-info-w: 340px;
+  --vx-toolbar-h: 56px;
+  --vx-content-max: 1440px;
+}
+
+:root[data-theme="day"],
+:root[data-theme="light"],
+:root[data-theme="ios"] {
+  --vx-l0: #efeff4;
+  --vx-l1: #ffffff;
+  --vx-l2: rgba(242, 242, 247, .88);
+  --vx-l3: rgba(255, 255, 255, .78);
+
+  --vx-l3-highlight: rgba(255, 255, 255, .92);
+  --vx-hairline: rgba(0, 0, 0, .08);
+  --vx-hairline-strong: rgba(0, 0, 0, .12);
+  --vx-scrim: rgba(0, 0, 0, .28);
+
+  --vx-accent-a: #0088ff;
+  --vx-accent-b: #4b4bd6;
+  --vx-accent-grad: linear-gradient(135deg, #0088ff 0%, #4b4bd6 100%);
+
+  --vx-empty-grad:
+    radial-gradient(120% 80% at 50% -10%, rgba(0, 136, 255, .22), rgba(255, 255, 255, 0) 62%),
+    radial-gradient(90% 60% at 50% 110%, rgba(75, 75, 214, .16), rgba(255, 255, 255, 0) 60%);
+}

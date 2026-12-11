@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T06:01:25.786Z",
+ "generatedAt": "2026-12-11T15:42:22.745Z",
  "version": "1.0.0",
  "viewport": "390x844@2",
  "themes": [
@@ -11,8 +11,8 @@
   "ltr"
  ],
  "tokenCounts": {
-  "colors": 878,
-  "radii": 17,
+  "colors": 881,
+  "radii": 19,
   "fontSizes": 11,
   "weights": 4
  },

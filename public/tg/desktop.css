@@ -1,0 +1,396 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Desktop layout (Phase 2)
+
+   < 700px : the mobile shell, floating pill, bottom sheets.
+   >= 700px: icon rail + chat list + thread. No floating bottom pill.
+   >= 1100px: 240px sidebar + list + thread + 340px docked info panel.
+   >= 1500px: capped, centred content.
+
+   Every size comes from public/tg/tokens.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── < 700px: modal drawer, scrim blur (mobile shell owns the rest) ────── */
+@media (max-width: 699px) {
+  #nav-sidebar {
+    inline-size: min(300px, 84vw);
+    width: min(300px, 84vw);
+    z-index: calc(var(--z-sticky) + 2);
+  }
+  #scrim {
+    z-index: calc(var(--z-sticky) + 1);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    background: var(--vx-scrim);
+  }
+}
+
+/* ── >= 700px: rail + list + thread ───────────────────────────────────── */
+@media (min-width: 700px) {
+  /* The floating pill belongs to phones only. Never render it on desktop. */
+  #command-dock,
+  .vx-pill,
+  body.has-bottom-nav .vx-pill,
+  body.has-bottom-nav:has(#view-host[data-view="profile"]) .vx-pill {
+    display: none !important;
+  }
+  body.has-bottom-nav #view-host > .view-body::after { display: none !important; }
+
+  html,
+  body { background: var(--vx-l0) !important; }
+
+  #app,
+  #app.app-view {
+    display: grid;
+    grid-template-columns: var(--vx-rail) var(--vx-list-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "nav list conv";
+    inline-size: 100%;
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+  #app.app-view { grid-template-columns: var(--vx-rail) 0 minmax(0, 1fr); }
+
+  #nav-sidebar {
+    position: relative;
+    inset: auto;
+    width: var(--vx-rail) !important;
+    inline-size: var(--vx-rail);
+    height: 100%;
+    transform: none !important;
+    z-index: auto;
+    border: 0;
+    border-inline-end: 1px solid var(--vx-hairline);
+    background: var(--vx-l1) !important;
+    box-shadow: none;
+  }
+  #nav-toggle { display: none !important; }
+  #nav-sidebar .nav-logo { display: none; }
+  #nav-sidebar .nav-logo b,
+  #nav-sidebar .nav-logo small,
+  #nav-sidebar .nav-item .label,
+  #nav-sidebar .nav-profile .meta,
+  #nav-sidebar .nav-foot-btn .label { display: none !important; }
+
+  #chat-list-column,
+  #conversation {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    z-index: auto;
+    transform: none !important;
+  }
+  #chat-list-column {
+    background: var(--vx-l1) !important;
+    border: 0 !important;
+    border-inline-end: 1px solid var(--vx-hairline) !important;
+  }
+  #conversation { background: var(--vx-l0) !important; }
+
+  /* Desktop headers keep the title capsule at its content width instead of
+     stretching it across the whole pane. */
+  #chat-list-column .cl-head .cl-title {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+  }
+  #chat-list-column .cl-head #cl-new { margin-inline-start: auto; }
+
+  /* List pane: 56 px glass toolbar, search and chips directly under it. */
+  #chat-list-column .cl-top {
+    padding: 0 10px 10px;
+    background: var(--vx-l2);
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    border-block-end: 1px solid var(--vx-hairline);
+  }
+  #chat-list-column .cl-head {
+    block-size: var(--vx-toolbar-h) !important;
+    min-block-size: var(--vx-toolbar-h) !important;
+    gap: 4px !important;
+    padding-inline: 2px !important;
+  }
+  html[data-theme] #chat-list-column .cl-head .cl-title {
+    block-size: var(--vx-toolbar-h);
+    padding-inline: 4px 8px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    font-size: var(--tg-fs-17) !important;
+  }
+  html[data-theme] #chat-list-column .cl-head .icon-btn,
+  html[data-theme] #chat-list-column .cl-head .cl-edit {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    inline-size: 40px !important;
+    min-inline-size: 40px !important;
+    block-size: 40px !important;
+    padding: 0 !important;
+  }
+
+  #scrim { display: none !important; }
+  .cl-menu { display: none !important; }
+  #chat-list-column .cl-head #cl-menu { display: none !important; }
+
+  /* ── pane toolbars: 56px, content-width title, real chrome ──────────── */
+  #view-host > .view-head {
+    block-size: var(--vx-toolbar-h);
+    min-block-size: var(--vx-toolbar-h);
+    padding-inline: 12px;
+    padding-block: 0;
+    border-block-end: 1px solid var(--vx-hairline);
+    background: var(--vx-l2);
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  html[data-theme] #view-host > .view-head .tg-head-title,
+  html[data-theme] #view-host > .view-head.tg-head-center .tg-head-title {
+    flex: 0 1 auto !important;
+    max-inline-size: min(460px, 62%);
+    justify-content: flex-start;
+    padding-inline: 4px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    font-size: var(--tg-fs-17) !important;
+  }
+  #view-host > .view-head > .vxs-spacer { flex: 1 1 auto; }
+  html[data-theme] #view-host > .view-head.tg-contacts-head > .vxs-spacer {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  #view-host > .view-head > .vxs-actions { margin-inline-start: auto; }
+  #view-host > .view-head .tg-head-btn,
+  #view-host > .view-head .view-back {
+    inline-size: 40px !important;
+    block-size: 40px !important;
+    flex: 0 0 40px;
+  }
+  #view-host > .view-body::before { block-size: 0 !important; }
+
+  /* The view header is a real 56 px toolbar inside the pane, not a row of
+     floating capsules. */
+  #view-host > .view-head {
+    position: relative !important;
+    top: auto !important;
+    inset-inline: auto !important;
+    inline-size: auto !important;
+    display: flex !important;
+  }
+  #view-host > .view-head > .vxs-spacer { display: none !important; }
+  html[data-theme] #view-host > .view-head > .vxs-actions {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+  }
+  html[data-theme] #view-host > .view-head .view-back,
+  html[data-theme] #view-host > .view-head > .icon-btn:not(.view-back),
+  html[data-theme] #view-host > .view-head .tg-head-btn {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Conversation header: same 56 px toolbar rhythm, flat inside the pane. */
+  html[data-theme] #conversation .conv-top {
+    position: relative !important;
+    top: auto !important;
+    inset: auto !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    background: var(--vx-l2);
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    border-block-end: 1px solid var(--vx-hairline);
+  }
+  html[data-theme] #conversation .conv-head {
+    block-size: var(--vx-toolbar-h) !important;
+    min-block-size: var(--vx-toolbar-h) !important;
+    padding-inline: 6px 8px !important;
+    gap: 4px !important;
+  }
+  html[data-theme] #conversation .conv-head #conv-back.back-btn { display: none !important; }
+  html[data-theme] #conversation .conv-head .conv-title-pill {
+    flex: 0 1 auto !important;
+    block-size: var(--vx-toolbar-h) !important;
+    padding-inline: 4px 10px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme] #conversation .conv-head .head-actions {
+    margin-inline-start: auto !important;
+    flex: 0 0 auto;
+    block-size: var(--vx-toolbar-h) !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme] #conversation .conv-head .head-actions .icon-btn {
+    inline-size: 40px !important;
+    block-size: 40px !important;
+  }
+  #messages {
+    padding-block: 14px 10px !important;
+    padding-inline: 16px !important;
+  }
+
+  /* Empty state: ambient gradient + a glass logo, never pure black. */
+  #conv-empty {
+    position: relative;
+    isolation: isolate;
+    background: var(--vx-l0);
+  }
+  #conv-empty::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--vx-empty-grad);
+    pointer-events: none;
+  }
+  #conv-empty .ce-mark {
+    background: var(--vx-l3) !important;
+    border: 1px solid var(--vx-hairline);
+    box-shadow: inset 0 1px 0 var(--vx-l3-highlight);
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+  }
+
+  /* Settings: one reading column until the detail pane has room. */
+  .settings-main,
+  .settings-sub { max-inline-size: 720px; margin-inline: auto; }
+  .view-body.settings-two-col { max-inline-size: none; }
+}
+
+/* ── >= 1100px: full sidebar + docked info panel ──────────────────────── */
+@media (min-width: 1100px) {
+  #app,
+  #app.app-view {
+    grid-template-columns: var(--vx-sidebar) var(--vx-list-w) minmax(0, 1fr);
+  }
+  #app.app-view { grid-template-columns: var(--vx-sidebar) 0 minmax(0, 1fr); }
+
+  #nav-sidebar {
+    width: var(--vx-sidebar) !important;
+    inline-size: var(--vx-sidebar);
+    padding-inline: 10px;
+    gap: 2px;
+  }
+  #nav-sidebar .nav-logo { display: flex; justify-content: flex-start; padding-inline: 8px; }
+  #nav-sidebar .nav-logo b,
+  #nav-sidebar .nav-logo small { display: inline !important; }
+  #nav-sidebar .nav-item { justify-content: flex-start; gap: 12px; padding-inline: 10px; }
+  #nav-sidebar .nav-item .label { display: inline !important; }
+  #nav-sidebar .nav-profile .meta { display: block !important; }
+  #nav-sidebar .nav-foot-btn .label { display: inline !important; }
+
+  /* The mobile rail stacks icon over label; the full sidebar is a row list:
+     44 px rows, label beside the icon, single accent tint when active. */
+  #nav-sidebar .nav-scroll .nav-item,
+  #nav-sidebar .nav-item {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    min-block-size: 44px !important;
+    padding: 0 10px !important;
+    border-radius: var(--vx-r-row) !important;
+  }
+  #nav-sidebar .nav-item .label {
+    display: inline !important;
+    font-size: var(--tg-fs-14) !important;
+    line-height: 1.2 !important;
+    text-align: start !important;
+    white-space: nowrap;
+  }
+  #nav-sidebar .nav-item .icon { inline-size: 22px; block-size: 22px; flex: 0 0 22px; }
+  #nav-sidebar .nav-item .nav-badge { margin-inline-start: auto !important; }
+  #nav-sidebar .nav-foot-btn { min-block-size: 44px; inline-size: 100%; justify-content: flex-start; gap: 10px; padding-inline: 10px; }
+  #nav-sidebar .nav-foot-btn .icon { order: -1; }
+
+  /* Settings master/detail, detail column capped for reading. */
+  .settings-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-inline-size: 1100px;
+    margin-inline: auto;
+    inline-size: 100%;
+  }
+  .settings-pane-nav .settings-main { max-inline-size: none; margin: 0; }
+  .settings-pane-content {
+    min-inline-size: 0;
+    border-inline-start: 1px solid var(--vx-hairline);
+    padding-inline-start: 24px;
+    min-block-size: 60vh;
+  }
+  .settings-pane-content .settings-sub,
+  .settings-pane-content .settings-placeholder {
+    max-inline-size: 720px;
+    margin-inline: 0;
+    inline-size: 100%;
+  }
+
+  /* Info panel docks instead of covering the thread. */
+  body.tg-open .tg-scrim-new { display: none !important; }
+  body.tg-open .tg-panel-new.vx-info-panel,
+  body.tg-open .tg-panel-new {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    inline-size: var(--vx-info-w);
+    width: var(--vx-info-w);
+    max-inline-size: var(--vx-info-w);
+    block-size: 100dvh;
+    transform: none !important;
+    border-inline-start: 1px solid var(--vx-hairline);
+    border-radius: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    box-shadow: none;
+  }
+  body.tg-open #app,
+  body.tg-open #app.app-view {
+    inline-size: calc(100% - var(--vx-info-w));
+    margin-inline-end: var(--vx-info-w);
+  }
+}
+
+/* ── >= 1500px: cap and centre ────────────────────────────────────────── */
+@media (min-width: 1500px) {
+  body { display: grid; place-items: stretch center; }
+  #app,
+  #app.app-view {
+    max-inline-size: var(--vx-content-max);
+    inline-size: 100%;
+    margin-inline: auto;
+    border-inline: 1px solid var(--vx-hairline);
+  }
+  body.tg-open #app { inline-size: calc(min(100%, var(--vx-content-max)) - var(--vx-info-w)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nav-sidebar, #conversation, #chat-list-column { transition: none !important; }
+}

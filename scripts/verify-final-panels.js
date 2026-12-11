@@ -52,14 +52,20 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
     rec(cb.tag + ' user-panel-open', !!(ui && ui.open && ui.w > 300), ui);
     rec(cb.tag + ' user-topbar-more-desktop-only', !!(ui && (cb.w < 768 ? ui.topbarMore : !ui.topbarMore)), ui && { topbarMore: ui.topbarMore, w: cb.w });
     await p.screenshot({ path: path.join(OUT, cb.tag + '-user-info.png') });
-    const menu = await p.evaluate(() => {
+    const menuClick = await p.evaluate(() => {
       const b = document.querySelector('.vx-quick [data-act="more"]'); if (!b) return { missing: true };
       const br = b.getBoundingClientRect(); b.click();
-      const m = document.querySelector('.vx-more-menu'); if (!m) return { missing: true };
-      const r = m.getBoundingClientRect();
-      return { down: r.top >= br.bottom - 1, inView: r.top >= 0 && r.bottom <= innerHeight + 1, top: Math.round(r.top), btnBottom: Math.round(br.bottom), sheet: !!document.querySelector('.tg-sheet'), items: m.querySelectorAll('.vx-more-item').length };
+      return { btnBottom: Math.round(br.bottom) };
     });
-    rec(cb.tag + ' user-more-menu-opens-downward', !!(menu.down && menu.inView && !menu.sheet && menu.items > 0), menu);
+    await wait(320);
+    const menu = await p.evaluate((click) => {
+      if (click.missing) return click;
+      const m = document.querySelector('.vx-menu'); if (!m) return { missing: true };
+      const r = m.getBoundingClientRect();
+      const sheet = m.classList.contains('vx-menu-sheet');
+      return { down: sheet || r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
+    }, menuClick);
+    rec(cb.tag + ' user-more-menu-opens-downward', !!(menu.down && menu.inView && menu.sheet === (cb.w < 700) && menu.items > 0), menu);
     await p.screenshot({ path: path.join(OUT, cb.tag + '-user-more.png') });
     await p.keyboard.press('Escape'); await wait(220);
     await p.evaluate(() => { const b = document.querySelector('.tg-panel-new [data-act="close"]'); if (b) b.click(); }); await wait(560);
@@ -76,14 +82,20 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
       });
       rec(cb.tag + ' group-panel-open', !!(gi && gi.open && gi.mute), gi);
       rec(cb.tag + ' group-topbar-more-desktop-only', !!(gi && (cb.w < 768 ? gi.topbarMore : !gi.topbarMore)), gi && { topbarMore: gi.topbarMore, w: cb.w });
-      const gmenu = await p.evaluate(() => {
+      const gmenuClick = await p.evaluate(() => {
         const b = document.querySelector('.tg-panel-new .vx-quick [data-act="more"]'); if (!b) return { missing: true };
         const br = b.getBoundingClientRect(); b.click();
-        const m = document.querySelector('.vx-more-menu'); if (!m) return { missing: true };
-        const r = m.getBoundingClientRect();
-        return { down: r.top >= br.bottom - 1, inView: r.top >= 0 && r.bottom <= innerHeight + 1, top: Math.round(r.top), btnBottom: Math.round(br.bottom), items: m.querySelectorAll('.vx-more-item').length };
+        return { btnBottom: Math.round(br.bottom) };
       });
-      rec(cb.tag + ' group-more-menu-opens-downward', !!(gmenu.down && gmenu.inView && gmenu.items > 0), gmenu);
+      await wait(320);
+      const gmenu = await p.evaluate((click) => {
+        if (click.missing) return click;
+        const m = document.querySelector('.vx-menu'); if (!m) return { missing: true };
+        const r = m.getBoundingClientRect();
+        const sheet = m.classList.contains('vx-menu-sheet');
+        return { down: sheet || r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
+      }, gmenuClick);
+      rec(cb.tag + ' group-more-menu-opens-downward', !!(gmenu.down && gmenu.inView && gmenu.sheet === (cb.w < 700) && gmenu.items > 0), gmenu);
       await p.screenshot({ path: path.join(OUT, cb.tag + '-group-more.png') });
       await p.keyboard.press('Escape'); await wait(220);
       await p.screenshot({ path: path.join(OUT, cb.tag + '-group-info.png') });

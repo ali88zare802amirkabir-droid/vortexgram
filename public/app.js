@@ -1366,31 +1366,19 @@ function renderNav() {
 }
 $('nav-toggle').onclick = () => { if (isMobile()) { $('nav-sidebar').classList.remove('m-open'); showScrim(false); } else $('nav-sidebar').classList.toggle('expanded'); };
 $('nav-pencil').onclick = (e) => { e.stopPropagation(); openPencilMenu(e.currentTarget); };
-function openPencilMenu(anchor) {
-  const menu = $('pencil-menu'); if (!menu) return;
-  if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; }
-  menu.classList.remove('hidden');
-  const r = anchor.getBoundingClientRect();
-  let left = r.right + 8, top = r.top;
-  if (left + 230 > window.innerWidth - 8) left = Math.max(8, r.left - 230 - 8);
-  if (top + 120 > window.innerHeight - 8) top = Math.max(8, window.innerHeight - 128);
-  menu.style.left = left + 'px'; menu.style.top = top + 'px';
-  luc();
+/* Every menu in the app goes through VXMenu (public/tg/menu.js): one glass
+   surface, one focus/keyboard contract, popover on desktop and bottom sheet
+   on mobile. */
+function vxMenu(anchor, items, ariaLabel, extra) {
+  if (!window.VXMenu) return;
+  VXMenu.open(Object.assign({ anchor: anchor, items: items, ariaLabel: ariaLabel }, extra || {}));
 }
-document.addEventListener('click', (e) => {
-  const menu = $('pencil-menu');
-  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !e.target.closest('#nav-pencil')) menu.classList.add('hidden');
-});
-const pmMenu = $('pencil-menu'); if (pmMenu) pmMenu.addEventListener('click', (e) => {
-  const item = e.target.closest('.pencil-menu-item');
-  if (item && item.dataset.type) {
-    $('pencil-menu').classList.add('hidden');
-    if (item.dataset.type === 'group') startGroup();
-    else if (item.dataset.type === 'channel') startGroup(true);
-    return;
-  }
-  if (e.target.closest('.pencil-menu-close') || e.target === $('pencil-menu')) $('pencil-menu').classList.add('hidden');
-});
+function openPencilMenu(anchor) {
+  vxMenu(anchor, [
+    { id: 'group', icon: 'square-pen', label: 'گروه جدید', onSelect: () => startGroup() },
+    { id: 'channel', icon: 'folder', label: 'کانال جدید', onSelect: () => startGroup(true) },
+  ], 'ساخت گروه یا کانال');
+}
 let pillScrollY = 0, pillHidden = false;
 function onPillScroll() {
   const y = window.scrollY || document.documentElement.scrollTop || 0;
@@ -2821,25 +2809,16 @@ function flushOutbox() {
 function openAutoTranslatePicker(rid) {
   const opts = ['فارسی', 'انگلیسی', 'عربی', 'ترکی', 'روسی', 'آلمانی'];
   const cur = autoTrGet(rid);
-  const pop = document.createElement('div');
-  pop.className = 'ctx-menu';
-  pop.innerHTML = '<div class="ctx-item" style="opacity:.7;cursor:default">' + ic('languages') + '<span>ترجمه خودکار به…</span></div>';
-  opts.forEach((lang) => {
-    const r = document.createElement('div'); r.className = 'ctx-item';
-    r.innerHTML = ic(lang === cur ? 'check' : 'chevron-left') + '<span>' + esc(lang) + '</span>';
-    r.onclick = () => { autoTrSet(rid, lang); pop.remove(); toast('ترجمه خودکار به ' + lang + ' روشن شد'); };
-    pop.appendChild(r);
-  });
-  if (cur) {
-    const off = document.createElement('div'); off.className = 'ctx-item';
-    off.innerHTML = ic('x') + '<span>خاموش کردن</span>';
-    off.onclick = () => { autoTrSet(rid, ''); pop.remove(); toast('ترجمه خودکار خاموش شد'); };
-    pop.appendChild(off);
-  }
-  document.body.appendChild(pop);
-  pop.style.left = Math.max(8, (window.innerWidth - 240) / 2) + 'px';
-  pop.style.top = '120px';
-  setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
+  const items = opts.map((lang) => ({
+    id: 'lang-' + lang,
+    icon: lang === cur ? 'check' : 'languages',
+    label: lang,
+    checked: lang === cur,
+    onSelect: () => { autoTrSet(rid, lang); toast('ترجمه خودکار به ' + lang + ' روشن شد'); },
+  }));
+  if (cur) items.push({ id: 'off', icon: 'x', label: 'خاموش کردن', danger: true, separatorBefore: true, onSelect: () => { autoTrSet(rid, ''); toast('ترجمه خودکار خاموش شد'); } });
+  items.push({ id: 'cancel', label: 'انصراف', cancel: true });
+  VXMenu.open({ id: 'autotr', ariaLabel: 'ترجمه خودکار به…', headerHTML: '<div class="vx-menu-head-tx"><div class="vx-menu-head-nm">ترجمه خودکار به…</div></div>', items: items });
 }
 function roomTitle(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.name : rid; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return BOT_NAME; const u = state.users.find((x) => x.username === other); return u ? (u.displayName || other) : (getContacts()[other] || other); }
 function roomOnline(rid) { if (rid.startsWith('group:')) { const g = state.groups.find((x) => 'group:' + x.id === rid); return g ? g.members.length + ((g.type || 'group') === 'channel' ? ' مشترک' : ' عضو') : ''; } const other = rid.slice(3).split('|').find((p) => p !== state.me.username); if (other === BOT_USERNAME) return 'آنلاین'; const u = state.users.find((x) => x.username === other); if (state.me.isAdmin) return u ? (u.online && !u.banned ? 'آنلاین' : 'آفلاین') : ''; return ''; }
@@ -4731,17 +4710,10 @@ function restoreScheduled() {
 function openSendMenu() {
   const btn = $('composer-send');
   if (!btn) return;
-  const pop = document.createElement('div');
-  pop.className = 'ctx-menu';
-  pop.innerHTML = '<div class="ctx-item" data-a="silent">' + ic('volume-x') + '<span>ارسال بی‌صدا</span></div>'
-    + '<div class="ctx-item" data-a="schedule">' + ic('clock') + '<span>ارسال زمان‌بندی‌شده</span></div>';
-  document.body.appendChild(pop);
-  const r = btn.getBoundingClientRect();
-  pop.style.left = Math.max(8, r.left - 140) + 'px';
-  pop.style.top = Math.max(8, r.top - 96) + 'px';
-  pop.querySelector('[data-a="silent"]').onclick = () => { pop.remove(); sendMessage({ silent: true }); };
-  pop.querySelector('[data-a="schedule"]').onclick = () => { pop.remove(); scheduleSendPrompt(); };
-  setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
+  vxMenu(btn, [
+    { id: 'silent', icon: 'volume-x', label: 'ارسال بی‌صدا', onSelect: () => sendMessage({ silent: true }) },
+    { id: 'schedule', icon: 'clock', label: 'ارسال زمان‌بندی‌شده', onSelect: scheduleSendPrompt },
+  ], 'گزینه‌های ارسال');
 }
 
 function showUndoToast(lastSent) {
@@ -4921,7 +4893,7 @@ function updateChannelBar() {
     e.stopImmediatePropagation();
     sendMessage(); 
   }, { capture: true, passive: false });
-  btn.addEventListener('mousedown', (e) => { e.preventDefault(); }, { capture: true });
+  btn.addEventListener('mousedown', (e) => { if (e.button === 2) return; e.preventDefault(); }, { capture: true });
   btn.addEventListener('contextmenu', (e) => { e.preventDefault(); openSendMenu(); });
 })();
 $('composer-input').addEventListener('keydown', (e) => {
@@ -6142,112 +6114,47 @@ let _attachLastFocus = null;
 let _attachKeyHandler = null;
 let _attachResizeHandler = null;
 
-function attachPopEl() { return $('attach-pop'); }
-function attachBackdropEl() { return $('attach-backdrop'); }
-function attachPopOpen() { const pop = attachPopEl(); return !!(pop && !pop.classList.contains('hidden') && pop.classList.contains('open')); }
-function isAttachMobile() { return window.innerWidth < 720; }
+function attachPopEl() { return document.querySelector('.vx-menu[data-vx-menu="attach"]'); }
+function attachPopOpen() { return !!(window.VXMenu && VXMenu.isOpen && VXMenu.isOpen('attach')); }
+function isAttachMobile() { return window.innerWidth < 700 || isMobile(); }
 function attachUploadLimitBytes() { return ((state.me && state.me.isPremium) ? 100 : 30) * 1024 * 1024; }
 
 function closeAttachPop(opts) {
   opts = opts || {};
-  const pop = attachPopEl();
-  const bd = attachBackdropEl();
-  if (!pop) return;
-  if (_attachKeyHandler) { document.removeEventListener('keydown', _attachKeyHandler, true); _attachKeyHandler = null; }
-  if (_attachResizeHandler) { window.removeEventListener('resize', _attachResizeHandler); _attachResizeHandler = null; }
-  pop.classList.remove('open');
-  if (bd) { bd.classList.remove('open'); setTimeout(() => { if (!attachPopOpen()) bd.classList.add('hidden'); }, 200); }
-  setTimeout(() => {
-    if (!pop.classList.contains('open')) {
-      pop.classList.add('hidden');
-      pop.classList.remove('mobile-sheet');
-      pop.style.left = pop.style.right = pop.style.bottom = pop.style.top = pop.style.transformOrigin = pop.style.visibility = '';
-      pop.innerHTML = '';
-      pop.dataset.filled = '';
-    }
-  }, opts.immediate ? 0 : 200);
+  if (attachPopOpen()) VXMenu.close('attach');
   if (!opts.keepSelection) attachSelection = [];
   if (isMobile()) { const ta = $('composer-input'); if (ta) ta.removeAttribute('readonly'); }
-  const focusBack = (!opts.noFocusReturn) && _attachLastFocus && typeof _attachLastFocus.focus === 'function' ? _attachLastFocus : $('composer-attach');
-  _attachLastFocus = null;
-  if (!opts.noFocusReturn && focusBack) { try { focusBack.focus({ preventScroll: true }); } catch (e) { try { focusBack.focus(); } catch (e2) {} } }
 }
 
-function positionAttachPopover() {
-  const pop = attachPopEl();
-  const btn = $('composer-attach');
-  if (!pop || !btn || pop.classList.contains('mobile-sheet')) return;
-  const r = btn.getBoundingClientRect();
-  const gap = 8;
-  const w = Math.min(240, Math.max(200, pop.offsetWidth || 220));
-  const h = pop.offsetHeight || 260;
-  const rtl = document.documentElement.dir === 'rtl' || getComputedStyle(document.documentElement).direction === 'rtl';
-  let left = rtl ? (r.right - w) : r.left;
-  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
-  let top = r.top - h - gap;
-  let originY = 'bottom';
-  if (top < 8) { top = Math.min(window.innerHeight - h - 8, r.bottom + gap); originY = 'top'; }
-  pop.style.left = Math.round(left) + 'px';
-  pop.style.top = Math.round(top) + 'px';
-  pop.style.right = 'auto';
-  pop.style.bottom = 'auto';
-  pop.style.transformOrigin = (rtl ? 'right ' : 'left ') + originY;
+function attachComposerLock(on) {
+  if (!isMobile()) return;
+  const ta = $('composer-input');
+  if (ta) { if (on) ta.setAttribute('readonly', 'readonly'); else ta.removeAttribute('readonly'); }
 }
 
 function openAttachPop() {
-  const pop = attachPopEl(); if (!pop) return;
   _attachLastFocus = document.activeElement;
   const mobileSheet = isAttachMobile();
-  pop.className = 'attach-pop hidden';
-  pop.setAttribute('role', 'menu');
-  pop.setAttribute('aria-label', 'پیوست فایل');
-  buildAttachPopContent(pop, mobileSheet);
-  const bd = attachBackdropEl();
   if (mobileSheet) {
-    pop.classList.add('mobile-sheet');
-    if (bd) { bd.classList.remove('hidden'); bd.classList.add('open'); }
+    const body = buildAttachSheetBody();
+    VXMenu.open({
+      id: 'attach',
+      className: 'vx-menu-attach',
+      ariaLabel: 'پیوست فایل',
+      bodyNode: body,
+      onClose: function () { attachComposerLock(false); }
+    });
+    attachComposerLock(true);
   } else {
-    if (bd) { bd.classList.remove('open'); bd.classList.add('hidden'); }
+    const items = [
+      { id: 'gallery', icon: 'image', label: 'گالری', onSelect: () => handleAttachOption('gallery') },
+      { id: 'file', icon: 'file', label: 'فایل', onSelect: () => handleAttachOption('file') },
+      { id: 'location', icon: 'map-pin', label: 'موقعیت', onSelect: () => handleAttachOption('location') },
+      { id: 'contact', icon: 'user', label: 'مخاطب', onSelect: () => handleAttachOption('contact') },
+      { id: 'music', icon: 'music', label: 'موسیقی', onSelect: () => handleAttachOption('music') }
+    ];
+    VXMenu.open({ id: 'attach', anchor: $('composer-attach'), ariaLabel: 'پیوست فایل', items: items });
   }
-  pop.classList.remove('hidden');
-  if (!mobileSheet) {
-    pop.style.visibility = 'hidden';
-    pop.classList.add('open');
-    positionAttachPopover();
-    pop.classList.remove('open');
-    pop.style.visibility = '';
-  }
-  requestAnimationFrame(() => {
-    pop.classList.add('open');
-    if (!mobileSheet) positionAttachPopover();
-    const first = pop.querySelector('[role="menuitem"]');
-    if (first && !mobileSheet) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
-  });
-  if (isMobile()) { const ta = $('composer-input'); if (ta) ta.setAttribute('readonly', 'readonly'); }
-  _attachKeyHandler = (e) => {
-    if (!attachPopOpen()) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAttachPop(); return; }
-    const items = Array.from(pop.querySelectorAll('[role="menuitem"]'));
-    if (!items.length) return;
-    const idx = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1 + items.length) % items.length].focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
-    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
-    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
-    else if (e.key === 'Enter' || e.key === ' ') { if (idx >= 0) { e.preventDefault(); items[idx].click(); } }
-    else if (e.key === 'Tab') { e.preventDefault(); items[(e.shiftKey ? (idx - 1 + items.length) : (idx + 1)) % items.length].focus(); }
-  };
-  document.addEventListener('keydown', _attachKeyHandler, true);
-  _attachResizeHandler = () => {
-    if (!attachPopOpen()) return;
-    if (isAttachMobile()) {
-      if (!pop.classList.contains('mobile-sheet')) { closeAttachPop({ immediate: true, noFocusReturn: true, keepSelection: true }); openAttachPop(); }
-    } else {
-      if (pop.classList.contains('mobile-sheet')) { closeAttachPop({ immediate: true, noFocusReturn: true, keepSelection: true }); openAttachPop(); }
-      else positionAttachPopover();
-    }
-  };
-  window.addEventListener('resize', _attachResizeHandler);
 }
 
 function toggleAttachPop() {
@@ -6255,88 +6162,48 @@ function toggleAttachPop() {
   openAttachPop();
 }
 
-function buildAttachPopContent(pop, mobileSheet) {
-  const items = [
-    { type: 'gallery', icon: 'image', label: 'گالری' },
-    { type: 'file', icon: 'file', label: 'فایل' },
-    { type: 'location', icon: 'map-pin', label: 'موقعیت' },
-    { type: 'contact', icon: 'user', label: 'مخاطب' },
-    { type: 'music', icon: 'music', label: 'موسیقی' }
+/* Mobile sheet body: recents/camera grid on top, one icon bar below. */
+function buildAttachSheetBody() {
+  const barItems = [
+    { label: 'گالری', type: 'gallery', icon: 'image' },
+    { label: 'فایل', type: 'file', icon: 'file' },
+    { label: 'موقعیت', type: 'location', icon: 'map-pin' },
+    { label: 'مخاطب', type: 'contact', icon: 'user' },
+    { label: 'نظرسنجی', type: 'poll', icon: 'bar-chart-2' }
   ];
-  if (mobileSheet) {
-    /* Telegram-mobile attachment sheet: photo grid on top, one icon bar below. */
-    const barItems = [
-      { label: 'گالری', type: 'gallery', icon: 'image' },
-      { label: 'فایل', type: 'file', icon: 'file' },
-      { label: 'موقعیت', type: 'location', icon: 'map-pin' },
-      { label: 'مخاطب', type: 'contact', icon: 'user' },
-      { label: 'نظرسنجی', type: 'poll', icon: 'bar-chart-2' }
-    ];
-    const thumbs = [];
-    try {
-      const room = state.rooms && state.rooms[state.room];
-      ((room && room.messages) || []).slice().reverse().some((m) => {
-        if ((m.kind === 'image' || m.kind === 'gif' || m.kind === 'video') && m.src) thumbs.push(m);
-        return thumbs.length >= 8;
-      });
-    } catch (e) {}
-    const grid = '<div class="attach-gallery" role="group" aria-label="دوربین و رسانه‌های اخیر">'
-      + '<button type="button" class="attach-gitem attach-gcam" data-type="camera" aria-label="دوربین">' + ic('camera') + '<span>دوربین</span></button>'
-      + thumbs.map((m) => '<button type="button" class="attach-gitem attach-gthumb" data-type="gallery" aria-label="ارسال رسانه">'
-        + '<img src="' + esc(m.src) + '" alt="" loading="lazy" decoding="async">'
-        + '</button>').join('')
-      + '</div>';
-    const iconbar = '<div class="attach-tabs attach-iconbar" role="group" aria-label="نوع پیوست">'
-      + barItems.map((t) => '<button type="button" class="attach-tab" data-type="' + t.type + '">'
-        + '<span class="attach-tab-ic" aria-hidden="true">' + ic(t.icon) + '</span>'
-        + '<span class="attach-tab-lb">' + esc(t.label) + '</span></button>').join('')
-      + '</div>';
-    pop.innerHTML = '<div class="attach-sheet-handle" aria-hidden="true"></div>' + grid + iconbar;
-  } else {
-    pop.innerHTML = '<div class="attach-options" role="none">'
-      + items.map((it) => '<button type="button" class="attach-option" role="menuitem" data-type="' + it.type + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
-      + '</div>';
-  }
-  pop.querySelectorAll('[data-type]').forEach((btn) => {
+  const thumbs = [];
+  try {
+    const room = state.rooms && state.rooms[state.room];
+    ((room && room.messages) || []).slice().reverse().some((m) => {
+      if ((m.kind === 'image' || m.kind === 'gif' || m.kind === 'video') && m.src) thumbs.push(m);
+      return thumbs.length >= 8;
+    });
+  } catch (e) {}
+
+  const wrap = document.createElement('div');
+  wrap.className = 'vx-menu-body vx-attach-body';
+  const grid = document.createElement('div');
+  grid.className = 'attach-gallery';
+  grid.setAttribute('role', 'group');
+  grid.setAttribute('aria-label', 'دوربین و رسانه‌های اخیر');
+  grid.innerHTML = '<button type="button" class="attach-gitem attach-gcam" data-type="camera" aria-label="دوربین">' + ic('camera') + '<span>دوربین</span></button>'
+    + thumbs.map((m) => '<button type="button" class="attach-gitem attach-gthumb" data-type="gallery" aria-label="ارسال رسانه">'
+      + '<img src="' + esc(m.src) + '" alt="" loading="lazy" decoding="async">'
+      + '</button>').join('');
+  const iconbar = document.createElement('div');
+  iconbar.className = 'attach-tabs attach-iconbar';
+  iconbar.setAttribute('role', 'group');
+  iconbar.setAttribute('aria-label', 'نوع پیوست');
+  iconbar.innerHTML = barItems.map((t) => '<button type="button" class="attach-tab" data-type="' + t.type + '">'
+    + '<span class="attach-tab-ic" aria-hidden="true">' + ic(t.icon) + '</span>'
+    + '<span class="attach-tab-lb">' + esc(t.label) + '</span></button>').join('');
+  wrap.appendChild(grid);
+  wrap.appendChild(iconbar);
+  wrap.querySelectorAll('[data-type]').forEach((btn) => {
     btn.onclick = () => handleAttachOption(btn.dataset.type);
   });
-  applyIcons(pop);
-  pop.dataset.filled = '1';
-  setupAttachSheetDrag(pop);
-}
-function setupAttachSheetDrag(pop) {
-  if (!pop || !pop.classList.contains('mobile-sheet')) return;
-  let startY = 0, dy = 0, dragging = false, startT = 0;
-  const handle = pop.querySelector('.attach-sheet-handle') || pop;
-  const onStart = (e) => {
-    if (!attachPopOpen() || !pop.classList.contains('mobile-sheet')) return;
-    if (e.touches && e.touches.length !== 1) return;
-    startY = (e.touches ? e.touches[0].clientY : e.clientY);
-    startT = Date.now();
-    dy = 0; dragging = true;
-    pop.style.transition = 'none';
-  };
-  const onMove = (e) => {
-    if (!dragging) return;
-    const y = (e.touches ? e.touches[0].clientY : e.clientY);
-    dy = Math.max(0, y - startY);
-    if (dy > 0) pop.style.transform = 'translateY(' + dy + 'px)';
-  };
-  const onEnd = () => {
-    if (!dragging) return;
-    dragging = false;
-    const velocity = dy / Math.max(1, Date.now() - startT) * 1000; /* px per second */
-    const sheetH = pop.offsetHeight || 400;
-    pop.style.transition = '';
-    /* Dismiss on a fast flick or on dragging past 40% of the sheet. */
-    if (dy > sheetH * .4 || velocity > 300) closeAttachPop();
-    else pop.style.transform = '';
-    dy = 0;
-  };
-  handle.addEventListener('touchstart', onStart, { passive: true });
-  handle.addEventListener('touchmove', onMove, { passive: true });
-  handle.addEventListener('touchend', onEnd, { passive: true });
-  handle.addEventListener('touchcancel', onEnd, { passive: true });
+  applyIcons(wrap);
+  return wrap;
 }
 
 function handleAttachOption(type) {
@@ -7304,7 +7171,7 @@ document.addEventListener('click', (e) => {
 }, true);
 $('messages').addEventListener('click', (e) => {
   if (!isMobile() || _selectMode) return;
-  if (e.target.closest('a, button, input, textarea, select, .reac, .reply-ref, .msg-actions, .emoji-pop, .react-pop, .msg-ctx, .msg-sheet, .ctx-scrim, video, audio')) return;
+  if (e.target.closest('a, button, input, textarea, select, .reac, .reply-ref, .msg-actions, .emoji-pop, .react-pop, .vx-menu, .vx-menu-scrim, video, audio')) return;
   const tg = e.target.closest('img');
   if (tg && !tg.classList.contains('sticker')) return;
   const msgEl = e.target.closest('.msg');
@@ -7816,31 +7683,41 @@ async function deleteChat(rid) {
 function setFlag(rid, key, val) { if (!state.chatState[rid]) state.chatState[rid] = {}; state.chatState[rid][key] = val; api('/api/chats/state', { method: 'POST', body: JSON.stringify({ roomId: rid, key: key, value: val }) }); buildChatList(); }
 
 /* CHAT CONTEXT MENU */
-function closeCtxMenus() { document.querySelectorAll('.ctx-menu, .msg-sheet, .sheet-scrim, .msg-ctx, .ctx-scrim').forEach((m) => m.remove()); }
+function closeCtxMenus() {
+  try { if (window.VXMenu) VXMenu.close(); } catch (e) {}
+}
 function openChatMenu(e, rid) {
   closeCtxMenus();
-  const pop = document.createElement('div'); pop.className = 'ctx-menu'; pop.style.left = e.clientX + 'px'; pop.style.top = e.clientY + 'px';
-  const mk = (t, icn, fn) => { const r = document.createElement('div'); r.className = 'ctx-item'; r.innerHTML = ic(icn) + '<span>' + t + '</span>'; r.onclick = () => { fn(); pop.remove(); }; pop.appendChild(r); };
-  mk('باز کردن', 'message-square', () => openRoom(rid));   mk('پین', 'pin', () => setFlag(rid, 'pinned', !chatFlags(rid).pinned)); mk('بی‌صدا', 'volume-x', () => setFlag(rid, 'muted', true)); mk('مخفی', 'eye-off', () => setFlag(rid, 'hidden', true)); mk('آرشیو', 'archive', () => setFlag(rid, 'archived', !chatFlags(rid).archived));
-  mk('ترجمه خودکار', 'languages', () => openAutoTranslatePicker(rid));
+  const flags = chatFlags(rid);
+  const items = [
+    { id: 'open', icon: 'message-square', label: 'باز کردن', onSelect: () => openRoom(rid) },
+    { id: 'pin', icon: 'pin', label: 'پین', separatorBefore: true, onSelect: () => setFlag(rid, 'pinned', !flags.pinned) },
+    { id: 'mute', icon: 'volume-x', label: 'بی‌صدا', onSelect: () => setFlag(rid, 'muted', true) },
+    { id: 'hide', icon: 'eye-off', label: 'مخفی', onSelect: () => setFlag(rid, 'hidden', true) },
+    { id: 'archive', icon: 'archive', label: 'آرشیو', onSelect: () => setFlag(rid, 'archived', !flags.archived) },
+    { id: 'translate', icon: 'languages', label: 'ترجمه خودکار', separatorBefore: true, onSelect: () => openAutoTranslatePicker(rid) },
+  ];
   if (rid.startsWith('dm:')) {
     const other = rid.slice(3).split('|').find((p) => p !== state.me.username);
     if (other && other !== BOT_USERNAME) {
       const isBlocked = state.me.blocked && state.me.blocked.includes(other);
-      mk(isBlocked ? 'آنبلاک کردن' : 'مسدود کردن', isBlocked ? 'user-check' : 'user-x', () => toggleBlock(other));
+      items.push({
+        id: 'block', icon: isBlocked ? 'user-check' : 'user-x',
+        label: isBlocked ? 'آنبلاک کردن' : 'مسدود کردن', separatorBefore: true,
+        onSelect: () => toggleBlock(other),
+      });
     }
   }
-  mk('پاک کردن چت', 'trash-2', () => deleteChat(rid));
-  document.body.appendChild(pop); setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 50);
+  items.push({ id: 'delete', icon: 'trash-2', label: 'پاک کردن چت', danger: true, onSelect: () => deleteChat(rid) });
+  VXMenu.open({ point: { x: e.clientX, y: e.clientY }, ariaLabel: 'گزینه‌های گفتگو', items: items });
 }
 /* ===================== MESSAGE CONTEXT MENU ===================== */
-let _ctxEl = null, _ctxMsg = null, _ctxMsgEl = null;
+let _ctxMsg = null, _ctxMsgEl = null;
 function closeMsgCtx() {
-  if (_ctxEl) { _ctxEl.remove(); _ctxEl = null; }
+  try { if (window.VXMenu && VXMenu.current && VXMenu.current() === 'msg-ctx') VXMenu.close('msg'); } catch (e) {}
   if (_ctxMsgEl && _ctxMsgEl.classList) _ctxMsgEl.classList.remove('menu-open-target');
   _ctxMsgEl = null;
   _ctxMsg = null;
-  var sc = document.querySelector('.ctx-scrim'); if (sc) sc.remove();
 }
 /* Robust clipboard: async Clipboard API where allowed, execCommand fallback
    everywhere else (non-secure contexts, permission denials, embedded webviews).
@@ -7903,72 +7780,32 @@ function openMsgCtx(m, anchor, pos) {
   _ctxMsg = m;
   _ctxMsgEl = (anchor && anchor.nodeType) ? anchor.closest('.msg') || anchor : null;
   if (_ctxMsgEl && _ctxMsgEl.classList) _ctxMsgEl.classList.add('menu-open-target');
-  var isM = isMobile();
-  var el = document.createElement('div');
-  el.className = 'msg-ctx' + (isM ? ' mobile' : '');
-  el.setAttribute('role', 'menu');
-  el.setAttribute('aria-label', 'عملیات پیام');
-  el.setAttribute('tabindex', '-1');
 
-  var reacBar = document.createElement('div'); reacBar.className = 'ctx-reactions';
-  reacBar.setAttribute('role', 'toolbar'); reacBar.setAttribute('aria-label', 'واکنش‌های سریع');
-  var reacHead = document.createElement('div'); reacHead.className = 'ctx-title'; reacHead.textContent = 'واکنش‌ها';
-  el.appendChild(reacHead);
-  var rs = (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) ? m.reactions : {};
-  var myReac = '';
-  for (var ek in rs) { var us = Array.isArray(rs[ek]) ? rs[ek] : []; if (us.includes(state.me.username)) { myReac = ek; break; } }
-  REACTIONS.forEach(function(em) {
-    var b = document.createElement('button'); b.type = 'button';
-    b.className = 'ctx-reac' + (em === myReac ? ' active' : '');
-    b.textContent = em;
-    b.setAttribute('aria-label', 'واکنش با ' + (REACTION_LABELS[em] || em));
-    b.setAttribute('title', (em === myReac ? 'حذف واکنش ' : 'واکنش ') + (REACTION_LABELS[em] || em));
-    b.addEventListener('pointerdown', function() { b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); });
-    b.addEventListener('animationend', function() { b.classList.remove('tap'); });
-    b.onclick = function(ev) { ev.stopPropagation(); toggleReaction(m.id, em, state.room, m); closeMsgCtx(); };
-    reacBar.appendChild(b);
-  });
-  el.appendChild(reacBar);
-
-  var sep = document.createElement('div'); sep.className = 'ctx-sep'; el.appendChild(sep);
-
-  var acts = document.createElement('div'); acts.className = 'ctx-actions';
-  var lastActSep = false;
-  var mk = function(label, icon, fn, show) {
+  var ctxBubble = _ctxMsgEl ? (_ctxMsgEl.querySelector('.bubble') || _ctxMsgEl) : null;
+  var items = [];
+  var mk = function (label, icon, fn, show) {
     if (show === false) return;
-    var b = document.createElement('button'); b.type = 'button';
-    b.className = 'ctx-item'; b.setAttribute('role', 'menuitem');
-    b.innerHTML = ic(icon) + '<span>' + label + '</span>';
-    b.onclick = function(ev) { ev.stopPropagation(); closeMsgCtx(); fn(); };
-    acts.appendChild(b);
-    lastActSep = false;
+    items.push({ icon: icon, label: label, onSelect: fn });
   };
-  var actSep = function() {
-    if (lastActSep || !acts.children.length) return;
-    var d = document.createElement('div'); d.className = 'ctx-sep';
-    d.setAttribute('role', 'separator'); acts.appendChild(d); lastActSep = true;
-  };
-  mk('پاسخ', 'reply', function() { setReply(m); });
-  mk('رونوشت', 'clipboard', function() { copyText(m.content || ''); });
+  var sep = function () { if (items.length) items[items.length - 1].separatorBefore = true; };
+
+  mk('پاسخ', 'reply', function () { setReply(m); });
+  mk('رونوشت', 'clipboard', function () { copyText(m.content || ''); });
   if (canPinMessages(state.room)) {
     var isPinned = ((state.pinned[state.room] || []).indexOf(m.id) >= 0);
-    mk(isPinned ? 'برداشتن سنجاق' : 'پین', 'pin', function() { pinToggle(m.id, 'global'); });
-    mk(isPinned ? 'برداشتن سنجاق از من' : 'پین فقط برای من', 'pin-off', function() { pinToggle(m.id, 'personal'); });
+    mk(isPinned ? 'برداشتن سنجاق' : 'پین', 'pin', function () { pinToggle(m.id, 'global'); });
+    mk(isPinned ? 'برداشتن سنجاق از من' : 'پین فقط برای من', 'pin-off', function () { pinToggle(m.id, 'personal'); });
   }
-  actSep();
-  mk('فوروارد', 'forward', function() { openForward(m.id); });
+  sep();
+  mk('فوروارد', 'forward', function () { openForward(m.id); });
   /* ── فاز ۳: ذخیره (نشانک) — همیشه در دسترس و خصوصیِ کاربر ── */
   var bmKey = (m.roomId || state.room) + '|' + m.id;
-  mk(BOOKMARK_IDLE.has(bmKey) ? 'حذف از ذخیره‌شده‌ها' : 'ذخیرهٔ پیام', 'bookmark', function() { aiBookmarkToggle(m); });
-  /* ── فاز ۳: ترجمهٔ زنده و تبدیل صدا به متن ──
-     حباب باید همین‌جا گرفته شود، چون هنگام اجرای هندلر closeMsgCtx() اجرا
-     شده و _ctxMsgEl دیگر null است. */
-  var ctxBubble = _ctxMsgEl ? (_ctxMsgEl.querySelector('.bubble') || _ctxMsgEl) : null;
+  mk(BOOKMARK_IDLE.has(bmKey) ? 'حذف از ذخیره‌شده‌ها' : 'ذخیرهٔ پیام', 'bookmark', function () { aiBookmarkToggle(m); });
   if (m.kind === 'text' && AI_CAP.enabled && VXSettings.get('language.translateEnabled')) {
-    mk('ترجمهٔ ماشینی', 'languages', function() { aiTranslateMessage(m, ctxBubble); });
+    mk('ترجمهٔ ماشینی', 'languages', function () { aiTranslateMessage(m, ctxBubble); });
   }
   if (m.kind === 'voice' && AI_CAP.whisper) {
-    mk('تبدیل به متن', 'mic', function() { aiTranscribeMessage(m, ctxBubble); });
+    mk('تبدیل به متن', 'mic', function () { aiTranscribeMessage(m, ctxBubble); });
   }
   /* Remind me (2.5) */
   mk('یادآوری', 'bell', async () => {
@@ -7976,9 +7813,9 @@ function openMsgCtx(m, anchor, pos) {
     if (!time) return;
     const when = (() => {
       const now = Date.now();
-      if (time === '۱') now + 60 * 60 * 1000;
-      if (time === '۲') now;
-      if (time === '۳') now + 24 * 60 * 60 * 1000;
+      if (time === '۱') return now + 60 * 60 * 1000;
+      if (time === '۲') return now;
+      if (time === '۳') return now + 24 * 60 * 60 * 1000;
       if (time === '۴') {
         const custom = prompt('ساعت (۰-۲۳):', '۰');
         const min = prompt('دقیقه (۰-۵۹):', '۰۰');
@@ -7994,82 +7831,72 @@ function openMsgCtx(m, anchor, pos) {
   });
   /* عکس‌ها: دانلود و نقاشی/ویرایش با همان ادیتور */
   if (m.kind === 'image' && (m.src || m.url)) {
-    mk('دانلود عکس', 'download', function() { downloadMedia(m.src || m.url, (m.name || 'image.jpg')); });
-    mk('ویرایش و نقاشی', 'paintbrush', function() { editReceivedImage(m.src || m.url, m.name || 'image.jpg'); });
+    mk('دانلود عکس', 'download', function () { downloadMedia(m.src || m.url, (m.name || 'image.jpg')); });
+    mk('ویرایش و نقاشی', 'paintbrush', function () { editReceivedImage(m.src || m.url, m.name || 'image.jpg'); });
   }
   if (m.kind === 'video') {
-    mk('تبدیل به GIF', 'image', function() { openGifConverter(m.src || m.url || ''); }, !!m.src || !!m.url);
-    mk('ویرایش ویدیو', 'edit-3', function() { openVideoEditor(m.src || m.url || ''); }, !!m.src || !!m.url);
+    mk('تبدیل به GIF', 'image', function () { openGifConverter(m.src || m.url || ''); }, !!m.src || !!m.url);
+    mk('ویرایش ویدیو', 'edit-3', function () { openVideoEditor(m.src || m.url || ''); }, !!m.src || !!m.url);
   }
-  /* گیرنده هم بتواند GIF فرستاده‌شده را در «GIFهای من» خودش ذخیره کند و بعداً بفرستد */
   if (m.kind === 'gif' && (m.src || m.url)) {
-    mk('ذخیره در GIFهای من', 'bookmark', function() { saveReceivedGif(m.src || m.url); }, true);
+    mk('ذخیره در GIFهای من', 'bookmark', function () { saveReceivedGif(m.src || m.url); }, true);
   }
-  /* موقعیت مکانی: باز کردن در نشان/گوگل‌مپ و شروع مسیریابی */
   if (m.kind === 'location' && m.geo && window.VXMapOpenApps) {
     const g = m.geo;
-    mk('باز کردن در نقشه', 'map-pin', function() { window.VXMapOpenApps(g.lat, g.lon, g.label || ''); }, true);
-    mk('شروع مسیریابی', 'navigation', function() { window.VXMapOpenApps(g.lat, g.lon, g.label || ''); }, true);
-    mk('رونوشت مختصات', 'clipboard', function() { copyText(g.lat + ', ' + g.lon); }, true);
+    mk('باز کردن در نقشه', 'map-pin', function () { window.VXMapOpenApps(g.lat, g.lon, g.label || ''); }, true);
+    mk('شروع مسیریابی', 'navigation', function () { window.VXMapOpenApps(g.lat, g.lon, g.label || ''); }, true);
+    mk('رونوشت مختصات', 'clipboard', function () { copyText(g.lat + ', ' + g.lon); }, true);
   }
-  actSep();
-  if (m.from === state.me.username) mk('ویرایش', 'edit-3', function() { uPrompt('ویرایش پیام', m.content, 'متن جدید پیام').then(function(t) { if (t && state.ws) state.ws.send(JSON.stringify({ type: 'edit-message', roomId: state.room, id: m.id, content: t })); }); });
-  if (m.edited || (Array.isArray(m.edits) && m.edits.length)) mk('تاریخچه ویرایش', 'history', function() { showEditHistory(m); });
-  if (m.from === state.me.username || (state.me && state.me.isAdmin)) mk('حذف', 'trash-2', function() { askDeleteScope().then(function(d) { if (d) sendDeleteMsg(m.id, d.forEveryone); }); });
-  if (!(state.me && state.me.isAdmin)) mk('گزارش', 'shield', function() { reportMsg(m); });
-  actSep();
-  mk('انتخاب', 'check-square', function() { toggleSelectMsg(m.id); });
-  if (lastActSep && acts.lastChild) acts.removeChild(acts.lastChild);
-  el.appendChild(acts);
+  sep();
+  if (m.from === state.me.username) mk('ویرایش', 'edit-3', function () { uPrompt('ویرایش پیام', m.content, 'متن جدید پیام').then(function (t) { if (t && state.ws) state.ws.send(JSON.stringify({ type: 'edit-message', roomId: state.room, id: m.id, content: t })); }); });
+  if (m.edited || (Array.isArray(m.edits) && m.edits.length)) mk('تاریخچه ویرایش', 'history', function () { showEditHistory(m); });
+  if (m.from === state.me.username || (state.me && state.me.isAdmin)) mk('حذف', 'trash-2', function () { askDeleteScope().then(function (d) { if (d) sendDeleteMsg(m.id, d.forEveryone); }); }, true);
+  if (!(state.me && state.me.isAdmin)) mk('گزارش', 'shield', function () { reportMsg(m); });
+  sep();
+  mk('انتخاب', 'check-square', function () { toggleSelectMsg(m.id); });
 
-  el._anchor = (anchor && anchor.nodeType) ? anchor : null;
-  document.body.appendChild(el);
-  positionMsgCtx(el, el._anchor, pos);
-  applyIcons(el);
-  _ctxEl = el;
-  setTimeout(function() { var f = el.querySelector('.ctx-reac, .ctx-item'); if (f) f.focus(); }, 30);
-}
-function positionMsgCtx(el, anchorEl, pt) {
-  var pad = 8, vw = window.innerWidth, vh = window.innerHeight;
-  var isMobileCtx = el.classList.contains('mobile');
-  var pillH = isMobileCtx ? 56 : 0;
-  el.style.maxWidth = Math.max(180, vw - pad * 2) + 'px';
-  el.style.maxHeight = (vh - pad * 2) + 'px';
-  var mw = el.offsetWidth || 210, mh = (el.offsetHeight || 320) + pillH;
-  var topPad = pad + pillH;
-  var top, left;
-  if (pt && typeof pt.x === 'number' && typeof pt.y === 'number') {
-    /* میان لمس قرار می‌گیرد: ترجیحاً بالای انگشت، در صورت نبود جا پایین آن */
-    var gap = 6;
-    top = (pt.y - mh - gap >= topPad) ? pt.y - mh - gap : Math.max(topPad, pt.y + gap);
-    top = Math.min(top, vh - mh - pad);
-    left = Math.max(pad, Math.min(pt.x - Math.round(mw / 2), vw - mw - pad));
-  } else {
-    var r = anchorEl && anchorEl.isConnected ? anchorEl.getBoundingClientRect() : null;
-    if (!r || (r.width === 0 && r.height === 0)) {
-      top = Math.max(topPad, vh - mh - pad); left = pad;
-    } else {
-      top = r.bottom + pad;                       /* باز شدن زیر پیام ترجیح داده می‌شود */
-      if (top + mh + pad > vh) top = r.top - mh - pad; /* اگر جا نبود، بالای پیام */
-      top = Math.max(topPad, Math.min(top, vh - mh - pad));
-      left = Math.max(pad, Math.min(r.left, vw - mw - pad));
-      if (el.classList.contains('mobile') && anchorEl && anchorEl.closest && anchorEl.closest('.msg.mine')) {
-        left = Math.max(pad, Math.min(r.right - mw, vw - mw - pad));
-      }
-      if (r.left < pad || r.right > vw - pad) {       /* نزدیک لبه → به سمت داخل جابه‌جا شو */
-        var innerRight = vw - pad - mw;
-        var innerLeft = pad;
-        if (r.right - mw - pad >= innerLeft) left = Math.min(r.right - mw - pad, innerRight);
-        else left = innerLeft;
-      }
+  /* Reaction bar as the menu's prefix: first focus target, same glass surface. */
+  var rs = (m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) ? m.reactions : {};
+  var myReac = '';
+  for (var ek in rs) { var us = Array.isArray(rs[ek]) ? rs[ek] : []; if (us.indexOf(state.me.username) >= 0) { myReac = ek; break; } }
+  var prefix = document.createElement('div');
+  prefix.className = 'vx-menu-prefix';
+  var relabel = document.createElement('div');
+  relabel.className = 'vx-menu-relabel';
+  relabel.textContent = 'واکنش‌ها';
+  prefix.appendChild(relabel);
+  var reacBar = document.createElement('div');
+  reacBar.className = 'vx-menu-reacbar';
+  reacBar.setAttribute('role', 'toolbar');
+  reacBar.setAttribute('aria-label', 'واکنش‌های سریع');
+  REACTIONS.forEach(function (em) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vx-menu-reac';
+    b.textContent = em;
+    b.setAttribute('aria-pressed', em === myReac ? 'true' : 'false');
+    b.setAttribute('aria-label', 'واکنش با ' + (REACTION_LABELS[em] || em));
+    b.setAttribute('title', (em === myReac ? 'حذف واکنش ' : 'واکنش ') + (REACTION_LABELS[em] || em));
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); toggleReaction(m.id, em, state.room, m); closeMsgCtx(); });
+    reacBar.appendChild(b);
+  });
+  prefix.appendChild(reacBar);
+
+  if (isMobile()) items.push({ label: 'انصراف', cancel: true });
+
+  VXMenu.open({
+    id: 'msg-ctx',
+    anchor: (anchor && anchor.nodeType) ? anchor : null,
+    point: (pos && typeof pos.x === 'number') ? pos : null,
+    ariaLabel: 'عملیات پیام',
+    prefixNode: prefix,
+    items: items,
+    onClose: function () {
+      _ctxMsg = null;
+      if (_ctxMsgEl && _ctxMsgEl.classList) _ctxMsgEl.classList.remove('menu-open-target');
+      _ctxMsgEl = null;
     }
-  }
-  el.style.top = top + 'px'; el.style.left = left + 'px';
-}
-function bindCtxReposition() {
-  const msgs = $('messages');
-  if (msgs) msgs.addEventListener('scroll', () => { if (_ctxEl && _ctxEl.classList.contains('msg-ctx') && _ctxEl._anchor) requestAnimationFrame(() => { if (_ctxEl && _ctxEl._anchor && _ctxEl._anchor.isConnected) positionMsgCtx(_ctxEl, _ctxEl._anchor); }); }, { passive: true });
-  window.addEventListener('resize', () => { if (_ctxEl && _ctxEl.classList.contains('msg-ctx') && _ctxEl._anchor && _ctxEl._anchor.isConnected) positionMsgCtx(_ctxEl, _ctxEl._anchor); });
+  });
 }
 function swallowNextClick(ms) {
   const until = Date.now() + (ms || 300);
@@ -8148,7 +7975,7 @@ $('sel-delete').onclick = async (e) => {
 /* tap-to-toggle in selection mode (capture: صدای کلیک داخل پیام قبل از handler بچه‌ها) */
 $('messages').addEventListener('click', (e) => {
   if (!_selectMode) return;
-  if (e.target.closest('#sel-toolbar, .msg-actions, .reac, .reply-ref, a, button, input, textarea, select, .ctx-menu, .msg-ctx, .msg-sheet, .ctx-scrim, .emoji-pop')) return;
+  if (e.target.closest('#sel-toolbar, .msg-actions, .reac, .reply-ref, a, button, input, textarea, select, .vx-menu, .vx-menu-scrim, .emoji-pop')) return;
   const msgEl = e.target.closest('.msg'); if (!msgEl || !msgEl.dataset.id) return;
   e.preventDefault(); e.stopPropagation();
   toggleSelectMsg(msgEl.dataset.id);
@@ -8242,7 +8069,7 @@ function initMultiSelect() {
 /* ===================== LONG-PRESS (MOBILE) ===================== */
 let _lpTimer = null, _lpEl = null, _lpStart = null;
 function lpStart(e) {
-  if (e.target.closest('.msg-ctx, .msg-sheet, .ctx-scrim, .msg-actions, .reply-ref, .composer, .emoji-pop, input, textarea, button, a')) return;
+  if (e.target.closest('.vx-menu, .vx-menu-scrim, .msg-actions, .reply-ref, .composer, .emoji-pop, input, textarea, button, a')) return;
   const msg = e.target.closest('.msg');
   if (!msg) return;
   _lpEl = msg;
@@ -8290,33 +8117,23 @@ function openForward(idOrIds) {
   const isMulti = ids.length > 1;
   const m = isMulti ? null : (state.rooms[state.room] || {}).messages.find((x) => x.id === ids[0]);
   if (isMulti ? false : !m) return;
-  const isM = isMobile();
-  const pop = document.createElement('div');
-  let scrim = null;
-  if (isM) {
-    pop.className = 'msg-sheet'; pop.style.left = ''; pop.style.top = ''; pop.style.transform = '';
-    scrim = document.createElement('div'); scrim.className = 'ctx-scrim'; scrim.setAttribute('aria-hidden', 'true');
-    scrim.onclick = () => { pop.remove(); scrim.remove(); };
-    document.body.appendChild(scrim);
-  } else {
-    pop.className = 'ctx-menu'; pop.style.left = '50%'; pop.style.top = '120px'; pop.style.transform = 'translateX(50%)'; pop.style.minWidth = '240px';
-  }
-  pop.innerHTML = '<div class="ctx-title">ارسال به…</div>';
-  const closeFwd = () => { pop.remove(); if (scrim) scrim.remove(); };
-  allRoomIds().forEach((rid) => { const it = document.createElement('div'); it.className = 'ctx-item'; it.innerHTML = '<span>' + esc(roomTitle(rid)) + '</span>'; it.onclick = async () => {
-    const target = rid;
-    closeFwd();
-    if (isMulti) {
-      try {
-        const resp = await api('/api/forward', { method: 'POST', body: JSON.stringify({ sourceRoomId: state.room, messageIds: ids, destinationRoomId: target }) });
-        const d = await resp.json().catch(() => ({}));
-        if (d && d.ok) { toast(d.count + ' پیام فوروارد شد'); if (_selectMode) exitSelectMode(); }
-        else toast((d && d.error) || 'فوروارد ناموفق بود');
-      } catch (err) { toast('فوروارد ناموفق بود'); }
-    } else { await doForward(m, target); toast('فوروارد شد'); }
-  }; pop.appendChild(it); });
-  document.body.appendChild(pop);
-  setTimeout(() => document.addEventListener('click', function h(e) { if (!pop.contains(e.target)) { document.removeEventListener('click', h); closeFwd(); } }), 50);
+  const items = allRoomIds().map((rid) => ({
+    id: 'fwd-' + rid,
+    icon: rid.startsWith('group:') ? 'users' : 'message-circle',
+    label: roomTitle(rid),
+    onSelect: async () => {
+      if (isMulti) {
+        try {
+          const resp = await api('/api/forward', { method: 'POST', body: JSON.stringify({ sourceRoomId: state.room, messageIds: ids, destinationRoomId: rid }) });
+          const d = await resp.json().catch(() => ({}));
+          if (d && d.ok) { toast(d.count + ' پیام فوروارد شد'); if (_selectMode) exitSelectMode(); }
+          else toast((d && d.error) || 'فوروارد ناموفق بود');
+        } catch (err) { toast('فوروارد ناموفق بود'); }
+      } else { await doForward(m, rid); toast('فوروارد شد'); }
+    },
+  }));
+  items.push({ id: 'cancel', label: 'انصراف', cancel: true });
+  VXMenu.open({ id: 'forward', ariaLabel: 'ارسال به…', headerHTML: '<div class="vx-menu-head-tx"><div class="vx-menu-head-nm">ارسال به…</div></div>', items: items });
 }
 async function doForward(m, toRoomId) {
   const user = state.users.find((u) => u.username === m.from) || { displayName: m.fromName || m.from };
@@ -8332,7 +8149,7 @@ async function doForward(m, toRoomId) {
 }
 /* ===================== REPLY GESTURE — swipe-right to reply ===================== */
 let _rg = null, _rgT = null;
-const REPLY_IGNORE = '.msg-actions, .reply-ref, .reac, .ctx-menu, .msg-ctx, .msg-sheet, .ctx-scrim, .emoji-pop, .composer, input, textarea, button, a, select, .react-pop';
+const REPLY_IGNORE = '.msg-actions, .reply-ref, .reac, .vx-menu, .vx-menu-scrim, .emoji-pop, .composer, input, textarea, button, a, select, .react-pop';
 function replyGrab(e, isTouch) {
   if (_rg || _rgT || _ctxEl) return;
   if (!state.room) return;
@@ -9198,27 +9015,11 @@ function sendDeleteMsg(id, forEveryone) {
 }
 /* NEW MENU */
 function openNewMenu(anchor) {
-  // اگر باز است، ببند (تاگل) و جلوگیری از چند منوی روی‌هم
-  const opened = document.querySelectorAll('.ctx-menu');
-  if (opened.length) { opened.forEach((n) => n.remove()); return; }
-  const pop = document.createElement('div'); pop.className = 'ctx-menu anchored';
-  const src = anchor || $('cl-new');
-  if (src && typeof src.getBoundingClientRect === 'function') {
-    const btn = src.getBoundingClientRect();
-    const mw = 210, mh = 170;
-    let left = btn.left, top = btn.bottom + 6;
-    if (left + mw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - mw - 8);
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, btn.top - mh - 6);
-    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = Math.max(8, top) + 'px';
-  } else {
-    pop.style.left = '50%'; pop.style.top = '50%'; pop.style.transform = 'translate(-50%,-50%)';
-  }
-  const mk = (t, icn, fn) => { const r = document.createElement('div'); r.className = 'ctx-item'; r.innerHTML = ic(icn) + '<span>' + t + '</span>'; r.onclick = () => { fn(); pop.remove(); }; pop.appendChild(r); };
-  mk('چت خصوصی جدید', 'user-plus', startDM); mk('گروه جدید', 'users', () => startGroup()); mk('کانال جدید', 'megaphone', () => startGroup(true));
-  pop.addEventListener('click', (e) => e.stopPropagation());
-  const close = (e) => { if (e && !pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
-  document.body.appendChild(pop);
-  setTimeout(() => document.addEventListener('click', close), 0);
+  vxMenu(anchor || $('cl-new'), [
+    { id: 'dm', icon: 'user-plus', label: 'چت خصوصی جدید', onSelect: startDM },
+    { id: 'group', icon: 'users', label: 'گروه جدید', onSelect: () => startGroup() },
+    { id: 'channel', icon: 'megaphone', label: 'کانال جدید', onSelect: () => startGroup(true) },
+  ], 'چت جدید');
 }
 async function startDM() { const who = await uPrompt('نام کاربری مقابل (مثلاً ali):'); if (!who) return; let other = (who + '').replace('@', '').trim(); if (!other) return; if (other.toLowerCase() === state.me.username.toLowerCase()) { toast('با خودت نمیتونی چت کنی!'); return; } if (other !== BOT_USERNAME && !state.me.isAdmin && !getContacts()[other]) { try { const r = await api('/api/users/exists/' + encodeURIComponent(other)); if (r.status === 404) { toast('چنین کاربری ثبت نشده'); return; } if (r.ok) { const j = await r.json(); other = j.username || other; } } catch (e) { } } const rid = 'dm:' + [state.me.username, other].sort().join('|'); if (state.me.isAdmin || getContacts()[other] || other === BOT_USERNAME) { openRoom(rid); } else { const c = getContacts(); const cu = (state.users || []).find((u) => u.username === other); c[other] = (cu && cu.displayName) || other; saveContacts(c); openRoom(rid); } }
 function openDM(other) {
@@ -9312,18 +9113,18 @@ function renderContacts(wrap) {
       const u = it.dataset.u;
       const open = () => openDM(u);
       it.onclick = (e) => { if (e.target.closest('[data-act]')) return; open(); };
-      it.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); open(); } else if (e.key === 'ContextMenu') { e.preventDefault(); contactActionSheet(u); } };
+      it.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); open(); } else if (e.key === 'ContextMenu') { e.preventDefault(); contactActionSheet(u, it); } };
       /* Long-press / right-click keeps admin + profile actions available without
          putting buttons on every row (Telegram rows are plain). */
       let lp = null, moved = false;
       it.addEventListener('pointerdown', (e) => {
         if (e.button === 2) return;
         moved = false;
-        lp = setTimeout(() => { lp = null; if (!moved) contactActionSheet(u); }, 520);
+        lp = setTimeout(() => { lp = null; if (!moved) contactActionSheet(u, it); }, 520);
       });
       it.addEventListener('pointermove', () => { moved = true; if (lp) { clearTimeout(lp); lp = null; } });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => it.addEventListener(ev, () => { if (lp) { clearTimeout(lp); lp = null; } }));
-      it.addEventListener('contextmenu', (e) => { e.preventDefault(); if (lp) { clearTimeout(lp); lp = null; } contactActionSheet(u); });
+      it.addEventListener('contextmenu', (e) => { e.preventDefault(); if (lp) { clearTimeout(lp); lp = null; } contactActionSheet(u, it); });
     });
     applyIcons(listEl);
   };
@@ -9371,28 +9172,32 @@ function renderContacts(wrap) {
   draw(list);
   luc();
 }
-function contactActionSheet(username) {
+function contactActionSheet(username, anchor) {
   const u = (state.users || []).find((x) => x.username === username) || { username: username, displayName: getContacts()[username] || username };
-  const existing = document.getElementById('ct-action-sheet'); if (existing) existing.remove();
-  const m = document.createElement('div'); m.id = 'ct-action-sheet'; m.className = 'tg-sheet-backdrop';
   const admin = state.me && state.me.isAdmin;
-  m.innerHTML = '<div class="tg-sheet" role="dialog" aria-modal="true" aria-label="' + escAttr(u.displayName || username) + '">'
-    + '<div class="tg-sheet-head">' + avatarEl(u, 'md').outerHTML + '<div class="ci-body"><div class="ci-name">' + esc(u.displayName || username) + '</div><div class="ci-sub">@' + esc(username) + '</div></div></div>'
-    + '<button type="button" class="tg-sheet-row" data-act="chat">' + ic('message-circle') + '<span>ارسال پیام</span></button>'
-    + '<button type="button" class="tg-sheet-row" data-act="profile">' + ic('user') + '<span>مشاهده پروفایل</span></button>'
-    + (admin && username !== state.me.username ? '<button type="button" class="tg-sheet-row danger" data-act="ban">' + ic('user-x') + '<span>' + (u.banned ? 'رفع مسدودی' : 'مسدودسازی') + '</span></button>' : '')
-    + '<button type="button" class="tg-sheet-row ghost" data-act="cancel"><span>انصراف</span></button>'
-    + '</div>';
-  document.body.appendChild(m);
-  applyIcons(m);
-  const close = () => m.remove();
-  m.onclick = (e) => { if (e.target === m) close(); };
-  const hit = (e) => e.target.closest('[data-act]');
-  m.querySelector('[data-act="chat"]').onclick = () => { close(); openDM(username); };
-  m.querySelector('[data-act="profile"]').onclick = () => { close(); openProfile(username); };
-  const ban = m.querySelector('[data-act="ban"]');
-  if (ban) ban.onclick = async () => { close(); await api('/api/admin/ban', { method: 'POST', body: JSON.stringify({ username: username, banned: !u.banned }) }); toast('انجام شد'); renderView('contacts'); };
-  m.querySelector('[data-act="cancel"]').onclick = close;
+  const items = [
+    { id: 'chat', icon: 'message-circle', label: 'ارسال پیام', onSelect: () => openDM(username) },
+    { id: 'profile', icon: 'user', label: 'مشاهده پروفایل', onSelect: () => openProfile(username) },
+  ];
+  if (admin && username !== state.me.username) {
+    items.push({
+      id: 'ban', icon: 'user-x', label: u.banned ? 'رفع مسدودی' : 'مسدودسازی', danger: true, separatorBefore: true,
+      onSelect: async () => {
+        await api('/api/admin/ban', { method: 'POST', body: JSON.stringify({ username: username, banned: !u.banned }) });
+        toast('انجام شد');
+        renderView('contacts');
+      },
+    });
+  }
+  items.push({ id: 'cancel', label: 'انصراف', cancel: true });
+  VXMenu.open({
+    anchor: anchor || null,
+    ariaLabel: escAttr(u.displayName || username),
+    headerHTML: avatarEl(u, 'md').outerHTML
+      + '<div class="vx-menu-head-tx"><div class="vx-menu-head-nm">' + esc(u.displayName || username) + '</div>'
+      + '<div class="vx-menu-head-sub">@' + esc(username) + '</div></div>',
+    items: items,
+  });
 }
 function showRecentCalls() {
   const existing = document.getElementById('ct-calls-sheet'); if (existing) existing.remove();
@@ -9740,7 +9545,7 @@ function renderOwnProfile() {
   applyIcons(viewHost);
   bindLongPressCopy(viewHost, '.prof-info-row');
   viewHost.querySelector('[data-act="back"]').onclick = () => profileGoBack();
-  viewHost.querySelectorAll('[data-act="more"]').forEach((b) => { b.onclick = () => openOwnProfileMenu(); });
+  viewHost.querySelectorAll('[data-act="more"]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openOwnProfileMenu(b); }; });
   viewHost.querySelector('[data-act="message"]').onclick = () => { switchNav('saved'); };
   viewHost.querySelector('[data-act="call"]').onclick = () => toast('برای تماس صوتی یک گفتگوی خصوصی را باز کنید');
   viewHost.querySelector('[data-act="phone"]').onclick = () => openProfileEditField('#pe-phone');
@@ -9783,28 +9588,15 @@ function renderOwnProfile() {
   luc();
   if (pillEl) requestAnimationFrame(() => syncPillIndicator(true));
 }
-function openOwnProfileMenu() {
-  const existing = document.getElementById('prof-menu'); if (existing) existing.remove();
-  const m = document.createElement('div'); m.id = 'prof-menu'; m.className = 'tg-sheet-backdrop';
-  m.innerHTML = '<div class="tg-sheet" role="dialog" aria-modal="true" aria-label="تنظیمات پروفایل">'
-    + '<div class="tg-sheet-title">پروفایل من</div>'
-    + '<button type="button" class="tg-sheet-row" data-act="rename">' + ic('edit-3') + '<span>تغییر نام نمایشی</span></button>'
-    + '<button type="button" class="tg-sheet-row" data-act="settings">' + ic('edit-3') + '<span>ویرایش پروفایل</span></button>'
-    + '<button type="button" class="tg-sheet-row" data-act="photo">' + ic('camera') + '<span>تغییر عکس پروفایل</span></button>'
-    + '<button type="button" class="tg-sheet-row" data-act="bg">' + ic('image') + '<span>تغییر پس‌زمینه</span></button>'
-    + '<button type="button" class="tg-sheet-row" data-act="pin">' + ic('lock') + '<span>' + (pinIsSet() ? 'غیرفعال کردن PIN' : 'قفل PIN') + '</span></button>'
-    + '<button type="button" class="tg-sheet-row ghost" data-act="cancel"><span>انصراف</span></button>'
-    + '</div>';
-  document.body.appendChild(m);
-  applyIcons(m);
-  const close = () => m.remove();
-  m.onclick = (e) => { if (e.target === m) close(); };
-  m.querySelector('[data-act="rename"]').onclick = () => { close(); promptRename(); };
-  m.querySelector('[data-act="settings"]').onclick = () => { close(); openProfileEditField(null); };
-  m.querySelector('[data-act="photo"]').onclick = () => { close(); const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'avatar'; pf.click(); } };
-  m.querySelector('[data-act="bg"]').onclick = () => { close(); const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'bg'; pf.click(); } };
-  m.querySelector('[data-act="pin"]').onclick = () => { close(); if (pinIsSet()) { localStorage.removeItem(PIN_LS); toast('PIN غیرفعال شد'); } else pinShow('set'); };
-  m.querySelector('[data-act="cancel"]').onclick = close;
+function openOwnProfileMenu(anchor) {
+  vxMenu(anchor || null, [
+    { id: 'rename', icon: 'edit-3', label: 'تغییر نام نمایشی', onSelect: promptRename },
+    { id: 'settings', icon: 'edit-3', label: 'ویرایش پروفایل', onSelect: () => openProfileEditField(null) },
+    { id: 'photo', icon: 'camera', label: 'تغییر عکس پروفایل', separatorBefore: true, onSelect: () => { const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'avatar'; pf.click(); } } },
+    { id: 'bg', icon: 'image', label: 'تغییر پس‌زمینه', onSelect: () => { const pf = viewHost.querySelector('#prof-file'); if (pf) { pf.dataset.target = 'bg'; pf.click(); } } },
+    { id: 'pin', icon: 'lock', label: pinIsSet() ? 'غیرفعال کردن PIN' : 'قفل PIN', separatorBefore: true, onSelect: () => { if (pinIsSet()) { localStorage.removeItem(PIN_LS); toast('PIN غیرفعال شد'); } else pinShow('set'); } },
+    { id: 'cancel', label: 'انصراف', cancel: true },
+  ], 'تنظیمات پروفایل');
 }
 
 /* Long-press (or right-click) an info row to copy its value, with a small
@@ -11413,98 +11205,24 @@ async function renderPasswordPage(body) {
 let _avLastFocus = null;
 let _avKeyHandler = null;
 let _avAfterChange = null; // optional callback to refresh the calling view
-function _avPop() { return $('av-pop'); }
-function _avBackdrop() { return $('av-backdrop'); }
-function _avOpen() { const p = _avPop(); return !!(p && !p.classList.contains('hidden') && p.classList.contains('open')); }
+function _avOpen() { return !!(window.VXMenu && VXMenu.isOpen && VXMenu.isOpen('avatar')); }
 function closeAvatarMenu(opts) {
   opts = opts || {};
-  const pop = _avPop(), bd = _avBackdrop();
-  if (_avKeyHandler) { document.removeEventListener('keydown', _avKeyHandler, true); _avKeyHandler = null; }
-  if (pop) {
-    pop.classList.remove('open');
-    setTimeout(() => { if (!_avOpen()) { pop.classList.add('hidden'); pop.innerHTML = ''; pop.style.left = pop.style.right = pop.style.top = pop.style.bottom = pop.style.transformOrigin = ''; pop.classList.remove('mobile-sheet'); pop.dataset.filled = ''; } }, opts.immediate ? 0 : 160);
-  }
-  if (bd) { bd.classList.remove('open'); setTimeout(() => { if (!_avOpen()) bd.classList.add('hidden'); }, 160); }
-  const focusBack = !opts.noFocusReturn && _avLastFocus && typeof _avLastFocus.focus === 'function' ? _avLastFocus : null;
-  _avLastFocus = null;
-  if (focusBack) { try { focusBack.focus({ preventScroll: true }); } catch (e) { try { focusBack.focus(); } catch (e2) {} } }
-}
-function positionAvatarPop(anchor) {
-  const pop = _avPop(); if (!pop || !anchor || pop.classList.contains('mobile-sheet')) return;
-  const r = anchor.getBoundingClientRect();
-  const w = pop.offsetWidth || 210, h = pop.offsetHeight || 150, gap = 10;
-  const rtl = document.documentElement.dir === 'rtl' || getComputedStyle(document.documentElement).direction === 'rtl';
-  let left = rtl ? (r.right - w) : r.left;
-  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
-  let top = r.bottom + gap, originY = 'top';
-  if (top + h > window.innerHeight - 8) { top = Math.max(8, r.top - h - gap); originY = 'bottom'; }
-  pop.style.left = Math.round(left) + 'px';
-  pop.style.top = Math.round(top) + 'px';
-  pop.style.right = pop.style.bottom = 'auto';
-  pop.style.transformOrigin = (rtl ? 'right ' : 'left ') + originY;
+  try { if (window.VXMenu && VXMenu.isOpen && VXMenu.isOpen('avatar')) VXMenu.close(opts.immediate ? 'avatar-immediate' : 'avatar'); } catch (e) {}
+  _avLastFocus = opts.noFocusReturn ? null : _avLastFocus;
 }
 function openAvatarMenu(anchor, afterChange) {
-  const pop = _avPop(); if (!pop) return;
-  if (_avOpen()) { closeAvatarMenu({ immediate: true, noFocusReturn: true }); }
   _avLastFocus = anchor || document.activeElement;
   _avAfterChange = typeof afterChange === 'function' ? afterChange : null;
   const me = state.me || {};
   const hasPhoto = !!me.avatar;
-  const sheet = (window.innerWidth < 720);
-  const items = [{ act: 'new', icon: 'upload', label: 'انتخاب عکس جدید' }];
-  if (hasPhoto) { items.push({ act: 'view', icon: 'eye', label: 'مشاهده عکس' }); items.push({ act: 'remove', icon: 'trash-2', label: 'حذف عکس', danger: true }); }
-  pop.className = 'attach-pop av-pop hidden' + (sheet ? ' mobile-sheet' : '');
-  pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'عکس پروفایل');
-  pop.innerHTML = (sheet ? '<div class="attach-sheet-handle" aria-hidden="true"></div>' : '')
-    + '<div class="attach-options" role="none">'
-    + items.map((it) => '<button type="button" class="attach-option' + (it.danger ? ' danger' : '') + '" role="menuitem" data-act="' + it.act + '"><i data-lucide="' + it.icon + '" class="icon"></i><span>' + it.label + '</span></button>').join('')
-    + '</div>';
-  const bd = _avBackdrop();
-  if (sheet) { if (bd) { bd.classList.remove('hidden'); bd.classList.add('open'); } }
-  else if (bd) { bd.classList.remove('open'); bd.classList.add('hidden'); }
-  applyIcons(pop);
-  pop.querySelectorAll('[data-act]').forEach((btn) => {
-    btn.onclick = () => {
-      const act = btn.dataset.act;
-      closeAvatarMenu({ noFocusReturn: true });
-      if (act === 'new') avPickFile();
-      else if (act === 'view') avViewPhoto();
-      else if (act === 'remove') avConfirmRemove();
-    };
-  });
-  pop.classList.remove('hidden');
-  requestAnimationFrame(() => {
-    pop.classList.add('open');
-    if (!sheet) positionAvatarPop(anchor);
-    const first = pop.querySelector('[role="menuitem"]'); if (first) { try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} } }
-  });
-  setupAvSheetDrag(pop);
-  _avKeyHandler = (e) => {
-    if (!_avOpen()) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAvatarMenu(); return; }
-    const its = Array.from(pop.querySelectorAll('[role="menuitem"]')); if (!its.length) return;
-    const idx = its.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') {
-      e.preventDefault();
-      const dir = (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1;
-      its[(idx + dir + its.length) % its.length].focus();
-    } else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }
-    else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }
-    else if (e.key === 'Enter' || e.key === ' ') { if (idx >= 0) { e.preventDefault(); its[idx].click(); } }
-  };
-  document.addEventListener('keydown', _avKeyHandler, true);
-}
-function setupAvSheetDrag(pop) {
-  if (!pop || !pop.classList.contains('mobile-sheet')) return;
-  let sy = 0, dy = 0, dragging = false;
-  const handle = pop.querySelector('.attach-sheet-handle') || pop;
-  const start = (e) => { if (!_avOpen()) return; if (e.touches && e.touches.length !== 1) return; sy = e.touches ? e.touches[0].clientY : e.clientY; dy = 0; dragging = true; pop.style.transition = 'none'; };
-  const move = (e) => { if (!dragging) return; const y = e.touches ? e.touches[0].clientY : e.clientY; dy = Math.max(0, y - sy); if (dy > 0) pop.style.transform = 'translateY(' + dy + 'px)'; };
-  const end = () => { if (!dragging) return; dragging = false; pop.style.transition = ''; if (dy > 80) closeAvatarMenu(); else pop.style.transform = ''; dy = 0; };
-  handle.addEventListener('touchstart', start, { passive: true });
-  handle.addEventListener('touchmove', move, { passive: true });
-  handle.addEventListener('touchend', end, { passive: true });
-  handle.addEventListener('touchcancel', end, { passive: true });
+  const items = [{ id: 'new', icon: 'upload', label: 'انتخاب عکس جدید', onSelect: avPickFile }];
+  if (hasPhoto) {
+    items.push({ id: 'view', icon: 'eye', label: 'مشاهده عکس', onSelect: avViewPhoto });
+    items.push({ id: 'remove', icon: 'trash-2', label: 'حذف عکس', danger: true, onSelect: avConfirmRemove });
+  }
+  items.push({ id: 'cancel', label: 'انصراف', cancel: true });
+  VXMenu.open({ id: 'avatar', anchor: anchor || null, ariaLabel: 'عکس پروفایل', items: items });
 }
 function avPickFile() {
   const inp = $('avatar-input');
@@ -11629,19 +11347,9 @@ function bindAvatarDropPaste(el) {
   el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('drag-over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) avHandleIncomingFile(f); });
 }
 
-// avatar menu wiring: backdrop, outside click, resize, paste-on-avatar
+// avatar menu: paste-on-avatar and close-on-resize only — the menu itself is
+// VXMenu, which owns outside click, Esc and focus.
 (function initAvatarMenuWiring(){
-  const bd = $('av-backdrop');
-  const closeOnBackdrop = (e) => { if (e) e.stopPropagation(); if (_avOpen()) closeAvatarMenu(); };
-  if (bd) { bd.addEventListener('click', closeOnBackdrop); bd.addEventListener('pointerdown', closeOnBackdrop); }
-  document.addEventListener('click', (e) => {
-    if (!_avOpen()) return;
-    const pop = _avPop();
-    if (pop && pop.contains(e.target)) return;
-    if (bd && bd.contains(e.target)) return;
-    if (e.target.closest && e.target.closest('#pe-avatar-btn, #set-hero-avatar')) return;
-    closeAvatarMenu();
-  });
   window.addEventListener('resize', () => { if (_avOpen()) closeAvatarMenu({ immediate: true, noFocusReturn: true }); });
   // Paste an image directly onto the profile editor avatar (when it is visible).
   document.addEventListener('paste', (e) => {
@@ -12843,7 +12551,7 @@ function applyEffect(eff, color) {
 
 /* INIT */
 function closeAllOverlays() {
-  if (document.querySelector('.msg-sheet, .msg-ctx, .ctx-scrim')) { closeMsgCtx(); closeCtxMenus(); return true; }
+  if (window.VXMenu && VXMenu.isOpen && VXMenu.isOpen()) { VXMenu.close('overlay'); return true; }
   if ($('emoji-pop') && !$('emoji-pop').classList.contains('hidden')) { $('emoji-pop').classList.add('hidden'); return true; }
   return false;
 }
@@ -12851,16 +12559,7 @@ window.addEventListener('keydown', (e) => {
   if (_selectMode) {
     if (e.key === 'Escape') { exitSelectMode(); e.preventDefault(); e.stopPropagation(); return; }
   }
-  const inField = ['INPUT', 'TEXTAREA'].includes((document.activeElement && document.activeElement.tagName) || '');
   if (e.key === 'Escape') { if (closeAllOverlays()) { e.preventDefault(); e.stopPropagation(); } }
-  if (_ctxEl && !inField) {
-    var items = _ctxEl.querySelectorAll('.ctx-reac, .ctx-item');
-    var cur = document.activeElement;
-    var idx = Array.prototype.indexOf.call(items, cur);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cur.click(); }
-  }
 }, true);
 document.addEventListener('contextmenu', (e) => {
   const chatItem = e.target.closest('.chat-item');
@@ -12873,9 +12572,11 @@ document.addEventListener('contextmenu', (e) => {
     var m = (state.rooms[state.room] || {}).messages.find(x => x.id === msgId);
     if (m) openMsgCtx(m, msgWrap.querySelector('.bubble') || msgWrap, { x: e.clientX, y: e.clientY });
   }
-  else { closeMsgCtx(); closeCtxMenus(); }
+  /* Any other target: VXMenu already closed itself on the preceding
+     pointerdown, so nothing else has to happen here. */
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('.ctx-menu, .reac-pop, .msg-ctx, .msg-sheet, .ctx-scrim, .sheet-scrim')) { closeMsgCtx(); closeCtxMenus(); } });
+/* Outside-click closing lives in VXMenu (pointerdown, anchor-aware): a click
+   listener here would close the menu opened by that very click. */
 
 /* ═══════════ BACK BUTTON / in-app navigation (Android & mobile browsers) ═══════════ */
 const isCapacitor = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -14163,7 +13864,6 @@ function vxInitPalette() {
 
 (async function init() {
   try {
-    bindCtxReposition();
     initMultiSelect();
     vxInitResize();
     vxInitPalette();    var _tNow = null; try { _tNow = localStorage.getItem('ft_token'); } catch(e){} var tokenNow = _tNow || state.token; if (tokenNow) state.token = tokenNow; if (state.token) {

@@ -1,0 +1,286 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VXMenu — the one menu / sheet surface (Phase 2)
+
+   Desktop (>= 700px): popover anchored to its trigger, flips above when the
+   space below is short, clamped to the viewport, scaled in from the anchor.
+   Mobile  (<  700px): bottom sheet with a grabber and a 28px top radius.
+
+   Every colour/radius/blur comes from public/tg/tokens.css (L3 ladder).
+   No per-item borders: hairline separators only.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.vx-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-dropdown) - 1);
+  background: var(--vx-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: vx-scrim-in 160ms var(--ease, ease-out);
+}
+.vx-menu-scrim.is-out { animation: vx-scrim-out 120ms var(--ease, ease-in) forwards; }
+
+.vx-menu {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: var(--vx-menu-w);
+  max-inline-size: calc(100vw - 16px);
+  max-block-size: var(--vx-menu-max);
+  padding: var(--vx-menu-pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--tg-text);
+  background: var(--vx-l3);
+  border: 1px solid var(--vx-hairline);
+  border-radius: var(--vx-r-menu);
+  box-shadow:
+    0 24px 60px var(--vx-p-000000-a55),
+    0 8px 20px var(--vx-p-000000-a35),
+    inset 0 1px 0 var(--vx-l3-highlight);
+  -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+  backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+  opacity: 0;
+  transform: scale(.96);
+  transition:
+    opacity 140ms var(--ease, ease-out),
+    transform 140ms cubic-bezier(.2, .9, .3, 1);
+  scrollbar-width: none;
+}
+.vx-menu::-webkit-scrollbar { width: 0; height: 0; }
+.vx-menu.is-in { opacity: 1; transform: none; }
+.vx-menu.is-out { transition-duration: 110ms; opacity: 0; transform: scale(.98); }
+/* The panel is a programmatic focus target for the trap; the ring belongs to
+   the row that actually holds focus, never to the whole surface. */
+.vx-menu:focus,
+.vx-menu:focus-visible { outline: none; }
+
+/* ── mobile: bottom sheet ─────────────────────────────────────────────── */
+.vx-menu.vx-menu-sheet {
+  inset-block-start: auto;
+  inset-block-end: 0;
+  inset-inline: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: var(--vx-sheet-max);
+  border-radius: var(--vx-r-sheet-top) var(--vx-r-sheet-top) 0 0;
+  border-block-end: 0;
+  padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+  transform: translateY(14px);
+}
+.vx-menu.vx-menu-sheet.is-in { transform: none; }
+.vx-menu.vx-menu-sheet.is-out { transform: translateY(100%); opacity: 1; }
+.vx-menu.vx-menu-sheet::before {
+  content: "";
+  flex: none;
+  inline-size: 36px;
+  block-size: 4px;
+  margin: 2px auto 8px;
+  border-radius: var(--vx-r-chrome);
+  background: color-mix(in srgb, var(--tg-text) 22%, transparent);
+}
+
+/* ── header (identity rows for contact/profile menus) ─────────────────── */
+.vx-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 8px 12px 10px;
+}
+.vx-menu-head .av { flex: none; }
+.vx-menu-head .vx-menu-head-tx { min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+.vx-menu-head .vx-menu-head-nm {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vx-menu-head .vx-menu-head-sub {
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--tg-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── items ────────────────────────────────────────────────────────────── */
+.vx-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: var(--vx-menu-item-h);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--vx-r-row);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 120ms var(--ease, ease-out);
+}
+.vx-menu-item:focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: -2px;
+}
+.vx-menu-item .vx-menu-ic {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--tg-text-2);
+}
+.vx-menu-item .vx-menu-ic .icon,
+.vx-menu-item .vx-menu-ic svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.vx-menu-item .vx-menu-lb {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  text-align: start;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vx-menu-item:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent); }
+}
+.vx-menu-item:active { background: color-mix(in srgb, var(--tg-text) 12%, transparent); }
+.vx-menu-item[aria-disabled="true"],
+.vx-menu-item:disabled { opacity: .45; pointer-events: none; }
+.vx-menu-item[aria-checked="true"] { color: var(--tg-accent); }
+.vx-menu-item[aria-checked="true"] .vx-menu-ic { color: var(--tg-accent); }
+
+.vx-menu-item.is-danger,
+.vx-menu-item.is-danger .vx-menu-ic { color: var(--tg-destructive); }@media (hover: hover) and (pointer: fine) {
+  .vx-menu-item.is-danger:hover { background: color-mix(in srgb, var(--tg-destructive) 14%, transparent); }
+}
+.vx-menu-item.is-danger:active { background: color-mix(in srgb, var(--tg-destructive) 20%, transparent); }
+
+/* The sheet's dismiss row is a plain centred label, like an action sheet. */
+.vx-menu-item.vx-menu-cancel {
+  justify-content: center;
+  margin-block-start: 4px;
+  border-block-start: 1px solid var(--vx-hairline);
+  border-radius: 0 0 var(--vx-r-row) var(--vx-r-row);
+  font-weight: 600;
+}
+.vx-menu-item.vx-menu-cancel .vx-menu-ic { display: none; }
+
+/* ── expandable groups (folder / submenu children) ───────────────────── */
+.vx-menu-group { display: flex; flex-direction: column; }
+.vx-menu-caret {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--tg-text-2);
+  transition: transform 160ms var(--ease, ease-out);
+}
+.vx-menu-caret .icon,
+.vx-menu-caret svg { inline-size: 18px; block-size: 18px; }
+[dir="rtl"] .vx-menu-caret { transform: none; }
+.vx-menu-group.is-expanded .vx-menu-caret { transform: rotate(-90deg); }
+[dir="rtl"] .vx-menu-group.is-expanded .vx-menu-caret { transform: rotate(90deg); }
+.vx-menu-sub {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 2px 4px;
+  padding-inline-start: 12px;
+}
+.vx-menu-group.is-expanded .vx-menu-sub { display: flex; }
+.vx-menu-subitem { min-block-size: 40px; padding-inline-start: 40px; }
+.vx-menu-subitem .vx-menu-ic { inline-size: 18px; block-size: 18px; }
+
+/* ── hairline separator (never a per-item border) ─────────────────────── */
+.vx-menu-sep {
+  flex: none;
+  block-size: 1px;
+  margin: 6px 10px;
+  background: var(--vx-hairline);
+}
+
+/* ── reaction bar (message context menu) ──────────────────────────────── */
+.vx-menu-prefix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 2px 4px;
+}
+.vx-menu-prefix .vx-menu-relabel {
+  padding-inline: 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--tg-text-2);
+}
+.vx-menu-reacbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 6px;
+}
+.vx-menu-reac {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  inline-size: auto;
+  block-size: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vx-r-chrome);
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms var(--ease, ease-out), transform 120ms var(--ease, ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vx-menu-reac:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent); }
+}
+.vx-menu-reac:active { transform: scale(.9); }
+.vx-menu-reac[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tg-accent) 20%, transparent);
+}
+.vx-menu-reac:focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: -2px;
+}
+
+/* ── accent gradient: only the primary item of a menu may use it ──────── */
+.vx-menu-item.is-primary {
+  background: var(--vx-accent-grad);
+  color: var(--tg-accent-text);
+  font-weight: 600;
+}
+.vx-menu-item.is-primary .vx-menu-ic { color: inherit; }
+.vx-menu-item.is-primary:focus-visible { outline-color: var(--tg-text); }
+
+@keyframes vx-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vx-scrim-out { from { opacity: 1; } to { opacity: 0; } }
+
+[data-motion="reduced"] .vx-menu,
+[data-motion="reduced"] .vx-menu-scrim {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-menu, .vx-menu-scrim { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  .vx-menu.is-in, .vx-menu.vx-menu-sheet.is-in { transform: none !important; }
+}

@@ -221,9 +221,7 @@ html[dir="ltr"] .msg:not(.mine) { transform-origin: bottom left; }
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
 }
-.attach-pop.mobile-sheet,
-.tg-sheet.show,
-.vxm-full.show { animation: tgmSheetIn .32s var(--tgm-spring); }
+.tg-sheet.show,.vxm-full.show { animation: tgmSheetIn .32s var(--tgm-spring); }
 
 @keyframes tgmScreenIn { from { transform: translateX(30%); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes tgmScreenInRtl { from { transform: translateX(-100%); } to { transform: none; } }
@@ -234,11 +232,9 @@ html[dir="ltr"] .msg:not(.mine) { transform-origin: bottom left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .msg, .attach-pop.mobile-sheet, .tg-sheet.show, .vxm-full.show, #conversation.chat-open { animation: none !important; }
+  .msg,.tg-sheet.show,.vxm-full.show,#conversation.chat-open { animation: none !important; }
 }
-html[data-motion="reduced"] .msg,
-html[data-motion="reduced"] .attach-pop.mobile-sheet,
-html[data-motion="reduced"] #conversation.chat-open { animation: none !important; }
+html[data-motion="reduced"] .msg,html[data-motion="reduced"] #conversation.chat-open { animation: none !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    4. Bottom pill nav — Telegram tab metrics and the brand unread badge
@@ -1254,25 +1250,6 @@ body.keyboard-open #composer {
   text-align: center;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   14. Attach sheet, formatting bar and voice recording (Phase F)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* F1. Sheet surface and grip. */
-.attach-pop.mobile-sheet {
-  background: var(--vx-p-1c212b-a97) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  backdrop-filter: blur(24px) !important;
-  border-radius: var(--tg-r-12) var(--tg-r-12) 0 0 !important;
-}
-.attach-pop.mobile-sheet .attach-sheet-handle {
-  width: 36px !important;
-  height: 4px !important;
-  margin: 8px auto 0 !important;
-  border-radius: var(--tg-r-2) !important;
-  background: var(--vx-p-ffffff-a25) !important;
-}
-
 /* F2. Formatting toolbar above the composer selection. */
 .fmt-toolbar {
   position: fixed;
@@ -1481,11 +1458,7 @@ html[data-theme="night"] #chat-list-column { color: var(--vx-p-ffffff); }
 html[data-theme="night"] #chat-list-column,
 html[data-theme="night"] #conversation,
 html[data-theme="night"] .settings-main,
-html[data-theme="night"] .attach-pop,
-html[data-theme="night"] .vxm-full,
-html[data-theme="night"] .ctx-menu,
-html[data-theme="night"] .msg-ctx,
-html[data-theme="night"] .msg-sheet {
+html[data-theme="night"] .vxm-full {
   font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
 }
 
@@ -1835,17 +1808,7 @@ html[data-theme="night"] .scroll-fab .sf-badge {
 }
 
 /* ── Context menu ──────────────────────────────────────────────────────── */
-html[data-theme="night"] .ctx-menu,
-html[data-theme="night"] .msg-ctx {
-  background: var(--vx-p-252525-a78) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  color: var(--vx-p-ffffff) !important;
-  border-radius: 13px !important;
-}
-html[data-theme="night"] .ctx-item { color: var(--vx-p-ffffff) !important; }
-html[data-theme="night"] .ctx-item + .ctx-item { border-top: 1px solid var(--vx-p-ffffff-a15) !important; }
-html[data-theme="night"] .ctx-item.danger { color: var(--vx-p-eb5545) !important; }
+/* Menus are VXMenu (tg/menu.css); the old ctx-menu skin is gone. */
 
 /* ── Settings / list cells ─────────────────────────────────────────────── */
 html[data-theme="night"] .settings-main,
@@ -1934,85 +1897,6 @@ html[data-theme="night"] .vx-info-panel .vx-tab { font-size: var(--tg-fs-13) !im
 html[data-theme="night"] .vx-info-panel .vx-tabs .active { color: var(--vx-p-ffffff) !important; }
 html[data-theme="night"] .vx-info-panel .vx-tab-underline { background: var(--vx-p-3e88f7) !important; }
 
-/* ── Attach sheet ──────────────────────────────────────────────────────── */
-.attach-pop.mobile-sheet {
-  border-radius: var(--tg-r-20) var(--tg-r-20) 0 0 !important;
-  min-height: 40vh !important;
-}
-html[data-theme="night"] .attach-pop.mobile-sheet {
-  background: var(--vx-p-1c1c1d) !important;
-  color: var(--vx-p-ffffff) !important;
-}
-.attach-pop.mobile-sheet .attach-sheet-handle {
-  width: 36px !important;
-  height: 4px !important;
-  margin: 8px auto 0 !important;
-  border-radius: var(--tg-r-2) !important;
-  background: var(--vx-p-ffffff-a30) !important;
-}
-.attach-pop.mobile-sheet .attach-gallery {
-  display: grid !important;
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 2px !important;
-  padding: 8px 12px !important;
-}
-.attach-pop.mobile-sheet .attach-gitem {
-  width: 100% !important;
-  aspect-ratio: 1 / 1 !important;
-  border-radius: var(--tg-r-4) !important;
-  overflow: hidden !important;
-}
-.attach-pop.mobile-sheet .attach-tabs {
-  display: flex !important;
-  flex-direction: row !important;
-  gap: 16px !important;
-  padding: 12px 16px !important;
-  overflow-x: auto !important;
-  scrollbar-width: none;
-  border: 0 !important;
-}
-.attach-pop.mobile-sheet .attach-tabs::-webkit-scrollbar { display: none; }
-.attach-pop.mobile-sheet .attach-tab {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 6px !important;
-  width: 72px !important;
-  min-width: 72px !important;
-  height: auto !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--vx-p-ffffff) !important;
-  font-size: var(--tg-fs-10) !important;
-  font-weight: var(--tg-fw-regular) !important;
-}
-.attach-pop.mobile-sheet .attach-tab-ic {
-  width: 48px !important;
-  height: 48px !important;
-  display: grid !important;
-  place-items: center;
-  border-radius: 50% !important;
-  background: var(--vx-p-3e88f7) !important;
-  color: var(--vx-p-ffffff) !important;
-}
-.attach-pop.mobile-sheet .attach-tab-ic .icon { width: 24px !important; height: 24px !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="gallery"] .attach-tab-ic { background: var(--vx-p-3e88f7) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="file"] .attach-tab-ic { background: var(--vx-p-ff9500) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="location"] .attach-tab-ic { background: var(--vx-p-34c759) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="article"] .attach-tab-ic { background: var(--vx-p-af52de) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="poll"] .attach-tab-ic { background: var(--vx-p-ff3b30) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="contact"] .attach-tab-ic { background: var(--vx-p-007aff) !important; }
-.attach-pop.mobile-sheet .attach-tab[data-tab="music"] .attach-tab-ic { background: var(--vx-p-ff2d55) !important; }
-.attach-pop.mobile-sheet .attach-tab.active .attach-tab-lb { font-weight: var(--tg-fw-semibold) !important; }
-.attach-pop.mobile-sheet .attach-tab-lb { line-height: 12px !important; }
-html[data-theme="night"] .attach-pop.mobile-sheet .attach-pane-action {
-  background: var(--vx-p-ffffff-a06) !important;
-  border-radius: var(--tg-r-10) !important;
-  color: var(--vx-p-ffffff) !important;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    17. Accent correction (#3E88F7) and flat surfaces
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -2061,7 +1945,6 @@ html[data-theme="night"] .vx-pill-btn[aria-selected="true"] .icon { color: var(-
 html[data-theme="night"] .bubble a { color: var(--vx-p-3e88f7) !important; }
 html[data-theme="night"] .vx-info-value,
 html[data-theme="night"] .prof-info-body small { color: var(--vx-p-3e88f7) !important; }
-html[data-theme="night"] .attach-pop.mobile-sheet .attach-tab-ic { background: var(--vx-p-3e88f7) !important; }
 
 /* ── Chat list ─────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
@@ -2323,35 +2206,6 @@ html[data-theme="night"] .msg .msg-meta .msg-time svg { width: 11px !important; 
 
 /* ── Attach sheet ─────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
-  .attach-pop.mobile-sheet {
-    padding: 0 0 calc(10px + env(safe-area-inset-bottom)) !important;
-  }
-  .attach-pop.mobile-sheet .attach-tabs {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 16px !important;
-    padding: 12px 16px 4px !important;
-    overflow-x: auto !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-  .attach-pop.mobile-sheet .attach-tab {
-    width: 72px !important;
-    min-width: 72px !important;
-    border: 0 !important;
-    border-bottom: 0 !important;
-    text-decoration: none !important;
-    background: transparent !important;
-  }
-  .attach-pop.mobile-sheet .attach-tab::after { display: none !important; content: none !important; }
-  .attach-pop.mobile-sheet .attach-tab-ic { background: var(--vx-p-3e88f7) !important; }
-  .attach-pop.mobile-sheet .attach-tab-lb { margin-top: 0 !important; line-height: 14px !important; }
-  .attach-pop.mobile-sheet .attach-gitem {
-    border-radius: var(--tg-r-4) !important;
-    background: var(--vx-p-1c1c1d) !important;
-    background-image: none !important;
-    box-shadow: none !important;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2563,39 +2417,6 @@ html[data-theme="night"] .settings-main .set-rows {
 
 /* ── Attach sheet: photo grid fits, one flat icon bar ─────────────────── */
 @media (max-width: 767px) {
-  .attach-pop.mobile-sheet .attach-gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 8px 12px !important;
-    gap: 2px !important;
-    overflow: hidden !important;
-  }
-  .attach-pop.mobile-sheet .attach-gitem {
-    width: 100% !important;
-    height: auto !important;
-    aspect-ratio: 1 / 1 !important;
-    border: 0 !important;
-    border-radius: var(--tg-r-4) !important;
-    background: var(--vx-p-1c1c1d) !important;
-  }
-  .attach-pop.mobile-sheet .attach-gcam { background: var(--vx-p-1c1c1d) !important; color: var(--vx-p-8d8e93) !important; }
-  .attach-pop.mobile-sheet .attach-tabs {
-    display: flex !important;
-    gap: 4px !important;
-    padding: 8px 8px calc(6px + env(safe-area-inset-bottom)) !important;
-    overflow: visible !important;
-    justify-content: space-between !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-  .attach-pop.mobile-sheet .attach-tab {
-    flex: 1 1 0 !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: 78px !important;
-  }
-  .attach-pop.mobile-sheet .attach-tab-lb { font-size: var(--tg-fs-11) !important; line-height: 13px !important; }
 }
 
 /* Settings: keep hidden search panels collapsed and tighten the top gap. */
@@ -2658,9 +2479,6 @@ html[data-theme="night"] .profile-view .profile-bg::after { background: none; }
   html[data-theme="night"] .vx-info-panel .vx-tab.active .vx-tab-count { color: var(--vx-p-8d8e93) !important; }
   html[data-theme="night"] .vx-info-panel .vx-tab-fade { display: none !important; }
 }
-
-/* Attach sheet hugs its content instead of leaving an empty 40vh tail. */
-.attach-pop.mobile-sheet { min-height: 0 !important; }
 
 /* ══ Section 19 — review round: capsule chrome, detached back, seamless profile ══ */
 
@@ -2920,19 +2738,11 @@ html[data-theme="night"] .vx-toggle input:checked + .vx-toggle-ui,
 html[data-theme="night"] .vx-switch.on { background: var(--tg-switch-on) !important; }
 html[data-theme="night"] .vx-toggle-ui::after { background: var(--vx-p-ffffff) !important; }
 
-/* Sheets and menus: action-sheet fill and context-menu fill. */
-html[data-theme="night"] .attach-pop.mobile-sheet,
+/* Sheets and menus: action-sheet fill (menus are VXMenu). */
 html[data-theme="night"] .mobile-sheet {
   background: var(--vx-p-1c1c1d-a80) !important;
   border-color: var(--tg-separator) !important;
 }
-html[data-theme="night"] .ctx-menu,
-html[data-theme="night"] .context-menu {
-  background: var(--tg-menu-bg) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-  backdrop-filter: blur(22px) saturate(180%) !important;
-}
-
 /* ══ Section 21 — chat list rows with the real class names and source metrics ══ */
 html[data-theme="night"] #cl-items .chat-item .ci-av,
 html[data-theme="night"] #cl-items .chat-item .ci-av .av {

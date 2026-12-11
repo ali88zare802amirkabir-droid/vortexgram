@@ -22,9 +22,9 @@
   <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme-boot.js?v=4"></script>
   <link rel="stylesheet" href="font-face.css?v=3" />
-<link rel="stylesheet" href="style.css?v=229" />
+<link rel="stylesheet" href="style.css?v=230" />
 <link rel="stylesheet" href="telegram-tokens.css?v=11" />
-<link rel="stylesheet" href="design-system.css?v=22" />
+<link rel="stylesheet" href="design-system.css?v=23" />
   <link rel="stylesheet" href="tokens.css?v=11" />
   <link rel="stylesheet" href="shell.css?v=31" />
 <link rel="stylesheet" href="group-settings.css?v=21" />
@@ -32,12 +32,14 @@
   <link rel="stylesheet" href="user-profile.css?v=5" />
 <link rel="stylesheet" href="vortex.css?v=15" />
 <link rel="stylesheet" href="tg/telegram-native.css?v=25" />
-<link rel="stylesheet" href="tg/tg-geometry.css?v=21" />
-<link rel="stylesheet" href="tg/glass.css?v=16" />
-<link rel="stylesheet" href="tg/telegram-parity.css?v=27" />
-<link rel="stylesheet" href="tg/tokens.css?v=4" />
+<link rel="stylesheet" href="tg/tg-geometry.css?v=22" />
+<link rel="stylesheet" href="tg/glass.css?v=18" />
+<link rel="stylesheet" href="tg/telegram-parity.css?v=29" />
+<link rel="stylesheet" href="tg/tokens.css?v=5" />
 <link rel="stylesheet" href="tg/unify.css?v=5" />
 <link rel="stylesheet" href="tg/screenshell.css?v=2" />
+<link rel="stylesheet" href="tg/menu.css?v=3" />
+<link rel="stylesheet" href="tg/desktop.css?v=3" />
   <script src="icons.js?v=101"></script>
   <script src="design.js?v=10"></script>
 </head>
@@ -306,8 +308,6 @@
         <button id="scroll-fab" class="scroll-fab hidden" title="رفتن به پایین"><i data-lucide="arrow-down" class="icon"></i></button>
         <div id="reply-bar" class="hidden"></div>
         <div id="emoji-pop" class="emoji-pop hidden"></div>
-        <div id="attach-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
-        <div id="attach-pop" class="attach-pop hidden" role="menu" aria-label="پیوست فایل"></div>
         <div class="composer" id="composer">
           <button class="icon-btn composer-attach" id="composer-attach" title="پیوست" aria-label="پیوست فایل"><i data-lucide="paperclip" class="icon"></i></button>
           <input type="file" id="file-input" class="hidden" />
@@ -349,16 +349,6 @@
     <div id="scrim" class="hidden"></div>
   </div>
 
-  <div id="pencil-menu" class="pencil-menu hidden" role="menu" aria-label="منوی ساخت گروه/کانال">
-    <div class="pencil-menu-inner">
-      <button class="pencil-menu-close" aria-label="بستن"><i data-lucide="x" class="icon"></i></button>
-      <div class="pencil-menu-section">
-        <div class="pencil-menu-item" data-type="group"><i data-lucide="square-pen" class="icon"></i><span> گروه جدید</span></div>
-        <div class="pencil-menu-item" data-type="channel"><i data-lucide="folder" class="icon"></i><span> کانال جدید</span></div>
-      </div>
-    </div>
-  </div>
-
   <div id="vx-palette" class="vx-palette hidden" role="dialog" aria-modal="true" aria-label="جست‌وجو و دستورها">
     <div class="vx-palette-scrim" data-palette-close></div>
     <div class="vx-palette-box">
@@ -381,9 +371,10 @@
   <script src="sanitize.js?v=3"></script>
 <script src="vendor/livekit-client.umd.js?v=7"></script>
 <script src="auth-neural.js?v=6"></script>
-<script src="app.js?v=288"></script>
+<script src="app.js?v=289"></script>
+<script src="tg/menu.js?v=3"></script>
 <script src="group-settings.js?v=13"></script>
-<script src="tg/group-info.js?v=44"></script>
+<script src="tg/group-info.js?v=45"></script>
 <script src="components/ConfirmModal.js?v=3"></script>
 <script src="components/PermissionMatrix.js?v=3"></script>
 <script src="components/AdminRightsPanel.js?v=3"></script>
@@ -393,10 +384,10 @@
 <script src="components/AvatarUploader.js?v=5"></script>
 <script src="components/BotManager.js?v=3"></script>
 <script src="components/GroupManagementPanel.js?v=8"></script>
-<script src="tg/bot-info.js?v=16"></script>
+<script src="tg/bot-info.js?v=17"></script>
 <script src="qr.js?v=6"></script>
-<script src="tg/folder-flyout.js?v=3"></script>
-  <script src="tg/user-info.js?v=72"></script>
+<script src="tg/folder-flyout.js?v=4"></script>
+  <script src="tg/user-info.js?v=73"></script>
   <script src="user-profile.js?v=7"></script>
   <script src="photo-editor.js?v=11"></script>
   <script src="video-actions.js?v=4"></script>
@@ -486,8 +477,6 @@
   </div>
 
   <!-- Profile photo editor overlays: at body level so they are visible from any settings view -->
-  <div id="av-backdrop" class="attach-backdrop hidden" aria-hidden="true"></div>
-  <div id="av-pop" class="attach-pop av-pop hidden" role="menu" aria-label="عکس پروفایل"></div>
   <div id="av-ring" class="av-ring hidden" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="av-ring-track" cx="50" cy="50" r="44"></circle><circle class="av-ring-fill" cx="50" cy="50" r="44"></circle></svg></div>
   <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="انتخاب عکس پروفایل" />
 

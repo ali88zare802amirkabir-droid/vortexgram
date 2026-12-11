@@ -545,47 +545,31 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
   }
 
   function anchoredMenu(anchorEl, items) {
-    document.querySelectorAll('.vx-more-menu').forEach(function(m){ m.remove(); });
-    var menu = document.createElement('div');
-    menu.className = 'vx-more-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'بیشتر');
-    menu.innerHTML = items.map(function(it, i){
-      if (it.sep) return '<div class="vx-more-sep" role="separator"></div>';
-      var kids = '';
-      return '<div class="vx-more-group">' +
-        '<button type="button" role="menuitem" class="vx-more-item' + (it.danger ? ' is-danger' : '') + '" data-mi="' + i + '">' + (it.icon ? I(it.icon) : '<span class="vx-more-spacer"></span>') + '<span>' + escT(it.label) + '</span>' + (it.caret ? '<span class="vx-more-caret" aria-hidden="true">⌄</span>' : '') + '</button>' + kids + '</div>';
-    }).join('');
-    document.body.appendChild(menu);
-    requestAnimationFrame(function(){ menu.classList.add('is-open'); });
-    var r = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { left: 8, right: 8, top: 56, bottom: 56 };
-    var w = menu.offsetWidth || 260;
-    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
-    // Always downward; the menu scrolls when the viewport runs out of room.
-    var top = Math.min(window.innerHeight - 60, r.bottom + 10);
-    menu.style.maxHeight = Math.max(168, window.innerHeight - top - 10) + 'px';
-    menu.style.overflowY = 'auto';
-    menu.style.left = left + 'px'; menu.style.top = top + 'px';
-    function close(){ menu.classList.remove('is-open'); setTimeout(function(){ menu.remove(); }, 140); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key); }
-    function outside(e){ if (!menu.contains(e.target) && !(anchorEl && anchorEl.contains(e.target))) close(); }
-    function key(e){ if (e.key === 'Escape') close(); }
-    setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
-    document.addEventListener('keydown', key);
-    menu.addEventListener('click', function(e){
-      var child = e.target.closest('[data-ci]');
-      if (child) { var p = items[+child.dataset.parent]; var c = p && p.children && p.children[+child.dataset.ci]; close(); if (c && c.run) c.run(child); return; }
-      var b = e.target.closest('[data-mi]'); if (!b) return;
-      var it = items[+b.dataset.mi];
-      if (it.onChildren) { it.onChildren(b); return; }
-      if (it.children) { var g = b.parentElement; var open = g.classList.toggle('is-expanded'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
-      close();
-      if (it.run) it.run(b);
+    if (!window.VXMenu) return;
+    var vx = [];
+    var pendingSep = false;
+    items.forEach(function (it) {
+      if (!it) return;
+      if (it.sep) { if (vx.length) pendingSep = true; return; }
+      var entry = {
+        label: it.label,
+        icon: it.icon || '',
+        danger: !!it.danger,
+        caret: !!it.caret,
+        separatorBefore: pendingSep,
+        onChildren: it.onChildren,
+        onSelect: it.run ? function () { it.run(); } : null
+      };
+      if (it.children && it.children.length) {
+        entry.children = it.children.map(function (ch) {
+          return { label: ch.label, icon: ch.icon, checked: !!ch.checked, danger: !!ch.danger, run: function () { if (ch.run) ch.run(ch); } };
+        });
+      }
+      vx.push(entry);
+      pendingSep = false;
     });
-    menu.addEventListener('pointerover', function(e){
-      var b = e.target.closest('[data-mi]'); if (!b) return;
-      var it = items[+b.dataset.mi];
-      if (it.children) b.parentElement.classList.add('is-expanded');
-      if (it.hover) it.hover(b);
-    }, true);
-    return menu;
+    vx.push({ label: 'انصراف', cancel: true });
+    VXMenu.open({ id: 'more', anchor: anchorEl || null, ariaLabel: 'بیشتر', items: vx });
   }
 
   async function ensureInviteLink(gid){
