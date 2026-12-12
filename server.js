@@ -31,6 +31,9 @@ const rateLimit = require('express-rate-limit');
 const globalRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: Number(process.env.RATE_LIMIT_MAX || 60),
+  // Same per-client address the auth/hot-path limiters use: behind Render's
+  // edge a plain req.ip is the proxy's, not the visitor's.
+  keyGenerator: (req) => clientIp(req),
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -686,15 +689,21 @@ function auditAdmin(req, action, target, details = {}) {
 // هدر جعلی rate-limit / دستگاه را دور بزند.
 function clientIp(req) {
   if (!req) return '?';
-  // `app.set('trust proxy', N)` lets Express resolve req.ip from the trusted proxy
-  // chain — correct per-client keying behind Render WITHOUT trusting spoofable
-  // client-supplied X-Forwarded-For entries. WebSocket upgrades never pass through
-  // Express middleware, so req.ip is undefined there; fall back to the first
-  // forwarded hop in that case only.
-  let ip = (TRUST_PROXY !== '0' && req.ip) ? req.ip : null;
-  if (!ip && TRUST_PROXY !== '0') {
-    const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
-    if (xff) ip = xff;
+  // Render puts Cloudflare in front of this host, and Cloudflare sets
+  // CF-Connecting-IP to the visitor address; it is written at the edge, so a
+  // client cannot choose it. Matching on req.ip alone collapsed every visitor
+  // behind the edge into one rate-limit bucket (the Express "trust proxy"
+  // warning in production boot logs), and X-Forwarded-For may hold the edge
+  // address, so it is only a fallback. WebSocket upgrades never pass through
+  // Express middleware, so req.ip is undefined there.
+  let ip = null;
+  if (TRUST_PROXY !== '0') {
+    ip = String((req.headers && req.headers['cf-connecting-ip']) || '').trim() || null;
+    if (!ip && req.ip) ip = req.ip;
+    if (!ip) {
+      const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+      if (xff) ip = xff;
+    }
   }
   if (!ip) ip = (req.socket && req.socket.remoteAddress) || req.ip || '?';
   return String(ip).replace(/^::ffff:/, '').slice(0, 60) || '?';
