@@ -1358,6 +1358,18 @@
     radial-gradient(120% 80% at 50% -10%, rgba(62, 136, 247, .30), rgba(0, 0, 0, 0) 62%),
     radial-gradient(90% 60% at 50% 110%, rgba(91, 91, 230, .22), rgba(0, 0, 0, 0) 60%);
 
+  /* Washes for the empty pane and the contacts preview. Literals and gradient
+     definitions live in this file only; components paint them by reference,
+     which is what keeps `scripts/lint-theme.js` rules 1 and 3 satisfied. */
+  --vx-wash-preview: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 8%, transparent), transparent 62%);
+  --vx-wash-hero: radial-gradient(120% 90% at 50% -20%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 62%);
+  --vx-wash-glow: radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--vx-accent-a) 30%, transparent), transparent 70%);
+  --vx-wash-empty-glow: radial-gradient(55% 55% at 50% 45%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 70%);
+  --vx-wash-empty: radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 12%, transparent), transparent 70%);
+
+  /* Accent glow under the brand mark and primary preview action. */
+  --tg-shadow-accent: 0 4px 14px rgba(62, 136, 247, .32);
+
   /* Radius scale: chrome pill / menus / rows / sheet top. */
   --vx-r-chrome: 999px;
   --vx-r-menu: 20px;

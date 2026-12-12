@@ -3258,7 +3258,7 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
   inset: -30% -10% auto;
   block-size: 440px;
   pointer-events: none;
-  background: radial-gradient(55% 55% at 50% 45%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 72%);
+  background: var(--vx-wash-empty-glow);
 }
 .vx-empty-pane > *:not(.vx-empty-glow) { position: relative; z-index: 1; }
 .vx-empty-mark {
@@ -3267,7 +3267,7 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
   border-radius: 18px;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--tg-accent-text);
   background: var(--vx-accent-grad);
   box-shadow: 0 12px 30px color-mix(in srgb, var(--vx-accent-a) 34%, transparent);
 }
@@ -3282,7 +3282,7 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
   padding: 0 20px;
   border: 0;
   border-radius: var(--tg-r-pill, 999px);
-  color: #fff;
+  color: var(--tg-accent-text);
   background: var(--vx-accent-grad);
   font: inherit;
   font-size: var(--tg-fs-14);
@@ -3297,7 +3297,7 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
 /* Older empty blocks get the same ambient light so no pane reads as flat. */
 .empty-state,
 .ai-empty {
-  background: radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 12%, transparent), transparent 70%);
+  background: var(--vx-wash-empty);
 }
 
 /* ── Press + hover motion (reduced-motion safe) ───────────────────────── */

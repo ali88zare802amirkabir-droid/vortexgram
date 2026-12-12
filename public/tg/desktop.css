@@ -363,9 +363,9 @@
   }
   #nav-sidebar .nav-logo .mark {
     background: var(--vx-accent-grad) !important;
-    color: #fff !important;
+    color: var(--tg-accent-text) !important;
     border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(62, 136, 247, .32);
+    box-shadow: var(--tg-shadow-accent);
   }
   #nav-sidebar .nav-item { justify-content: flex-start; gap: 12px; padding-inline: 10px; }
   /* The rail's compose/pencil and drawer toggle are phone affordances; the
@@ -415,8 +415,8 @@
   #nav-sidebar #nav-scroll,
   #nav-sidebar .nav-scroll {
     padding-block: 6px;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--tg-scrim-mask) 10px, var(--tg-scrim-mask) calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, var(--tg-scrim-mask) 10px, var(--tg-scrim-mask) calc(100% - 18px), transparent 100%);
   }
 
   /* Settings master/detail, detail column capped for reading. */
@@ -561,8 +561,7 @@
     align-items: center;
     justify-content: center;
     padding: 28px 24px;
-    background:
-      radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 8%, transparent), transparent 62%);
+    background: var(--vx-wash-preview);
   }
   .vx-cprev-card { inline-size: 100%; max-inline-size: 440px; margin-block: auto; }
   .vx-cprev-hero {
@@ -574,14 +573,12 @@
     text-align: center;
     padding: 26px 18px 24px;
     border-radius: 24px;
-    background:
-      radial-gradient(120% 90% at 50% -20%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 62%),
-      var(--vx-l1);
+    background: var(--vx-wash-hero), var(--vx-l1);
     border: 1px solid var(--vx-hairline);
     box-shadow: inset 0 1px 0 var(--vx-l3-highlight);
   }
   .vx-cprev-hero .av { inline-size: 88px !important; block-size: 88px !important; font-size: 32px !important; }
-  .vx-cprev-nm { margin-block-start: 8px; font-size: var(--tg-fs-19); font-weight: 700; color: var(--tg-text); }
+  .vx-cprev-nm { margin-block-start: 8px; font-size: var(--tg-fs-20); font-weight: 700; color: var(--tg-text); }
   .vx-cprev-sub { font-size: var(--tg-fs-13); color: var(--tg-text-2); }
   .vx-cprev-sub.is-online { color: var(--tg-accent); }
   .vx-cprev-actions { display: flex; gap: 10px; margin-block: 16px; }
@@ -592,7 +589,7 @@
     font: inherit; font-size: var(--tg-fs-14); font-weight: 600; cursor: pointer;
     border: 1px solid transparent;
   }
-  .vx-cprev-primary { flex: 1 1 auto; color: #fff; background: var(--vx-accent-grad); box-shadow: 0 8px 22px color-mix(in srgb, var(--vx-accent-a) 34%, transparent); }
+  .vx-cprev-primary { flex: 1 1 auto; color: var(--tg-accent-text); background: var(--vx-accent-grad); box-shadow: 0 8px 22px color-mix(in srgb, var(--vx-accent-a) 34%, transparent); }
   .vx-cprev-primary:active { transform: scale(.98); }
   .vx-cprev-ghost { flex: 0 0 auto; color: var(--tg-text); background: var(--vx-l2); border-color: var(--vx-hairline); }
   .vx-cprev-ghost:hover { background: color-mix(in srgb, var(--tg-text) 8%, var(--vx-l2)); }
@@ -612,13 +609,13 @@
   }
   .vx-cprev-glow {
     position: absolute; inset: -40% -20% auto; block-size: 320px; z-index: 0;
-    background: radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--vx-accent-a) 30%, transparent), transparent 70%);
+    background: var(--vx-wash-glow);
     pointer-events: none;
   }
   .vx-cprev-empty > * { position: relative; z-index: 1; }
   .vx-cprev-empty .mark {
     inline-size: 54px; block-size: 54px; border-radius: 16px;
-    display: grid; place-items: center; color: #fff;
+    display: grid; place-items: center; color: var(--tg-accent-text);
     background: var(--vx-accent-grad);
     box-shadow: 0 10px 26px color-mix(in srgb, var(--vx-accent-a) 36%, transparent);
   }
