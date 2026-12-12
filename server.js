@@ -43,14 +43,28 @@ const authLimiter = rateLimit({
   },
   handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
 });
+// Uploads and call signalling are per-user hot paths, not credential guesses:
+// the login limiter (5 / 15 min) would block the sixth photo of the day or the
+// second call. Keep them bounded at a volume real usage can reach.
+const hotPathLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.HOT_PATH_RATE_LIMIT_MAX || 120),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String((req.user && req.user.username) || clientIp(req)),
+  handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
+});
 function mountSecurityMiddleware() {
   app.use(helmet());
-  app.use(globalRateLimiter);
+  // API-only: mounting this on every route counted the SPA document and each
+  // static asset against a 60-per-hour per-IP bucket, so one page load could
+  // lock a visitor out of the whole app before it finished booting.
+  app.use('/api', globalRateLimiter);
   app.use('/api/login', authLimiter);
   app.use('/api/register', authLimiter);
-  app.use('/api/upload', authLimiter);
+  app.use('/api/upload', hotPathLimiter);
   app.use('/api/message', authLimiter);
-  app.use('/api/calls', authLimiter);
+  app.use('/api/calls', hotPathLimiter);
   app.use('/api/send-dialog-v2', authLimiter);
 }
 
@@ -1238,7 +1252,6 @@ function corsMiddleware(origin) {
   };
 }
 app.use(corsMiddleware(process.env.PUBLIC_ORIGIN || 'self'));
-app.use('/api/health', authLimiter);
 
 app.use(express.json({ limit: '1mb' }));
 
