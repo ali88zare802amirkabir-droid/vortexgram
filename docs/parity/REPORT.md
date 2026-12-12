@@ -91,13 +91,127 @@ ambient gradient plus the vortex mark.
 
 ### C. Visual language
 
-- L0 `#000` page/thread, L1 `#1c1c1d` solid panels, L2 floating glass
+- L0 `#000` page/thread, L1 `#1c1c1d` solid panels (changed to translucent
+  glass in Phase 3), L2 floating glass
   (`rgba(44,48,62,.56)` + `blur(24px) saturate(1.8)`), L3 menus
   (`rgba(20,22,30,.72)`); Day overrides `#efeff4` / `#fff` /
   `rgba(242,242,247,.88)` / `rgba(255,255,255,.78)`.
 - Radii: 999 chrome, 20 menus, 14 rows, 28 sheet top. One hairline spec
   (`.08`, strong `.13`). The accent gradient is used only by the active nav
   row and primary actions.
+
+## Phase 3 — desktop panes, docking, polish
+
+Phase 3 fixed the defects left after the Phase 2 desktop pass and turned every
+desktop pane into a real panel. Measured on the live build (Playwright, six
+viewports, Night + Day, RTL + LTR).
+
+### Menus
+
+- Pointer-opened menus focus the panel container (`tabindex=-1`,
+  `:focus{outline:none}`); the first item no longer shows a blue browser ring.
+  Keyboard opens still land on the first item (`:focus-visible` only).
+- The cancel item is collected at build time and rendered **only** on sheets,
+  as a separate `.vx-menu-cancel-card` below the list (44px, semibold, centred,
+  14px radius). Desktop popovers render zero cancel rows.
+- Group/user “more” menus are sheets below `1100px` and downward popovers
+  at/above it; surfaced menus stay below the trigger unless the viewport forces
+  a flip. A gate assert fails any popover that contains its own anchor’s centre
+  (point menus exempt). The 768 “more” case is now a sheet, so it can no longer
+  float over the info card.
+- Scrim is `rgba(0,0,0,.45)` + `blur(4px)` (was much heavier), so the page
+  behind a sheet stays legible.
+
+### Sidebar
+
+`#nav-sidebar` and `#chat-list-column` now paint L1 glass
+(`rgba(30,33,44,.72)` night / `rgba(255,255,255,.74)` day + `blur(24px)
+saturate(1.4)`) over the page ambient gradient, so 1280 and 1440 read the same
+instead of flat grey. The lockup is the gradient mark + `URIDOX` only (the
+“Messenger” line and the detached “U” are gone); the rail-only compose button
+and drawer toggle are hidden in the 240px sidebar. Footer toggles are 44px
+nav rows with icon at inline-start and start-aligned text. The overflowing nav
+gets a top/bottom mask fade instead of a clipped half row.
+
+### Panes and toolbars
+
+Every pane carries a 56px L2 glass toolbar with one hairline and radius 0 —
+thread (`57px` including the hairline), contacts, settings, and the info panel
+at tablet and desktop widths. The round mobile capsule is gone; no pane has
+floating icon pairs.
+
+### Contacts / settings master-detail
+
+Contacts is a `minmax(280px,360px)` list + preview column at `>= 700px`
+(1280: `360 + 680`). Rows select on click and open on double-click; the
+preview card (hero, two actions, two rows) is centred over a soft accent wash,
+and the empty preview has its own primary action. Settings splits into
+`minmax(260px,340px)` index + detail from `>= 1024px`, capped at 1100px, detail
+capped at 720px; below that it is one reading column.
+
+### Docked info panel
+
+At `>= 1100px` the 340px panel docks beside the thread (`position:fixed` at the
+app’s inline edge, radius 0, L1 glass, hairline, scrim hidden, 56px square
+toolbar). `body.tg-open` shrinks `#app` by 340px and `>= 1500px` keeps the
+app + panel as one centred 1440px block. **Bug found and fixed here:** a legacy
+`body.tg-open #conversation { margin-inline-end: 420px }` rule (group-settings,
+768–1600px) fought the grid and squeezed the thread to **0px at 1280** and
+80px at 1440 while the panel was open; the thread now keeps `367` / `500` /
+`498` px and the gate asserts `threadW >= 300` and zero panel overlap.
+Thread content is capped at 780px and centred, so the 840–1080px column at
+1440/1920 no longer stretches bubbles edge to edge.
+
+### Composer
+
+One glass capsule (`radius 999`, 8px inset, 54px tall) with attach, field,
+emoji, mic and send inside it, no inner plates. Mic uses `--tg-chrome-fg`, so
+day mode is black (contrast ≥ 3:1 against the day bar) and night is white. The
+same DOM is used on phone and desktop.
+
+### Empty states, motion
+
+`.vx-empty-pane`: ambient radial + gradient mark + title + copy + one primary
+action, wired for communities, channels, cloud, restricted admin pages,
+unknown routes, the contacts preview and the thread. Press feedback
+(`scale(.98)`), row hover tint, 140ms menus and the 220ms panel dock are all
+reduced-motion safe.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `node scripts/verify-menus.js` | **24 runs**, **288 menu opens**, **144 screenshots**; menu geometry/roles/focus/cancel/popover anchoring, L1 sidebar token, pane content, 56px toolbars, docked panel (340px, full height, radius 0, no thread overlap), day mic contrast |
+| `node scripts/verify-shell.js` | 44 / 44 page/theme/direction runs |
+| `node scripts/verify-glass-chrome.js` | 70 / 70 |
+| `node scripts/verify-final-panels.js` | 138 / 138 |
+| `node scripts/test-telegram-native.js` | 111 / 111 |
+| `node scripts/verify-consistency.js` | 52 screens, 0 off-token colour/radius/type, 0 clipped rows, 0 page errors |
+| `node scripts/lint-theme.js` | 22 files, 0 violations |
+| `node --check` (public + scripts + server) | clean |
+
+Phase 3 screenshots: `screenshots/phase3/<page>-<width>-<theme>.png` for
+chats / contacts / settings / info / empty at 768, 1280, 1440 and 1920, Night
+and Day. The committed contact sheets are `docs/parity/contact-night.png`,
+`contact-day.png`, `menu-contact-night.png`, `menu-contact-day.png`.
+
+### Could not be fixed / deliberately kept
+
+- The docked thread at 1280 is `367px` wide — the arithmetic of 240 sidebar +
+  333 list + 340 panel inside 1280. A narrower panel or collapsing the list
+  under 1300px would change the requested 340px dock; kept as specified.
+- Between 700 and 1099px the info panel is still a card/sheet (the dock starts
+  at 1100px). That is the documented breakpoint, not an unfinished dock.
+- The folder flyout remains a side popover at every desktop width (it is a
+  picker that needs the list visible while the folder is applied).
+- Content-driven pages (communities, channels, cloud) still show their normal
+  list when data exists; the designed empty state only replaces an actually
+  empty pane. A sparse list keeps the ambient page gradient but is not padded
+  with filler.
+- Reaction pickers and the attach grid still own their CSS (see Phase 2
+  notes); they were not rebuilt on `VXMenu`.
+- The machine-readable JSON in `shell.spec.md` is still the phone matrix from
+  `measure-shell.js`; it was not regenerated for the desktop breakpoints.
 
 ### Gates
 

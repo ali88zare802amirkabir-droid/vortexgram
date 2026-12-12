@@ -934,9 +934,11 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       out.push(entry);
       sepPending = false;
     });
+    var useSheet = window.innerWidth < 1100;
     VXMenu.open({
       id: 'user-more',
       anchor: anchor || null,
+      sheet: useSheet,
       ariaLabel: 'بیشتر',
       items: out,
     });

@@ -31,7 +31,10 @@
   var resizeHandler = null;
   var scrollHandler = null;
 
-  function isSheet() { return window.innerWidth < BREAKPOINT; }
+  function isSheet() {
+    if (window.innerWidth < BREAKPOINT) return true;
+    return !!(opts && opts.sheet);
+  }
   function gapPx() {
     var v = getComputedStyle(document.documentElement).getPropertyValue('--vx-menu-gap');
     var n = parseFloat(v);
@@ -53,15 +56,20 @@
     return Array.prototype.filter.call(list, function (n) { return n.offsetParent !== null; });
   }
   /* Real input modality: a pointer-opened menu must not paint a focus ring on
-     its first row, while a keyboard-opened menu should land on it. */
-  var lastInput = 'pointer';
-  document.addEventListener('pointerdown', function () { lastInput = 'pointer'; }, true);
-  document.addEventListener('touchstart', function () { lastInput = 'pointer'; }, true);
-  document.addEventListener('keydown', function () { lastInput = 'keyboard'; }, true);
+     its first row, while a keyboard-opened menu should land on it. Only a key
+     press in the last 250 ms counts, and any pointer-down clears it, so a
+     click after Escape (or a programmatic click) stays a pointer open. */
+  var kbAt = 0;
+  document.addEventListener('keydown', function () { kbAt = Date.now(); }, true);
+  function pointerClear() { kbAt = 0; }
+  document.addEventListener('pointerdown', pointerClear, true);
+  document.addEventListener('mousedown', pointerClear, true);
+  document.addEventListener('touchstart', pointerClear, true);
 
   function focusFirst() {
     var list = focusables();
-    if (lastInput === 'keyboard' && list.length) {
+    var kb = kbAt && (Date.now() - kbAt) < 250;
+    if (kb && list.length) {
       try { list[0].focus({ preventScroll: true }); } catch (e) { list[0].focus(); }
       return;
     }
@@ -226,6 +234,11 @@
     var sheet = isSheet();
     root = el('div', 'vx-menu ' + (sheet ? 'vx-menu-sheet' : 'vx-menu-pop') + (o.className ? ' ' + o.className : ''));
     root.dataset.vxMenu = o.id || 'menu';
+    /* Exposed for the gate: a popover must never paint over its own anchor. */
+    try {
+      root.__vxAnchor = anchorEl || null;
+      root.__vxAnchorMode = o.point ? 'point' : (o.rect ? 'rect' : (anchorEl ? 'anchor' : 'none'));
+    } catch (e) {}
     root.setAttribute('role', sheet ? 'dialog' : 'menu');
     if (sheet) root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', o.ariaLabel || '');
@@ -245,8 +258,12 @@
       root.appendChild(o.bodyNode);
     }
 
+    var cancelItems = [];
     (o.items || []).forEach(function (it) {
       if (!it) return;
+      /* Desktop popovers never carry a cancel row: the popover is dismissed by
+         the pointer. Only the mobile sheet gets a separate cancel card. */
+      if (it.cancel) { if (sheet) cancelItems.push(it); return; }
       if (it.separatorBefore && root.querySelector('.vx-menu-item')) root.appendChild(el('div', 'vx-menu-sep', ''));
       var group = el('div', 'vx-menu-group', '');
       var btn = document.createElement('button');
@@ -300,6 +317,26 @@
       }
       root.appendChild(group);
     });
+
+    if (sheet && cancelItems.length) {
+      var card = el('div', 'vx-menu-cancel-card', '');
+      card.setAttribute('role', 'presentation');
+      cancelItems.forEach(function (it) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'vx-menu-item vx-menu-cancel';
+        b.setAttribute('role', 'menuitem');
+        b.textContent = it.label == null ? '' : String(it.label);
+        b.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var fn = it.onSelect;
+          close(it.cancel ? 'cancel' : 'select');
+          if (typeof fn === 'function') setTimeout(fn, 0);
+        });
+        card.appendChild(b);
+      });
+      root.appendChild(card);
+    }
 
     if (sheet) {
       scrim = el('div', 'vx-menu-scrim');

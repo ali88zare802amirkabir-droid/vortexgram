@@ -14,8 +14,8 @@
   inset: 0;
   z-index: calc(var(--z-dropdown) - 1);
   background: var(--vx-scrim);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(var(--vx-scrim-blur, 4px));
+  backdrop-filter: blur(var(--vx-scrim-blur, 4px));
   animation: vx-scrim-in 160ms var(--ease, ease-out);
 }
 .vx-menu-scrim.is-out { animation: vx-scrim-out 120ms var(--ease, ease-in) forwards; }
@@ -128,6 +128,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background 120ms var(--ease, ease-out);
 }
+.vx-menu-item:focus { outline: none; }
 .vx-menu-item:focus-visible {
   outline: 2px solid var(--tg-accent);
   outline-offset: -2px;
@@ -158,7 +159,10 @@
 @media (hover: hover) and (pointer: fine) {
   .vx-menu-item:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent); }
 }
-.vx-menu-item:active { background: color-mix(in srgb, var(--tg-text) 12%, transparent); }
+.vx-menu-item:active {
+  background: color-mix(in srgb, var(--tg-text) 12%, transparent);
+  transform: scale(.98);
+}
 .vx-menu-item[aria-disabled="true"],
 .vx-menu-item:disabled { opacity: .45; pointer-events: none; }
 .vx-menu-item[aria-checked="true"] { color: var(--tg-accent); }
@@ -170,15 +174,25 @@
 }
 .vx-menu-item.is-danger:active { background: color-mix(in srgb, var(--tg-destructive) 20%, transparent); }
 
-/* The sheet's dismiss row is a plain centred label, like an action sheet. */
+/* The sheet's dismiss control is its own card below the list, not a list row
+   and never part of a desktop popover. */
+.vx-menu-cancel-card {
+  flex: none;
+  margin-block-start: 8px;
+  padding: 0;
+  border-radius: var(--vx-r-row);
+  background: color-mix(in srgb, var(--tg-text) 6%, transparent);
+  border: 1px solid var(--vx-hairline);
+  overflow: hidden;
+}
 .vx-menu-item.vx-menu-cancel {
   justify-content: center;
-  margin-block-start: 4px;
-  border-block-start: 1px solid var(--vx-hairline);
-  border-radius: 0 0 var(--vx-r-row) var(--vx-r-row);
+  text-align: center;
+  min-block-size: var(--vx-menu-item-h);
+  border-radius: var(--vx-r-row);
+  background: transparent;
   font-weight: 600;
 }
-.vx-menu-item.vx-menu-cancel .vx-menu-ic { display: none; }
 
 /* ── expandable groups (folder / submenu children) ───────────────────── */
 .vx-menu-group { display: flex; flex-direction: column; }

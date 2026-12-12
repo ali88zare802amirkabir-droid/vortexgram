@@ -30,6 +30,26 @@ function check(name, expected, actual, tol) {
   return ok;
 }
 
+/* WCAG contrast, compositing any alpha onto white (the day page). */
+function contrastRatio(fg, bg) {
+  const parse = (s) => {
+    const m = String(s).match(/[\d.]+/g);
+    if (!m) return [0, 0, 0, 1];
+    const n = m.map(Number);
+    return [n[0] || 0, n[1] || 0, n[2] || 0, n[3] == null ? 1 : n[3]];
+  };
+  const over = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3]));
+  const lum = (c) => {
+    const a = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  };
+  const bgc = over(parse(bg), [255, 255, 255]);
+  const fgc = over(parse(fg), bgc);
+  const l1 = lum(fgc), l2 = lum(bgc);
+  const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 (async () => {
   const tokens = JSON.parse(fs.readFileSync(TOKENS, 'utf8'));
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -206,10 +226,17 @@ function check(name, expected, actual, tol) {
   check('field height', 44, m.field.h);
   check('field radius', true, m.field.radius >= 22);
   check('actions circle', [44, 44], [m.actions2.w, m.actions2.h]);
+  check('composer is one glass bar', true, /blur\(/.test(m.composer.blur) && m.composer.alpha > 0.3 && m.composer.alpha < 0.9);
+  check('composer bar is a pill', true, m.composer.radius >= m.composer.h / 2 - 1);
+  const insideBar = (c) => !!c && !!m.composer &&
+    c.x >= m.composer.x - 0.5 && c.right <= m.composer.right + 0.5 &&
+    c.y >= m.composer.y - 0.5 && c.bottom <= m.composer.bottom + 0.5;
+  check('composer pieces sit inside the bar', true, insideBar(m.attach) && insideBar(m.field) && insideBar(m.actions2));
   check('piece gap (field<->attach)', 8, Math.round(m.attach.x - m.field.right));
   check('piece gap (actions<->field)', 8, Math.round(m.field.x - m.actions2.right));
-  check('attach glass translucent', true, m.attach.alpha > 0.3 && m.attach.alpha < 0.85);
-  check('field glass translucent', true, m.field.alpha > 0.3 && m.field.alpha < 0.85);
+  check('attach has no plate of its own', 0, m.attach.alpha);
+  check('field has no plate of its own', 0, m.field.alpha);
+  check('actions disc is not a glass plate', true, m.actions2.alpha <= 0.12);
   check('input has no own plate', 0, m.input.alpha);
   check('mic visible when empty', 1, m.mic.opacity);
   check('send hidden when empty', 0, m.send.opacity);
@@ -262,11 +289,20 @@ function check(name, expected, actual, tol) {
   await page.waitForTimeout(450);
   const day = await page.evaluate(() => {
     const cs = getComputedStyle(document.querySelector('.conv-title-pill'));
-    const f = getComputedStyle(document.getElementById('composer-field'));
-    return { alpha: Number((cs.backgroundColor.match(/[\d.]+\)$/) || ['0)'])[0].replace(')', '')), fieldAlpha: Number((f.backgroundColor.match(/[\d.]+\)$/) || ['0)'])[0].replace(')', '')), color: getComputedStyle(document.getElementById('conv-name')).color };
+    const f = getComputedStyle(document.getElementById('composer'));
+    const mic = getComputedStyle(document.getElementById('composer-mic'));
+    const alpha = (s) => Number((s.match(/[\d.]+\)$/) || ['1)'])[0].replace(')', ''));
+    return {
+      alpha: alpha(cs.backgroundColor),
+      barAlpha: alpha(f.backgroundColor),
+      barBg: f.backgroundColor,
+      micColor: mic.color,
+      color: getComputedStyle(document.getElementById('conv-name')).color,
+    };
   });
   check('day glass is light (alpha)', true, day.alpha > 0.4 && day.alpha < 0.9);
-  check('day field is light (alpha)', true, day.fieldAlpha > 0.4 && day.fieldAlpha < 0.9);
+  check('day bar is light (alpha)', true, day.barAlpha > 0.4 && day.barAlpha < 0.9);
+  check('day mic contrast >= 3:1', true, contrastRatio(day.micColor, day.barBg) >= 3);
   check('day header text is dark', 'rgb(0, 0, 0)', day.color);
 
   await browser.close();

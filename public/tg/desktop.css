@@ -35,8 +35,17 @@
   }
   body.has-bottom-nav #view-host > .view-body::after { display: none !important; }
 
+  /* group-settings.css still carried the old 420px panel margin for 768-1600.
+     It fought the grid: with the panel docked at 1280 the thread column was
+     squeezed to 0px (80px at 1440). The dock is an #app width change now, so
+     the thread itself never carries a margin. */
+  body.tg-open #conversation {
+    margin-inline-end: 0 !important;
+    transition: none !important;
+  }
+
   html,
-  body { background: var(--vx-l0) !important; }
+  body { background: var(--vx-ambient) !important; }
 
   #app,
   #app.app-view {
@@ -61,7 +70,9 @@
     border: 0;
     border-inline-end: 1px solid var(--vx-hairline);
     background: var(--vx-l1) !important;
-    box-shadow: none;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
+    box-shadow: inset 0 1px 0 var(--vx-l3-highlight);
   }
   #nav-toggle { display: none !important; }
   #nav-sidebar .nav-logo { display: none; }
@@ -83,6 +94,8 @@
   }
   #chat-list-column {
     background: var(--vx-l1) !important;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
     border: 0 !important;
     border-inline-end: 1px solid var(--vx-hairline) !important;
   }
@@ -138,22 +151,34 @@
   #chat-list-column .cl-head #cl-menu { display: none !important; }
 
   /* ── pane toolbars: 56px, content-width title, real chrome ──────────── */
+  /* screenshell.css ships these as floating capsules with !important; the
+     desktop toolbar must win, so every geometry prop is forced here. */
   #view-host > .view-head {
-    block-size: var(--vx-toolbar-h);
-    min-block-size: var(--vx-toolbar-h);
-    padding-inline: 12px;
-    padding-block: 0;
-    border-block-end: 1px solid var(--vx-hairline);
-    background: var(--vx-l2);
-    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
-    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    position: relative !important;
+    top: auto !important;
+    inset-inline: auto !important;
+    inline-size: auto !important;
+    width: auto !important;
+    block-size: var(--vx-toolbar-h) !important;
+    height: var(--vx-toolbar-h) !important;
+    min-block-size: var(--vx-toolbar-h) !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-block-end: 1px solid var(--vx-hairline) !important;
+    background: var(--vx-l2) !important;
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat)) !important;
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat)) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
   }
   html[data-theme] #view-host > .view-head .tg-head-title,
   html[data-theme] #view-host > .view-head.tg-head-center .tg-head-title {
     flex: 0 1 auto !important;
+    block-size: var(--vx-toolbar-h) !important;
+    height: var(--vx-toolbar-h) !important;
+    min-block-size: var(--vx-toolbar-h) !important;
     max-inline-size: min(460px, 62%);
     justify-content: flex-start;
     padding-inline: 4px !important;
@@ -277,6 +302,33 @@
     backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
   }
 
+  /* Info panel: a real 56px in-panel toolbar on tablet/desktop too, not a
+     pair of floating capsules over the hero. */
+  html[data-theme] .vx-info-panel .vx-info-topbar {
+    position: relative !important;
+    inset: auto !important;
+    box-sizing: border-box !important;
+    block-size: var(--vx-toolbar-h) !important;
+    height: var(--vx-toolbar-h) !important;
+    min-block-size: var(--vx-toolbar-h) !important;
+    max-block-size: var(--vx-toolbar-h) !important;
+    padding: 0 8px !important;
+    background: var(--vx-l2) !important;
+    -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat)) !important;
+    backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat)) !important;
+    border: 0 !important;
+    border-block-end: 1px solid var(--vx-hairline) !important;
+  }
+  html[data-theme] .vx-info-panel .vx-info-scroll { padding-top: 0 !important; }
+  html[data-theme] .vx-info-panel .vx-topbar-center {
+    justify-content: flex-start !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  html[data-theme] .vx-info-panel .vx-topbar-btn { background: transparent !important; border-radius: var(--vx-r-row) !important; }
+  html[data-theme] .vx-info-panel .vx-topbar-btn:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent) !important; }
+
   /* Settings: one reading column until the detail pane has room. */
   .settings-main,
   .settings-sub { max-inline-size: 720px; margin-inline: auto; }
@@ -297,10 +349,29 @@
     padding-inline: 10px;
     gap: 2px;
   }
-  #nav-sidebar .nav-logo { display: flex; justify-content: flex-start; padding-inline: 8px; }
+  /* style.css ships rail-mode rules (`#nav-sidebar:not(.expanded)`) that centre
+     the lockup and the footer toggles. The desktop sidebar is always the full
+     expanded form, so those are neutralised with equal specificity. */
+  #nav-sidebar .nav-logo,
+  #nav-sidebar:not(.expanded) .nav-logo { display: flex; justify-content: flex-start !important; gap: 10px; padding: 6px 8px 14px !important; }
   #nav-sidebar .nav-logo b,
   #nav-sidebar .nav-logo small { display: inline !important; }
+  #nav-sidebar .nav-logo b {
+    font-size: var(--tg-fs-15) !important;
+    letter-spacing: .08em;
+    color: var(--tg-text) !important;
+  }
+  #nav-sidebar .nav-logo .mark {
+    background: var(--vx-accent-grad) !important;
+    color: #fff !important;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(62, 136, 247, .32);
+  }
   #nav-sidebar .nav-item { justify-content: flex-start; gap: 12px; padding-inline: 10px; }
+  /* The rail's compose/pencil and drawer toggle are phone affordances; the
+     expanded sidebar lockup is the mark + URIDOX only. */
+  #nav-sidebar #nav-pencil,
+  #nav-sidebar .nav-toggle { display: none !important; }
   #nav-sidebar .nav-item .label { display: inline !important; }
   #nav-sidebar .nav-profile .meta { display: block !important; }
   #nav-sidebar .nav-foot-btn .label { display: inline !important; }
@@ -326,8 +397,27 @@
   }
   #nav-sidebar .nav-item .icon { inline-size: 22px; block-size: 22px; flex: 0 0 22px; }
   #nav-sidebar .nav-item .nav-badge { margin-inline-start: auto !important; }
-  #nav-sidebar .nav-foot-btn { min-block-size: 44px; inline-size: 100%; justify-content: flex-start; gap: 10px; padding-inline: 10px; }
-  #nav-sidebar .nav-foot-btn .icon { order: -1; }
+  #nav-sidebar .nav-foot-btn,
+  #nav-sidebar:not(.expanded) .nav-foot-btn {
+    min-block-size: 44px;
+    inline-size: 100%;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 0 10px !important;
+    text-align: start;
+  }
+  #nav-sidebar .nav-foot-btn .icon,
+  #nav-sidebar:not(.expanded) .nav-foot-btn .icon { order: -1; flex: 0 0 auto; }
+  #nav-sidebar .nav-foot-btn .label,
+  #nav-sidebar:not(.expanded) .nav-foot-btn .label { display: inline !important; text-align: start; }
+
+  /* Overflowing nav fades at both edges instead of cutting a row in half. */
+  #nav-sidebar #nav-scroll,
+  #nav-sidebar .nav-scroll {
+    padding-block: 6px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
+  }
 
   /* Settings master/detail, detail column capped for reading. */
   .settings-layout {
@@ -353,6 +443,17 @@
     inline-size: 100%;
   }
 
+  /* Docked info panel behaviour is defined below; keep the thread readable. */
+  #conversation > #messages,
+  #conversation > .composer,
+  #conversation > #reply-bar,
+  #conversation > .pin-bar {
+    inline-size: 100%;
+    max-inline-size: var(--vx-thread-max);
+    margin-inline: auto;
+  }
+  #messages { padding-inline: 8px; }
+
   /* Info panel docks instead of covering the thread. */
   body.tg-open .tg-scrim-new { display: none !important; }
   body.tg-open .tg-panel-new.vx-info-panel,
@@ -366,16 +467,23 @@
     max-inline-size: var(--vx-info-w);
     block-size: 100dvh;
     transform: none !important;
-    border-inline-start: 1px solid var(--vx-hairline);
-    border-radius: 0;
+    border: 0 !important;
+    border-inline-start: 1px solid var(--vx-hairline) !important;
+    border-radius: 0 !important;
+    background: var(--vx-l1) !important;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
     z-index: calc(var(--z-sticky) + 1);
     box-shadow: none;
   }
+  /* Docked panels carry the same square 56px toolbar as every other pane. */
+  body.tg-open .vx-info-panel .vx-info-topbar { border-radius: 0 !important; }
   body.tg-open #app,
   body.tg-open #app.app-view {
     inline-size: calc(100% - var(--vx-info-w));
     margin-inline-end: var(--vx-info-w);
   }
+  body.tg-open #app { transition: inline-size 220ms var(--ease, ease-out); }
 }
 
 /* ── >= 1500px: cap and centre ────────────────────────────────────────── */
@@ -388,9 +496,140 @@
     margin-inline: auto;
     border-inline: 1px solid var(--vx-hairline);
   }
-  body.tg-open #app { inline-size: calc(min(100%, var(--vx-content-max)) - var(--vx-info-w)); }
+  /* App + docked panel form one centred 1440px block: the panel's inline-end
+     lines up with the app's inline-end instead of floating at the viewport
+     edge. */
+  body.tg-open { place-items: stretch start; }
+  body.tg-open #app,
+  body.tg-open #app.app-view {
+    inline-size: calc(min(100%, var(--vx-content-max)) - var(--vx-info-w));
+    margin-inline-start: calc((100% - min(100%, var(--vx-content-max))) / 2);
+    margin-inline-end: 0;
+  }
+  body.tg-open .tg-panel-new {
+    inset-inline-end: calc((100% - min(100%, var(--vx-content-max))) / 2) !important;
+  }
+}
+
+/* Docked panel slides in from its inline edge instead of appearing. */
+@keyframes vx-dock-in {
+  from { opacity: .55; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.tg-open .tg-panel-new { animation: vx-dock-in 220ms var(--vx-ease, ease-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tg-open .tg-panel-new { animation: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #nav-sidebar, #conversation, #chat-list-column { transition: none !important; }
+}
+
+/* ═══ Contacts master/detail (>= 700) ═══════════════════════════════════
+   The list keeps Telegram's rows; the detail pane fills the width that used
+   to sit empty. Phones keep the single list. */
+@media (min-width: 700px) {
+  .vx-view-contacts #view-host > .view-body,
+  .vx-view-contacts .view-body {
+    overflow: hidden !important;
+    padding: 0 !important;
+    display: flex;
+    min-block-size: 0;
+  }
+  .vx-contacts-split {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+  .vx-contacts-split .tg-clist-page {
+    min-inline-size: 0;
+    block-size: 100%;
+    overflow-y: auto;
+    padding: 4px 12px 20px;
+    border-inline-end: 1px solid var(--vx-hairline);
+    scrollbar-width: thin;
+  }
+  .vx-contact-preview {
+    min-inline-size: 0;
+    block-size: 100%;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px;
+    background:
+      radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 8%, transparent), transparent 62%);
+  }
+  .vx-cprev-card { inline-size: 100%; max-inline-size: 440px; margin-block: auto; }
+  .vx-cprev-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    padding: 26px 18px 24px;
+    border-radius: 24px;
+    background:
+      radial-gradient(120% 90% at 50% -20%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 62%),
+      var(--vx-l1);
+    border: 1px solid var(--vx-hairline);
+    box-shadow: inset 0 1px 0 var(--vx-l3-highlight);
+  }
+  .vx-cprev-hero .av { inline-size: 88px !important; block-size: 88px !important; font-size: 32px !important; }
+  .vx-cprev-nm { margin-block-start: 8px; font-size: var(--tg-fs-19); font-weight: 700; color: var(--tg-text); }
+  .vx-cprev-sub { font-size: var(--tg-fs-13); color: var(--tg-text-2); }
+  .vx-cprev-sub.is-online { color: var(--tg-accent); }
+  .vx-cprev-actions { display: flex; gap: 10px; margin-block: 16px; }
+  .vx-cprev-primary,
+  .vx-cprev-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-block-size: 44px; padding: 0 18px; border-radius: var(--vx-r-pill);
+    font: inherit; font-size: var(--tg-fs-14); font-weight: 600; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .vx-cprev-primary { flex: 1 1 auto; color: #fff; background: var(--vx-accent-grad); box-shadow: 0 8px 22px color-mix(in srgb, var(--vx-accent-a) 34%, transparent); }
+  .vx-cprev-primary:active { transform: scale(.98); }
+  .vx-cprev-ghost { flex: 0 0 auto; color: var(--tg-text); background: var(--vx-l2); border-color: var(--vx-hairline); }
+  .vx-cprev-ghost:hover { background: color-mix(in srgb, var(--tg-text) 8%, var(--vx-l2)); }
+  .vx-cprev-primary .icon, .vx-cprev-ghost .icon { inline-size: 18px; block-size: 18px; }
+  .vx-cprev-rows { border: 1px solid var(--vx-hairline); border-radius: 18px; background: var(--vx-l1); overflow: hidden; }
+  .vx-cprev-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 48px; padding: 0 14px; }
+  .vx-cprev-row + .vx-cprev-row { border-block-start: 1px solid var(--vx-hairline); }
+  .vx-cprev-row .k { font-size: var(--tg-fs-13); color: var(--tg-text-2); }
+  .vx-cprev-row .v { font-size: var(--tg-fs-14); color: var(--tg-text); direction: ltr; unicode-bidi: plaintext; }
+  .vx-cprev-empty {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; inline-size: 100%; max-inline-size: 420px; margin: auto; text-align: center;
+    padding: 32px 24px; border-radius: 26px; overflow: hidden;
+    border: 1px solid var(--vx-hairline);
+    background: var(--vx-l1);
+  }
+  .vx-cprev-glow {
+    position: absolute; inset: -40% -20% auto; block-size: 320px; z-index: 0;
+    background: radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--vx-accent-a) 30%, transparent), transparent 70%);
+    pointer-events: none;
+  }
+  .vx-cprev-empty > * { position: relative; z-index: 1; }
+  .vx-cprev-empty .mark {
+    inline-size: 54px; block-size: 54px; border-radius: 16px;
+    display: grid; place-items: center; color: #fff;
+    background: var(--vx-accent-grad);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--vx-accent-a) 36%, transparent);
+  }
+  .vx-cprev-empty-t { font-size: var(--tg-fs-17); font-weight: 700; color: var(--tg-text); }
+  .vx-cprev-empty-s { font-size: var(--tg-fs-13); line-height: 1.6; color: var(--tg-text-2); max-inline-size: 300px; }
+  .vx-cprev-empty .vx-cprev-primary { flex: 0 0 auto; margin-block-start: 8px; }
+  .tg-contact-item.is-selected {
+    background: color-mix(in srgb, var(--vx-accent-a) 14%, transparent) !important;
+  }
+}
+@media (max-width: 699px) {
+  .vx-contact-preview { display: none !important; }
+  .vx-contacts-split { display: block; }
 }

@@ -36,16 +36,21 @@ Four levels, one set of tokens (`public/tg/tokens.css`), no screen-local fills.
 
 | Level | Role | Night | Day |
 |---|---|---|---|
-| L0 | page / thread canvas | `#000000` | `#efeff4` |
-| L1 | solid panels (list, sidebar, info) | `#1c1c1d` | `#ffffff` |
-| L2 | floating glass chrome (headers, toolbars) | `rgba(44,48,62,.56)` + `blur(24px) saturate(1.8)` | `rgba(242,242,247,.88)` + `blur(24px) saturate(1.8)` |
+| L0 | page / thread canvas, ambient gradient | `#000` + radial accent light | `#efeff4` + radial accent light |
+| L1 | panels (sidebar, list, docked info) | `rgba(30,33,44,.72)` + `blur(24px) saturate(1.4)` | `rgba(255,255,255,.74)` + `blur(24px) saturate(1.4)` |
+| L2 | floating glass chrome (headers, toolbars, composer) | `rgba(44,48,62,.56)` + `blur(24px) saturate(1.8)` | `rgba(242,242,247,.88)` + `blur(24px) saturate(1.8)` |
 | L3 | menus / sheets | `rgba(20,22,30,.72)` + `blur(24px) saturate(1.4)` | `rgba(255,255,255,.78)` + `blur(24px) saturate(1.4)` |
 
-Hairline: `rgba(255,255,255,.08)` night / `rgba(0,0,0,.08)` day; the strong
-variant `.13` / `.12` is reserved for the glass pieces. Radii: `999` chrome,
-`20` menus, `14` rows inside a menu, `28` sheet top. The blue→indigo accent
-gradient (`#3e88f7 → #5b5be6` night, `#0088ff → #4b4bd6` day) is used only by
-the active nav row and primary actions.
+L1 is glass, not a flat fill: the page gradient reads through every panel, so the
+sidebar is never a neutral grey slab next to a blue-tinted page. Hairline:
+`rgba(255,255,255,.08)` night / `rgba(0,0,0,.08)` day; the strong variant `.13` /
+`.12` is reserved for the glass pieces. Radii: `999` chrome, `20` menus, `14`
+rows inside a menu, `28` sheet top, `0` for docked panels and pane toolbars.
+The blue→indigo accent gradient (`#3e88f7 → #5b5be6` night, `#0088ff → #4b4bd6`
+day) is used only by the active nav row and primary actions.
+
+Scrim behind overlays: `rgba(0,0,0,.45)` with `blur(4px)` (max 6px) so the page
+behind a sheet stays legible; sheets that carry their own scrim reuse the token.
 
 ## Menus — one component (`VXMenu`)
 
@@ -62,31 +67,97 @@ No screen owns a menu surface.
 | item | `44px` row, 20px icon at inline-start, 12px gap, label `text-align:start` | same |
 | separators | one hairline between groups, never per item | same |
 | destructive | red text + icon, tinted red hover | same |
+| cancel row | never rendered — the popover has no cancel item | one separate card **below** the list: `44px`, semibold, centred, `14px` radius |
 | enter | `scale(.96) → 1`, 140ms from the anchor origin | `translateY(14px) → 0`, 140ms |
 | exit | 110ms fade | 220ms slide down |
 | grabber | — | 36×4px, 22% text |
-| dismissal | Esc, outside `pointerdown`, anchor-aware | Esc, scrim tap, drag > 90px |
+| scrim | none (pointer/light dismiss only) | `rgba(0,0,0,.45)` + `blur(4px)` |
+| dismissal | Esc, outside `pointerdown`, anchor-aware | Esc, scrim tap, cancel card, drag > 90px |
 | keyboard | Tab/Shift+Tab cycle, ↑/↓ move, Home/End, Enter/Space | same |
 | roles | `menu` + `menuitem` / `menuitemcheckbox`, `aria-checked`, `aria-disabled` | `dialog` + `aria-modal` |
 | motion | disabled under `prefers-reduced-motion` | same |
 
 The panel is a programmatic focus target (`tabindex=-1`, no outline) so a
 pointer-opened menu never paints a focus ring on its first row; a keyboard
-open lands on the first item.
+open lands on the first item. Modality is a 250 ms timestamp: a `keydown`
+inside the window counts as keyboard, `pointerdown`/`mousedown`/`touchstart`
+clears it. Menu surfaces use `:focus-visible` only (`:focus{outline:none}`).
+
+A popover never covers its own anchor: `VXMenu` exposes the anchor and its
+placement mode (`anchor`, `point`, `rect`) for the gate. Popovers open below
+the anchor and flip above only when the viewport has no room; the panel-anchored
+"more" popover follows the same rule. Group/user "more" menus are sheets below
+`1100px` and popovers at/above it; folder flyouts stay side popovers at every
+desktop width. Pointer-opened sheets keep their keyboard trap; sheets are the
+only surface with a cancel card.
 
 ## Desktop layout
 
 | Breakpoint | Columns | Notes |
 |---|---|---|
 | `< 700px` | mobile shell | floating pill on root tabs only; drawer `min(300px,84vw)` with scrim + `blur(3px)` |
-| `>= 700px` | `72px` icon rail + `clamp(300px,26vw,360px)` list + `minmax(0,1fr)` thread | no bottom pill, no drawer; 56px glass toolbar per pane |
-| `>= 1100px` | `240px` sidebar + list + thread + `340px` docked info | sidebar rows are 44px with the label; logo mark hidden in the 72px rail |
-| `>= 1500px` | capped at `1440px`, centred | L0 surrounds the capped frame |
+| `>= 700px` | `72px` icon rail + `clamp(280px,26vw,360px)` list + `minmax(0,1fr)` thread | no bottom pill, no drawer; every pane carries a 56px L2 glass toolbar |
+| `>= 1100px` | `240px` sidebar + list + thread + `340px` docked info | sidebar rows are 44px with the label; lockup is the gradient mark + `URIDOX`; rail-only compose/toggle are hidden |
+| `>= 1500px` | capped at `1440px`, centred | L0 surrounds the capped frame; the docked panel is flush with the frame's inline-end |
 
-Settings is master/detail: the list stays in the rail/list region, the detail
-pane is capped at `720px`. The empty thread state is an ambient gradient
-(`--vx-empty-grad`) with the vortex mark. Chat bubbles stay physical in both
-directions; only the chrome mirrors.
+Every pane (`contacts`, `settings`, `group/channel/user info`, thread) is a real
+L1/L2 panel with a `56px` toolbar: title at the inline-start of the content,
+actions at inline-end, one hairline under the toolbar, radius `0`. There are no
+floating icon pairs and no mobile capsules at desktop widths.
+
+### Contacts — master/detail
+
+`>= 700px` the pane is a two-column grid: contact list `minmax(280px,360px)`
+with the existing rows, and a preview column that fills the rest. A selected
+row paints `.is-selected`; a double-click opens the chat. The preview column is
+a 440px card (hero, two actions, two key/value rows) centred in the pane over a
+soft accent wash; with nothing selected it shows the designed empty state with
+one primary action. Measured at 1280: list `360`, preview `680`.
+
+### Settings — master/detail
+
+Two columns from `>= 1024px` (`minmax(260px,340px)` index + detail), capped at
+`1100px`; below that the same list/detail pair stacks into one reading column.
+The detail pane keeps the `720px` reading cap.
+
+### Docked info panel
+
+At `>= 1100px` the 340px panel is part of the layout, not an overlay:
+`body.tg-open` shrinks `#app` by `340px`, the panel is `position:fixed` at the
+app's inline edge, radius `0`, L1 glass, `1px` hairline, and the scrim is
+hidden. The panel always carries its own 56px toolbar (close + title + action),
+radius `0` when docked. The thread never carries a margin for the panel — the
+old `420px` margin is neutralised — so the thread column keeps real width
+(measured 1280: `367`, 1440: `500`, 1920: `498`; panel `0..340` / `240..580`,
+no overlap). At `>= 1500px` the app + panel form one centred `1440px` block.
+Below `1100px` the same panel is a card/sheet with the scrim.
+
+The thread content (`#messages`, composer, reply/pin bars) is capped at
+`--vx-thread-max: 780px` and centred inside the column, so the 840–1080px
+column at 1440/1920 does not stretch messages edge to edge.
+
+### Composer
+
+One glass capsule: `#composer` is a single L2 pill (`radius 999`, 8px inset,
+54px tall) and attach / field / emoji / mic / send sit inside it with no plate
+of their own. Mic uses `--tg-chrome-fg` so it is black on the day bar and white
+at night; send swaps to the accent gradient while typing. The same DOM and
+layout is used on phone and desktop.
+
+### Empty states
+
+Every empty pane renders `.vx-empty-pane` (or the page's existing empty state):
+an ambient radial in the page/accent colour, the gradient brand mark, a title,
+one line of copy and one primary action. Wired for communities, channels,
+cloud, restricted admin pages, unknown routes, the contacts preview and the
+thread. An empty pane is never a flat background.
+
+### Motion
+
+Menus keep 140ms in / out; nav, contact, chat and settings rows scale to `.98`
+on press and tint on hover; the composer presses the same way; the docked
+panel slides in over 220ms from its inline edge. All of it is disabled under
+`prefers-reduced-motion: reduce`.
 
 ## Pages
 
@@ -118,7 +189,36 @@ Header boxes measured at Night / Day (x, y, w, h):
 - `group-info`: `10,8,370,44` / `10,8,370,44`
 - `group-room`: `10,8,370,44` / `10,8,370,44`
 
+## Phase 3 gate assertions
+
+`scripts/verify-menus.js` runs 6 viewports × 2 themes × 2 directions = 24 runs,
+288 menu opens and 144 screenshots. On top of the Phase 2 menu contract it
+asserts, per run:
+
+- no pane is a flat background: `contacts`, `settings-profile` and
+  `group-info` must have rows, or a designed empty state with copy + action;
+- the first menu item has no outline when the menu was opened by pointer, and
+  the panel container takes focus instead;
+- desktop popovers (`>= 700`) carry zero cancel rows; sheets carry exactly one
+  cancel card below the list;
+- a popover never contains its own anchor's centre (point-anchored context
+  menus are exempt);
+- the sidebar/list/panel background matches the L1 token in both themes
+  (`rgba(30,33,44,.72)` / `rgba(255,255,255,.74)`), with alpha and blur;
+- no icon sits on the inline-end side of a nav or menu row;
+- the composer mic has `>= 3:1` contrast against the day bar;
+- the docked info panel is 340px, full height, radius 0, its toolbar is 56px,
+  and it neither overlaps nor squeezes the thread (`>= 1100`).
+
+`scripts/verify-shell.js` (44 page/theme/direction runs) and
+`scripts/verify-glass-chrome.js` (70 checks) cover the rest of the shell:
+header pieces, toolbar heights, sidebar glass, composer pieces and day
+contrast.
+
 ## Machine-readable
+
+The JSON below is the phone matrix (390×844 @2x) generated by
+`scripts/measure-shell.js`; Phase 1 geometry is unchanged on phones.
 
 ```json
 {

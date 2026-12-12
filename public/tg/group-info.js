@@ -569,7 +569,14 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       pendingSep = false;
     });
     vx.push({ label: 'انصراف', cancel: true });
-    VXMenu.open({ id: 'more', anchor: anchorEl || null, ariaLabel: 'بیشتر', items: vx });
+    var useSheet = window.innerWidth < 1100;
+    VXMenu.open({
+      id: 'more',
+      anchor: anchorEl || null,
+      sheet: useSheet,
+      ariaLabel: 'بیشتر',
+      items: vx,
+    });
   }
 
   async function ensureInviteLink(gid){
@@ -735,7 +742,7 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
     anchoredMenu(anchorEl, items);
   }
 
-  window.VXGroupInfo = { open: openGroupInfo };
+  window.VXGroupInfo = { open: openGroupInfo, close: doClose };
   // Hook group/channel opens
   if (window.VXGroupSettings && window.VXGroupSettings.openInfo) {
     var origOpenInfo = window.VXGroupSettings.openInfo;

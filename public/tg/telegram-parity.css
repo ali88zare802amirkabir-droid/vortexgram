@@ -3235,6 +3235,154 @@ html[data-theme] .composer.locked-mode #rec-inline {
 html[data-theme] .composer.rec-mode #rec-inline .rec-inline-btn,
 html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px; height: 36px; }
 
+/* ── Shared empty state: ambient gradient + brand mark + one action ─────
+   Used by every view pane that has nothing to list (cloud, communities,
+   channels, restricted admin pages, unknown routes). Element-based, so the
+   same markup works in the phone shell and the desktop panes. */
+.vx-empty-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 300px;
+  padding: 32px 24px;
+  overflow: hidden;
+  text-align: center;
+}
+.vx-empty-glow {
+  position: absolute;
+  inset: -30% -10% auto;
+  block-size: 440px;
+  pointer-events: none;
+  background: radial-gradient(55% 55% at 50% 45%, color-mix(in srgb, var(--vx-accent-a) 26%, transparent), transparent 72%);
+}
+.vx-empty-pane > *:not(.vx-empty-glow) { position: relative; z-index: 1; }
+.vx-empty-mark {
+  inline-size: 60px;
+  block-size: 60px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--vx-accent-grad);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--vx-accent-a) 34%, transparent);
+}
+.vx-empty-t { font-size: var(--tg-fs-17); font-weight: 700; color: var(--tg-text); }
+.vx-empty-s { max-inline-size: 320px; font-size: var(--tg-fs-13); line-height: 1.65; color: var(--tg-text-2); }
+.vx-empty-act {
+  margin-block-start: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--tg-r-pill, 999px);
+  color: #fff;
+  background: var(--vx-accent-grad);
+  font: inherit;
+  font-size: var(--tg-fs-14);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--vx-accent-a) 32%, transparent);
+  transition: transform var(--vx-press, 120ms) var(--vx-ease, ease-out), filter var(--vx-press, 120ms) ease;
+}
+.vx-empty-act:hover { filter: brightness(1.05); }
+.vx-empty-act:active { transform: scale(.98); }
+.vx-empty-act .icon { inline-size: 18px; block-size: 18px; }
+/* Older empty blocks get the same ambient light so no pane reads as flat. */
+.empty-state,
+.ai-empty {
+  background: radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--vx-accent-a) 12%, transparent), transparent 70%);
+}
+
+/* ── Press + hover motion (reduced-motion safe) ───────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  #nav-sidebar .nav-item,
+  .tg-contact-item,
+  .chat-item,
+  .set-row,
+  .vx-info-card,
+  .tg-clrow {
+    transition:
+      transform 120ms var(--vx-ease, ease-out),
+      background-color 140ms var(--vx-ease, ease-out);
+  }
+  #nav-sidebar .nav-item:active,
+  .tg-contact-item:active,
+  .chat-item:active,
+  .set-row:active,
+  .tg-clrow:active { transform: scale(.98); }
+}
+@media (hover: hover) {
+  .tg-contact-item:hover,
+  .chat-item:hover,
+  .set-row:hover,
+  .tg-clrow:hover { background-color: color-mix(in srgb, var(--tg-text) 5%, transparent); }
+}
+
+/* ── Phase 3: one continuous glass bar ─────────────────────────────────
+   Attach, field, emoji and mic/send live inside a single capsule. The
+   pieces are transparent; only the bar is glass. Identical on phone and
+   desktop, and the mic uses the theme chrome colour (was hard-coded white
+   and vanished on the white day bar). */
+html[data-theme] #composer {
+  padding: 4px 6px !important;
+  gap: 8px !important;
+  align-items: flex-end !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  backdrop-filter: blur(var(--tg-glass-blur)) saturate(var(--tg-glass-sat)) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow), inset 0 1px 0 var(--tg-glass-highlight) !important;
+}
+html[data-theme] .composer .composer-attach,
+html[data-theme] .composer .composer-field,
+html[data-theme] .composer .composer-actions {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme] .composer .composer-attach {
+  inline-size: var(--tg-bar-h) !important;
+  block-size: var(--tg-bar-h) !important;
+  border-radius: 50% !important;
+  color: var(--tg-chrome-fg) !important;
+}
+html[data-theme] .composer .composer-field {
+  min-height: var(--tg-bar-h) !important;
+  border-radius: var(--tg-r-pill) !important;
+}
+html[data-theme] .composer .composer-actions {
+  inline-size: var(--tg-bar-h) !important;
+  block-size: var(--tg-bar-h) !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--tg-chrome-fg) 8%, transparent) !important;
+}
+html[data-theme] .composer.has-text .composer-actions {
+  background: var(--tg-accent) !important;
+  border-color: transparent !important;
+}
+html[data-theme] .composer #composer-mic,
+html[data-theme] .composer #composer-mic .icon {
+  color: var(--tg-chrome-fg) !important;
+}
+html[data-theme] .composer .composer-field-tools .icon-btn {
+  color: var(--tg-chrome-fg2) !important;
+}
+html[data-theme] .composer .composer-actions:active,
+html[data-theme] .composer .composer-attach:active {
+  transform: scale(.96);
+}
+
 /* Reply bar and emoji sheet sit above the floating bottom bar. */
 html[data-theme] #reply-bar:not(.hidden) {
   margin: 0 var(--tg-bar-inset) calc(var(--tg-bar-h) + 16px + env(safe-area-inset-bottom)) !important;

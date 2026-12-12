@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T15:42:22.745Z",
+ "generatedAt": "2026-12-12T11:39:29.433Z",
  "version": "1.0.0",
  "viewport": "390x844@2",
  "themes": [
@@ -592,7 +592,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -619,13 +619,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.3) 0px 8px 22px 0px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -644,7 +644,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -671,13 +671,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.3) 0px 8px 22px 0px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -1260,7 +1260,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -1287,13 +1287,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.12) 0px 8px 22px 0px, rgba(255, 255, 255, 0.8) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -1312,7 +1312,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -1339,13 +1339,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.12) 0px 8px 22px 0px, rgba(255, 255, 255, 0.8) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -1928,7 +1928,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -1955,13 +1955,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.3) 0px 8px 22px 0px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -1980,7 +1980,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -2007,13 +2007,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.3) 0px 8px 22px 0px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -2596,7 +2596,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -2623,13 +2623,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.12) 0px 8px 22px 0px, rgba(255, 255, 255, 0.8) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]
@@ -2648,7 +2648,7 @@
    "rowIssues": [],
    "scoped": true,
    "colors": {
-    "checked": 80,
+    "checked": 78,
     "offToken": 0,
     "uniqueOff": 0,
     "tints": 0,
@@ -2675,13 +2675,13 @@
     "worst": []
    },
    "shadows": {
-    "count": 5,
+    "count": 4,
     "unique": 1,
     "offToken": 0,
     "worst": [
      {
       "value": "rgba(0, 0, 0, 0.12) 0px 8px 22px 0px, rgba(255, 255, 255, 0.8) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset",
-      "count": 5,
+      "count": 4,
       "sample": "button#conv-back.icon-btn.mobile-only.back-btn"
      }
     ]

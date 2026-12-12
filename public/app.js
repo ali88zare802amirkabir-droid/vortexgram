@@ -603,6 +603,22 @@ const faDigits = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹
 function ic(n) { return '<i data-lucide="' + VXSanitize.sanitizeIconName(n) + '" class="icon"></i>'; }
 function luc() { if (window.lucide) { try { lucide.createIcons(); } catch (e) {} } }
 function applyIcons(scope) { if (window.lucide && scope) { try { lucide.createIcons(scope); } catch (e) {} } }
+/* One empty state for every view pane: ambient brand gradient, logo mark, a
+   sentence of context and exactly one primary action. */
+function vxEmptyPane(wrap, o) {
+  if (!wrap) return;
+  o = o || {};
+  wrap.innerHTML = '<div class="vx-empty-pane" data-empty-state="1">'
+    + '<div class="vx-empty-glow" aria-hidden="true"></div>'
+    + '<span class="vx-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M20.2 12a8.2 8.2 0 1 1-3.3-6.6"/><path d="M12 7.4a4.6 4.6 0 1 0 4.4 5.9"/></svg></span>'
+    + '<div class="vx-empty-t">' + esc(o.title || 'چیزی برای نمایش نیست') + '</div>'
+    + (o.sub ? '<div class="vx-empty-s">' + esc(o.sub) + '</div>' : '')
+    + (o.action ? '<button type="button" class="vx-empty-act">' + (o.actionIcon ? ic(o.actionIcon) : '') + esc(o.action) + '</button>' : '')
+    + '</div>';
+  applyIcons(wrap);
+  const b = wrap.querySelector('.vx-empty-act');
+  if (b) b.onclick = o.onAction || (() => switchNav('chats'));
+}
 let _chatListTimer = null;
 function scheduleChatListRefresh(delay) {
   clearTimeout(_chatListTimer);
@@ -1406,6 +1422,9 @@ function switchNav(id) {
   /* A profile panel can be stacked above the shell; close it before routing so
      "settings" never renders behind (or instead of) the profile. */
   try { if (window.VXUserInfo && window.VXUserInfo.close) window.VXUserInfo.close(); } catch (e) {}
+  /* The docked info panel belongs to the chat context: leaving it open over
+     contacts/settings is the "stale panel" bug reviewers saw at 1280. */
+  try { if (window.VXGroupInfo && window.VXGroupInfo.close) window.VXGroupInfo.close(); } catch (e) {}
   updateBottomNav();
   if (id === 'settings') {
     // Restore from URL if present, otherwise default to main
@@ -9054,7 +9073,8 @@ function renderContacts(wrap) {
   let contactSort = 'seen';
   try { contactSort = localStorage.getItem('vx_contact_sort') === 'name' ? 'name' : 'seen'; } catch (e) {}
   let currentList = [];
-  wrap.innerHTML = '<div class="tg-clist-page">'
+  wrap.innerHTML = '<div class="vx-contacts-split">'
+    + '<div class="tg-clist-page">'
     + '<div class="tg-clist-actions">'
     + '<button type="button" class="tg-clrow" id="ct-invite"><span class="tg-clrow-ic is-invite">' + ic('user-plus') + '</span><span class="tg-clrow-tx">دعوت دوستان</span></button>'
     + '<button type="button" class="tg-clrow" id="ct-calls"><span class="tg-clrow-ic is-calls">' + ic('phone') + '</span><span class="tg-clrow-tx">تماس‌های اخیر</span></button>'
@@ -9063,14 +9083,63 @@ function renderContacts(wrap) {
     + '<div id="ct-results" class="ct-results"></div>'
     + '<div class="tg-clist-divider" id="ct-divider">مرتب‌شده بر اساس آخرین بازدید</div>'
     + '<div id="ct-list" class="tg-clist" role="list"></div>'
+    + '</div>'
+    + '<aside class="vx-contact-preview" id="ct-preview" aria-live="polite"></aside>'
     + '</div>';
   const listEl = wrap.querySelector('#ct-list');
   const resultsEl = wrap.querySelector('#ct-results');
   const dividerEl = wrap.querySelector('#ct-divider');
   const searchWrap = wrap.querySelector('#ct-searchwrap');
   const searchInp = wrap.querySelector('#ct-search');
+  const previewEl = wrap.querySelector('#ct-preview');
   wrap.querySelector('#ct-invite').onclick = showInviteLink;
   wrap.querySelector('#ct-calls').onclick = showRecentCalls;
+  const hasAside = () => window.innerWidth >= 700;
+
+  /* Master/detail: the list keeps its Telegram rows; the detail pane shows the
+     selected person instead of leaving two thirds of a desktop pane empty. */
+  const previewHTML = (u) => {
+    if (!u) {
+      return '<div class="vx-cprev-empty">'
+        + '<div class="vx-cprev-glow" aria-hidden="true"></div>'
+        + '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20.2 12a8.2 8.2 0 1 1-3.3-6.6"/><path d="M12 7.4a4.6 4.6 0 1 0 4.4 5.9"/></svg></span>'
+        + '<div class="vx-cprev-empty-t">یک مخاطب را انتخاب کنید</div>'
+        + '<div class="vx-cprev-empty-s">پروفایل، وضعیت و راه‌های تماس اینجا نمایش داده می‌شود.</div>'
+        + '<button type="button" class="vx-cprev-primary" id="ct-prev-invite">' + ic('user-plus') + ' دعوت دوستان</button>'
+        + '</div>';
+    }
+    const online = !!u.online && !u.banned;
+    const sub = vxContactSeenText(u);
+    return '<div class="vx-cprev-card">'
+      + '<div class="vx-cprev-hero">' + avatarEl(u, 'lg').outerHTML
+      + '<div class="vx-cprev-nm">' + esc(u.displayName || u.username) + (u.isPremium ? ' <span class="badge prem">پرمیوم</span>' : '') + '</div>'
+      + '<div class="vx-cprev-sub' + (online ? ' is-online' : '') + '">' + esc(sub) + '</div>'
+      + '</div>'
+      + '<div class="vx-cprev-actions">'
+      + '<button type="button" class="vx-cprev-primary" data-act="dm">' + ic('message-circle') + ' ارسال پیام</button>'
+      + '<button type="button" class="vx-cprev-ghost" data-act="profile">' + ic('user') + ' پروفایل</button>'
+      + '</div>'
+      + '<div class="vx-cprev-rows">'
+      + '<div class="vx-cprev-row"><span class="k">نام کاربری</span><span class="v">@' + esc(u.username || '') + '</span></div>'
+      + '<div class="vx-cprev-row"><span class="k">وضعیت</span><span class="v">' + esc(u.banned ? 'مسدود' : online ? 'آنلاین' : 'آفلاین') + '</span></div>'
+      + (Number(u.lastSeen || 0) ? '<div class="vx-cprev-row"><span class="k">آخرین بازدید</span><span class="v">' + esc(vxContactSeenText(u).replace('آخرین بازدید ', '')) + '</span></div>' : '')
+      + '</div></div>';
+  };
+  let selectedU = null;
+  const drawPreview = (u) => {
+    selectedU = u || null;
+    if (!previewEl) return;
+    previewEl.innerHTML = previewHTML(u);
+    listEl.querySelectorAll('.tg-contact-item').forEach((it) => it.classList.toggle('is-selected', !!u && it.dataset.u === u.username));
+    applyIcons(previewEl);
+    const dm = previewEl.querySelector('[data-act="dm"]');
+    if (dm && u) dm.onclick = () => openDM(u.username);
+    const pf = previewEl.querySelector('[data-act="profile"]');
+    if (pf && u) pf.onclick = () => openProfile(u.username);
+    const invite = previewEl.querySelector('#ct-prev-invite');
+    if (invite) invite.onclick = showInviteLink;
+  };
+
 
   const sortRows = (list) => {
     const arr = list.slice();
@@ -9095,6 +9164,7 @@ function renderContacts(wrap) {
     if (!list.length) {
       listEl.innerHTML = '<div class="vx-empty">' + ic('contact') + '<div class="t">هنوز مخاطبی ثبت نشده</div><div class="s">از دکمهٔ «چت جدید» گفتگو بسازید یا با آیکن جستجو آیدی کاربر را پیدا کنید.</div></div>';
       applyIcons(listEl);
+      if (hasAside()) drawPreview(null);
       return;
     }
     const rowHTML = (u) => {
@@ -9111,8 +9181,12 @@ function renderContacts(wrap) {
     listEl.innerHTML = sortRows(list).map(rowHTML).join('');
     listEl.querySelectorAll('.tg-contact-item').forEach((it) => {
       const u = it.dataset.u;
+      const user = list.find((x) => x.username === u) || { username: u };
       const open = () => openDM(u);
-      it.onclick = (e) => { if (e.target.closest('[data-act]')) return; open(); };
+      /* Desktop: click selects the detail pane, double-click/Enter opens the
+         chat. Phones keep the original single-tap behaviour. */
+      it.onclick = (e) => { if (e.target.closest('[data-act]')) return; if (hasAside()) drawPreview(user); else open(); };
+      it.ondblclick = () => { if (hasAside()) open(); };
       it.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); open(); } else if (e.key === 'ContextMenu') { e.preventDefault(); contactActionSheet(u, it); } };
       /* Long-press / right-click keeps admin + profile actions available without
          putting buttons on every row (Telegram rows are plain). */
@@ -9127,6 +9201,10 @@ function renderContacts(wrap) {
       it.addEventListener('contextmenu', (e) => { e.preventDefault(); if (lp) { clearTimeout(lp); lp = null; } contactActionSheet(u, it); });
     });
     applyIcons(listEl);
+    if (hasAside()) {
+      const keep = selectedU && list.find((x) => x.username === selectedU.username);
+      drawPreview(keep || sortRows(list)[0] || null);
+    }
   };
 
   /* Header actions (rendered by renderView for this section). */
@@ -9994,7 +10072,7 @@ function renderView(id, opts) {
   const isSettings = id === 'settings';
   const cat = isSettings ? (state.settingsCat || 'main') : null;
   const sub = isSettings ? (state.settingsSub || null) : null;
-  const twoCol = isSettings && window.innerWidth >= 1280;
+  const twoCol = isSettings && window.innerWidth >= 1024;
   const onPage = isSettings && (cat !== 'main' || sub);
 
   // Header
@@ -10101,20 +10179,28 @@ function renderView(id, opts) {
     if (!opts.noUrl) {
       try { setSettingsUrl(state.settingsCat || 'main', state.settingsSub || null, true); } catch(e) {}
     }
-  } else if (id === 'communities') { wrap.innerHTML = groupsHTML('group'); bindGroupCards(wrap); }
-  else if (id === 'channels') { wrap.innerHTML = groupsHTML('channel'); bindGroupCards(wrap); }
+  } else if (id === 'communities') {
+    const gs = state.groups.filter((g) => g.type === 'group');
+    if (!gs.length) vxEmptyPane(wrap, { title: 'هنوز کامیونیتی‌ای نساخته‌اید', sub: 'گروهی بسازید و دوستانتان را به آن اضافه کنید.', action: 'ساخت کامیونیتی', actionIcon: 'users', onAction: () => startGroup() });
+    else { wrap.innerHTML = groupsHTML('group'); bindGroupCards(wrap); }
+  }
+  else if (id === 'channels') {
+    const gs = state.groups.filter((g) => g.type === 'channel');
+    if (!gs.length) vxEmptyPane(wrap, { title: 'هنوز کانالی نساخته‌اید', sub: 'کانالی برای انتشار عمومی بسازید.', action: 'ساخت کانال', actionIcon: 'megaphone', onAction: () => startGroup(true) });
+    else { wrap.innerHTML = groupsHTML('channel'); bindGroupCards(wrap); }
+  }
   else if (id === 'discover') { renderDiscover(wrap); }
-  else if (id === 'cloud') { wrap.innerHTML = '<div class="placeholder">ابر ذخیره سازی - در دسترس نیست.</div>'; }
+  else if (id === 'cloud') { vxEmptyPane(wrap, { title: 'ابر ذخیره‌سازی فعال نیست', sub: 'در این نسخه فایل‌ها روی همین سرور نگه‌داری می‌شوند.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
   else if (id === 'tasks') { renderTasks(wrap); }
   else if (id === 'calendar') { renderCalendar(wrap); }
   else if (id === 'bookmarks') { renderBookmarksInto(wrap); }
   else if (id === 'saved') { renderSavedList(wrap); }
-  else if (id === 'users') { if (state.me && state.me.isAdmin) renderUsers(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
-  else if (id === 'signups') { if (state.me && state.me.isAdmin) renderSignups(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
-  else if (id === 'reports') { if (state.me && state.me.isAdmin) renderReports(wrap); else wrap.innerHTML = '<div class="placeholder">دسترسی ندارید.</div>'; }
-  else if (id === 'stats') { if (state.me && state.me.isAdmin) renderStats(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
-  else if (id === 'audit') { if (state.me && state.me.isAdmin) renderAudit(wrap); else wrap.innerHTML = '<div class="placeholder">این بخش فقط برای مدیر کل قابل دیدن است.</div>'; }
-  else { wrap.innerHTML = '<div class="placeholder">این بخش در نسخه‌ی فعلی در دسترس نیست.</div>'; }
+  else if (id === 'users') { if (state.me && state.me.isAdmin) renderUsers(wrap); else vxEmptyPane(wrap, { title: 'دسترسی محدود', sub: 'این بخش فقط برای مدیر کل است.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
+  else if (id === 'signups') { if (state.me && state.me.isAdmin) renderSignups(wrap); else vxEmptyPane(wrap, { title: 'دسترسی محدود', sub: 'این بخش فقط برای مدیر کل است.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
+  else if (id === 'reports') { if (state.me && state.me.isAdmin) renderReports(wrap); else vxEmptyPane(wrap, { title: 'دسترسی محدود', sub: 'این بخش فقط برای مدیر کل است.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
+  else if (id === 'stats') { if (state.me && state.me.isAdmin) renderStats(wrap); else vxEmptyPane(wrap, { title: 'دسترسی محدود', sub: 'این بخش فقط برای مدیر کل است.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
+  else if (id === 'audit') { if (state.me && state.me.isAdmin) renderAudit(wrap); else vxEmptyPane(wrap, { title: 'دسترسی محدود', sub: 'این بخش فقط برای مدیر کل است.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
+  else { vxEmptyPane(wrap, { title: 'این بخش در نسخهٔ فعلی نیست', sub: 'به‌زودی برمی‌گردد.', action: 'بازگشت به چت‌ها', actionIcon: 'message-square' }); }
   luc();
 }
 function gridCard(id, name, em) { return '<div class="grid-card" data-gc="' + id + '"><div class="gc-ic">' + em + '</div><div class="gc-name">' + name + '</div></div>'; }

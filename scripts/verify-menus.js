@@ -166,6 +166,95 @@ const INSPECT = () => {
     scrollable, cutOk, legacy: !!document.querySelector('.ctx-menu, .msg-ctx, .msg-sheet, .ctx-scrim, .attach-pop, .av-pop, .pencil-menu, .vx-more-menu'),
     focusInside: !!(document.activeElement && (m === document.activeElement || m.contains(document.activeElement))),
     firstFocusable: !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('vx-menu-item')),
+    /* Phase 3: pointer-opened menus must not paint a focus ring on a row, and
+       popovers must not carry the mobile cancel card. */
+    firstFocused: !!(first && document.activeElement === first),
+    firstOutline: (() => {
+      if (!first) return 0;
+      const s = getComputedStyle(first);
+      const style = s.outlineStyle;
+      return style === 'none' ? 0 : parseFloat(s.outlineWidth || '0');
+    })(),
+    cancelRows: m.querySelectorAll('.vx-menu-cancel').length,
+    cancelCard: m.querySelectorAll('.vx-menu-cancel-card').length,
+    anchorCovered: (() => {
+      if (m.__vxAnchorMode !== 'anchor') return false;
+      const a = m.__vxAnchor;
+      if (!a || !a.getBoundingClientRect) return false;
+      const ar = a.getBoundingClientRect();
+      if (ar.width < 2 || ar.height < 2) return false;
+      const cx = ar.left + ar.width / 2, cy = ar.top + ar.height / 2;
+      return cx > r.left + 1 && cx < r.right - 1 && cy > r.top + 1 && cy < r.bottom - 1;
+    })(),
+  };
+};
+
+/* Shell contract: L1 glass sidebar, readable composer controls, and panes that
+   never sit as a flat background without content or a designed empty state. */
+const SHELL = () => {
+  const parse = (s) => {
+    const m = String(s).match(/[\d.]+/g);
+    if (!m) return [0, 0, 0, 1];
+    const n = m.map(Number);
+    return [n[0] || 0, n[1] || 0, n[2] || 0, n[3] == null ? 1 : n[3]];
+  };
+  const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat([1]);
+  const lum = (c) => {
+    const a = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  };
+  const ratio = (fg, bg) => {
+    const a = lum(fg), b = lum(bg);
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+  };
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;background:var(--vx-l1)';
+  document.body.appendChild(tmp);
+  const l1 = parse(getComputedStyle(tmp).backgroundColor);
+  document.body.removeChild(tmp);
+  const nav = document.querySelector('#nav-sidebar');
+  const navCs = nav ? getComputedStyle(nav) : null;
+  const navBg = navCs ? parse(navCs.backgroundColor) : [0, 0, 0, 1];
+  const conv = document.querySelector('#conversation');
+  const convBg = conv ? parse(getComputedStyle(conv).backgroundColor) : [0, 0, 0, 1];
+  const pageBg = parse(getComputedStyle(document.body).backgroundColor);
+  const mic = document.querySelector('#composer-mic');
+  const comp = document.querySelector('#composer');
+  let micRatio = null;
+  let compBg = null;
+  if (mic && comp) {
+    const fg = parse(getComputedStyle(mic).color);
+    const cb = parse(getComputedStyle(comp).backgroundColor);
+    const base = over(convBg, pageBg);
+    compBg = over(cb, base);
+    micRatio = ratio(fg, compBg);
+  }
+  return {
+    theme: document.documentElement.dataset.theme,
+    dir: document.documentElement.dir,
+    l1: l1.join(','),
+    navBg: navBg.join(','),
+    navAlpha: navBg[3],
+    navFilter: navCs ? (navCs.backdropFilter || navCs.webkitBackdropFilter || '') : '',
+    navL1: navBg.slice(0, 3).join(',') === l1.slice(0, 3).join(',') && Math.abs(navBg[3] - l1[3]) < 0.02,
+    micRatio,
+    compBg: compBg ? compBg.slice(0, 3).map(Math.round).join(',') : null,
+  };
+};
+
+const PANE = (sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const rows = el.querySelectorAll('.tg-contact-item, .chat-item, .set-row, .settings-row, .vx-info-card, .vx-action-card, .group-card, .bm-row, .msg').length;
+  const empty = el.querySelector('[data-empty-state], .vx-empty-pane, .vx-cprev-empty, .empty-state, .ai-empty, #conv-empty');
+  const action = el.querySelector('[data-empty-state] .vx-empty-act, .vx-cprev-empty .vx-cprev-primary, .empty-state button, .ai-empty button');
+  return {
+    rows,
+    hasEmpty: !!empty,
+    hasAction: !!action,
+    text: el.textContent.trim().length,
+    h: Math.round(el.getBoundingClientRect().height),
   };
 };
 
@@ -316,6 +405,15 @@ function OPENERS_FN() {
       await page.evaluate((r) => window.openRoom(r), rid);
       await wait(1400);
 
+      const shell = await page.evaluate(SHELL);
+      const sw = theme + '/' + vp.n;
+      if (vp.w >= 700) {
+        check(sw, shell.navL1, 'sidebar background is not --vx-l1 (' + shell.navBg + ' vs ' + shell.l1 + ')');
+        check(sw, shell.navAlpha < 0.95, 'sidebar is opaque (' + shell.navBg + ')');
+        check(sw, /blur\(/.test(shell.navFilter), 'sidebar has no backdrop blur: ' + shell.navFilter);
+      }
+      check(sw, shell.micRatio == null || shell.micRatio >= 3, 'composer mic contrast ' + shell.micRatio + ':1 on ' + shell.compBg);
+
       for (const dir of ['rtl', 'ltr']) {
         await page.evaluate((d) => document.documentElement.setAttribute('dir', d), dir);
         await wait(300);
@@ -340,7 +438,7 @@ function OPENERS_FN() {
           { at: 'contacts', menu: 'contact', expectSheet: vp.w < 700 },
           { at: 'profile', menu: 'profileMore', expectSheet: vp.w < 700 },
           { at: 'settings-profile', menu: 'avatar', expectSheet: vp.w < 700 },
-          { at: 'group-info', menu: 'groupMore', expectSheet: vp.w < 700 },
+          { at: 'group-info', menu: 'groupMore', expectSheet: vp.w < 1100 },
           { at: 'group-info', menu: 'folder', expectSheet: vp.w < 700 },
         ];
 
@@ -369,6 +467,39 @@ function OPENERS_FN() {
             const s = await setup[at]();
             if (typeof s === 'string' && s) { fail(where + '/' + step.menu, 'setup: ' + s); lastAt = at; continue; }
             lastAt = at;
+            /* Phase 3 pane contract: content rows or a designed empty state. */
+            if (at === 'contacts' || at === 'settings-profile' || at === 'group-info') {
+              const sel = at === 'group-info' ? '.vx-info-scroll' : '#view-host .view-body';
+              const pane = await page.evaluate(PANE, sel);
+              check(where + '/' + at, !!pane && (pane.rows > 0 || (pane.hasEmpty && (pane.hasAction || pane.text > 40))), 'pane is a flat background with no content or empty state: ' + JSON.stringify(pane));
+            }
+            if (at === 'group-info') {
+              const dock = await page.evaluate(() => {
+                const p = document.querySelector('.vx-info-panel');
+                const a = document.querySelector('#app');
+                const tb = document.querySelector('.vx-info-topbar');
+                if (!p || !a) return null;
+                const pr = p.getBoundingClientRect(), ar = a.getBoundingClientRect();
+                const csv = getComputedStyle(p);
+                const conv = document.querySelector('#conversation');
+                const cr = conv ? conv.getBoundingClientRect() : null;
+                return {
+                  docked: Math.abs(pr.right - ar.left) <= 1 || Math.abs(pr.left - ar.right) <= 1,
+                  w: Math.round(pr.width), h: Math.round(pr.height), vh: innerHeight,
+                  topbarH: tb ? Math.round(tb.getBoundingClientRect().height) : null,
+                  radius: parseFloat(csv.borderTopLeftRadius || '0'),
+                  open: document.body.classList.contains('tg-open'),
+                  threadW: cr ? Math.round(cr.width) : 0,
+                  overlap: cr ? Math.round(Math.max(0, Math.min(pr.right, cr.right) - Math.max(pr.left, cr.left))) : -1,
+                };
+              });
+              check(where + '/dock', !!dock && dock.open, 'info panel did not open');
+              check(where + '/dock', !!dock && dock.topbarH === (vp.w >= 700 ? 56 : 44), 'info toolbar is ' + (dock && dock.topbarH) + 'px, expected ' + (vp.w >= 700 ? 56 : 44));
+              if (vp.w >= 1100) {
+                check(where + '/dock', !!dock && dock.docked && Math.abs(dock.w - 340) <= 1 && Math.abs(dock.h - dock.vh) <= 1 && dock.radius === 0, 'info panel not docked: ' + JSON.stringify(dock));
+                check(where + '/dock', !!dock && dock.threadW >= 300 && dock.overlap === 0, 'docked panel squeezes/overlaps the thread: ' + JSON.stringify(dock));
+              }
+            }
           }
           const res = await page.evaluate((a) => {
             const fn = window.__vxOpeners[a.name];
@@ -401,6 +532,14 @@ function OPENERS_FN() {
             check(w, m.iconSide === 'start', 'icon not at inline-start (' + m.iconSide + ')');
           }
           check(w, m.focusInside, 'focus not trapped inside the menu');
+          /* Pointer opens focus the panel, not a row: no blue ring on item #1. */
+          check(w, !m.firstFocused, 'first row received focus on a pointer open');
+          check(w, m.firstOutline === 0, 'first row has a ' + m.firstOutline + 'px outline on a pointer open');
+          /* Cancel rows belong to the mobile sheet only. */
+          if (!step.expectSheet) check(w, m.cancelRows === 0 && m.cancelCard === 0, 'desktop popover carries ' + m.cancelRows + ' cancel row(s)');
+          else if (m.cancelRows) check(w, m.cancelCard === 1, 'sheet cancel rows are not one separate card (' + m.cancelCard + ')');
+          /* A popover must never cover its own anchor (the 768 info-card bug). */
+          if (!step.expectSheet) check(w, !m.anchorCovered, 'popover covers its own anchor');
 
           if (dir === 'rtl') {
             const dirName = path.join(SHOTS, vp.n + '-' + theme);

@@ -1329,17 +1329,26 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
   --vx-l0: #000000;
-  --vx-l1: #1c1c1d;
+  /* L1 panels are glass over the ambient page gradient, not flat grey. */
+  --vx-l1: rgba(30, 33, 44, .72);
   --vx-l2: rgba(44, 48, 62, .56);
   --vx-l3: rgba(20, 22, 30, .72);
 
   --vx-l3-highlight: rgba(255, 255, 255, .08);
   --vx-hairline: rgba(255, 255, 255, .08);
   --vx-hairline-strong: rgba(255, 255, 255, .13);
-  --vx-scrim: rgba(0, 0, 0, .46);
+  --vx-scrim: rgba(0, 0, 0, .45);
+  --vx-scrim-blur: 4px;
 
   --vx-menu-blur: 24px;
   --vx-menu-sat: 1.4;
+  --vx-l1-filter: blur(24px) saturate(1.4);
+
+  /* Ambient page light: keeps glass panels from sitting on flat black. */
+  --vx-ambient:
+    radial-gradient(90% 70% at 82% -10%, rgba(62, 136, 247, .16), rgba(0, 0, 0, 0) 58%),
+    radial-gradient(70% 60% at 12% 108%, rgba(91, 91, 230, .12), rgba(0, 0, 0, 0) 55%),
+    #000000;
 
   --vx-accent-a: #3e88f7;
   --vx-accent-b: #5b5be6;
@@ -1370,24 +1379,31 @@
   --vx-info-w: 340px;
   --vx-toolbar-h: 56px;
   --vx-content-max: 1440px;
+  --vx-thread-max: 780px;
 }
 
 :root[data-theme="day"],
 :root[data-theme="light"],
 :root[data-theme="ios"] {
   --vx-l0: #efeff4;
-  --vx-l1: #ffffff;
+  /* Translucent so the ambient gradient reads through the panel blur. */
+  --vx-l1: rgba(255, 255, 255, .74);
   --vx-l2: rgba(242, 242, 247, .88);
   --vx-l3: rgba(255, 255, 255, .78);
 
   --vx-l3-highlight: rgba(255, 255, 255, .92);
   --vx-hairline: rgba(0, 0, 0, .08);
   --vx-hairline-strong: rgba(0, 0, 0, .12);
-  --vx-scrim: rgba(0, 0, 0, .28);
+  --vx-scrim: rgba(0, 0, 0, .45);
 
   --vx-accent-a: #0088ff;
   --vx-accent-b: #4b4bd6;
   --vx-accent-grad: linear-gradient(135deg, #0088ff 0%, #4b4bd6 100%);
+
+  --vx-ambient:
+    radial-gradient(90% 70% at 82% -10%, rgba(0, 136, 255, .10), rgba(255, 255, 255, 0) 58%),
+    radial-gradient(70% 60% at 12% 108%, rgba(75, 75, 214, .08), rgba(255, 255, 255, 0) 55%),
+    #efeff4;
 
   --vx-empty-grad:
     radial-gradient(120% 80% at 50% -10%, rgba(0, 136, 255, .22), rgba(255, 255, 255, 0) 62%),
