@@ -195,6 +195,24 @@ chats / contacts / settings / info / empty at 768, 1280, 1440 and 1920, Night
 and Day. The committed contact sheets are `docs/parity/contact-night.png`,
 `contact-day.png`, `menu-contact-night.png`, `menu-contact-day.png`.
 
+### Deliverable archive
+
+`node scripts/build-unified-zip.js` builds `artifacts/VortexGram-Unified-UI-1.0.0.zip`.
+The previous archive was **35.6 MB** almost entirely because of raw screenshot
+PNGs (36 MB of captures). The build now runs
+`scripts/optimize-archive-assets.py`, which writes downscaled copies to
+`artifacts/.archive-assets/` first:
+
+| Part | Before | After |
+|---|---|---|
+| 278 screenshots (4 sets) | 35.9 MB PNG | 5.1 MB WebP (q70, desktop ≤840px, phone at 390pt) |
+| 4 contact sheets | 2.6 MB PNG | 0.74 MB palette PNG, same filenames, 1150–1400px |
+| `public/` + scripts + docs text | 1.5 MB | 1.5 MB |
+| **ZIP** | **35.6 MB** | **5.9 MB** (382 files) |
+
+The PNGs on disk are untouched — only the archive is optimized. `screenshots-README.md`
+inside the ZIP maps each capture set to the gate that produced it.
+
 ### Could not be fixed / deliberately kept
 
 - The docked thread at 1280 is `367px` wide — the arithmetic of 240 sidebar +

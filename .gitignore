@@ -91,3 +91,6 @@ android/app/src/main/assets/public/uploads/
 docs/*.json
 output/
 screenshots/
+
+# Optimized copies used by scripts/build-unified-zip.js (regenerated on demand)
+artifacts/.archive-assets/
