@@ -272,8 +272,8 @@ function OPEN({ id, arg, uname }) {
   md += '| `>= 1100px` | `240px` sidebar + list + thread + `340px` docked info | sidebar rows are 44px with the label; logo mark hidden in the 72px rail |\n';
   md += '| `>= 1500px` | capped at `1440px`, centred | L0 surrounds the capped frame |\n\n';
   md += 'Settings is master/detail: the list stays in the rail/list region, the detail\n';
-  md += 'pane is capped at `720px`. The empty thread state is an ambient gradient\n';
-  md += '(`--vx-empty-grad`) with the vortex mark. Chat bubbles stay physical in both\n';
+  md += 'pane is capped at `720px`. The empty thread state is the vortex mark on the\n';
+  md += 'plain page surface (no gradient wash). Chat bubbles stay physical in both\n';
   md += 'directions; only the chrome mirrors.\n\n';
   md += '## Pages\n\n';
   md += '| Page | Header | Page surface | Root tab |\n|---|---|---|---|\n';

@@ -50,7 +50,7 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
       return { open: panel.classList.contains('is-open'), w: Math.round(w), topbarMore: !!more, quickMore: !!panel.querySelector('.vx-quick [data-act="more"]'), title: (panel.querySelector('.vx-hero-name') || {}).textContent };
     });
     rec(cb.tag + ' user-panel-open', !!(ui && ui.open && ui.w > 300), ui);
-    rec(cb.tag + ' user-topbar-more-desktop-only', !!(ui && (cb.w < 768 ? ui.topbarMore : !ui.topbarMore)), ui && { topbarMore: ui.topbarMore, w: cb.w });
+    rec(cb.tag + ' user-topbar-more-always', !!(ui && ui.topbarMore), ui && { topbarMore: ui.topbarMore, w: cb.w });
     await p.screenshot({ path: path.join(OUT, cb.tag + '-user-info.png') });
     const menuClick = await p.evaluate(() => {
       const b = document.querySelector('.vx-quick [data-act="more"]'); if (!b) return { missing: true };
@@ -63,9 +63,9 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
       const m = document.querySelector('.vx-menu'); if (!m) return { missing: true };
       const r = m.getBoundingClientRect();
       const sheet = m.classList.contains('vx-menu-sheet');
-      return { down: sheet || r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
+      return { down: r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
     }, menuClick);
-    rec(cb.tag + ' user-more-menu-opens-downward', !!(menu.down && menu.inView && menu.sheet === (cb.w < 700) && menu.items > 0), menu);
+    rec(cb.tag + ' user-more-menu-opens-downward', !!(menu.down && menu.inView && !menu.sheet && menu.items > 0), menu);
     await p.screenshot({ path: path.join(OUT, cb.tag + '-user-more.png') });
     await p.keyboard.press('Escape'); await wait(220);
     await p.evaluate(() => { const b = document.querySelector('.tg-panel-new [data-act="close"]'); if (b) b.click(); }); await wait(560);
@@ -81,7 +81,7 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
         return { open: panel.classList.contains('is-open'), topbarMore: !!mr, mute: !!panel.querySelector('[data-act="mute"]'), edit: !!panel.querySelector('[data-act="edit"]'), entity: panel.dataset.entityType };
       });
       rec(cb.tag + ' group-panel-open', !!(gi && gi.open && gi.mute), gi);
-      rec(cb.tag + ' group-topbar-more-desktop-only', !!(gi && (cb.w < 768 ? gi.topbarMore : !gi.topbarMore)), gi && { topbarMore: gi.topbarMore, w: cb.w });
+      rec(cb.tag + ' group-topbar-more-always', !!(gi && gi.topbarMore), gi && { topbarMore: gi.topbarMore, w: cb.w });
       const gmenuClick = await p.evaluate(() => {
         const b = document.querySelector('.tg-panel-new .vx-quick [data-act="more"]'); if (!b) return { missing: true };
         const br = b.getBoundingClientRect(); b.click();
@@ -93,9 +93,9 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
         const m = document.querySelector('.vx-menu'); if (!m) return { missing: true };
         const r = m.getBoundingClientRect();
         const sheet = m.classList.contains('vx-menu-sheet');
-        return { down: sheet || r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
+        return { down: r.top >= click.btnBottom - 1, inView: r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5, top: Math.round(r.top), btnBottom: click.btnBottom, sheet, items: m.querySelectorAll('.vx-menu-item').length };
       }, gmenuClick);
-      rec(cb.tag + ' group-more-menu-opens-downward', !!(gmenu.down && gmenu.inView && gmenu.sheet === (cb.w < 700) && gmenu.items > 0), gmenu);
+      rec(cb.tag + ' group-more-menu-opens-downward', !!(gmenu.down && gmenu.inView && !gmenu.sheet && gmenu.items > 0), gmenu);
       await p.screenshot({ path: path.join(OUT, cb.tag + '-group-more.png') });
       await p.keyboard.press('Escape'); await wait(220);
       await p.screenshot({ path: path.join(OUT, cb.tag + '-group-info.png') });
@@ -118,13 +118,19 @@ function start() { const env = { ...process.env, PORT: String(PORT), NODE_ENV: '
           avatarRound: av ? (getComputedStyle(av).borderRadius || '') : ''
         };
       });
-      const expectW = cb.w >= 768 ? 424 : cb.w;
+      /* Phase 5: the management page is the same drill-down column as the info
+         panel — the 424px push-over below 1100, the docked detail width above. */
+      const expectW = cb.w >= 1100 ? Math.min(380, Math.max(300, cb.w * 0.27)) : Math.min(424, cb.w);
       rec(cb.tag + ' management-panel-open', !!(gm.open && Math.abs(gm.w - expectW) <= 1), gm);
       rec(cb.tag + ' management-panel-themed', !!(gm.open && gm.bgImage === 'none' && gm.bgColorToken), gm && { bgImage: gm.bgImage, bg: gm.bg });
-      rec(cb.tag + ' management-panel-telegram-geometry', !!(gm.open && gm.topH === 56 && gm.avatarW === 112 && /50%|112px|9999px/.test(gm.avatarRound)), gm && { topH: gm.topH, avatarW: gm.avatarW, radius: gm.avatarRound });
+      /* Phase 7 rebuilt the management page on the info page's materials: the
+         hero avatar is the info page's 100px circle (not the old 112px sheet
+         avatar) and the topbar icon button is the 44px glass capsule, so the
+         geometry pins 100px / 50% / 999px from that accepted design. */
+      rec(cb.tag + ' management-panel-telegram-geometry', !!(gm.open && gm.topH === 56 && gm.avatarW === 100 && /50%|100px|9999px/.test(gm.avatarRound)), gm && { topH: gm.topH, avatarW: gm.avatarW, radius: gm.avatarRound });
       rec(cb.tag + ' management-panel-has-no-chips-or-more', !!(gm.open && !gm.chips && !gm.topMore), gm && { chips: gm.chips, topMore: gm.topMore });
       rec(cb.tag + ' management-panel-uses-telegram-save-corner', !!(gm.open && !gm.footer && gm.save && !gm.saveVisible), gm && { footer: gm.footer, save: gm.save, visible: gm.saveVisible });
-      rec(cb.tag + ' management-topbar-icon-is-plain', !!(gm.open && gm.backBg === 'none' && /50%/.test(gm.backRadius)), gm && { backBg: gm.backBg, radius: gm.backRadius });
+      rec(cb.tag + ' management-topbar-icon-is-glass-capsule', !!(gm.open && gm.backBg === 'none' && /^(50%|999px)$/.test(gm.backRadius)), gm && { backBg: gm.backBg, radius: gm.backRadius });
       await p.screenshot({ path: path.join(OUT, cb.tag + '-group-management.png') });
       await p.evaluate(() => { const i = document.querySelector('.gm-panel #gm-name'); if (i) { i.value = i.value + ' '; i.dispatchEvent(new Event('input', { bubbles: true })); } });
       await wait(220);

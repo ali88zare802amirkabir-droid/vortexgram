@@ -1,0 +1,690 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Phase 4 — layout, form kit and visual language
+   Loaded last. Extends the Phase 1–3 tokens and glass ladder; no new colours.
+   Rules: 11/13/15/17/22 type scale, one Persian stack, 14px row-group radius,
+   one 56px toolbar per pane, one scroll container per form.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Type scale + one Persian stack ────────────────────────────────────── */
+html[data-theme] {
+  font-family: var(--vx-font);
+  font-size: var(--vx-fs-15);
+  line-height: 1.45;
+  font-weight: var(--vx-fw-regular);
+}
+html[data-theme] h1,
+html[data-theme] h2,
+html[data-theme] h3,
+html[data-theme] .tg-head-title,
+html[data-theme] .gm-topbar-title,
+html[data-theme] .vx-form-title {
+  font-family: var(--vx-font);
+}
+html[data-theme] .msg-time,
+html[data-theme] .msg-meta,
+html[data-theme] .gm-badge,
+html[data-theme] .vx-form-badge,
+html[data-theme] .vx-form-counter,
+html[data-theme] .ci-badge,
+html[data-theme] .cl-tab-badge,
+html[data-theme] .gm-value,
+html[data-theme] .vx-form-row-value {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── 2. Ambient wash: toolbars + empty panes only, never behind body text ─── */
+#chat-list-column .cl-top,
+html[data-theme] #view-host > .view-head,
+html[data-theme] .vx-info-panel .vx-info-topbar,
+.gm-topbar,
+.vx-form-toolbar {
+  background-image: var(--vx-wash-toolbar);
+  background-repeat: no-repeat;
+}
+#messages:empty,
+.vx-empty {
+  background-image: var(--vx-wash-pane);
+  background-repeat: no-repeat;
+}
+
+/* ── 6. Settings: 640px reading column, filled fields, hairline headings ──── */
+@media (min-width: 1100px) {
+  .settings-layout {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: 28px;
+    max-inline-size: 1080px;
+  }
+  .settings-pane-content .settings-sub,
+  .settings-pane-content .settings-main,
+  .settings-pane-content .settings-placeholder {
+    max-inline-size: 640px;
+    margin-inline: auto;
+    inline-size: 100%;
+  }
+  .settings-pane-content {
+    max-inline-size: 640px;
+    inline-size: 100%;
+    margin-inline: auto;
+    min-inline-size: 0;
+  }
+}
+html[data-theme] .settings-sec h3,
+html[data-theme] .settings-main h3 {
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-text-3);
+  letter-spacing: .01em;
+  padding: 18px 4px 6px;
+}
+html[data-theme] .settings-sec .inp,
+html[data-theme] .settings-sub .inp,
+html[data-theme] .pe-page .inp {
+  min-block-size: 48px;
+  background: var(--tg-surface-2) !important;
+  border: 1px solid var(--vx-hairline) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  color: var(--tg-text) !important;
+  font-size: var(--vx-fs-15);
+  outline: none !important;
+}
+html[data-theme] .settings-sec .inp:focus,
+html[data-theme] .settings-sub .inp:focus,
+html[data-theme] .pe-page .inp:focus {
+  border-color: var(--tg-accent) !important;
+  box-shadow: 0 0 0 3px var(--vx-focus-ring) !important;
+}
+
+/* ── 7. Row groups: one 14px container, hairline separators, no per-row box ── */
+html[data-theme] .gm-card,
+html[data-theme] .vx-form-group,
+html[data-theme] .vx-cprev-rows {
+  background: color-mix(in srgb, var(--tg-surface) 72%, transparent) !important;
+  border: 1px solid var(--vx-hairline) !important;
+  border-radius: var(--vx-r-row) !important;
+  overflow: hidden;
+  margin: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme] .gm-card + .gm-card,
+html[data-theme] .vx-form-group + .vx-form-group { margin-block-start: 12px; }
+html[data-theme] .gm-row {
+  min-block-size: 56px;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent;
+}
+html[data-theme] .gm-row + .gm-row { border-block-start: 1px solid var(--vx-hairline) !important; }
+html[data-theme] .gm-row:hover { background: color-mix(in srgb, var(--tg-text) 5%, transparent); }
+html[data-theme] .gm-row-label {
+  font-size: var(--vx-fs-15);
+  font-weight: var(--vx-fw-regular);
+  color: var(--tg-text);
+}
+html[data-theme] .gm-row-sub {
+  font-size: var(--vx-fs-13);
+  color: var(--tg-text-2);
+}
+html[data-theme] .gm-value {
+  font-size: var(--vx-fs-13);
+  color: var(--tg-text-2);
+}
+html[data-theme] .gm-section-title {
+  padding: 20px 4px 8px;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-text-3);
+  letter-spacing: .01em;
+}
+html[data-theme] .gm-row[data-mod="danger"] .gm-row-label,
+html[data-theme] .vx-form-group.is-danger .vx-form-row-label { color: var(--tg-destructive) !important; }
+
+/* One badge component everywhere. */
+html[data-theme] .gm-badge,
+html[data-theme] .vx-form-badge {
+  display: inline-grid;
+  min-inline-size: 22px;
+  block-size: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  place-items: center;
+  font-size: var(--vx-fs-11);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-text);
+  background: color-mix(in srgb, var(--tg-accent) 16%, transparent);
+}
+
+/* ── 8. Avatar ring + soft glow from the avatar hue ──────────────────────── */
+html[data-theme] .vx-info-panel .vx-hero-av-ring,
+html[data-theme] .vx-hero-av-ring,
+html[data-theme] .vx-cprev-hero .av {
+  box-shadow: 0 0 0 3px var(--tg-surface), 0 8px 24px rgba(var(--vx-hero-rgb, 62, 136, 247), .26) !important;
+}
+html[data-theme] .vx-hero-av-core { box-shadow: none !important; }
+html[data-theme] .gm-avatar,
+html[data-theme] .pe-avatar-media {
+  box-shadow: 0 0 0 3px var(--tg-surface), 0 10px 30px rgba(var(--vx-hero-rgb, 62, 136, 247), .28) !important;
+}
+html[data-theme] .vx-hero-av-ring { border: 0 !important; padding: 0 !important; }
+html[data-theme] .gm-avatar::after {
+  border-color: var(--tg-surface-2);
+  box-shadow: 0 4px 12px rgba(var(--vx-hero-rgb, 62, 136, 247), .32);
+}
+html[data-theme] .pe-avatar-media { border-radius: 50%; }
+
+/* ── 9. Bubbles: soft accent fill, 8% shadow, no hard gradient, tails kept ─ */
+html[data-theme] .bubble {
+  background: var(--tg-bubble-in) !important;
+  border: 1px solid var(--vx-hairline) !important;
+  box-shadow: 0 1px 2px var(--vx-p-000000-a08) !important;
+}
+html[data-theme] .msg.mine .bubble {
+  background: color-mix(in srgb, var(--tg-accent) 16%, var(--tg-surface-2)) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-accent) 22%, transparent) !important;
+  color: var(--tg-text) !important;
+  box-shadow: 0 1px 2px var(--vx-p-000000-a08) !important;
+}
+html[data-theme="night"] .msg.mine .bubble {
+  background: color-mix(in srgb, var(--tg-accent) 13%, var(--tg-surface-2)) !important;
+}
+/* Night parity rules use #messages + :not(:has(.media)) and win on specificity;
+   keep the Phase 4 soft fill (no hard gradient) at the same weight. */
+html[data-theme="night"] .msg.mine:not(:has(.media)) > .bubble,
+html[data-theme="night"] #messages .msg.mine:not(:has(.media)) > .bubble {
+  background: color-mix(in srgb, var(--tg-accent) 12%, var(--tg-surface-2)) !important;
+  background-image: none !important;
+  color: var(--tg-text) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-accent) 24%, transparent) !important;
+  box-shadow: 0 1px 2px var(--vx-p-000000-a08) !important;
+}
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="rtl"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after,
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-last:not(:has(.media)) > .bubble::after,
+html[dir="ltr"][data-theme="night"] .msg.mine.grp-only:not(:has(.media)) > .bubble::after {
+  border-inline-start-color: color-mix(in srgb, var(--tg-accent) 12%, var(--tg-surface-2)) !important;
+  border-inline-end-color: transparent !important;
+}
+html[data-theme="day"] .msg.mine .bubble,
+html[data-theme="light"] .msg.mine .bubble,
+html[data-theme="ios"] .msg.mine .bubble {
+  background: color-mix(in srgb, var(--tg-accent) 15%, var(--tg-surface)) !important;
+  border-color: color-mix(in srgb, var(--tg-accent) 24%, transparent) !important;
+}
+html[data-theme] .msg.mine .msg-meta,
+html[data-theme] .msg.mine .msg-meta .msg-time,
+html[data-theme] .msg.mine .voice-cap .voice-time,
+html[data-theme] .msg.mine .voice-cap .voice-speed {
+  color: color-mix(in srgb, var(--tg-text) 62%, transparent) !important;
+}
+html[data-theme] .msg.mine .reply-ref {
+  background: color-mix(in srgb, var(--tg-text) 8%, transparent) !important;
+  color: var(--tg-text) !important;
+  border-inline-start-color: var(--tg-accent) !important;
+}
+
+/* ── 10. Chat-list tabs never clip: scroll row + end fade ────────────────── */
+#chat-list-column .cl-tabs-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to left, var(--vx-p-000000) 0, var(--vx-p-000000) calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to left, var(--vx-p-000000) 0, var(--vx-p-000000) calc(100% - 28px), transparent 100%);
+}
+html[dir="ltr"] #chat-list-column .cl-tabs-wrap {
+  -webkit-mask-image: linear-gradient(to right, var(--vx-p-000000) 0, var(--vx-p-000000) calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, var(--vx-p-000000) 0, var(--vx-p-000000) calc(100% - 28px), transparent 100%);
+}
+#chat-list-column .cl-tabs-wrap::-webkit-scrollbar { display: none; }
+#chat-list-column .cl-tabs {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+#chat-list-column .cl-tabs::-webkit-scrollbar { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11. FORM KIT — one language for every edit sheet/page
+   L1 panel, 56px toolbar (back/title/save), 440px sheet >=700, one scroll,
+   label above, filled 14px field, helper below, counter inside, red errors.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.vx-form-panel,
+.vx-form-sheet,
+.vx-form-page { color: var(--tg-text); }
+
+.vx-form-toolbar,
+.gm-panel .gm-topbar,
+.gm-sheet-card > .vx-form-toolbar {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+  block-size: var(--vx-toolbar-h) !important;
+  min-block-size: var(--vx-toolbar-h) !important;
+  padding: 0 8px !important;
+  background: var(--vx-l2);
+  -webkit-backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+  backdrop-filter: blur(var(--vx-menu-blur)) saturate(var(--vx-menu-sat));
+  border: 0;
+  border-block-end: 1px solid var(--vx-hairline);
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.vx-form-title,
+.gm-panel .gm-topbar-title,
+.gm-sheet-card > .vx-form-toolbar .gm-topbar-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline: 8px;
+  font-size: var(--vx-fs-17);
+  font-weight: var(--vx-fw-bold);
+  text-align: start;
+  color: var(--tg-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vx-form-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-inline-size: 64px;
+  block-size: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--vx-accent-grad);
+  color: var(--tg-accent-text);
+  font: inherit;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  cursor: pointer;
+}
+.vx-form-save[disabled] { opacity: .45; pointer-events: none; }
+.vx-form-save:active { transform: scale(.98); }
+
+/* The old round Telegram save button becomes the toolbar action in the panel. */
+.gm-panel .gm-topbar .gm-save {
+  position: static !important;
+  inline-size: auto !important;
+  block-size: 36px !important;
+  min-inline-size: 64px;
+  padding: 0 14px;
+  border-radius: 10px !important;
+  transform: none !important;
+  opacity: .45;
+  pointer-events: none;
+  background: var(--vx-accent-grad);
+  color: var(--tg-accent-text);
+  font: inherit;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  box-shadow: none !important;
+  margin-inline-start: auto;
+  transition: opacity 160ms var(--vx-ease, ease);
+}
+.gm-panel .gm-topbar .gm-save.is-visible { opacity: 1; pointer-events: auto; }
+.gm-panel .gm-topbar .gm-save .vx-ic { display: none; }
+
+.vx-form-scroll,
+.gm-panel .gm-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px calc(32px + env(safe-area-inset-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: var(--vx-hairline-strong) transparent;
+}
+.gm-sheet-card .vx-form-scroll { padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
+
+/* One scroll container per sheet: the card is the flex box, the body scrolls. */
+html[data-theme] .gm-sheet.vx-form-sheet .gm-sheet-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+html[data-theme] .gm-sheet.vx-form-sheet .vx-form-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+/* Legacy centered sheets pinned the only icon to the inline-end corner with
+   position:absolute. The kit toolbar has a back button FIRST and a save action
+   LAST, so that rule stacks the two on top of each other. Keep the icon in flow
+   and let flex order place it at the inline-start. */
+html[data-theme] .vx-form-toolbar > .gm-iconbtn,
+.vx-form-toolbar .gm-iconbtn {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  flex: 0 0 40px;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tg-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.vx-form-toolbar .gm-iconbtn:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent); }
+.vx-ic-txt { font-size: 20px; line-height: 1; }
+
+/* Search sits inside the same filled field language. */
+.gm-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--tg-surface-2);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 0 6px 0 12px;
+  margin: 0 0 12px;
+}
+.gm-search .vx-fi-wrap { flex: 1 1 auto; }
+.gm-search .vx-fi {
+  min-block-size: 46px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-inline: 0 !important;
+}
+.gm-search input:focus { outline: none; }
+
+/* Permission matrix inside a row group: items are rows, not cards. */
+.vx-form-group > .gm-perm-grid { padding: 6px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.vx-form-group .gm-perm-item {
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+.vx-form-group .gm-perm-item:hover { background: color-mix(in srgb, var(--tg-text) 6%, transparent); }
+
+.vx-form-avatar { display: grid; place-items: center; padding: 6px 0 2px; }
+
+.vx-form-sec {
+  margin: 22px 4px 8px;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-text-3);
+}
+.vx-form-sec:first-child { margin-block-start: 4px; }
+
+.vx-form-group {
+  background: color-mix(in srgb, var(--tg-surface) 72%, transparent);
+  border: 1px solid var(--vx-hairline);
+  border-radius: var(--vx-r-row);
+  overflow: hidden;
+}
+.vx-form-group + .vx-form-group { margin-block-start: 12px; }
+.vx-form-group.is-danger { margin-block-start: 24px; }
+
+.vx-form-field {
+  position: relative;
+  padding: 12px 14px;
+}
+.vx-form-field + .vx-form-field { border-block-start: 1px solid var(--vx-hairline); }
+.vx-form-label {
+  display: block;
+  margin-block-end: 6px;
+  font-size: var(--vx-fs-11);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-text-3);
+}
+.vx-form-help {
+  margin-block-start: 6px;
+  font-size: var(--vx-fs-11);
+  line-height: 1.5;
+  color: var(--tg-text-3);
+}
+.vx-form-error {
+  margin-block-start: 6px;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  color: var(--tg-destructive);
+}
+.vx-form-error:empty { display: none; }
+
+.vx-fi-wrap { position: relative; display: block; }
+.vx-fi-wrap .vx-form-prefix {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--tg-text-3);
+  font-size: var(--vx-fs-15);
+  pointer-events: none;
+}
+.vx-fi-wrap .vx-form-prefix + .vx-fi { padding-inline-start: 30px; }
+.vx-form-counter {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  font-size: var(--vx-fs-11);
+  color: var(--tg-text-3);
+  pointer-events: none;
+  background: transparent;
+}
+.vx-fi-wrap.is-area .vx-form-counter {
+  inset-block-start: auto;
+  inset-block-end: 10px;
+  transform: none;
+}
+
+html[data-theme] .vx-fi,
+html[data-theme] .vx-fta,
+.gm-panel .gm-input,
+.gm-panel .gm-textarea,
+.gm-sheet .gm-input,
+.gm-sheet .gm-textarea {
+  display: block;
+  inline-size: 100%;
+  background: var(--tg-surface-2) !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  color: var(--tg-text) !important;
+  font: inherit;
+  font-size: var(--vx-fs-15);
+  outline: none !important;
+  padding: 12px 14px !important;
+  min-block-size: 46px;
+}
+html[data-theme] .vx-fi { padding-inline-end: 58px !important; }
+html[data-theme] .vx-fta {
+  min-block-size: 72px;
+  padding-block-end: 28px !important;
+  padding-inline-end: 58px !important;
+  resize: none !important;
+  overflow: hidden;
+  line-height: 1.55;
+}
+html[data-theme] .vx-fi::placeholder,
+html[data-theme] .vx-fta::placeholder { color: var(--tg-text-3) !important; opacity: 1; }
+html[data-theme] .vx-fi:focus,
+html[data-theme] .vx-fta:focus,
+.gm-panel .gm-input:focus,
+.gm-panel .gm-textarea:focus {
+  border-color: var(--tg-accent) !important;
+  box-shadow: 0 0 0 3px var(--vx-focus-ring) !important;
+}
+html[data-theme] .vx-form-inline-save {
+  background: transparent;
+  border: 0;
+  color: var(--tg-accent);
+  font: inherit;
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.vx-form-inline-save[hidden] { display: none !important; }
+
+.vx-form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 56px;
+  padding: 8px 14px;
+}
+.vx-form-row + .vx-form-row { border-block-start: 1px solid var(--vx-hairline); }
+.vx-form-row-main { flex: 1 1 auto; min-inline-size: 0; }
+.vx-form-row-label {
+  font-size: var(--vx-fs-15);
+  color: var(--tg-text);
+}
+.vx-form-row-sub {
+  margin-block-start: 2px;
+  font-size: var(--vx-fs-13);
+  color: var(--tg-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vx-form-row-value {
+  flex: 0 0 auto;
+  font-size: var(--vx-fs-13);
+  color: var(--tg-text-2);
+}
+.vx-form-chevron {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--tg-text-3);
+}
+.vx-form-chevron .icon { inline-size: 18px; block-size: 18px; }
+
+/* Sheets: 440px centred >=700; phones keep the bottom sheet. */
+@media (min-width: 700px) {
+  html[data-theme] .gm-sheet.vx-form-sheet { align-items: center; justify-content: center; padding: 20px; }
+  html[data-theme] .gm-sheet.vx-form-sheet .gm-sheet-card,
+  html[data-theme] .gm-sheet.vx-form-sheet.gm-sheet-centered .gm-sheet-card {
+    inline-size: min(440px, calc(100vw - 40px)) !important;
+    width: min(440px, calc(100vw - 40px)) !important;
+    max-block-size: min(88vh, 760px);
+    border-radius: var(--vx-r-row);
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--vx-l1);
+    -webkit-backdrop-filter: var(--vx-l1-filter);
+    backdrop-filter: var(--vx-l1-filter);
+    border: 1px solid var(--vx-hairline);
+    box-shadow: 0 18px 48px var(--vx-p-000000-a40);
+  }
+  html[data-theme] .gm-sheet.vx-form-sheet .gm-grab { display: none; }
+}
+@media (max-width: 699px) {
+  html[data-theme] .gm-sheet.vx-form-sheet .gm-sheet-card {
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--vx-l1);
+    border: 1px solid var(--vx-hairline);
+    border-radius: var(--vx-r-row) var(--vx-r-row) 0 0;
+    max-block-size: 90vh;
+  }
+  html[data-theme] .gm-sheet.vx-form-sheet .gm-grab { display: block; }
+}
+
+/* Group/channel side panel: 440px from 700 upward, 56px toolbar. */
+@media (min-width: 700px) {
+  html[data-theme] .gm-panel {
+    width: min(440px, 100%) !important;
+    inline-size: min(440px, 100%) !important;
+    background: var(--vx-l1) !important;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
+    border-inline-start: 1px solid var(--vx-hairline) !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] .gm-panel .gm-topbar {
+    background: var(--vx-l2) !important;
+    border-block-end: 1px solid var(--vx-hairline) !important;
+  }
+  html[data-theme] .gm-panel .gm-iconbtn,
+  html[data-theme] .gm-sheet .gm-iconbtn {
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+  }
+}
+
+/* Contact editor overlay inside the info panel. */
+html[data-theme] .vx-inline-edit {
+  background: var(--vx-l1);
+  -webkit-backdrop-filter: var(--vx-l1-filter);
+  backdrop-filter: var(--vx-l1-filter);
+}
+html[data-theme] .vx-inline-edit-topbar {
+  block-size: var(--vx-toolbar-h);
+  min-block-size: var(--vx-toolbar-h);
+  padding: 0 8px;
+  background: var(--vx-l2);
+  border-block-end: 1px solid var(--vx-hairline);
+}
+html[data-theme] .vx-inline-edit-title {
+  flex: 1 1 auto;
+  font-size: var(--vx-fs-17);
+  font-weight: var(--vx-fw-bold);
+  text-align: start;
+}
+html[data-theme] .vx-inline-edit-save {
+  min-block-size: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--vx-accent-grad);
+  color: var(--tg-accent-text);
+  font-size: var(--vx-fs-13);
+  font-weight: var(--vx-fw-semibold);
+}
+html[data-theme] .vx-inline-edit-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+/* Profile edit page: a 640px reading column inside the pane. */
+html[data-theme] .pe-page {
+  padding: 8px 16px calc(40px + env(safe-area-inset-bottom)) !important;
+}
+html[data-theme] .vx-form-page { max-inline-size: 640px; margin-inline: auto; }
+html[data-theme] .pe-hero { padding: 18px 0 10px; }
+html[data-theme] .pe-avatar-btn { box-shadow: none; }
+html[data-theme] .pe-avatar-media {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+html[data-theme] .pe-hero-name {
+  font-size: var(--vx-fs-22);
+  font-weight: var(--vx-fw-bold);
+  color: var(--tg-text);
+}
+html[data-theme] .pe-hero-line { font-size: var(--vx-fs-13); color: var(--tg-text-2); }
+
+/* Info panel chrome: the phone capsules at every width. */
+html[data-theme] .vx-info-panel .vx-info-topbar {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] .vx-info-panel .vx-info-scroll { padding-top: var(--vxs-body-space) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #app,
+  #nav-sidebar,
+  .vx-inline-edit,
+  .gm-panel { transition: none !important; }
+}

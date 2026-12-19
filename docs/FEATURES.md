@@ -26,63 +26,63 @@ Features classification (READY / BUILD / DEFER):
 ---
 
 ---
-## Phase 3 � Shipped status (P0)
+## Phase 3 — Shipped status (P0)
 
-Feature flags live in `server.js` ? `FEATURE_FLAGS`, each toggleable by env var without a deploy.
+Feature flags live in `server.js` → `FEATURE_FLAGS`, each toggleable by env var without a deploy.
 All AI routes require stored per-user consent (`/api/ai/consent`) and degrade gracefully.
 
-### 2.1 Smart Persian-aware search � SHIPPED
-- `server/search-util.js`: normalization (`???`, `???`, `???`, strip tashkeel/tatweel, ZWNJ/space unify, Persian/Arabic/Latin digit equivalence) + match highlighting.
+### 2.1 Smart Persian-aware search — SHIPPED
+- `server/search-util.js`: normalization (`ي`→`ی`, `ك`→`ک`, strip tashkeel/tatweel, ZWNJ/space unify, Persian/Arabic/Latin digit equivalence) + match highlighting.
 - `GET /api/search/messages` with filters (room, from, kind, date range, has-reaction, pinned, mentions-me) and grouped results.
 - Flag: `FEATURE_SMART_SEARCH` (default on).
 - Limit: in-memory scan over `db.messages` (no tsvector); fine for current data sizes on free tier.
 - Privacy: search runs server-side on data the user can already access (`canAccess` enforced).
 
-### 2.2 Message translation � SHIPPED (free for all)
+### 2.2 Message translation — SHIPPED (free for all)
 - `POST /api/ai/translate` (AIProvider, rate-limited 20/min/user, consent-gated, cached).
-- Per-message �?????? ??????� in the long-press menu; inline translation under the bubble.
-- Per-chat auto-translate: chat context menu ? �????? ??????� ? target language; banner in chat header; opt-in per chat, stored locally.
-- Composer �?????� button: target language, diff preview, replace or send both.
+- Per-message «ترجمه» in the long-press menu; inline translation under the bubble.
+- Per-chat auto-translate: chat context menu → «ترجمهٔ خودکار» → target language; banner in chat header; opt-in per chat, stored locally.
+- Composer «ترجمه» button: target language, diff preview, replace or send both.
 - Flag: `FEATURE_TRANSLATION`. Requires `AI_*` provider keys; otherwise graceful "AI busy" message.
 - Privacy: only the explicitly selected message/draft is sent, after consent.
 
-### 2.3 Voice superpowers � PARTIAL
-- Playback speed 1� / 1.5� / 2� on voice bubbles.
-- `POST /api/ai/transcribe` + �????? ?? ???� in the message menu (cached per message).
+### 2.3 Voice superpowers — PARTIAL
+- Playback speed 1× / 1.5× / 2× on voice bubbles.
+- `POST /api/ai/transcribe` + «متن پیام صوتی» in the message menu (cached per message).
 - Flag: `FEATURE_VOICE_SUPERPOWERS`.
-- Not yet: �10s skip buttons, waveform scrubbing, continuous play, record lock/pause/preview/trim.
+- Not yet: «۱۰ ثانیه» skip buttons, waveform scrubbing, continuous play, record lock/pause/preview/trim.
 
-### 2.4 Catch-up summaries � SHIPPED (endpoint + sheet)
+### 2.4 Catch-up summaries — SHIPPED (endpoint + sheet)
 - `POST /api/chat/summary` (unread/selected range, AIProvider, consent, graceful).
-- Existing digest sheet (`/api/ai/digest`) covers "?????? ?????".
+- Existing digest sheet (`/api/ai/digest`) covers «خلاصهٔ امروز».
 - Flag: `FEATURE_CATCH_UP_SUMMARY`.
 - Privacy: only the selected range is sent; UI states it is AI-generated and may be inaccurate.
 
-### 2.5 Reminders & message tools � SHIPPED (core)
+### 2.5 Reminders & message tools — SHIPPED (core)
 - Undo send snackbar + `POST /api/messages/undo`.
-- Edit history: versions stored in `msg.edits`, `GET /api/messages/edits`, in-chat �??????? ??????� sheet (viewable by all chat members).
-- Remind me: message menu ? �???????� (1h / now / tomorrow / custom) ? `POST /api/reminders`.
-- Saved messages 2.0: �??????? ????????� page in the sidebar nav; list, tags, notes, edit via `GET/POST /api/saved`.
-- Schedule send + silent send: long-press the send button (or right-click) ? �????? ?????� / �????? ???????????�. Scheduled items persist in localStorage and fire while the app is open.
+- Edit history: versions stored in `msg.edits`, `GET /api/messages/edits`, in-chat «تاریخچهٔ ویرایش» sheet (viewable by all chat members).
+- Remind me: message menu → «یادآوری» (1h / now / tomorrow / custom) → `POST /api/reminders`.
+- Saved messages 2.0: «پیام‌های ذخیره‌شده» page in the sidebar nav; list, tags, notes, edit via `GET/POST /api/saved`.
+- Schedule send + silent send: long-press the send button (or right-click) → «ارسال زمان‌بندی‌شده» / «ارسال بی‌صدا». Scheduled items persist in localStorage and fire while the app is open.
 - Draft sync: per-chat drafts saved in localStorage and restored on room open (same device).
 - Flag: `FEATURE_REMINDERS` (default on).
 - Limit: reminder notifications are in-app (no push worker); scheduled sends need the tab open (free-tier constraint).
 - Privacy: reminders/saved items are per-user server data, never shared.
 
-### 2.6 Rich composer � SHIPPED (core)
+### 2.6 Rich composer — SHIPPED (core)
 - Toolbar: B / I / S / code, AI writing helper, translate, live Markdown preview.
 - Shortcuts: Ctrl/Cmd + B / I / E / K.
-- AI writing helper: �???? / ??????? / ??????? / ????? ????� ? diff preview ? explicit confirm before replacing the draft.
+- AI writing helper: «رسمی / دوستانه / کوتاه / بازنویسی» → diff preview → explicit confirm before replacing the draft.
 - Flag: `FEATURE_RICH_COMPOSER`.
 - Not yet: smart replies (opt-in), paste-image annotate, multi-file drag-and-drop with cancel.
 
 ## Deferred (with reasons)
-- 3.1 Roles / topics / threads � needs group schema migration + thread storage; too heavy for this phase.
-- 3.4 Channel analytics � needs a time-series store; free-tier DB limits.
-- 5 E2EE private chats � WebCrypto X25519 + AES-GCM + fingerprint verification is a large standalone effort; never claim E2EE until shipped.
-- 5 Per-message self-destruct timer � needs a scheduler/background worker; free tier disallows always-on workers.
-- 6 P2 delighters � postponed by owner.
-- P1 items (moderation, productivity, PWA outbox, transport fallback, privacy suite, webhooks/bot API) � planned for the next phase.
+- 3.1 Roles / topics / threads — needs group schema migration + thread storage; too heavy for this phase.
+- 3.4 Channel analytics — needs a time-series store; free-tier DB limits.
+- 5 E2EE private chats — WebCrypto X25519 + AES-GCM + fingerprint verification is a large standalone effort; never claim E2EE until shipped.
+- 5 Per-message self-destruct timer — needs a scheduler/background worker; free tier disallows always-on workers.
+- 6 P2 delighters — postponed by owner.
+- P1 items (moderation, productivity, PWA outbox, transport fallback, privacy suite, webhooks/bot API) — planned for the next phase.
 
 ## Known limitations on free tier
 - No background workers: scheduled sends, reminders and self-destruct run only while a client is open.

@@ -25,6 +25,7 @@ function push(rel, full) { if (!seen.has(rel) && fs.existsSync(full) && fs.statS
 function pushBuffer(rel, text) { if (!seen.has(rel)) { seen.add(rel); files.push({ rel, data: Buffer.from(text, 'utf8') }); } }
 function add(rel, dest) { push(dest || rel, path.join(root, rel)); }
 const tracked = (dir) => cp.execSync('git ls-files ' + dir, { cwd: root }).toString().split(/\r?\n/).filter(Boolean);
+const trackedOrNew = (dir) => cp.execSync('git ls-files --cached --others --exclude-standard ' + dir, { cwd: root }).toString().split(/\r?\n/).filter(Boolean);
 
 pushBuffer('screenshots-README.md', [
   '# Screenshot evidence',
@@ -37,29 +38,36 @@ pushBuffer('screenshots-README.md', [
   '| `screenshots-unify-1.0.0/` | `scripts/verify-consistency.js` | 52 screens with zero off-token colour/radius/type/shadow |',
   '| `screenshots-phase2-menus/` | `scripts/verify-menus.js` | 144 menu states, 6 viewports × 2 themes × 2 directions |',
   '| `screenshots-phase3/` | desktop panes at 768 / 1280 / 1440 / 1920 | sidebar glass, 56px toolbars, contacts + settings master/detail, docked info panel |',
+  '| `screenshots-phase4/` | `scripts/verify-phase4.js` | 390 / 768 / 1280 / 1440 / 1920 x Night/Day x RTL/LTR, all edit sheets, docked info at 1280x800 and 1920x1080 |',
+  '| `screenshots-phase5/` | `scripts/verify-phase5.js` | the same 11 phone screens at 390 / 768 / 1024 / 1280 / 1440 / 1920 x Night/Day x RTL/LTR, sampled for the component parity gate |',
+  '| `screenshots-phase6-repro/` | `scripts/repro-mobile-bugs.js` | before/after JSON for the eight deployed phone-bug scenarios (two devices, killed socket, SW update, popstate echo, remote write, takeover) |',
+  '| `screenshots-phase6-ux/` | `scripts/verify-ux.js` | the interaction evidence: offline queue, RTL settings drill-in, the panel skeleton, `ux-report.json` |',
   '',
   'The PNGs on disk are untouched; the archive carries WebP copies (quality 70,',
   'desktop captures capped at 840px wide) made by `optimize-archive-assets.py`.',
-  'The four contact sheets under `docs-parity/` stay PNG so the report links work,',
-  'downscaled to 1150–1400px wide.',
+  'The contact sheets under `docs-parity/` stay PNG so the report links work',
+  '(24 per-width sheets, downscaled to 1400px wide).',
   ''
 ].join('\n'));
 
 const LOSSY = /\.(png|jpe?g)$/i;
-for (const rel of tracked('docs/parity')) {
+for (const rel of trackedOrNew('docs/parity')) {
   const dest = rel.replace(/^docs\/parity\//, 'docs-parity/');
   if (LOSSY.test(rel)) push(dest, path.join(assets, 'docs-parity', path.basename(rel)));
   else add(rel, dest);
 }
 
 const skip = /^public\/(uploads|fonts|img|vendor|emoji-effects)\//;
-for (const rel of tracked('public')) if (!skip.test(rel)) add(rel);
+for (const rel of trackedOrNew('public')) if (!skip.test(rel)) add(rel);
 
 for (const f of [
   'audit-styles.js', 'build-tokens.js', 'contrast-report.js', 'flatten-surfaces.js', 'lint-theme.js',
   'normalize-scale.js', 'tokenize-css.js', 'verify-consistency.js', 'measure-shell.js', 'verify-shell.js',
-  'capture-shell.js', 'build-contact-sheet.py', 'build-menu-contact-sheet.py', 'verify-menus.js',
-  'verify-final-panels.js', 'test-telegram-native.js', 'verify-glass-chrome.js', 'optimize-archive-assets.py'
+  'capture-shell.js', 'build-contact-sheet.py', 'build-menu-contact-sheet.py', 'build-phase4-contact-sheet.py',
+  'verify-menus.js', 'verify-phase4.js',
+  'verify-final-panels.js', 'test-telegram-native.js', 'verify-glass-chrome.js', 'optimize-archive-assets.py',
+  'verify-phase5.js', 'check-mojibake.js', 'verify-ux.js', 'repro-mobile-bugs.js',
+  'capture-phase7.js'
 ]) add('scripts/' + f, f);
 
 const walk = (abs, dest) => {
@@ -74,6 +82,10 @@ for (const [src, dest] of [
   ['screenshots/shell-1.0.0', 'screenshots-shell-1.0.0'],
   ['screenshots/phase2-menus', 'screenshots-phase2-menus'],
   ['screenshots/phase3', 'screenshots-phase3'],
+  ['screenshots/phase4', 'screenshots-phase4'],
+  ['screenshots/phase5', 'screenshots-phase5'],
+  ['screenshots/phase6-repro', 'screenshots-phase6-repro'],
+  ['screenshots/phase6-ux', 'screenshots-phase6-ux'],
 ]) {
   const from = path.join(assets, src.replace('/', '-'));
   if (fs.existsSync(from)) walk(from, dest);

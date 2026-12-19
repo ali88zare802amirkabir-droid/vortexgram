@@ -71,7 +71,13 @@
       isClosing=false;
     }, 320);
   }
-  function onEsc(e){ if (e.key==='Escape'){ e.preventDefault(); doClose(); } }
+  /* The management page opens over this one; it owns Escape while it is up and
+     returns here on close. This page must not slide out from under it. */
+  function onEsc(e){
+    if (e.key!=='Escape') return;
+    if (window.VXComponents && window.VXComponents.GroupManagementPanel && window.VXComponents.GroupManagementPanel.isOpen && window.VXComponents.GroupManagementPanel.isOpen()) return;
+    e.preventDefault(); doClose();
+  }
 
   function ensurePanel(){
     var panel = document.querySelector('.tg-panel-new');
@@ -192,7 +198,8 @@
       h += '  </div>';
       h += '  <div class="vxs-actions">';
       if (S() && S().isStaff) h += '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش">' + I('pencil') + '</button>';
-      if (mobile()) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      /* The contextual menu is part of the design, not of the phone: every density. */
+      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '  </div>';
       h += '</div>';
 
@@ -354,17 +361,17 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
        if (act === 'add-member') { openMembersModal(gid, isCh, info, true); return; }
        if (act === 'members-modal') { openMembersModal(gid, isCh, info, false); return; }
        if (act === 'auto-delete') { openAutoDeleteSheet(); return; }
-       if (act === 'manage') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت در دسترس نیست'); return; }
+       if (act === 'manage') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت در دسترس نیست'); return; }
       if (act === 'msg') { if (window.openRoom) window.openRoom(rid); doClose(); return; }
       if (act === 'share') { var link = info.inviteLink || (info.username ? (location.origin + '/@' + info.username) : ''); if (navigator.share) { try { await navigator.share({ title: info.name, url: link || location.href }); } catch(err){} } else copyWithToast(link || location.href, 'لینک'); return; }
       if (act === 'subscribe') { await handleSubscribe(gid, isCh); return; }
       if (act === 'more') { await handleMore(rid, isCh, info, btn); return; }
-      if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
+      if (act === 'edit') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group'); } else toastMsg('مدیریت گروه در دسترس نیست'); return; }
        if (act === 'manage-members') { openMembersModal(gid, isCh, info, false); return; }
       if (act === 'manage-media') { var tb = panel.querySelector('.vx-tabs-sticky'); if (tb) tb.scrollIntoView({behavior:'smooth',block:'start'}); return; }
       if (act === 'manage-invites') { if (window.VXComponents && window.VXComponents.InviteLinkManager) window.VXComponents.InviteLinkManager.open(gid); return; }
       if (act === 'manage-log') { if (window.VXComponents && window.VXComponents.AdminLog) window.VXComponents.AdminLog.open(gid); return; }
-      if (act === 'manage-admins' || act === 'manage-permissions') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { doClose(); window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group', act === 'manage-permissions' ? 'permissions' : 'admins'); } return; }
+      if (act === 'manage-admins' || act === 'manage-permissions') { if (window.VXComponents && window.VXComponents.GroupManagementPanel) { window.VXComponents.GroupManagementPanel.open(rid, isCh ? 'channel' : 'group', act === 'manage-permissions' ? 'permissions' : 'admins'); } return; }
       if (act === 'hero-av') { if (info.avatar && window.openViewer) window.openViewer(info.avatar, 'image'); return; }
       if (act === 'leave') { await handleLeave(gid, isCh); return; }
       if (act === 'delete') { await handleDelete(gid, isCh); return; }
@@ -568,12 +575,14 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
       vx.push(entry);
       pendingSep = false;
     });
-    vx.push({ label: 'انصراف', cancel: true });
-    var useSheet = window.innerWidth < 1100;
+    /* Anchored popover at every width: the "more" button in the panel toolbar
+       owns this menu, so it opens next to that button — on a phone too. The
+       old `sheet: innerWidth < 1100` rule detached it into a bottom panel
+       above the thread. No cancel row: a popover is dismissed by an outside
+       press. */
     VXMenu.open({
       id: 'more',
       anchor: anchorEl || null,
-      sheet: useSheet,
       ariaLabel: 'بیشتر',
       items: vx,
     });
@@ -652,16 +661,34 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
   }
 
   function openAutoDeleteSheet(){
-    var body = '<div class="tg-modal-note">حذف خودکار پیامها برای تمام چتهای حساب شماست.</div>'
-      + '<div class="gm-card"><button type="button" class="vx-more-item" data-days="0">خاموش</button>'
-      + '<button type="button" class="vx-more-item" data-days="86400">پس از ۱ روز</button>'
-      + '<button type="button" class="vx-more-item" data-days="604800">پس از ۱ هفته</button>'
-      + '<button type="button" class="vx-more-item" data-days="2592000">پس از ۱ ماه</button></div>';
-    var m = centeredModal('حذف خودکار پیامها', body, { onMount: function(scrim, close){
-      scrim.querySelectorAll('[data-days]').forEach(function(b){ b.onclick = async function(){
-        try { var r = await fetch('/api/user/auto-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ days: Number(b.dataset.days) / 86400 }) }); if (!r.ok) throw new Error('خطا'); toastMsg('تنظیم شد'); close(); } catch(e){ toastMsg(e.message || 'خطا'); }
-      }; });
-    }});
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-form-sheet';
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'حذف خودکار');
+    var opts = [ {d:0,l:'خاموش'}, {d:1,l:'پس از ۱ روز'}, {d:7,l:'پس از ۱ هفته'}, {d:30,l:'پس از ۱ ماه'} ];
+    var rows = opts.map(function(o){
+      return '<button type="button" class="gm-row" data-days="' + o.d + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div></button>';
+    }).join('');
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">'
+      + '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">حذف خودکار</div></div>'
+      + '<div class="vx-form-scroll"><div class="vx-form-group">' + rows + '</div>'
+      + '<div class="vx-form-help">برای همهٔ گفتگوهای این حساب اعمال می‌شود.</div></div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
+    function key(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', async function(e){
+      if (e.target === sheet) { close(); return; }
+      if (e.target.closest('[data-act="cancel"]')) { close(); return; }
+      var b = e.target.closest('[data-days]'); if (!b) return;
+      b.disabled = true;
+      try {
+        var r = await fetch('/api/user/auto-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ days: Number(b.dataset.days) }) });
+        if (!r.ok) throw new Error('خطا');
+        haptic(8); toastMsg('تنظیم شد'); close();
+      } catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+    });
   }
 
   async function loadUsersForModal(query){

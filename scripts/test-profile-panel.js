@@ -12,7 +12,7 @@ const results = [], shots = [];
 function rec(n, p, a) { results.push({ name: n, pass: !!p, actual: a }); console.log(`[${p ? 'PASS' : 'FAIL'}] ${n}` + (a !== undefined ? ' ' + JSON.stringify(a).slice(0, 300) : '')); }
 function req(method, p, body, token) { return new Promise((res, rej) => { const u = new URL(BASE + p); const d = body ? JSON.stringify(body) : null; const h = { 'Content-Type': 'application/json', Origin: BASE, ...(token ? { Authorization: 'Bearer ' + token } : {}) }; if (d) h['Content-Length'] = Buffer.byteLength(d); const r = http.request({ method, hostname: u.hostname, port: u.port, path: u.pathname, headers: h }, x => { let b = ''; x.on('data', c => b += c); x.on('end', () => { let j; try { j = JSON.parse(b); } catch { j = b; } res({ status: x.statusCode, json: j }); }); }); r.on('error', rej); if (d) r.write(d); r.end(); }); }
 async function snap(p, n) { fs.mkdirSync(OUT, { recursive: true }); try { await p.screenshot({ path: path.join(OUT, n), animations: 'disabled' }); shots.push(n); } catch (e) {} }
-async function mk(browser, tok, me, theme, vp) { const c = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 2, isMobile: vp.mobile, hasTouch: vp.mobile, locale: 'fa-IR', colorScheme: theme === 'dark' ? 'dark' : 'light' }); await c.addInitScript(({ tok, me, theme }) => { localStorage.setItem('ft_token', tok); localStorage.setItem('ft_me', JSON.stringify(me)); localStorage.setItem('ft_me_ts', String(Date.now())); localStorage.setItem('vx_theme_pref', theme); localStorage.setItem('vx_theme', theme === 'dark' ? 'night' : 'day'); localStorage.setItem('vx_theme_auto', 'off'); localStorage.setItem('vx_pwa_dismissed', '1'); }, { tok, me, theme }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); return { c, p, errs }; }
+async function mk(browser, tok, me, theme, vp) { const c = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 2, isMobile: vp.mobile, hasTouch: vp.mobile, locale: 'fa-IR', colorScheme: theme === 'dark' ? 'dark' : 'light' }); await c.addInitScript(({ tok, me, theme }) => { localStorage.setItem('ft_token', tok); localStorage.setItem('ft_me', JSON.stringify(me)); localStorage.setItem('ft_me_ts', String(Date.now())); localStorage.setItem('vx_theme_pref', theme); localStorage.setItem('vx_theme', theme === 'dark' ? 'night' : 'day'); localStorage.setItem('vx_theme_auto', 'off'); localStorage.setItem('vx_pwa_dismissed', '1'); try { navigator.serviceWorker.register = () => Promise.reject(new Error('sw')); } catch (e) {} }, { tok, me, theme }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); return { c, p, errs }; }
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -35,9 +35,12 @@ async function mk(browser, tok, me, theme, vp) { const c = await browser.newCont
         let hit = null;
         if (hero) { const r = hero.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); hit = t ? t.tagName + '.' + String(t.className).split(' ')[0] : null; }
         const scrim = document.querySelector('.tg-scrim-new');
-        return { panel: !!panel, open: panel && panel.classList.contains('is-open'), hit, scrollH: sc ? sc.scrollHeight : 0, clientH: sc ? sc.clientHeight : 0, panelZ: panel ? getComputedStyle(panel).zIndex : null, scrimZ: scrim ? getComputedStyle(scrim).zIndex : null, overflow: getComputedStyle(document.body).overflow };
+        return { panel: !!panel, open: panel && panel.classList.contains('is-open'), hit, scrollH: sc ? sc.scrollHeight : 0, clientH: sc ? sc.clientHeight : 0, panelZ: panel ? getComputedStyle(panel).zIndex : null, scrimZ: scrim ? getComputedStyle(scrim).zIndex : null, scrimDisplay: scrim ? getComputedStyle(scrim).display : '', overflow: getComputedStyle(document.body).overflow };
       });
-      rec(`panel-open-${tag}`, open.panel && open.open && open.hit && open.hit.startsWith('H1') && /vx-hero-name/.test(open.hit) && Number(open.scrimZ) < Number(open.panelZ), open);
+      // >=1100 docks the panel next to the thread (Phase 2): the scrim is display:none,
+      // so the "scrim stays behind panel" ordering only applies to overlay mode.
+      const docked = !vp.mobile && vp.w >= 1100;
+      rec(`panel-open-${tag}`, open.panel && open.open && open.hit && open.hit.startsWith('H1') && /vx-hero-name/.test(open.hit) && (docked ? open.scrimDisplay === 'none' : Number(open.scrimZ) < Number(open.panelZ)), { ...open, docked });
       rec(`scroll-lock-open-${tag}`, lockBefore.inline === '' && !lockBefore.tg && open.overflow === 'hidden', { before: lockBefore, during: open.overflow });
       // real scroll
       const scrolled = await a.p.evaluate(() => { const sc = document.querySelector('.vx-info-scroll'); if (!sc) return null; sc.scrollTop = 180; return { top: sc.scrollTop }; });
@@ -62,10 +65,10 @@ async function mk(browser, tok, me, theme, vp) { const c = await browser.newCont
       // backdrop click outside panel
       await a.p.click('#conv-name'); await a.p.waitForTimeout(450);
       let afterBackdrop;
-      if (vp.mobile) {
+      if (vp.mobile || docked) {
         await a.p.evaluate(() => document.querySelector('.tg-panel-new [data-act="close"]').click()); await a.p.waitForTimeout(450);
         afterBackdrop = await a.p.evaluate(() => ({ open: !!document.querySelector('.tg-panel-new.is-open'), inline: document.body.style.overflow, tg: document.body.classList.contains('tg-open') }));
-        rec(`backdrop-closes-${tag}`, !afterBackdrop.open, { ...afterBackdrop, note: 'mobile: panel is full-screen, X used instead of backdrop' });
+        rec(`backdrop-closes-${tag}`, !afterBackdrop.open, { ...afterBackdrop, note: docked ? 'desktop docked: panel has no backdrop, X used instead' : 'mobile: panel is full-screen, X used instead of backdrop' });
       } else {
         const out = await a.p.evaluate(() => { const p = document.querySelector('.tg-panel-new').getBoundingClientRect(); return { x: Math.min(window.innerWidth - 3, p.right + 40), y: 120 }; });
         await a.p.mouse.click(out.x, out.y); await a.p.waitForTimeout(450);

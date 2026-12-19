@@ -34,9 +34,13 @@ function runNode(script, env = {}, args = []) {
 }
 
 // treats null/undefined/absent as equivalent (the runtime only uses truthiness
-// for these optional fields, and the file backend stores them inconsistently)
+// for these optional fields, and the file backend stores them inconsistently).
+// A field the loader materialises as an empty array/object is also equivalent to
+// absent: columns like ownedSkins default to [] for rows written before they
+// existed, so an older snapshot must still round-trip.
 function eq(a, b) {
-  if (a == null || b == null) return a == null && b == null;
+  const emptyish = (x) => (Array.isArray(x) ? x.length === 0 : (x && typeof x === 'object' ? Object.keys(x).length === 0 : false));
+  if (a == null || b == null) return (a == null && b == null) || (a == null ? emptyish(b) : emptyish(a));
   if (typeof a !== typeof b) return false;
   if (typeof a !== 'object') return a === b;
   if (Array.isArray(a) || Array.isArray(b)) {

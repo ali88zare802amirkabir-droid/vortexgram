@@ -4,7 +4,16 @@
    Exits non-zero if any menu breaks the contract in docs/parity/shell.spec.md:
 
      - every menu/sheet is a VXMenu (a .vx-menu node), never a legacy popover
-     - popover >= 700px, bottom sheet < 700px (grabber + 28px top radius)
+     - a menu is a popover next to the thing that opened it, at every width:
+       264px column, 20px radius, never covering its own anchor, and its
+       nearest edge within 14px of it
+     - the bottom sheet survives only where there is nothing to point at
+       (forward / translate / attach picker) and only below 700px, with a
+       grabber and a 28px top radius
+     - a phone popover stays a menu: <= 260px wide, and the message menu
+       covers at most 60% of the screen (its tail lives behind «بیشتر»)
+     - the message menu's «بیشتر» page replaces the menu in place and carries
+       a «بازگشت» row
      - the surface is L3 glass: blur(24px) saturate(1.4), 1px hairline, 20px radius
      - 44px items, no per-item borders, icon at the inline start, label start-aligned
      - the menu box always ends inside the viewport, and when it scrolls the cut
@@ -177,6 +186,25 @@ const INSPECT = () => {
     })(),
     cancelRows: m.querySelectorAll('.vx-menu-cancel').length,
     cancelCard: m.querySelectorAll('.vx-menu-cancel-card').length,
+    anchorMode: m.__vxAnchorMode || 'none',
+    /* How far the menu's nearest edge sits from the thing that opened it.
+       A menu that is anchored must hug it; a menu with nothing to point at
+       returns null and is not measured. */
+    anchorGap: (() => {
+      const mode = m.__vxAnchorMode;
+      let a = null;
+      if (mode === 'anchor') {
+        const n = m.__vxAnchor;
+        if (n && n.getBoundingClientRect) { const q = n.getBoundingClientRect(); if (q.width >= 2 && q.height >= 2) a = q; }
+      } else if (mode === 'point' && m.__vxAnchorPoint) {
+        const p = m.__vxAnchorPoint;
+        a = { left: p.x, right: p.x, top: p.y, bottom: p.y };
+      }
+      if (!a) return null;
+      const dx = Math.max(0, a.left - r.right, r.left - a.right);
+      const dy = Math.max(0, a.top - r.bottom, r.top - a.bottom);
+      return Math.round(Math.sqrt(dx * dx + dy * dy));
+    })(),
     anchorCovered: (() => {
       if (m.__vxAnchorMode !== 'anchor') return false;
       const a = m.__vxAnchor;
@@ -246,7 +274,7 @@ const SHELL = () => {
 const PANE = (sel) => {
   const el = document.querySelector(sel);
   if (!el) return null;
-  const rows = el.querySelectorAll('.tg-contact-item, .chat-item, .set-row, .settings-row, .vx-info-card, .vx-action-card, .group-card, .bm-row, .msg').length;
+  const rows = el.querySelectorAll('.tg-contact-item, .chat-item, .set-row, .settings-row, .vx-form-row, .vx-form-field, .vx-info-card, .vx-action-card, .group-card, .bm-row, .msg').length;
   const empty = el.querySelector('[data-empty-state], .vx-empty-pane, .vx-cprev-empty, .empty-state, .ai-empty, #conv-empty');
   const action = el.querySelector('[data-empty-state] .vx-empty-act, .vx-cprev-empty .vx-cprev-primary, .empty-state button, .ai-empty button');
   return {
@@ -261,8 +289,8 @@ const PANE = (sel) => {
 const HEADERS = () => {
   const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
   const overlap = (a, b) => !!(a && b && a.x < b.right - 0.5 && a.right > b.x + 0.5 && a.y < b.bottom - 0.5 && a.bottom > b.y + 0.5);
-  const pill = box('#command-dock') || box('.vx-pill');
-  const pillCs = (() => { const p = document.querySelector('#command-dock') || document.querySelector('.vx-pill'); return p ? getComputedStyle(p) : null; })();
+  const pill = box('.vx-pill');
+  const pillCs = (() => { const p = document.querySelector('.vx-pill'); return p ? getComputedStyle(p) : null; })();
   const pairs = [];
   const convTitle = box('.conv-head .conv-title-pill');
   const convActions = box('.conv-head .head-actions');
@@ -424,28 +452,52 @@ function OPENERS_FN() {
         check(where, H.overflowX <= 1, 'horizontal overflow ' + H.overflowX + 'px');
         check(where, H.overlaps.length === 0, 'header control overlap: ' + H.overlaps.join(','));
         if (vp.w >= 700) {
-          check(where, !H.pill || H.pill.display === 'none' || (H.pill.w === 0 && H.pill.h === 0), 'floating pill rendered at >=700: ' + JSON.stringify(H.pill));
+          /* Phase 5: the phone pill is the navigation at every width, rotated
+             vertical in the nav track — present, visible and 62px wide. */
+          check(where, !!H.pill && H.pill.display !== 'none' && H.pill.h > 100 && Math.abs(H.pill.w - 62) <= 1, 'floating pill missing at >=700: ' + JSON.stringify(H.pill));
+        } else {
+          /* On the phone the open thread owns the bottom edge (composer), so the
+             navigation pill is parked until the list is back. */
+          check(where, !H.pill || H.pill.display === 'none', 'floating pill overlaps the open thread on the phone: ' + JSON.stringify(H.pill));
         }
 
+        /* The sheet survives only for the three pickers that have nothing to
+           point at, and only below 700px. A menu that belongs to a button or a
+           row is a popover next to it at every width — that is the phone
+           contract now, not a desktop-only one. */
+        const SHEET_BELOW_700 = { attach: 1, translate: 1, forward: 1 };
         const plan = [
-          { at: 'room', menu: 'msgctx', expectSheet: vp.w < 700 },
-          { at: 'room', menu: 'sendMenu', expectSheet: vp.w < 700 },
-          { at: 'room', menu: 'attach', expectSheet: vp.w < 700 },
-          { at: 'room', menu: 'translate', expectSheet: vp.w < 700 },
-          { at: 'room', menu: 'forward', expectSheet: vp.w < 700 },
-          { at: 'chats', menu: 'pencil', expectSheet: vp.w < 700 },
-          { at: 'chats', menu: 'chatrow', expectSheet: vp.w < 700 },
-          { at: 'contacts', menu: 'contact', expectSheet: vp.w < 700 },
-          { at: 'profile', menu: 'profileMore', expectSheet: vp.w < 700 },
-          { at: 'settings-profile', menu: 'avatar', expectSheet: vp.w < 700 },
-          { at: 'group-info', menu: 'groupMore', expectSheet: vp.w < 1100 },
-          { at: 'group-info', menu: 'folder', expectSheet: vp.w < 700 },
+          { at: 'room', menu: 'msgctx' },
+          { at: 'room', menu: 'sendMenu' },
+          { at: 'room', menu: 'attach' },
+          { at: 'room', menu: 'translate' },
+          { at: 'room', menu: 'forward' },
+          { at: 'drawer', menu: 'pencil' },
+          { at: 'chats', menu: 'chatrow' },
+          { at: 'contacts', menu: 'contact' },
+          { at: 'profile', menu: 'profileMore' },
+          { at: 'settings-profile', menu: 'avatar' },
+          { at: 'group-info', menu: 'groupMore' },
+          { at: 'group-info', menu: 'folder' },
         ];
+        plan.forEach((step) => { step.expectSheet = vp.w < 700 && !!SHEET_BELOW_700[step.menu]; });
 
         /* screens once per direction; each opener runs after its setup */
         const setup = {
           room: async () => { await page.evaluate((r) => window.openRoom(r), rid); await wait(700); },
           chats: async () => { await page.evaluate(() => window.switchNav('chats')); await wait(500); },
+          /* The pencil lives in the drawer head, so the drawer is opened the way
+             a user opens it. Clicking the button while the drawer is off-canvas
+             anchored the menu to a rect outside the viewport and clamped it to
+             the screen edge — a menu that never pointed at anything. */
+          drawer: async () => {
+            await page.evaluate(() => {
+              window.switchNav('chats');
+              const ns = document.getElementById('nav-sidebar');
+              if (ns && !ns.classList.contains('m-open')) document.getElementById('cl-menu').click();
+            });
+            await wait(900);
+          },
           contacts: async () => { await page.evaluate(() => window.switchNav('contacts')); await wait(800); },
           profile: async () => { await page.evaluate(() => window.openOwnProfile()); await wait(900); },
           'settings-profile': async () => {
@@ -462,8 +514,15 @@ function OPENERS_FN() {
         for (const step of plan) {
           const at = step.at;
           if (at !== lastAt) {
-            await page.evaluate(() => { try { if (window.VXMenu) VXMenu.close(); } catch (e) {} });
-            await wait(150);
+            await page.evaluate(() => {
+              try { if (window.VXMenu) VXMenu.close(); } catch (e) {}
+              /* An open drawer is an overlay: it must never survive into the
+                 next scenario. */
+              const ns = document.getElementById('nav-sidebar');
+              const tg = document.getElementById('nav-toggle');
+              if (ns && ns.classList.contains('m-open') && tg) tg.click();
+            });
+            await wait(200);
             const s = await setup[at]();
             if (typeof s === 'string' && s) { fail(where + '/' + step.menu, 'setup: ' + s); lastAt = at; continue; }
             lastAt = at;
@@ -484,7 +543,10 @@ function OPENERS_FN() {
                 const conv = document.querySelector('#conversation');
                 const cr = conv ? conv.getBoundingClientRect() : null;
                 return {
-                  docked: Math.abs(pr.right - ar.left) <= 1 || Math.abs(pr.left - ar.right) <= 1,
+                  /* Phase 5: the panel is a fixed side column and the grid
+                     reserves its width with padding, so "docked" means the
+                     app holds that slot — not that the boxes touch. */
+                  docked: (parseFloat(getComputedStyle(a).paddingInlineEnd) || 0) > 100,
                   w: Math.round(pr.width), h: Math.round(pr.height), vh: innerHeight,
                   topbarH: tb ? Math.round(tb.getBoundingClientRect().height) : null,
                   radius: parseFloat(csv.borderTopLeftRadius || '0'),
@@ -494,9 +556,10 @@ function OPENERS_FN() {
                 };
               });
               check(where + '/dock', !!dock && dock.open, 'info panel did not open');
-              check(where + '/dock', !!dock && dock.topbarH === (vp.w >= 700 ? 56 : 44), 'info toolbar is ' + (dock && dock.topbarH) + 'px, expected ' + (vp.w >= 700 ? 56 : 44));
+              check(where + '/dock', !!dock && dock.topbarH === 44, 'info toolbar is ' + (dock && dock.topbarH) + 'px, expected 44');
               if (vp.w >= 1100) {
-                check(where + '/dock', !!dock && dock.docked && Math.abs(dock.w - 340) <= 1 && Math.abs(dock.h - dock.vh) <= 1 && dock.radius === 0, 'info panel not docked: ' + JSON.stringify(dock));
+                const wantW = Math.min(380, Math.max(300, vp.w * 0.27));
+                check(where + '/dock', !!dock && dock.docked && Math.abs(dock.w - wantW) <= 2 && Math.abs(dock.h - dock.vh) <= 1 && dock.radius === 0, 'info panel not docked: ' + JSON.stringify(dock));
                 check(where + '/dock', !!dock && dock.threadW >= 300 && dock.overlap === 0, 'docked panel squeezes/overlaps the thread: ' + JSON.stringify(dock));
               }
             }
@@ -518,6 +581,19 @@ function OPENERS_FN() {
           check(w, step.expectSheet ? m.pop === false : m.pop === true, 'surface class mismatch');
           check(w, step.expectSheet ? m.scrim === true : m.scrim === false, 'scrim only on sheets');
           check(w, m.inView, 'menu outside viewport: ' + m.x + ',' + m.y + ' ' + m.w + 'x' + m.h + ' (vw ' + m.vw + ', vh ' + m.vh + ', bottom ' + m.bottom + ')');
+          /* The point of the phone change: the menu belongs to the row it was
+             opened from, at every width, and never drifts away from it. */
+          if (!step.expectSheet && m.anchorGap != null) {
+            check(w, m.anchorGap <= 14, 'menu sits ' + m.anchorGap + 'px from its anchor (' + m.anchorMode + ')');
+          }
+          /* It also has to stay a menu on a phone: a 240px column, and the
+             message menu leaves the thread visible instead of covering it. */
+          if (!step.expectSheet && vp.w < 700) {
+            check(w, m.w <= 260, 'phone menu is ' + m.w + 'px wide');
+          }
+          if (step.menu === 'msgctx' && vp.w < 700) {
+            check(w, m.h <= m.vh * 0.6, 'message menu covers ' + Math.round(100 * m.h / m.vh) + '% of the screen');
+          }
           check(w, m.cutOk, 'menu cuts through a row');
           check(w, m.blur.toLowerCase().indexOf('blur(24px)') >= 0, 'missing blur(24px): ' + m.blur);
           check(w, /saturate\(1\.4\)/.test(m.blur), 'missing saturate(1.4): ' + m.blur);
@@ -566,6 +642,44 @@ function OPENERS_FN() {
             await wait(260);
             const gone = await page.evaluate(() => !document.querySelector('.vx-menu'));
             check(w, gone, 'Escape did not close the menu');
+
+            /* The message menu folds its tail behind «بیشتر»: the second page
+               replaces the first in place (same corner, same width), and its
+               first row is the way back. */
+            const swap = await page.evaluate((rid) => {
+              const fn = window.__vxOpeners.msgctx;
+              if (!fn) return { err: 'no opener' };
+              fn({ rid });
+              return new Promise((res) => setTimeout(() => {
+                const a = document.querySelector('.vx-menu');
+                const more = a && [...a.querySelectorAll('.vx-menu-item')].find((el) => el.textContent.trim() === 'بیشتر');
+                if (!a) return res({ err: 'no first menu' });
+                const ar = a.getBoundingClientRect();
+                if (!more) return res({ err: 'no بیشتر row', rows: [...a.querySelectorAll('.vx-menu-item')].length });
+                more.click();
+                setTimeout(() => {
+                  const b = document.querySelector('.vx-menu');
+                  if (!b) return res({ err: 'no second page' });
+                  const br = b.getBoundingClientRect();
+                  const back = [...b.querySelectorAll('.vx-menu-item')].some((el) => el.textContent.trim() === 'بازگشت');
+                  res({
+                    same: Math.abs(br.left - ar.left) <= 1 && Math.abs(br.top - ar.top) <= 1,
+                    sameW: Math.abs(br.width - ar.width) <= 1,
+                    back,
+                    id: b.dataset.vxMenu,
+                    ax: Math.round(ar.left), ay: Math.round(ar.top), bx: Math.round(br.left), by: Math.round(br.top),
+                  });
+                }, 420);
+              }, 420));
+            }, rid);
+            check(w, !swap.err, 'more page: ' + (swap.err || ''));
+            if (!swap.err) {
+              check(w, swap.sameW, 'more page changed width');
+              check(w, swap.same, 'more page moved from ' + swap.ax + ',' + swap.ay + ' to ' + swap.bx + ',' + swap.by);
+              check(w, swap.back, 'more page has no بازگشت row');
+            }
+            await page.evaluate(() => { try { VXMenu.close(); } catch (e) {} });
+            await wait(180);
           } else {
             await page.evaluate(() => { try { VXMenu.close(); } catch (e) {} });
             await wait(160);

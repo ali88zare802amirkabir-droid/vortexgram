@@ -9,10 +9,8 @@
   function open(gid){
     var s=svc(gid); if(!s){ (window.VXShared.toastMsg||alert)('سرویس گروه در دسترس نیست'); return Promise.resolve(); }
     return new Promise(function(resolve){
-      var sheet=document.createElement('div'); sheet.className='gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اعضا');
-      sheet.innerHTML='<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div><div class="gm-section-title">اعضا</div>'+
-        '<div class="gm-search"><input id="gm-member-q" placeholder="جستجوی عضو" aria-label="جستجوی عضو"></div><div id="gm-members"></div>'+
-        '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="close">بستن</button></div></div>';
+      var sheet=document.createElement('div'); sheet.className='gm-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اعضا');
+      sheet.innerHTML='<div class="gm-sheet-card vx-form-card"><div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="close" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">اعضا</div></div><div class="vx-form-scroll"><div class="gm-search"><input id="gm-member-q" class="vx-fi" placeholder="جستجوی عضو" aria-label="جستجوی عضو"></div><div id="gm-members" class="vx-form-group"></div></div></div>';
       document.body.appendChild(sheet); requestAnimationFrame(function(){sheet.classList.add('is-open');});
       var all=[];
       function key(e){ if(e.key==='Escape') close(); }

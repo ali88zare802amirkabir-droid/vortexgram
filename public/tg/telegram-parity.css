@@ -810,7 +810,10 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
    11. Settings (Phase C) — Telegram iOS grouped table
    ═══════════════════════════════════════════════════════════════════════════ */
 
-@media (max-width: 767px) {
+/* ── Phone settings + toggles are the design at every width (Phase 5) ──────
+   These rules were a <=767 phone-only block and the desktop grew a second
+   settings skin. The wrapper is gone: the same card, 52px row, search field
+   and 51x31 iOS toggle render at 390 and at 1920. */
   /* C1. Centred account header, no card chrome. */
   .settings-main .set-profile-hero {
     display: flex !important;
@@ -998,7 +1001,6 @@ html[data-theme="night"] .composer > #composer-input::placeholder {
   }
   .switch input:checked + .slider { transform: translateX(20px) !important; }
   [dir="rtl"] .switch input:checked + .slider { transform: translateX(-20px) !important; }
-}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    12. Profile (Phase D) — avatar hero with tinted wash, overlaid identity,
@@ -3235,10 +3237,11 @@ html[data-theme] .composer.locked-mode #rec-inline {
 html[data-theme] .composer.rec-mode #rec-inline .rec-inline-btn,
 html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px; height: 36px; }
 
-/* ── Shared empty state: ambient gradient + brand mark + one action ─────
+/* ── Shared empty state: brand mark + one action on the plain surface ────
    Used by every view pane that has nothing to list (cloud, communities,
    channels, restricted admin pages, unknown routes). Element-based, so the
-   same markup works in the phone shell and the desktop panes. */
+   same markup works in the phone shell and the desktop panes. The pane keeps
+   the page background: no gradient wash behind the empty state. */
 .vx-empty-pane {
   position: relative;
   display: flex;
@@ -3253,14 +3256,7 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
   overflow: hidden;
   text-align: center;
 }
-.vx-empty-glow {
-  position: absolute;
-  inset: -30% -10% auto;
-  block-size: 440px;
-  pointer-events: none;
-  background: var(--vx-wash-empty-glow);
-}
-.vx-empty-pane > *:not(.vx-empty-glow) { position: relative; z-index: 1; }
+.vx-empty-pane > * { position: relative; z-index: 1; }
 .vx-empty-mark {
   inline-size: 60px;
   block-size: 60px;
@@ -3294,11 +3290,6 @@ html[data-theme] .composer.locked-mode #rec-inline .rec-inline-btn { width: 36px
 .vx-empty-act:hover { filter: brightness(1.05); }
 .vx-empty-act:active { transform: scale(.98); }
 .vx-empty-act .icon { inline-size: 18px; block-size: 18px; }
-/* Older empty blocks get the same ambient light so no pane reads as flat. */
-.empty-state,
-.ai-empty {
-  background: var(--vx-wash-empty);
-}
 
 /* ── Press + hover motion (reduced-motion safe) ───────────────────────── */
 @media (prefers-reduced-motion: no-preference) {

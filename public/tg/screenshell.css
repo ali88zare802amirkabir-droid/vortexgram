@@ -386,12 +386,6 @@ html[data-theme] #view-host > .view-head.tg-head-center .tg-head-title {
    title capsule is pushed against the left edge. */
 html[data-theme] #view-host > .view-head > .vxs-spacer:last-child { order: 3; }
 html[data-theme] #view-host > .view-head > .vxs-actions { order: 3; }
-/* Contacts has two trailing circles; balance the leading slot with the same
-   width so the title capsule stays dead centre instead of drifting left. */
-html[data-theme] #view-host > .view-head.tg-contacts-head > .vxs-spacer {
-  flex: 0 0 94px;
-  width: 94px;
-}
 /* unify.css pins the centred title to its content width; the shell capsule
    takes the middle slot and stretches between the leading circle and the
    trailing spacer at the same specificity. */

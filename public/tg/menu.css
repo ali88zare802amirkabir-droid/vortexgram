@@ -1,9 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    VXMenu — the one menu / sheet surface (Phase 2)
 
-   Desktop (>= 700px): popover anchored to its trigger, flips above when the
-   space below is short, clamped to the viewport, scaled in from the anchor.
-   Mobile  (<  700px): bottom sheet with a grabber and a 28px top radius.
+   Every menu is a popover anchored to its trigger — its button, its row, the
+   message that was pressed — at every width, flipped above when the space
+   below is short, clamped to the viewport, scaled in from the anchor, and
+   capped by `--vx-menu-max` so it never becomes a panel.
+
+   The bottom sheet is opt-in and phone-only (`sheet: true` below 700px): the
+   forward picker, the translate picker and the attachment gallery have no
+   anchor to point at. It keeps the grabber and the 28px top radius.
 
    Every colour/radius/blur comes from public/tg/tokens.css (L3 ladder).
    No per-item borders: hairline separators only.
@@ -58,7 +63,26 @@
 .vx-menu:focus,
 .vx-menu:focus-visible { outline: none; }
 
-/* ── mobile: bottom sheet ─────────────────────────────────────────────── */
+/* ── phones: the same menu, one size smaller ──────────────────────────────
+   A 264px column with 15px labels and a 22px title row read as a panel on a
+   390px screen. The phone keeps the same grammar — 20px radius, one glass
+   surface, icon at the inline start — in a 240px column with 44px rows (the
+   touch floor, unchanged) and a tighter rhythm around them. */
+@media (max-width: 699.98px) {
+  .vx-menu.vx-menu-pop {
+    --vx-menu-w: 240px;
+    --vx-menu-pad: 5px;
+    --vx-menu-max: min(66vh, 470px);
+  }
+  .vx-menu.vx-menu-pop .vx-menu-item { gap: 10px; padding: 0 10px; }
+  .vx-menu.vx-menu-pop .vx-menu-lb { font-size: 14px; line-height: 19px; }
+  .vx-menu.vx-menu-pop .vx-menu-sep { margin: 4px 8px; }
+  .vx-menu.vx-menu-pop .vx-menu-head { padding: 6px 10px 8px; }
+  .vx-menu.vx-menu-pop .vx-menu-prefix { padding-block: 1px 2px; }
+  .vx-menu.vx-menu-pop .vx-menu-reac { block-size: 40px; font-size: 21px; }
+}
+
+/* ── the sheet: opt-in, phone only ────────────────────────────────────── */
 .vx-menu.vx-menu-sheet {
   inset-block-start: auto;
   inset-block-end: 0;
@@ -233,14 +257,8 @@
 .vx-menu-prefix {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   padding-block: 2px 4px;
-}
-.vx-menu-prefix .vx-menu-relabel {
-  padding-inline: 12px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--tg-text-2);
 }
 .vx-menu-reacbar {
   display: flex;

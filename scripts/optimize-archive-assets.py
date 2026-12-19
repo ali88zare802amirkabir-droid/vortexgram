@@ -27,13 +27,31 @@ SETS = [
     "screenshots/shell-1.0.0",
     "screenshots/phase2-menus",
     "screenshots/phase3",
+    "screenshots/phase4",
+    "screenshots/phase5",
+    "screenshots/phase6-repro",
+    "screenshots/phase6-ux",
 ]
 SHEETS = {
     "contact-night.png": 1150,
     "contact-day.png": 1150,
     "menu-contact-night.png": 1400,
     "menu-contact-day.png": 1400,
+    "phase4-contact-night.png": 1400,
+    "phase4-contact-day.png": 1400,
+    # Phase 7 review captures (drawer, title row, info vs management page)
+    "phase7-drawer-390.png": 900,
+    "phase7-title-390.png": 900,
+    "phase7-title-1280.png": 900,
+    "phase7-info-390.png": 900,
+    "phase7-manage-390.png": 900,
+    "phase7-manage-1280.png": 900,
+    "phase7-manage-channel-390.png": 900,
 }
+# Phase 6 adds one contact sheet per width (phase5-<theme>-<dir>-<width>.png);
+# every other phase5-* sheet keeps the same rule.
+for _p in sorted((ROOT / "docs" / "parity").glob("phase5-*.png")):
+    SHEETS.setdefault(_p.name, 1400)
 
 
 def webp(src: Path, dst: Path) -> None:

@@ -174,7 +174,7 @@
   border-radius: calc(var(--vx-pill-h) / 2 - 6px);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--vx-press) var(--vx-ease), transform var(--vx-press) var(--vx-spring);
+  transition: color var(--vx-press) var(--vx-ease), background-color var(--vx-press) var(--vx-ease), transform var(--vx-press) var(--vx-spring);
 }
 .vx-pill-btn .icon { width: 22px; height: 22px; }
 .vx-pill-btn .lb {
@@ -325,8 +325,11 @@ body.vx-pill-hidden .vx-pill { transition: transform .3s var(--vx-ease), opacity
   #nav-foot .nav-foot-btn {
     min-height: 48px;
     padding: 10px 12px;
-    flex-direction: row-reverse;
-    justify-content: space-between;
+    /* Same row as every nav item above: icon at the inline start, label beside
+       it. `row-reverse` + `space-between` threw the icon to one edge and the
+       label to the other, leaving a 200px hole in the middle of the drawer. */
+    flex-direction: row;
+    justify-content: flex-start;
     gap: 12px;
   }
   #nav-foot .nav-foot-btn .icon {
@@ -1170,4 +1173,15 @@ a.settings-row.set-link .icon { width: 15px; height: 15px; margin-inline-start: 
   .settings-pane-content .settings-sub { max-width: none; margin: 0; width: 100%; }
   .settings-pane-content .settings-placeholder { max-width: none; margin: 0; width: 100%; }
   .view-body.settings-two-col { max-width: none; }
+}
+
+/* ── the AI tag in the nav ──
+   It borrowed the unread-count pill: danger red with the muted body colour on
+   top, which reads as a stray pink dot at the drawer's edge. It is a label, not
+   an alert, so it takes the accent and the accent's own tint. */
+#nav-sidebar .nav-badge.is-ai {
+  background: color-mix(in srgb, var(--tg-accent) 20%, transparent);
+  color: var(--tg-accent);
+  font-size: 10px;
+  letter-spacing: .02em;
 }

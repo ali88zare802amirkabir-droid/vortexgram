@@ -1,0 +1,1306 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VORTEX — PHASE 5 · ONE DESIGN, THREE DENSITIES
+   ═══════════════════════════════════════════════════════════════════════════
+   The phone shell (tg/screenshell.css) is the only design. A wider viewport
+   changes two things and nothing else:
+
+     1. how many columns are on screen   (list | thread | detail)
+     2. how wide each of them is
+
+   Every piece inside a column — the 44px floating chrome, the search capsule,
+   the chips, the rows, the bubbles, the composer, the pills, the fields — is
+   the same element with the same tokens at 390px and at 1920px.
+
+   Navigation is the mobile floating pill, rotated vertical and parked at the
+   inline-start edge. The drawer (#nav-sidebar, opened by #cl-menu) is the
+   same drawer the phone uses, so no destination is lost.
+
+   This file loads last. It does not restyle components; it only places the
+   columns and neutralises the rules that used to make a second, desktop shell.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* 10px inset + the 62px pill + 10px: the nav track is the pill's home. */
+  --vx5-pill-w: 62px;
+  --vx5-nav: 82px;
+  /* Centred frame: on ultra-wide screens the phone content cap leaves a
+     gutter, and the pill + install card sit inside it. */
+  --vx5-frame-pad: 0px;
+  /* A pushed detail page is the phone's 424px sheet, never a full column. */
+  --vx5-detail-push: min(424px, calc(100vw - var(--vx5-nav) - 16px));
+  /* The phone's settings page, at reading width. */
+  --vx5-read: 640px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   1. COLUMNS — nav track · list · thread
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 700px) {
+  html,
+  body { background: var(--tg-bg) !important; }
+
+  /* The grid exists only to place three columns. No desktop chrome here. */
+  #app,
+  #app.app-view {
+    display: grid !important;
+    grid-template-columns: var(--vx5-nav) var(--vx-list-w) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-template-areas: "nav list conv" !important;
+    box-sizing: border-box;
+    inline-size: 100% !important;
+    block-size: 100dvh !important;
+    overflow: hidden !important;
+    padding-inline-end: 0;
+    transition: padding-inline-end 200ms var(--vx-ease, ease);
+  }
+  #command-dock { display: none !important; }
+
+  /* Both panes are real grid cells, not translated overlays. */
+  #chat-list-column {
+    grid-area: list;
+    position: relative !important;
+    inset: auto !important;
+    inline-size: auto !important;
+    width: auto !important;
+    block-size: auto !important;
+    height: auto !important;
+    z-index: auto !important;
+    transform: none !important;
+    display: block !important;
+    border: 0 !important;
+    border-inline-end: 1px solid var(--vx-hairline) !important;
+    background: var(--tg-bg) !important;
+  }
+  body.vx-room-open #chat-list-column { display: block !important; visibility: visible !important; }
+
+  #conversation {
+    grid-area: conv;
+    position: relative !important;
+    inset: auto !important;
+    inline-size: auto !important;
+    width: auto !important;
+    block-size: auto !important;
+    height: auto !important;
+    min-inline-size: 0 !important;
+    z-index: auto !important;
+    transform: none !important;
+    overflow: hidden;
+  }
+
+  /* The list is a page, not a scrollbar column: same tail as the phone. */
+  #chat-list-column .cl-items,
+  #chat-list-column #cl-items { padding-bottom: 0 !important; }
+  #messages { padding-bottom: 12px; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   2. NAVIGATION — the phone pill, rotated. The drawer is unchanged.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 700px) {
+  /* The pill is the only navigation on every density, so it is always on. */
+  html[data-theme] .vx-pill,
+  html[data-theme] body.tg-open .vx-pill,
+  html[data-theme] body.vxs-inner .vx-pill,
+  html[data-theme] body.vx-pill-hidden .vx-pill {
+    display: flex !important;
+    flex-direction: column;
+    inset-inline-start: calc(var(--vx5-frame-pad) + 10px) !important;
+    inset-inline-end: auto !important;
+    inset-block-start: 50% !important;
+    inset-block-end: auto !important;
+    bottom: auto !important;
+    inline-size: var(--vx5-pill-w) !important;
+    width: var(--vx5-pill-w) !important;
+    block-size: auto !important;
+    height: auto !important;
+    padding: 6px !important;
+    gap: 4px;
+    transform: translateY(-50%) !important;
+    opacity: 1 !important;
+    border-radius: var(--tg-r-pill) !important;
+    z-index: var(--z-conn-bar);
+  }
+  html[data-theme] .vx-pill .vx-pill-btn {
+    flex: 0 0 48px;
+    inline-size: 100%;
+    block-size: 48px;
+    height: 48px;
+  }
+  html[data-theme] .vx-pill .vx-pill-btn .lb { font-size: var(--tg-fs-10); }
+  /* Badge sits on the icon, not at the end of a horizontal row. */
+  html[data-theme] .vx-pill .vx-pill-badge { inset-inline-end: 8px; top: 3px; }
+
+  /* The morphing highlight becomes a vertical slider. JS writes transform. */
+  html[data-theme] .vx-pill.vx-pill-vertical .vx-pill-ind {
+    top: 0 !important;
+    bottom: auto !important;
+    left: 6px !important;
+    right: 6px !important;
+    width: auto !important;
+    height: 48px;
+    border-radius: calc(var(--tg-r-pill) - 8px);
+    will-change: transform, height;
+    transition: transform 320ms var(--vx-spring), height 320ms var(--vx-spring);
+  }
+
+  /* Drawer: exactly the phone's drawer, at every width. */
+  #scrim { display: block !important; }
+  #scrim.hidden { display: none !important; }
+
+  #nav-sidebar {
+    position: fixed !important;
+    inset-block: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    /* Physical: the phone drawer always slides from the right edge, in both
+       writing modes, so parity is exact. */
+    right: 0 !important;
+    left: auto !important;
+    inline-size: min(300px, 84vw) !important;
+    width: min(300px, 84vw) !important;
+    block-size: auto !important;
+    height: auto !important;
+    padding: 12px 10px !important;
+    gap: 4px;
+    display: flex;
+    flex-direction: column;
+    z-index: calc(var(--z-sticky) + 3) !important;
+    transform: translateX(100%) !important;
+    visibility: hidden;
+    transition: transform 220ms var(--vx-ease, ease), visibility 0s 220ms !important;
+    border-inline-start: 0 !important;
+    border-inline-end: 1px solid var(--vx-hairline) !important;
+    background: var(--vx-l1) !important;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
+    box-shadow: none;
+  }
+  #nav-sidebar.m-open {
+    transform: none !important;
+    visibility: visible;
+    transition: transform 220ms var(--vx-ease, ease) !important;
+  }
+  /* The drawer is a drawer everywhere: the fold affordance is gone. */
+  #nav-toggle { display: none !important; }
+  #nav-sidebar .nav-logo { display: flex; }
+  #nav-sidebar .nav-logo b { display: inline !important; }
+}
+
+/* The phone drawer used to sit under its own scrim, so its surface was never
+   really seen. Now that it is on top it has to be the shell's material: below
+   700 it was still painting the pre-unification navy (`--bg-1`, #0b1226 from
+   design-system.css) while every other surface in this build is the page's
+   black or the `--vx-l1` glass. Same ladder as the desktop rail, which keeps the
+   drawer reading as a layer over the dimmed page instead of a second theme. */
+@media (max-width: 699px) {
+  #nav-sidebar {
+    background: var(--vx-l1) !important;
+    -webkit-backdrop-filter: var(--vx-l1-filter) !important;
+    backdrop-filter: var(--vx-l1-filter) !important;
+  }
+}
+
+/* …and it is not a phone affordance either: the drawer opens from #cl-menu. */
+#nav-toggle { display: none !important; }
+
+/* The mobile-only affordances are the design. The thread keeps its leading
+   circle (back to the list) so every column header is the same three pieces. */
+@media (min-width: 700px) {
+  #cl-menu,
+  #chat-list-column .cl-head #cl-menu { display: inline-flex !important; }
+  #cl-edit { display: inline-flex !important; }
+  #conversation .conv-head #conv-back.back-btn { display: grid !important; }
+}
+
+/* The install card is a bottom piece wherever the chat list is on screen: the
+   top slot (glass.css) belongs to the thread, where the list chrome is not
+   painted. Without this, a stale `has-bottom-nav` drops the card on top of the
+   search capsule. */
+body:not(.vx-room-open) #pwa-banner { top: auto !important; }
+body:not(.vx-room-open):not(.has-bottom-nav) #pwa-banner {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* The install card never sits on top of chrome: bottom of the list column. */
+@media (min-width: 700px) {
+  #pwa-banner {
+    top: auto !important;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    inset-inline-start: calc(var(--vx5-frame-pad) + var(--vx5-nav) + 12px) !important;
+    inset-inline-end: auto !important;
+    left: auto;
+    transform: none !important;
+    inline-size: min(396px, calc(var(--vx-list-w) - 24px)) !important;
+    width: min(396px, calc(var(--vx-list-w) - 24px)) !important;
+    z-index: calc(var(--z-conn-bar) + 1);
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   3. DETAIL — third column from 1100, push-over below. No scrim, no modal.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 700px) {
+  body.tg-open .tg-scrim-new { display: none !important; }
+
+  body.tg-open .tg-panel-new {
+    position: fixed !important;
+    inset-block: 0 !important;
+    inset-inline-end: 0 !important;
+    inset-inline-start: auto !important;
+    inline-size: var(--vx5-detail-push) !important;
+    width: var(--vx5-detail-push) !important;
+    max-inline-size: var(--vx5-detail-push) !important;
+    block-size: 100dvh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    transform: none !important;
+    border: 0 !important;
+    border-inline-start: 1px solid var(--vx-hairline) !important;
+    border-radius: 0 !important;
+    background: var(--tg-bg) !important;
+    box-shadow: none !important;
+    z-index: calc(var(--z-sticky) + 1);
+  }
+  /* The panel's own chrome is the phone's floating capsules. */
+  body.tg-open .tg-panel-new .vx-info-topbar { border-radius: 0 !important; }
+  body.tg-open .tg-panel-new .vx-info-scroll { padding-top: var(--vxs-body-space) !important; }
+
+  body.tg-open #conversation { min-inline-size: 0 !important; margin-inline: 0 !important; }
+}
+
+/* The management page is the same drill-down as the info panel: the phone's
+   424px card pushed over the thread, docked at the detail width from 1100.
+   It is a column, not a modal: the scrim belongs to the phone sheet only. */
+@media (min-width: 700px) {
+  html[data-theme] .gm-panel {
+    inline-size: var(--vx5-detail-push) !important;
+    width: var(--vx5-detail-push) !important;
+    max-inline-size: var(--vx5-detail-push) !important;
+  }
+  html[data-theme] .gm-backdrop { display: none !important; }
+}
+
+/* Docked: the third column is a real track, reserved by the grid. */
+@media (min-width: 1100px) {
+  :root { --vx-info-w: clamp(300px, 27vw, 380px); }
+  body.tg-open #app,
+  body.tg-open #app.app-view { padding-inline-end: var(--vx-info-w); }
+  body.tg-open .tg-panel-new {
+    inline-size: var(--vx-info-w) !important;
+    width: var(--vx-info-w) !important;
+    max-inline-size: var(--vx-info-w) !important;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4. WIDE SCREENS — the same 1440px frame as the phone's content cap.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1500px) {
+  :root { --vx5-frame-pad: max(0px, calc((100vw - var(--vx-content-max)) / 2)); }
+  body { display: block; }
+  #app,
+  #app.app-view {
+    max-inline-size: var(--vx-content-max);
+    margin-inline: auto;
+    border-inline: 1px solid var(--vx-hairline);
+  }
+  body.tg-open .tg-panel-new {
+    inset-inline-end: calc((100% - min(100%, var(--vx-content-max))) / 2) !important;
+  }
+}
+
+/* Docked management page: same third-column width, same frame offset. */
+@media (min-width: 1100px) {
+  html[data-theme] .gm-panel {
+    inline-size: var(--vx-info-w) !important;
+    width: var(--vx-info-w) !important;
+    max-inline-size: var(--vx-info-w) !important;
+  }
+}
+@media (min-width: 1500px) {
+  html[data-theme] .gm-panel {
+    inset-inline-end: calc((100% - min(100%, var(--vx-content-max))) / 2) !important;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4b. VIEW PAGES — settings is the phone page: one column, mobile rows,
+   mobile card insets, a back chevron, per-section saves. The only desktop
+   change is a reading width and the page no longer needs the phone's bottom
+   bar clearance.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 700px) {
+  html[data-theme] .settings-main,
+  html[data-theme] .settings-sub {
+    max-inline-size: var(--vx5-read) !important;
+    margin-inline: auto !important;
+    inline-size: 100% !important;
+  }
+  html[data-theme] #view-host > .view-body {
+    padding-inline: 0 !important;
+    padding-bottom: 24px !important;
+  }
+  /* No bottom bar at this density: the pill is a side rail. */
+  html[data-theme] body.has-bottom-nav #view-host > .view-body::after { content: none !important; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4b-bis. OWN PROFILE — the same page as the phone, in the settings reading
+   column. Without a cap the hero, the three action tiles, the info card and
+   the tabs stretched to the full desktop width: a 1236px-wide card with three
+   400px tiles is a wall, not a profile. The page keeps its centred column
+   (`--vx5-read`) with the background full-bleed, and the compose FAB moves
+   from the window's corner to the column's.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 700px) {
+  html[data-theme] .prof-page {
+    --vx-prof-gutter: max(16px, calc((100% - var(--vx5-read)) / 2));
+  }
+  /* Cap the children, not the scroller: the scrollbar stays at the window
+     edge and the page keeps its phone padding (the parity gate compares the
+     scroller's computed padding against 390px). */
+  html[data-theme] .prof-page .prof-scroll > * {
+    max-inline-size: var(--vx5-read);
+    margin-inline: auto;
+  }
+  html[data-theme] .prof-page .prof-fab {
+    inset-inline-end: calc(var(--vx-prof-gutter) + 12px) !important;
+    inset-block-end: calc(40px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* The header's text action is the phone's trailing piece: the same 44px height
+   and pill radius as the leading circle and the title capsule, at every
+   density (phase4.css still ships the 36px in-toolbar size). */
+html[data-theme] #view-host > .view-head .vx-form-head-save {
+  order: 3;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  block-size: 44px !important;
+  min-block-size: 44px !important;
+  border-radius: var(--tg-r-pill) !important;
+  padding: 0 16px !important;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4c. PHONE PARITY — the settings density tokens and the handful of pieces
+   whose base rule sits outside the phone media query. At a wider viewport the
+   old desktop density was still winning for these, which is exactly the second
+   design this phase removes. Values below are the phone's computed values.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 900px) {
+  :root {
+    /* shell.css swaps to a smaller density at 900; the phone's is the design. */
+    --set-row-h: 60px;
+    --set-row-px: 16px;
+    --set-row-title: 15px;
+    --set-row-sub: 13px;
+    --set-sec-header: 14px;
+    --set-icon-size: 24px;
+    --set-icon-square: 36px;
+    --set-icon-gap: 14px;
+    --set-card-radius: 14px;
+    --set-profile-av: 72px;
+  }
+}
+
+/* The resizable list keeps the phone's bounds at every density. Phase 5 loads
+   last, so this wins over the desktop geometry bridge in tg-geometry.css. */
+:root {
+  --vx-list-w-min: 280px;
+  --vx-list-w-max: 420px;
+}
+
+@media (min-width: 700px) {
+  /* Chat list: the search capsule, the folder strip and the chips keep the
+     phone's metrics (style.css/tg-geometry carry the old desktop values). */
+  html[data-theme] #chat-list-column .cl-search input,
+  html[data-theme] #chat-list-column .cl-search input:focus {
+    padding-block: 0 !important;
+    padding-inline: 36px 12px !important;
+    font-size: var(--tg-fs-15) !important;
+  }
+  html[data-theme] #chat-list-column .cl-title { line-height: 22px !important; }
+  /* The row timestamp is the phone's 13/16 (day) and 14/16 (night) at every
+     density; outside the phone media query style.css (11/1.2) and the night
+     `#cl-items` rule (14/1.2 → 16.8) were still winning. */
+  html #cl-items .chat-item .ci-time,
+  html #cl-items .chat-item .time {
+    font-weight: var(--tg-fw-regular) !important;
+    line-height: 16px !important;
+  }
+  html[data-theme="day"] #cl-items .chat-item .ci-time,
+  html[data-theme="day"] #cl-items .chat-item .time,
+  html[data-theme="amoled"] #cl-items .chat-item .ci-time,
+  html[data-theme="amoled"] #cl-items .chat-item .time {
+    font-size: var(--tg-fs-13) !important;
+  }
+  html[data-theme] #chat-list-column .cl-tabs {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+  html[data-theme] #chat-list-column .vx-folder,
+  html[data-theme] #chat-list-column .vx-folder-add {
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    font-size: var(--tg-fs-15) !important;
+    font-weight: var(--tg-fw-medium) !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] #chat-list-column .vx-folder.on,
+  html[data-theme] #chat-list-column .vx-folder.active,
+  html[data-theme] #chat-list-column .vx-folder.is-active,
+  html[data-theme] #chat-list-column .vx-folder.is-selected,
+  html[data-theme] #chat-list-column .vx-folder.sel {
+    font-weight: var(--tg-fw-semibold) !important;
+  }
+  /* Night's selected folder is the only semibold one on the phone. */
+  html[data-theme="night"] #chat-list-column .vx-folder[aria-selected="true"] {
+    font-weight: var(--tg-fw-semibold) !important;
+  }
+  /* The list menu is one 44px glass circle, as on the phone. */
+  html[data-theme] #cl-menu {
+    display: grid !important;
+    place-items: center !important;
+  }
+
+  /* Chat rows: 76px, flat, 14/10 inset, 22px name line — the phone's row.
+     The night separator between unpinned rows comes from the phone's own
+     rule and must not be cancelled here. */
+  html[data-theme] #chat-list-column .chat-item .ci-surface {
+    min-height: 76px !important;
+    height: 76px !important;
+    padding: 14px 10px !important;
+    gap: 12px !important;
+    border-radius: 0 !important;
+  }
+  html[data-theme] #chat-list-column .chat-item .ci-name { line-height: 22px !important; }
+  html[data-theme] #chat-list-column .chat-item .ci-last {
+    font-size: var(--tg-fs-15) !important;
+    line-height: 20px !important;
+  }
+  /* Day keeps the phone's 48px chat avatar; night carries its own 60px rule. */
+  html[data-theme="day"] #chat-list-column .chat-item .av.md {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 18px !important;
+  }
+  html[data-theme="day"] #chat-list-column .chat-item .ci-av { width: 48px !important; height: 48px !important; flex: 0 0 48px !important; }
+
+  /* The phone page body has no padding of its own; the bottom bar owned the
+     tail space, and the pill is a side rail at this density. */
+  html[data-theme] #view-host > .view-body { padding: 0 !important; }
+
+  /* Profile page hero, avatar and action tiles. */
+  html[data-theme] .prof-page .prof-hero { padding: 24px 16px 10px !important; }
+  html[data-theme] .prof-page .prof-av,
+  html[data-theme] .prof-page .prof-av .av,
+  html[data-theme] .prof-page .av.xl {
+    width: 80px !important;
+    height: 80px !important;
+    font-size: 30px !important;
+    line-height: 51px !important;
+  }
+  html[data-theme] .prof-page .prof-status {
+    font-size: var(--tg-fs-15) !important;
+    font-weight: var(--tg-fw-regular) !important;
+    line-height: 20px !important;
+  }
+  html[data-theme] .prof-page .prof-name {
+    font-size: var(--tg-fs-22) !important;
+    font-weight: var(--tg-fw-bold) !important;
+  }
+  html[data-theme] .prof-page .prof-act {
+    height: 58px !important;
+    min-height: 58px !important;
+    padding: 8px 4px !important;
+  }
+  /* Night's profile tiles are 60px on the phone. */
+  html[data-theme="night"] .prof-page .prof-act {
+    height: 60px !important;
+    min-height: 60px !important;
+  }
+  html[data-theme] .prof-page .prof-act span { font-size: var(--tg-fs-11) !important; }
+  /* The settings root shows a 15px value under a 12px sub-label; the drill-down
+     pages (privacy etc.) use the phone's 12px value. */
+  html[data-theme] .settings-main small.set-row-val {
+    font-size: var(--tg-fs-15) !important;
+    line-height: 20.25px !important;
+  }
+  html[data-theme] .settings-sub small.set-row-val {
+    font-size: var(--tg-fs-12) !important;
+    line-height: 16.2px !important;
+  }
+
+  /* Info panels: hero avatar, name, status and rows are the phone's. Day keeps
+     the 96px button with the 100px disc overflowing it; night is 100 all the
+     way out. */
+  html[data-theme] .vx-info-panel .vx-hero-av {
+    width: 96px !important;
+    height: 96px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero-av {
+    width: 100px !important;
+    height: 100px !important;
+  }
+  html[data-theme] .vx-info-panel .vx-hero-av-core {
+    width: 100px !important;
+    height: 100px !important;
+    font-size: 36px !important;
+    font-weight: var(--tg-fw-semibold) !important;
+  }
+  html[data-theme] .vx-info-panel .vx-hero-av-ring {
+    width: 108px !important;
+    height: 108px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-hero-av-core {
+    background: var(--vx-p-3e88f7) !important;
+    background-image: none !important;
+  }
+  html[data-theme] .vx-info-panel .vx-hero-name {
+    font-size: var(--tg-fs-22) !important;
+    font-weight: var(--tg-fw-bold) !important;
+  }
+  html[data-theme] .vx-info-panel .vx-hero-status {
+    font-size: var(--tg-fs-15) !important;
+    font-weight: var(--tg-fw-regular) !important;
+  }
+  /* Night paints the info rows as a label/value stack (12px label, 17px
+     value): that is the phone's own night block, restated at this density. */
+  html[data-theme="night"] .vx-info-panel .vx-info-label {
+    font-size: var(--tg-fs-12) !important;
+    line-height: 16px !important;
+    color: var(--vx-p-8d8e93) !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-info-value {
+    font-size: var(--tg-fs-17) !important;
+    line-height: 22px !important;
+  }
+  html[data-theme="night"] .vx-info-panel .vx-tab-count {
+    border: 0 !important;
+    color: var(--vx-p-8d8e93) !important;
+  }
+
+  /* The message column keeps the phone's 8px gutter. */
+  html[data-theme] #messages { padding-inline: 8px !important; }
+
+  /* The accent picker is two rows of chips at every density: it is the shape
+     of the control, not the width of the column that decides the wrap. */
+  html[data-theme] .settings-row .chip-row { max-width: 272px !important; }
+
+  /* Phone composer: emoji + mic + send. The sticker shortcut lives in the
+     emoji sheet, exactly as it does at 390. */
+  html[data-theme] #composer-sticker { display: none !important; }
+
+  /* Thread title: no desktop tracking. */
+  html[data-theme] #conversation .nm { letter-spacing: 0 !important; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   5. STATES — one set for every interactive piece, at every density.
+   Hover only where a pointer exists; focus only for keyboards.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (hover: hover) and (pointer: fine) {
+  #cl-menu:hover,
+  #cl-edit:hover,
+  #cl-new:hover,
+  .conv-head .icon-btn:hover,
+  .vx-info-panel .vx-topbar-btn:hover,
+  #view-host > .view-head .tg-head-btn:hover,
+  #view-host > .view-head .view-back:hover {
+    background: color-mix(in srgb, var(--tg-text) 10%, var(--tg-glass-bg)) !important;
+  }
+  /* Night renders the pill as the flat bottom tab bar (indicator hidden, square
+     tabs), and its unselected label is already near-white — so the hover needs
+     a tint of its own, flat like the bar. `html[data-theme]` is not decoration:
+     the night sheet sets `background: transparent !important` on the same
+     button, so a bare `.vx-pill-btn:hover` (0,2,0) loses to it (0,2,1). */
+  html[data-theme] .vx-pill-btn:hover {
+    color: var(--tg-text) !important;
+    background: color-mix(in srgb, var(--tg-text) 8%, transparent) !important;
+  }
+  /* Round, not square: the tint takes the shape of the thing it tints. The
+     night sheet used to flatten the hovered tab, which reads as a broken
+     control inside a pill (the vertical rail is a circle, the phone bar a
+     stadium) — `inherit` is the container's own radius in both cases. */
+  html[data-theme="night"] .vx-pill-btn:hover { border-radius: inherit !important; }
+}
+#cl-menu:active,
+#cl-edit:active,
+#cl-new:active,
+.conv-head .icon-btn:active { transform: scale(.94); }
+
+#cl-menu:focus-visible,
+#cl-edit:focus-visible,
+#cl-new:active:focus-visible,
+.conv-head .icon-btn:focus-visible,
+.vx-info-panel .vx-topbar-btn:focus-visible,
+#view-host > .view-head .tg-head-btn:focus-visible,
+#view-host > .view-head .view-back:focus-visible,
+#nav-sidebar .nav-item:focus-visible,
+#nav-sidebar .nav-foot-btn:focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: 2px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PHASE 6 · SETTINGS MASTER/DETAIL (≥1100) — the phone's category rows on the
+   left, the pushed page on the right. Below 1100 the phone's single column is
+   unchanged. The chat list never stays beside settings: the whole frame (nav
+   rail + page) is the settings screen.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1100px) {
+  #app.app-view[data-vx-view="settings"] {
+    grid-template-columns: var(--vx5-nav) minmax(0, 1fr) !important;
+    grid-template-areas: "nav conv" !important;
+  }
+  #app.app-view[data-vx-view="settings"] #chat-list-column { display: none !important; }
+
+  .settings-two-col .settings-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    inline-size: 100%;
+    /* nav (320) + gap (28) + detail (700): the pair is the frame, centred. */
+    max-inline-size: 1048px;
+    margin-inline: auto;
+  }
+  .settings-two-col .settings-pane-nav {
+    display: block;
+    position: sticky;
+    inset-block-start: 8px;
+    max-block-size: calc(100dvh - 120px);
+    overflow: auto;
+    padding-inline-end: 4px;
+  }
+  .settings-two-col .settings-pane-nav .settings-main { max-inline-size: none !important; margin-inline: 0 !important; }
+  /* The selected category is a state, not a hint. The parity sheet paints every
+     `.settings-main .set-cat` transparent with `!important` (0,2,0), which ties
+     and then outranks `.set-cat[aria-current="true"]` in shell.css because the
+     sheet loads later — the row rendered with no highlight at all. These rules
+     are (0,4,0) so they win, and the accent bar reuses the row's own hairline
+     pseudo-element instead of a border (the sheet zeroes borders). Tint plus bar
+     only: a heavier weight would reflow the label when the selection moves. */
+  .settings-two-col .settings-pane-nav .set-cat.active,
+  .settings-two-col .settings-pane-nav .set-cat[aria-current="true"] {
+    background: color-mix(in srgb, var(--tg-accent) 18%, transparent) !important;
+  }
+  /* The master column is narrower than the phone (284px of row): the longest
+     label («حریم خصوصی و امنیت», 160px) plus any trailing value ellipsised the
+     label on six of nine rows. The label is the row, the value is its data, so
+     the master keeps icon + label + chevron and drops the value — the same row
+     the phone draws, at the width this column has. */
+  .settings-two-col .settings-pane-nav .set-row-val { display: none !important; }
+  .settings-two-col .settings-pane-nav .set-cat-txt b { max-inline-size: 100%; }
+  .settings-two-col .settings-pane-nav .set-cat.active::after,
+  .settings-two-col .settings-pane-nav .set-cat[aria-current="true"]::after {
+    content: "";
+    position: absolute;
+    inset-block: 9px;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    inline-size: 3px;
+    block-size: auto;
+    border-radius: 2px;
+    background: var(--tg-accent) !important;
+    pointer-events: none;
+  }
+  /* Profile edit is not a row in the list — the hero card is its entry, so it
+     carries the selection while the detail pane shows the editor. */
+  .settings-two-col .settings-pane-nav .set-profile-hero.active {
+    background: var(--surface-active, var(--state-active, rgba(var(--primary-rgb), .12)));
+    border-color: var(--primary, var(--vx-p-3390ec));
+  }
+  .settings-two-col .settings-pane-content {
+    min-inline-size: 0;
+    max-inline-size: 720px;
+    inline-size: 100%;
+    margin-inline: 0;
+    border-inline-start: 1px solid var(--vx-hairline);
+    padding-inline-start: 28px;
+    min-block-size: 60vh;
+  }
+  .settings-two-col .settings-pane-content .settings-sub { max-inline-size: none !important; margin-inline: 0 !important; }
+  /* The pushed page keeps a back control inside the detail column, because the
+     page header no longer owns one at this density. */
+  .set-detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 36px;
+    padding: 0 12px 0 8px;
+    margin-block-end: 8px;
+    border: 1px solid var(--vx-hairline);
+    border-radius: var(--tg-r-pill);
+    background: transparent;
+    color: var(--tg-text-2);
+    font: inherit;
+    font-size: var(--tg-fs-13);
+    cursor: pointer;
+  }
+  .set-detail-back:hover { background: color-mix(in srgb, var(--tg-text) 8%, transparent); color: var(--tg-text); }
+  .set-detail-back:focus-visible { outline: 2px solid var(--tg-accent); outline-offset: 2px; }
+  .set-detail-back .icon { inline-size: 16px; block-size: 16px; }
+}
+
+[data-motion="reduced"] .vx-pill-ind,
+[data-motion="reduced"] #nav-sidebar,
+[data-motion="reduced"] #nav-sidebar .nav-card .nav-item { transition: none !important; }
+[data-motion="reduced"] #nav-sidebar .nav-card .nav-item:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  #app,
+  body.tg-open .tg-panel-new,
+  #nav-sidebar,
+  .vx-pill-ind { transition: none !important; animation: none !important; }
+  #nav-sidebar .nav-card .nav-item { transition: none !important; }
+  #nav-sidebar .nav-card .nav-item:active { transform: none; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PHASE 6 · LOADING STATES
+   A skeleton is a box with a fill and a shimmer, not a div with a class name.
+   `.tg-skel-*` (info panels, group management) had the markup but no rules at
+   all, so the "skeleton" rendered as zero-height nothing. Defined once here,
+   in the last sheet. (The chat list needs none: it is built synchronously from
+   state — the bot DM is always in it — so there is no blank loading window.)
+   ─────────────────────────────────────────────────────────────────────────── */
+.tg-skel-row { display: flex; align-items: center; gap: 12px; min-block-size: 52px; padding: 6px 16px; }
+.tg-skel-av { flex: 0 0 40px; inline-size: 40px; block-size: 40px; border-radius: 50%; }
+.tg-skel-lines { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.tg-skel-line { block-size: 10px; border-radius: 5px; }
+.tg-skel-line.w60 { inline-size: 60%; }
+.tg-skel-line.w40 { inline-size: 40%; }
+
+.tg-skel {
+  position: relative; overflow: hidden;
+  background: color-mix(in srgb, var(--tg-text) 9%, transparent);
+}
+.tg-skel::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tg-text) 7%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: vx-skel-sweep 1.15s ease-in-out infinite;
+}
+@keyframes vx-skel-sweep { to { transform: translateX(100%); } }
+[data-motion="reduced"] .tg-skel::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tg-skel::after { animation: none; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PHASE 6 · THE CHAT ROW IS THE CHAT ROW AT EVERY WIDTH
+   Two shapes were decided by a media query instead of by the design: the list
+   menu button was a 44px grid circle on the phone and `inline-flex` above 700,
+   and the row's meta column aligned `flex-end` on the phone and `center` on
+   desktop (the phone's rule lived in a `max-width: 767px` block). Both are the
+   same component on the same row, so both keep the phone's shape here — the
+   gate samples `display`/`align-items` per component and fails otherwise.
+   ─────────────────────────────────────────────────────────────────────────── */
+#cl-menu,
+#chat-list-column .cl-head #cl-menu {
+  display: grid !important;
+  place-items: center !important;
+}
+.chat-item .ci-meta { align-items: flex-end !important; }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PHASE 6 · ONE SETTINGS ROW SHAPE
+   The phone's row is one line: title, then the value at the trailing edge.
+   Above 767 the parity sheet switched the same row to a stacked two-line layout
+   (`flex-direction: column`), so the row that measures 52px at 390 rendered two
+   lines at 768+ and its value clipped inside the master pane. The gate now
+   samples `display` / `flex-direction` / `align-items` per component, so this
+   shape difference fails the build if it comes back.
+   ─────────────────────────────────────────────────────────────────────────── */
+.settings-main .set-cat-txt {
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+.settings-main .set-cat-txt b { flex: 0 1 auto; min-inline-size: 0; }
+.settings-main .set-row-val {
+  margin-inline-start: auto !important;
+  margin-inline-end: 6px !important;
+  max-inline-size: 55% !important;
+  text-align: end !important;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PHASE 7 · REVIEW FIXES — the drawer's stacking, the list title as a header,
+   a switch knob that stays inside its track in RTL, and the management page
+   wearing the info page's own materials.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* 1 · MOBILE DRAWER ---------------------------------------------------------
+   Both the drawer and its scrim sat at --z-sticky, so the scrim (later in the
+   DOM) painted the drawer down by 40% and the bottom pill (--z-conn-bar, 900)
+   floated over the drawer's footer. The drawer is a page-level surface: above
+   the bar, below every panel (info 1000+, sheets 1701). The bar itself is
+   hidden while the drawer is open — it is the same four destinations. */
+#nav-sidebar { z-index: 999 !important; }
+#scrim { z-index: 998 !important; }
+body:has(#nav-sidebar.m-open) .vx-pill {
+  opacity: 0 !important;
+  transform: translateY(14px) scale(.98) !important;
+  pointer-events: none !important;
+  transition: opacity 140ms var(--vx-ease, ease), transform 180ms var(--vx-ease, ease);
+}
+/* Above 700 the pill's own rule restates `opacity: 1 !important`, so the fade
+   above never landed and the rail hung *over* the open drawer — a column of
+   four labels on top of the menu's icon column. Below 700 the fade lost to the
+   phone pill's running transition (transitions outrank `!important`), and the
+   bar sat on the drawer's footer. One destination at a time, at every width:
+   the drawer replaces it while it is open. */
+body:has(#nav-sidebar.m-open) .vx-pill { display: none !important; }
+.vx-pill { transition: opacity 140ms var(--vx-ease, ease), transform 180ms var(--vx-ease, ease); }
+
+/* 5 · THE DRAWER IS THE APP'S CAPSULE LIST ---------------------------------
+   Two passes of the same review. First the drawer was a flat run of 17 bare
+   48px links; then it became the app's card list — 18px `--tg-card` cards,
+   52px rows, and a `.5px` hairline inset past every icon. Both failed the same
+   way. On the `--vx-l1` glass a `--tg-card` (#1c1c1d, neutral grey) is the same
+   lightness as the surface under it (30,33,44 at .72 over the app ≈ #1b1e26),
+   so every card edge was a ghost line and the only thing that resolved was the
+   17 hairlines — a comb of faint rules, and a hue clash (neutral grey cards on a
+   blue-black glass) that made the menu shimmer while it scrolled.
+
+   The drawer is the app's capsule now, because the app already owns one: the
+   pill — a track, an inner capsule, `rgba(var(--primary-rgb),.14)` for the
+   selected one. Each destination group is that track: a 24px shell filled with
+   `color-mix(var(--tg-text) 5%)`, which takes the surface's own hue (one step
+   lighter in night, one step darker in day) instead of fighting it. Inside it,
+   46px capsule rows, a 2px gap, no separators at all, and selection is a filled
+   capsule — the way the bottom pill and the vertical rail show it. The profile
+   and the two design toggles are capsules too. Nothing is a rectangle except
+   the drawer itself. */
+#nav-sidebar {
+  padding: 0 !important;
+  gap: 0 !important;
+  /* one capsule material for the whole drawer, derived from the theme's text
+     colour so it carries the surface's hue: a step lighter in night, a step
+     darker in day. A neutral `--tg-card` grey is the same lightness as the
+     `--vx-l1` glass, which is what made the old cards read as ghost lines. */
+  --vx-capsule-fill: color-mix(in srgb, var(--tg-text) 5%, transparent);
+  --vx-capsule-fill-hi: color-mix(in srgb, var(--tg-text) 9%, transparent);
+}
+
+#nav-sidebar .nav-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 64px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+}
+#nav-sidebar .nav-head .nav-logo {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0 4px;
+  /* the brand is a Latin lockup: mark, then the word. Read as a direction-aware
+     row it came out as "URIDOX ▣" on the right-to-left side. */
+  direction: ltr;
+  justify-content: flex-end;
+}
+#nav-sidebar .nav-head .nav-logo b {
+  display: inline !important;
+  font-size: var(--tg-fs-20);
+  font-weight: var(--tg-fw-bold);
+  letter-spacing: .2px;
+}
+/* style.css drops the mark on `--tg-surface` with `--pure-white` on top —
+   white on white in day, so the head's brand was "URIDOX" with a blank box.
+   The mark is a glyph, not a tile: it takes the surface's own text colour. */
+#nav-sidebar .nav-head .nav-logo .mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tg-text);
+}
+/* the compose action is the list header's capsule, not a floating icon */
+#nav-sidebar .nav-head #nav-pencil {
+  position: static !important;
+  inset: auto !important;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: var(--tg-r-pill);
+  background: var(--tg-glass-bg);
+  border: 1px solid var(--tg-glass-border);
+  box-shadow: var(--tg-glass-shadow);
+  color: var(--tg-chrome-fg, var(--tg-text));
+  display: grid;
+  place-items: center;
+}
+#nav-sidebar .nav-head #nav-pencil .icon { width: 22px; height: 22px; }
+
+#nav-sidebar .nav-profile {
+  flex: none;
+  margin: 0 10px 6px;
+  min-block-size: 58px;
+  padding: 8px 8px 8px 16px;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--tg-r-pill);
+  background: var(--vx-capsule-fill);
+}
+#nav-sidebar .nav-profile:hover { background: var(--vx-capsule-fill-hi); }
+#nav-sidebar .nav-profile .av { width: 38px; height: 38px; flex: none; }
+#nav-sidebar .nav-profile .meta { display: block !important; min-inline-size: 0; }
+#nav-sidebar .nav-profile .nm {
+  font-size: var(--tg-fs-15);
+  font-weight: var(--tg-fw-semibold);
+  color: var(--tg-text);
+}
+#nav-sidebar .nav-profile .st { font-size: var(--tg-fs-13); color: var(--tg-text-2); }
+#nav-sidebar .nav-profile .nav-chev { flex: none; width: 20px; height: 20px; color: var(--tg-text-3); }
+
+#nav-sidebar .nav-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* 24px of tail keeps the mask's fade over empty space when the list is
+     scrolled to its end (a 20px fade over the last card's edge read as a
+     clipped corner) */
+  padding: 2px 10px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* the menu is a short list of capsule groups: a scrollbar gutter would push
+     them off-centre in RTL (it lands on the inline-start edge here) */
+  scrollbar-width: none;
+  /* the list ends on a clipped capsule group; the last 20px dissolve so a
+     section label can never be orphaned against the footer. The stops are
+     `--tg-text` because a mask reads the alpha channel, not the colour. */
+  -webkit-mask-image: linear-gradient(to bottom, var(--tg-text) 0,
+                      var(--tg-text) calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--tg-text) 0,
+              var(--tg-text) calc(100% - 20px), transparent 100%);
+}
+#nav-sidebar .nav-scroll::-webkit-scrollbar { display: none; }
+#nav-sidebar .nav-sec {
+  /* 26px from the drawer's edge, the same line the row text starts on
+     (10 gutter + 4 track + 12 row padding) */
+  margin: 0 16px 6px;
+  padding: 0;
+  font-size: var(--tg-fs-13);
+  font-weight: var(--tg-fw-semibold);
+  color: var(--tg-text-2);
+}
+#nav-sidebar .nav-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--tg-r-24);
+  background: var(--vx-capsule-fill);
+}
+#nav-sidebar .nav-card .nav-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  /* glass.css pins this row to 48px / 16px with `!important` (it was written
+     for the desktop icon rail); the drawer's row is a 46px capsule inside the
+     group's own capsule track */
+  min-block-size: 46px !important;
+  min-height: 46px !important;
+  padding: 0 12px !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tg-text);
+  font-size: var(--tg-fs-15);
+  font-weight: var(--tg-fw-regular);
+  white-space: nowrap;
+  position: relative;
+  transition: background var(--vx-press) var(--vx-ease),
+              color var(--vx-press) var(--vx-ease),
+              transform var(--vx-press) var(--vx-ease);
+}
+#nav-sidebar .nav-card .nav-item .icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--tg-text-2);
+}
+#nav-sidebar .nav-card .nav-item .label {
+  display: inline !important;
+  min-inline-size: 0;
+  font-size: var(--tg-fs-15) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  line-height: 1.25;
+  color: inherit;
+  /* the longest destination is «درخواست تغییر نام»; a narrower phone must
+     ellipsize it, never push it out of the card */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nav-sidebar .nav-card .nav-item:hover {
+  background: var(--vx-capsule-fill-hi) !important;
+  color: var(--tg-text);
+}
+#nav-sidebar .nav-card .nav-item:hover .icon { color: var(--tg-text); }
+/* press feedback: the capsule bed shows under the finger, the way a pushed
+   button does everywhere else in this build */
+#nav-sidebar .nav-card .nav-item:active { transform: scale(.985); }
+#nav-sidebar .nav-card .nav-item.active { background: rgba(var(--primary-rgb), .17) !important; }
+#nav-sidebar .nav-card .nav-item.active .icon,
+#nav-sidebar .nav-card .nav-item.active .label { color: var(--tg-accent); }
+/* glass.css and style.css both give the active icon a coloured drop-shadow —
+   a glow the pill's own selected state does not have, and a second optical
+   edge around a 20px glyph. The capsule is flat. */
+#nav-sidebar .nav-card .nav-item.active .icon { filter: none !important; }
+#nav-sidebar .nav-card .nav-item.active .label { font-weight: var(--tg-fw-semibold) !important; }
+#nav-sidebar .nav-card .nav-item .nav-badge { display: grid !important; flex: none; margin-inline-start: auto; }
+
+#nav-sidebar .nav-foot {
+  flex: none;
+  /* two capsules, not a card of two rows: the drawer's vertical budget is the
+     list's, and the two design toggles are peers */
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible;
+}
+#nav-sidebar .nav-foot-btn {
+  width: 100%;
+  min-block-size: 44px;
+  min-height: 44px;
+  padding: 0 10px !important;
+  gap: 8px !important;
+  justify-content: center !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--vx-capsule-fill);
+  font-size: var(--tg-fs-13) !important;
+  font-weight: var(--tg-fw-medium) !important;
+  color: var(--tg-text);
+  /* «ذخیره باتری» is the widest label; the capsule ellipsizes rather than
+     pushing the pair apart. The clipping lives on the label, not the button,
+     so the focus ring is never cut. */
+  min-width: 0;
+  white-space: nowrap;
+}
+#nav-sidebar .nav-foot-btn .icon { width: 18px; height: 18px; color: var(--tg-text-2); }
+#nav-sidebar .nav-foot-btn .label {
+  display: inline !important;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--tg-fs-13);
+  font-weight: var(--tg-fw-medium);
+}
+#nav-sidebar .nav-foot-btn:hover { background: var(--vx-capsule-fill-hi) !important; color: var(--tg-text); }
+#nav-sidebar .nav-foot-btn:hover .icon { color: var(--tg-text); }
+#nav-sidebar .nav-foot-btn.is-off { color: var(--tg-text-2); }
+#nav-sidebar .nav-foot-btn.is-on {
+  background: rgba(var(--primary-rgb), .17) !important;
+  color: var(--tg-text);
+}
+#nav-sidebar .nav-foot-btn.is-on .icon { color: var(--tg-accent); }
+
+/* 2 · LIST TITLE -----------------------------------------------------------
+   One type size at every width (the parity gate compares it). At 1280 the pill
+   was 125px wide and the row had a 75px hole at the inline end: the edit
+   affordance is painted out, but Phase 5 had turned its *box* back on, so it
+   still claimed a slot. With the dead slot gone the capsule fills the row
+   between the two controls — the header now reaches both edges of the list at
+   every width instead of drifting as a small pill in an empty bar. */
+#chat-list-column .cl-head .cl-title { font-size: var(--tg-fs-20) !important; }
+/* `telegram-parity` paints this control out; Phase 5 re-enabled its box. It is
+   `visibility:hidden`, so it is not a control on screen — only 75px of nothing
+   between the title and the menu. */
+#chat-list-column .cl-head #cl-edit { display: none !important; }
+
+/* 3 · SWITCH KNOB IN RTL ---------------------------------------------------
+   `.switch input:checked + .slider` travels on a physical axis (+20px) while
+   the knob rests at the inline start, so in RTL the checked knob overshot the
+   track by 18px. The travel is toward the inline end, so the sign flips with
+   the direction. `html[dir]` is not decoration: unify.css states the same
+   rule as `html[data-theme] …` (0,4,2) and would otherwise win the cascade. */
+html[dir="rtl"] .switch input:checked + .slider { transform: translateX(-20px) !important; }
+
+/* 4 · MANAGEMENT PAGE = INFO PAGE ------------------------------------------
+   The page is the info page with the fields open: same surface, same floating
+   capsule toolbar, same hero, same cards and rows. Only the content differs. */
+html[data-theme] .gm-panel.vx-info-panel {
+  background: var(--tg-bg) !important;
+  border-inline-start: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme] .gm-panel .gm-scroll.vx-info-scroll {
+  /* the info page's scroll starts under its floating bar at 64px; this page's
+     bar is a 56px row, so 8px puts the hero on the same line. */
+  padding: 8px 0 30px !important;
+  background: var(--tg-bg) !important;
+}
+html[data-theme] .gm-panel .gm-sub { background: var(--tg-bg) !important; }
+
+/* toolbar: three capsules, exactly the info page's top bar */
+html[data-theme] .gm-panel .gm-topbar {
+  background: transparent !important;
+  border: 0 !important;
+  min-height: 56px !important;
+  padding: 6px 10px !important;
+  gap: 8px !important;
+}
+html[data-theme] .gm-panel .gm-topbar .gm-iconbtn,
+html[data-theme] .gm-panel .gm-topbar .gm-save {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-theme] .gm-panel .gm-topbar .gm-save[disabled] { opacity: .45 !important; }
+/* phase4 hid the icon because its save was a text button; this one is the
+   info page's 44px capsule with the round check on it. */
+html[data-theme] .gm-panel .gm-topbar .gm-save .vx-ic { display: block !important; width: 24px !important; height: 24px !important; }
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-title {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto !important;
+  min-width: 0;
+  height: 44px;
+  padding: 0 !important;
+  padding-inline: 8px 14px !important;
+  border-radius: var(--tg-r-pill) !important;
+  background: var(--tg-glass-bg) !important;
+  border: 1px solid var(--tg-glass-border) !important;
+  box-shadow: var(--tg-glass-shadow) !important;
+  color: var(--tg-chrome-fg, var(--tg-text)) !important;
+  font-size: var(--tg-fs-16) !important;
+  font-weight: var(--tg-fw-semibold) !important;
+  overflow: hidden;
+}
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-av {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--tg-accent);
+  color: var(--vx-p-ffffff);
+  font-size: var(--tg-fs-13);
+  font-weight: var(--tg-fw-semibold);
+}
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-av img { width: 100%; height: 100%; object-fit: cover; }
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-txt b,
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-txt small {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-txt b {
+  font-size: var(--tg-fs-16); font-weight: var(--tg-fw-semibold);
+  color: var(--tg-chrome-fg, var(--tg-text));
+}
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-txt small { font-size: var(--tg-fs-13); color: var(--tg-text-2); }
+
+/* hero: the same avatar, name, subtitle as the page it is opened from */
+html[data-theme] .gm-panel .vx-hero-av-wrap { display: grid; place-items: center; }
+html[data-theme] .gm-panel .vx-hero-av-wrap .gm-hero { margin: 0; padding: 0; }
+html[data-theme] .gm-panel .vx-hero-av-wrap .gm-avatar {
+  width: 100px !important;
+  height: 100px !important;
+  font-size: 36px !important;
+}
+
+/* sections and cards */
+html[data-theme] .gm-panel .vx-form-sec {
+  margin: 12px 16px 6px !important;
+  font-size: var(--tg-fs-13) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .gm-panel .vx-form-sec:first-child { margin-block-start: 0 !important; }
+html[data-theme] .gm-panel .vx-form-group {
+  margin: 0 8px 10px !important;
+  background: var(--tg-card) !important;
+  border: 0 !important;
+  border-radius: var(--tg-r-18) !important;
+  overflow: hidden;
+}
+html[data-theme] .gm-panel .vx-form-group + .vx-form-group,
+html[data-theme] .gm-panel .vx-form-group.is-danger { margin-block-start: 0 !important; }
+
+/* rows: the info page's row, with the value under its label */
+html[data-theme] .gm-panel .vx-info-row { width: 100%; text-align: start; }
+html[data-theme] .gm-panel .vx-form-chevron { margin-inline-start: 2px; color: var(--tg-text-3); display: grid; place-items: center; }
+html[data-theme] .gm-panel .vx-form-chevron .icon { width: 18px; height: 18px; }
+
+/* the two text fields: a row that is editable in place, not a boxed input */
+html[data-theme] .gm-panel .vx-form-field {
+  padding: 8px 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-theme] .gm-panel .vx-form-field + .vx-form-field { border-block-start: .5px solid var(--tg-separator) !important; }
+html[data-theme] .gm-panel .vx-form-label {
+  margin: 0 !important;
+  font-size: var(--tg-fs-13) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  line-height: 1.3 !important;
+  color: var(--tg-text-2) !important;
+}
+html[data-theme] .gm-panel .vx-fi-wrap .vx-fi,
+html[data-theme] .gm-panel .vx-fi-wrap .vx-fta {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  min-block-size: 0 !important;
+  font-size: var(--tg-fs-16) !important;
+  font-weight: var(--tg-fw-regular) !important;
+  line-height: 1.35 !important;
+  color: var(--tg-text) !important;
+}
+/* the character counter lives at the row's trailing edge, so the value stops
+   short of it instead of running underneath */
+html[data-theme] .gm-panel .vx-fi-wrap .vx-fi { padding-inline-end: 52px !important; }
+html[data-theme] .gm-panel .vx-fi-wrap.is-area .vx-fta { padding-inline-end: 52px !important; }
+html[data-theme] .gm-panel .vx-fi-wrap.is-area .vx-fta { min-block-size: 44px !important; }
+html[data-theme] .gm-panel .vx-form-field .vx-form-help { display: none !important; }
+/* an empty card paints nothing but its margin */
+html[data-theme] .gm-panel .vx-form-group:empty { display: none !important; }
+html[data-theme] .gm-panel .vx-form-counter {
+  inset-block-start: 50% !important;
+  inset-inline-end: 0 !important;
+  font-size: var(--tg-fs-11) !important;
+  color: var(--tg-text-3) !important;
+}
+html[data-theme] .gm-panel .vx-fi-wrap.is-area .vx-form-counter { inset-block-start: auto !important; inset-block-end: 0 !important; }
+
+/* danger row matches the info page's card */
+html[data-theme] .gm-panel .vx-form-group.is-danger { overflow: hidden; }
+html[data-theme] .gm-panel .gm-topbar .gm-topbar-spacer { flex: 0 0 44px; width: 44px; height: 44px; }

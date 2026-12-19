@@ -290,7 +290,6 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       var badges = '';
       if (u.verified || u.isVerified) badges += '<span class="vx-badge">' + I('badge-check') + '<span>تأییدشده</span></span>';
       if (u.isBot || u.bot) badges += '<span class="vx-badge">' + I('bot') + '<span>بات</span></span>';
-      if (u.isPremium || u.premium) badges += '<span class="vx-badge vx-badge-premium">' + I('gem') + '<span>پریمیوم</span></span>';
 
       var h = '';
       var ridDM = 'dm:' + [meName(), username].sort().join('|');
@@ -306,9 +305,9 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       h += '  </div>';
       h += '  <div class="vxs-actions">';
       h += (isSelf ? '  <button type="button" class="vx-topbar-btn" data-act="edit" aria-label="ویرایش پروفایل">' + I('pencil') + '</button>' : '');
-      // Web K keeps the profile topbar to back + title; the contextual menu is
-      // only in the mobile header, so no desktop "more" button here.
-      if (window.innerWidth < 768) h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
+      // The contextual menu is in the header at every density: it is the design,
+      // not a phone affordance.
+      h += '  <button type="button" class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>';
       h += '  </div>';
       h += '</div>';
 
@@ -886,29 +885,55 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     try { var rid = dmRid(username); var r = await fetch('/api/chats/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ roomId: rid }) }); var d = await r.json().catch(function(){ return {}; }); if (!r.ok) throw new Error(d.error || 'خطا'); toastMsg('چت حذف شد'); doClose(); } catch(e){ toastMsg(e.message || 'خطا'); }
   }
   function openUserAutoDeleteSheet(username, sd){
-    var body = '<div class="tg-modal-note">حذف خودکار پیامها برای تمام چتهای حساب شماست.</div>' +
-      '<div class="gm-card"><button type="button" class="vx-more-item" data-days="0">خاموش</button>' +
-      '<button type="button" class="vx-more-item" data-days="1">پس از ۱ روز</button>' +
-      '<button type="button" class="vx-more-item" data-days="7">پس از ۱ هفته</button>' +
-      '<button type="button" class="vx-more-item" data-days="30">پس از ۱ ماه</button></div>' +
-      '<div class="gm-section-title">تایمر خودتخریبی مخاطب</div><div class="gm-card">' +
-      [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ].map(function(o){ return '<button type="button" class="vx-more-item" data-sd="'+o.s+'">'+o.l+'</button>'; }).join('') + '</div>';
-    var m = centeredUserModal('حذف خودکار پیامها', body, function(scrim, close){
-      scrim.querySelectorAll('[data-sd]').forEach(function(b){ b.onclick = function(){ close(); openSelfDestructSheet(username, sd); }; });
-      scrim.querySelectorAll('[data-days]').forEach(function(b){ b.onclick = async function(){
-        try { var r = await fetch('/api/user/auto-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ days: Number(b.dataset.days) }) }); if (!r.ok) throw new Error('خطا'); toastMsg('تنظیم شد'); close(); } catch(e){ toastMsg(e.message || 'خطا'); }
-      }; });
-    });
-  }
-  function centeredUserModal(title, body, onMount){
-    var scrim = document.createElement('div'); scrim.className = 'tg-dialog-scrim';
-    scrim.innerHTML = '<div class="tg-dialog" role="dialog" aria-modal="true"><div class="tg-dialog-body"><div class="tg-dialog-title">' + escT(title) + '</div>' + body + '</div><div class="tg-dialog-actions"><button type="button" class="tg-btn" data-x="1">بستن</button></div></div>';
-    document.body.appendChild(scrim); requestAnimationFrame(function(){ scrim.classList.add('is-open'); });
-    function close(){ scrim.classList.remove('is-open'); setTimeout(function(){ scrim.remove(); }, 180); document.removeEventListener('keydown', key); }
+    var sheet = document.createElement('div');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-form-sheet';
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'حذف خودکار');
+    var dayOpts = [ {d:0,l:'خاموش'}, {d:1,l:'پس از ۱ روز'}, {d:7,l:'پس از ۱ هفته'}, {d:30,l:'پس از ۱ ماه'} ];
+    var sdOpts = [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ];
+    var dayRows = dayOpts.map(function(o){
+      return '<button type="button" class="gm-row" data-days="' + o.d + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div></button>';
+    }).join('');
+    var sdRows = sdOpts.map(function(o){
+      return '<button type="button" class="gm-row" data-sd="' + o.s + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div>' + (Number(sd) === o.s ? '<span class="gm-badge">فعال</span>' : '') + '</button>';
+    }).join('');
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">'
+      + '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">حذف خودکار</div></div>'
+      + '<div class="vx-form-scroll">'
+      + '<div class="vx-form-sec">پیام‌های حساب</div><div class="vx-form-group">' + dayRows + '</div>'
+      + '<div class="vx-form-help">برای همهٔ گفتگوهای این حساب اعمال می‌شود.</div>'
+      + '<div class="vx-form-sec">تایمر این گفتگو</div><div class="vx-form-group">' + sdRows + '</div>'
+      + '<div class="vx-form-help">فقط در گفتگوی شما با این مخاطب اعمال می‌شود.</div>'
+      + '</div></div>';
+    document.body.appendChild(sheet);
+    requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
+    function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
     function key(e){ if (e.key === 'Escape') close(); }
-    document.addEventListener('keydown', key); scrim.onclick = function(e){ if (e.target === scrim) close(); };
-    scrim.querySelector('[data-x]').onclick = close;
-    if (onMount) onMount(scrim, close);
+    document.addEventListener('keydown', key);
+    sheet.addEventListener('click', async function(e){
+      if (e.target === sheet) { close(); return; }
+      if (e.target.closest('[data-act="cancel"]')) { close(); return; }
+      var d = e.target.closest('[data-days]');
+      if (d) {
+        d.disabled = true;
+        try {
+          var r1 = await fetch('/api/user/auto-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ days: Number(d.dataset.days) }) });
+          if (!r1.ok) throw new Error('خطا');
+          haptic(8); toastMsg('تنظیم شد'); close();
+        } catch(err){ toastMsg(err.message || 'خطا'); d.disabled = false; }
+        return;
+      }
+      var b = e.target.closest('[data-sd]');
+      if (!b) return;
+      b.disabled = true;
+      try {
+        var r = await fetch('/api/user/' + encodeURIComponent(username) + '/self-destruct', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ seconds: Number(b.dataset.sd) }) });
+        var out = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(out.error || 'خطا');
+        haptic(8); toastMsg(out.seconds ? ('تایمر ' + sdLabel(out.seconds) + ' تنظیم شد') : 'تایمر خاموش شد');
+        close();
+      } catch(err){ toastMsg(err.message || 'خطا'); b.disabled = false; }
+    });
   }
   function openMoreMenu(anchor, u, isSelf, username, sd) {
     if (!window.VXMenu) return;
@@ -934,11 +959,11 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       out.push(entry);
       sepPending = false;
     });
-    var useSheet = window.innerWidth < 1100;
+    /* Anchored to the toolbar button at every width — the phone gets the same
+       menu next to the thing that opened it, not a bottom panel. */
     VXMenu.open({
       id: 'user-more',
       anchor: anchor || null,
-      sheet: useSheet,
       ariaLabel: 'بیشتر',
       items: out,
     });
@@ -1074,7 +1099,7 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
   async function openMuteSheetFor(rid, opts) {
     opts = opts || {};
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'تنظیم اعلان‌ها');
     var muted = mutedNow(rid);
     var choices = [
@@ -1089,13 +1114,14 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       return '<label class="vx-mute-opt"><input type="radio" name="vx-mute-until" value="' + o.v + '"' + (o.v === 'forever' ? ' checked' : '') + '>'
         + '<span class="vx-mute-opt-label">' + o.l + '</span><span class="vx-mute-opt-dot" aria-hidden="true"></span></label>';
     }).join('');
-    sheet.innerHTML = '<div class="gm-sheet-card">'
-      + '<div class="gm-topbar"><div class="gm-topbar-title">اعلان‌ها</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">'
+      + '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">اعلان‌ها</div><button type="button" class="vx-form-save" data-act="apply">ذخیره</button></div>'
+      + '<div class="vx-form-scroll">'
       + (muted ? '<button type="button" class="vx-mute-unmute" data-mute="off">' + I('bell') + '<span>روشن کردن اعلان‌ها</span></button>' : '')
       + '<div class="vx-mute-list" role="radiogroup" aria-label="مدت بی‌صدا کردن">' + rows + '</div>'
-      + '<div class="vx-mute-custom"><div class="vx-mute-custom-title">زمان دلخواه</div><div class="vx-mute-custom-row"><input type="datetime-local" id="mu-until" class="gm-input" aria-label="تا این زمان"><button type="button" class="gm-btn" data-mute="custom">بی‌صدا</button></div></div>'
-      + '<div class="gm-footer"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="apply">بی‌صدا کردن</button></div>'
+      + '<div class="vx-form-sec">زمان دلخواه</div><div class="vx-form-group"><div class="vx-form-field"><label class="vx-form-label" for="mu-until">تا این زمان</label><div class="vx-mute-custom-row"><div class="vx-fi-wrap"><input type="datetime-local" id="mu-until" class="vx-fi" aria-label="تا این زمان"></div><button type="button" class="vx-form-inline-save" data-mute="custom">بی‌صدا</button></div><div class="vx-form-help">زمانی در آینده انتخاب کنید؛ اعلان‌ها تا آن لحظه خاموش می‌مانند.</div></div></div>'
       + '</div>';
+
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 200); document.removeEventListener('keydown', key); }
@@ -1149,14 +1175,18 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     try { rendered = window.VXQR.svg(url, { unit: 4, quiet: 4 }); }
     catch(e){ toastMsg('خطا در ساخت QR'); return; }
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','QR پروفایل');
-    sheet.innerHTML = '<div class="gm-sheet-card">'
-      + '<div class="gm-topbar"><div class="gm-topbar-title">QR پروفایل</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
-      + '<div class="gm-section-title">' + escT((u && u.displayName) || username) + '</div>'
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">'
+      + '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">QR پروفایل</div><button type="button" class="vx-form-save" data-act="share-qr">اشتراک‌گذاری</button></div>'
+      + '<div class="vx-form-scroll">'
+      + '<div class="vx-form-sec">' + escT((u && u.displayName) || username) + '</div>'
       + '<div class="vx-qr-box" data-qr>' + rendered.html + '</div>'
-      + '<div class="gm-field"><div class="gm-field-label">لینک پروفایل</div><div class="gm-row-sub" dir="ltr">' + escT(url) + '</div></div>'
-      + '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="save-qr">ذخیره تصویر</button><button type="button" class="gm-btn primary" data-act="share-qr">اشتراکگذاری</button><button type="button" class="gm-btn" data-act="copy-qr">کپی لینک</button></div></div>';
+      + '<div class="vx-form-group"><div class="vx-form-field"><label class="vx-form-label" for="qr-url">لینک پروفایل</label><div class="vx-fi-wrap"><input class="vx-fi" id="qr-url" readonly dir="ltr" value="' + escA(url) + '"></div></div>'
+      + '<div class="vx-form-row" data-act="copy-qr"><div class="vx-form-row-main"><div class="vx-form-row-label">کپی لینک</div></div><span class="vx-form-chevron">←</span></div>'
+      + '<div class="vx-form-row" data-act="save-qr"><div class="vx-form-row-main"><div class="vx-form-row-label">ذخیره تصویر</div></div><span class="vx-form-chevron">←</span></div>'
+      + '</div></div></div>';
+
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
@@ -1184,15 +1214,17 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
   }
   async function openSelfDestructSheet(username, current) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
     sheet.setAttribute('aria-label','تایمر خودتخریبی');
     var opts = [ {s:0,l:'خاموش'}, {s:86400,l:'پس از ۱ روز'}, {s:604800,l:'پس از ۱ هفته'}, {s:2592000,l:'پس از ۱ ماه'} ];
     var rows = opts.map(function(o){
       return '<button type="button" class="gm-row" data-sd="' + o.s + '"><div class="gm-row-main"><div class="gm-row-label">' + o.l + '</div></div>' + (Number(current)===o.s ? '<span class="gm-badge">فعال</span>' : '') + '</button>';
     }).join('');
-    sheet.innerHTML = '<div class="gm-sheet-card">'
-      + '<div class="gm-topbar"><div class="gm-topbar-title">تایمر خودتخریبی</div><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بستن">' + I('x') + '</button></div>'
-      + '<div class="gm-section-title">پیام‌ها به صورت خودکار پاک شوند</div><div class="gm-card">' + rows + '</div></div>';
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">'
+      + '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">تایمر خودتخریبی</div></div>'
+      + '<div class="vx-form-scroll"><div class="vx-form-sec">پیام‌ها به صورت خودکار پاک شوند</div><div class="vx-form-group">' + rows + '</div>'
+      + '<div class="vx-form-help">این تایمر فقط روی گفتگوی شما با این مخاطب اعمال می‌شود.</div></div></div>';
+
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }
@@ -1221,22 +1253,27 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     if (!panel) return;
     var existing = panel.querySelector('.vx-inline-edit'); if (existing) existing.remove();
     var view = document.createElement('div');
-    view.className = 'vx-inline-edit';
+    view.className = 'vx-inline-edit vx-form-panel';
     var v = function(x){ return escT(x == null ? '' : x); };
     view.innerHTML =
-      '<div class="vx-inline-edit-topbar">' +
+      '<div class="vx-inline-edit-topbar vx-form-toolbar">' +
         '<button type="button" class="vx-topbar-btn" data-edit="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button>' +
-        '<div class="vx-inline-edit-title">ویرایش مخاطب</div>' +
-        '<button type="button" class="vx-inline-edit-save" data-edit="save">ذخیره</button>' +
+        '<div class="vx-inline-edit-title vx-form-title">ویرایش مخاطب</div>' +
+        '<button type="button" class="vx-inline-edit-save vx-form-save" data-edit="save">ذخیره</button>' +
       '</div>' +
-      '<div class="vx-inline-edit-body">' +
-        '<div class="gm-section-title">' + v((u && u.displayName) || username) + '</div>' +
-        '<div class="gm-field"><div class="gm-field-label">نام</div><input id="ct-first" class="gm-input" maxlength="40" value="' + v(cd.firstName) + '"></div>' +
-        '<div class="gm-field"><div class="gm-field-label">نام خانوادگی</div><input id="ct-last" class="gm-input" maxlength="40" value="' + v(cd.lastName) + '"></div>' +
-        '<div class="gm-field"><div class="gm-field-label">یادداشت</div><textarea id="ct-note" class="gm-textarea" maxlength="280">' + v(cd.note) + '</textarea></div>' +
-        '<div class="gm-field"><div class="gm-field-label">یادداشت خصوصی (فقط برای شما)</div><textarea id="ct-private" class="gm-textarea" maxlength="280">' + v(cd.privateNote) + '</textarea></div>' +
-        (u && u.birthday ? '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (از سرور)</div><div class="gm-row-sub">' + v(u.birthday) + '</div></div>' : '') +
-        '<div class="gm-field vx-inline-edit-error" id="ct-error" role="alert"></div>' +
+      '<div class="vx-inline-edit-body vx-form-scroll">' +
+        '<div class="vx-form-sec">اطلاعات مخاطب</div>' +
+        '<div class="vx-form-group">' +
+          '<div class="vx-form-field"><label class="vx-form-label" for="ct-first">نام</label><div class="vx-fi-wrap"><input id="ct-first" class="vx-fi" maxlength="40" value="' + v(cd.firstName) + '"><span class="vx-form-counter">0/40</span></div></div>' +
+          '<div class="vx-form-field"><label class="vx-form-label" for="ct-last">نام خانوادگی</label><div class="vx-fi-wrap"><input id="ct-last" class="vx-fi" maxlength="40" value="' + v(cd.lastName) + '"><span class="vx-form-counter">0/40</span></div></div>' +
+        '</div>' +
+        '<div class="vx-form-sec">یادداشت‌ها</div>' +
+        '<div class="vx-form-group">' +
+          '<div class="vx-form-field"><label class="vx-form-label" for="ct-note">یادداشت</label><div class="vx-fi-wrap is-area"><textarea id="ct-note" class="vx-fta" maxlength="280" placeholder="یادداشتی برای این مخاطب…">' + v(cd.note) + '</textarea><span class="vx-form-counter">0/280</span></div><div class="vx-form-help">فقط برای خودتان نمایش داده می‌شود.</div></div>' +
+          '<div class="vx-form-field"><label class="vx-form-label" for="ct-private">یادداشت خصوصی</label><div class="vx-fi-wrap is-area"><textarea id="ct-private" class="vx-fta" maxlength="280" placeholder="یادداشت خصوصی…">' + v(cd.privateNote) + '</textarea><span class="vx-form-counter">0/280</span></div><div class="vx-form-help">هرگز با مخاطب به اشتراک گذاشته نمی‌شود.</div></div>' +
+        '</div>' +
+        (u && u.birthday ? '<div class="vx-form-sec">از سرور</div><div class="vx-form-group"><div class="vx-form-row"><div class="vx-form-row-main"><div class="vx-form-row-label">تاریخ تولد</div></div><span class="vx-form-row-value" dir="ltr">' + v(u.birthday) + '</span></div></div>' : '') +
+        '<div class="vx-form-error" id="ct-error" role="alert"></div>' +
       '</div>';
     panel.appendChild(view);
     requestAnimationFrame(function(){ view.classList.add('is-open'); });
@@ -1273,7 +1310,7 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
   /* Telegram-style profile editor — real APIs only. */
   async function openProfileEditor(u) {
     var sheet = document.createElement('div');
-    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-profile-edit';
+    sheet.className = 'gm-sheet vx-user-sheet gm-sheet-centered vx-profile-edit vx-form-sheet';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'ویرایش پروفایل');
     var name = escT((u && u.displayName) || '');
@@ -1283,17 +1320,21 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
     var avHtml = (u && u.avatar)
       ? '<img src="' + escA(u.avatar) + '" alt="">'
       : escT(initial);
-    sheet.innerHTML = '<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>' +
-      '<div class="gm-topbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title">ویرایش پروفایل</div></div>' +
+    sheet.innerHTML = '<div class="gm-sheet-card vx-form-card">' +
+      '<div class="gm-topbar vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="cancel" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="gm-topbar-title vx-form-title">ویرایش پروفایل</div><button type="button" class="vx-form-save" data-act="save">ذخیره</button></div>' +
+      '<div class="vx-form-scroll">' +
       /* تلگرام: عکس پروفایل بالای فرم و با یک ضربه قابل تعویض است (برش/زوم/چرخش). */
       '<div class="gm-hero vx-pf-hero"><button type="button" class="gm-avatar" id="pf-av" aria-label="تغییر عکس پروفایل">' + avHtml + '</button>' +
       '<input id="pf-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>' +
-      '<div class="gm-field"><div class="gm-field-label">نام نمایشی (۲ تا ۲۵ کاراکتر)</div><input id="pf-name" class="gm-input" maxlength="25" value="' + name + '"></div>' +
-      '<div class="gm-field"><div class="gm-field-label">نام کاربری (اختیاری، a-z0-9_)</div><input id="pf-uname" class="gm-input" dir="ltr" maxlength="32" value="' + uname + '"></div>' +
-      '<div class="gm-field"><div class="gm-field-label">درباره (تا ۷۰ کاراکتر)</div><textarea id="pf-bio" class="gm-textarea" maxlength="70">' + bio + '</textarea></div>' +
-      '<div class="gm-field"><div class="gm-field-label">تاریخ تولد (YYYY-MM-DD، اختیاری)</div><input id="pf-bday" class="gm-input" dir="ltr" maxlength="10" value="' + escT((u && u.birthday) || '') + '"></div>' +
-      '<div class="gm-field" id="pf-error" style="color:#ff6b7a;font-size:12px"></div>' +
-      '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="cancel">انصراف</button><button type="button" class="gm-btn primary" data-act="save">ذخیره</button></div></div>';
+      '<div class="vx-form-sec">اطلاعات پروفایل</div>' +
+      '<div class="vx-form-group">' +
+      '<div class="vx-form-field"><label class="vx-form-label" for="pf-name">نام نمایشی</label><div class="vx-fi-wrap"><input id="pf-name" class="vx-fi" maxlength="25" value="' + name + '"><span class="vx-form-counter">0/25</span></div><div class="vx-form-help">۲ تا ۲۵ کاراکتر.</div></div>' +
+      '<div class="vx-form-field"><label class="vx-form-label" for="pf-uname">نام کاربری</label><div class="vx-fi-wrap"><span class="vx-form-prefix">@</span><input id="pf-uname" class="vx-fi" dir="ltr" maxlength="32" value="' + uname + '"><span class="vx-form-counter">0/32</span></div><div class="vx-form-help">اختیاری؛ فقط حروف انگلیسی، عدد و _.</div></div>' +
+      '<div class="vx-form-field"><label class="vx-form-label" for="pf-bio">درباره</label><div class="vx-fi-wrap is-area"><textarea id="pf-bio" class="vx-fta" maxlength="70" placeholder="درباره خودتان…">' + bio + '</textarea><span class="vx-form-counter">0/70</span></div><div class="vx-form-help">تا ۷۰ کاراکتر.</div></div>' +
+      '<div class="vx-form-field"><label class="vx-form-label" for="pf-bday">تاریخ تولد</label><div class="vx-fi-wrap"><input id="pf-bday" class="vx-fi" dir="ltr" maxlength="10" value="' + escT((u && u.birthday) || '') + '"><span class="vx-form-counter">0/10</span></div><div class="vx-form-help">YYYY-MM-DD، اختیاری.</div></div>' +
+      '</div>' +
+      '<div class="vx-form-error" id="pf-error" role="alert"></div>' +
+      '</div></div>';
     document.body.appendChild(sheet);
     requestAnimationFrame(function(){ sheet.classList.add('is-open'); });
     function close(){ sheet.classList.remove('is-open'); setTimeout(function(){ sheet.remove(); }, 250); document.removeEventListener('keydown', key); }

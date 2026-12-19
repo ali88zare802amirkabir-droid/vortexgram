@@ -41,8 +41,8 @@ function readSpec() {
    screen in RTL; the LTR pass checks it swaps sides. */
 const PAGES = [
   { id: 'chats', open: 'chats', first: '#cl-items .chat-item', last: '#cl-items .chat-item:last-child', minFirst: 140, footer: 'list', float: '.cl-top', mirror: [{ sel: '#cl-new', rtl: 'left' }, { sel: '#cl-menu', rtl: 'right' }] },
-  { id: 'contacts', open: 'contacts', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'view', mirror: [{ sel: '#view-host > .view-head > .vxs-actions', rtl: 'left' }] },
-  { id: 'settings', open: 'settings', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'view', mirror: [] },
+  { id: 'contacts', open: 'contacts', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'view', mirror: [{ sel: '#view-host > .view-head .view-back', rtl: 'right' }, { sel: '#view-host > .view-head > .vxs-actions', rtl: 'left' }] },
+  { id: 'settings', open: 'settings', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'view', mirror: [{ sel: '#view-host > .view-head .view-back', rtl: 'right' }] },
   { id: 'settings-privacy', open: 'settings-privacy', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'none', mirror: [{ sel: '#view-host > .view-head .view-back', rtl: 'right' }] },
   { id: 'settings-appearance', open: 'settings-appearance', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'none', mirror: [{ sel: '#view-host > .view-head .view-back', rtl: 'right' }] },
   { id: 'profile-edit', open: 'profile-edit', first: '#view-host .view-body > *', last: '#view-host .view-body > *:last-child', minFirst: 59.5, footer: 'none', mirror: [{ sel: '#view-host > .view-head .view-back', rtl: 'right' }] },

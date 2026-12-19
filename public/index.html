@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="style.css?v=230" />
 <link rel="stylesheet" href="telegram-tokens.css?v=11" />
 <link rel="stylesheet" href="design-system.css?v=23" />
-  <link rel="stylesheet" href="tokens.css?v=11" />
-  <link rel="stylesheet" href="shell.css?v=31" />
+  <link rel="stylesheet" href="tokens.css?v=12" />
+  <link rel="stylesheet" href="shell.css?v=34" />
 <link rel="stylesheet" href="group-settings.css?v=21" />
 <link rel="stylesheet" href="components.css?v=10" />
   <link rel="stylesheet" href="user-profile.css?v=5" />
@@ -34,12 +34,14 @@
 <link rel="stylesheet" href="tg/telegram-native.css?v=25" />
 <link rel="stylesheet" href="tg/tg-geometry.css?v=22" />
 <link rel="stylesheet" href="tg/glass.css?v=18" />
-<link rel="stylesheet" href="tg/telegram-parity.css?v=31" />
-<link rel="stylesheet" href="tg/tokens.css?v=7" />
+<link rel="stylesheet" href="tg/telegram-parity.css?v=33" />
+<link rel="stylesheet" href="tg/tokens.css?v=8" />
 <link rel="stylesheet" href="tg/unify.css?v=5" />
-<link rel="stylesheet" href="tg/screenshell.css?v=2" />
-<link rel="stylesheet" href="tg/menu.css?v=4" />
-<link rel="stylesheet" href="tg/desktop.css?v=5" />
+<link rel="stylesheet" href="tg/screenshell.css?v=35" />
+<link rel="stylesheet" href="tg/menu.css?v=7" />
+<link rel="stylesheet" href="tg/phase4.css?v=4" />
+<link rel="stylesheet" href="tg/phase5.css?v=22" />
+<link rel="stylesheet" href="tg/liquid.css?v=2" />
   <script src="icons.js?v=101"></script>
   <script src="design.js?v=10"></script>
 </head>
@@ -224,16 +226,17 @@
   </svg>
   <div id="app" class="hidden">
     <aside id="nav-sidebar">
-<button class="nav-toggle" id="nav-toggle" title="باز/بسته" aria-label="باز یا بستن کناربرنامه" aria-controls="nav-sidebar"><i data-lucide="panel-left-open" class="icon"></i></button>
-        <button class="icon-btn" id="nav-pencil" title="ساخت گروه یا کانال" aria-label="ساخت گروه یا کانال"><i data-lucide="square-pen" class="icon"></i></button>
+      <div class="nav-head">
         <div class="nav-logo"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20.2 12a8.2 8.2 0 1 1-3.3-6.6"/><path d="M12 7.4a4.6 4.6 0 1 0 4.4 5.9"/></svg></span><b>URIDOX</b></div>
-        <div class="nav-profile" id="nav-profile">
+        <button class="icon-btn" id="nav-pencil" title="ساخت گروه یا کانال" aria-label="ساخت گروه یا کانال"><i data-lucide="square-pen" class="icon"></i></button>
+        <button class="nav-toggle" id="nav-toggle" title="بستن منو" aria-label="بستن منو" aria-controls="nav-sidebar"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div class="nav-profile" id="nav-profile">
         <div class="av sm" id="nav-av">?</div>
         <div class="meta"><div class="nm" id="nav-name">...</div><div class="st">● آنلاین</div></div>
+        <i data-lucide="chevron-left" class="icon nav-chev"></i>
       </div>
-      <div class="nav-sep"></div>
       <div class="nav-scroll" id="nav-scroll"></div>
-      <div class="nav-sep"></div>
       <div class="nav-foot" id="nav-foot">
         <button class="nav-foot-btn" id="nav-glass" type="button" aria-pressed="true" aria-label="بلور شیشه‌ای">
           <i data-lucide="layers" class="icon"></i><span class="label">بلور</span>
@@ -264,7 +267,7 @@
         <div class="np-prog"><div class="np-fill" id="np-fill"></div></div>
       </div>
 <div class="cl-items" id="cl-items"></div>
-      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="تغییر عرض فهرست گفت‌وگوها" aria-valuemin="240" aria-valuemax="560" aria-valuenow="320" tabindex="0" title="برای تغییر عرض بکشید (دوبار کلیک: بازنشانی)"></div>
+      <div class="vx-resize" id="vx-resize" role="separator" aria-orientation="vertical" aria-label="تغییر عرض فهرست گفت‌وگوها" aria-valuemin="280" aria-valuemax="420" aria-valuenow="320" tabindex="0" title="برای تغییر عرض بکشید (دوبار کلیک: بازنشانی)"></div>
     </section>
 
     <main id="conversation">
@@ -371,10 +374,10 @@
   <script src="sanitize.js?v=3"></script>
 <script src="vendor/livekit-client.umd.js?v=7"></script>
 <script src="auth-neural.js?v=6"></script>
-<script src="app.js?v=290"></script>
-<script src="tg/menu.js?v=4"></script>
+<script src="app.js?v=313"></script>
+<script src="tg/menu.js?v=7"></script>
 <script src="group-settings.js?v=13"></script>
-<script src="tg/group-info.js?v=46"></script>
+<script src="tg/group-info.js?v=50"></script>
 <script src="components/ConfirmModal.js?v=3"></script>
 <script src="components/PermissionMatrix.js?v=3"></script>
 <script src="components/AdminRightsPanel.js?v=3"></script>
@@ -383,16 +386,18 @@
 <script src="components/AdminLog.js?v=3"></script>
 <script src="components/AvatarUploader.js?v=5"></script>
 <script src="components/BotManager.js?v=3"></script>
-<script src="components/GroupManagementPanel.js?v=8"></script>
-<script src="tg/bot-info.js?v=17"></script>
+<script src="components/GroupManagementPanel.js?v=10"></script>
+<script src="tg/bot-info.js?v=18"></script>
 <script src="qr.js?v=6"></script>
 <script src="tg/folder-flyout.js?v=4"></script>
-  <script src="tg/user-info.js?v=74"></script>
+  <script src="tg/user-info.js?v=79"></script>
+  <script src="tg/form-kit.js?v=2"></script>
   <script src="user-profile.js?v=7"></script>
   <script src="photo-editor.js?v=11"></script>
   <script src="video-actions.js?v=4"></script>
 <script src="map-picker.js?v=8"></script>
   <script src="emoji-effect.js?v=9"></script>
+  <script src="liquid.js?v=2"></script>
   <script src="pwa.js?v=8"></script>
 
   <!-- ═══ ring audio ═══ -->

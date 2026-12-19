@@ -754,6 +754,8 @@ test('http: /api/ai answers through the chain and enforces the daily quota', asy
       AI_TEXT_CHAIN: 'nvidia', NVIDIA_API_KEY: 'k', NVIDIA_BASE_URL: fake.baseUrl + '/nvidia/v1',
       AI_LOG_VERBOSE: '0', AI_TEXT_RETRIES: '0', AI_CIRCUIT_FAILURES: '5',
       AI_QUOTA_USER_TEXT: '2',
+      // این تست رفتارِ سهمیهٔ پایه را می‌سنجد؛ در حالت legacy ضریب ۱ است.
+      PREMIUM_FOR_ALL: 'false',
     }, async ({ base }) => {
       const a = await api(base, 'POST', '/api/ai', 'tokenAlice', { action: 'translate', text: 'hi' });
       assert.strictEqual(a.status, 200);
@@ -765,6 +767,28 @@ test('http: /api/ai answers through the chain and enforces the daily quota', asy
       // another user is unaffected (per-user scoping)
       const other = await api(base, 'POST', '/api/ai', 'tokenBob', { action: 'translate', text: 'hi' });
       assert.strictEqual(other.status, 200);
+    });
+  } finally { await fake.close(); }
+});
+
+test('http: premium-for-all multiplies the per-user AI budget by aiDailyBoost', async (t) => {
+  const fake = await startFakeProvider();
+  try {
+    fake.state.routes['/nvidia/v1/chat/completions'] = { json: openAIAnswer('سلام!') };
+    await withServer(t, {
+      AI_TEXT_CHAIN: 'nvidia', NVIDIA_API_KEY: 'k', NVIDIA_BASE_URL: fake.baseUrl + '/nvidia/v1',
+      AI_LOG_VERBOSE: '0', AI_TEXT_RETRIES: '0', AI_CIRCUIT_FAILURES: '5',
+      AI_QUOTA_USER_TEXT: '2',
+      PREMIUM_FOR_ALL: '',
+    }, async ({ base }) => {
+      for (let i = 0; i < 8; i++) {
+        const r = await api(base, 'POST', '/api/ai', 'tokenAlice', { action: 'translate', text: 'hi ' + i });
+        assert.strictEqual(r.status, 200, 'call #' + (i + 1) + ' is inside the boosted budget (2 × 4)');
+      }
+      const c = await api(base, 'POST', '/api/ai', 'tokenAlice', { action: 'translate', text: 'ninth' });
+      assert.strictEqual(c.status, 429, 'the ninth call exceeds the boosted daily limit');
+      const other = await api(base, 'POST', '/api/ai', 'tokenBob', { action: 'translate', text: 'hi' });
+      assert.strictEqual(other.status, 200, 'another account has its own boosted budget');
     });
   } finally { await fake.close(); }
 });

@@ -11,8 +11,8 @@
     var wrap=document.createElement('div');
     function commit(){ if(onChange) onChange(bots); var s=svc(gid); if(s&&s.updateSettings){ /* TODO: replace with POST /api/groups/:id/bots when backend lands */ s.updateSettings({bots:bots}).catch(function(){}); } render(); }
     function render(){
-      wrap.innerHTML='<div class="gm-section-title">رباتها <span class="gm-badge">'+bots.length+'</span></div>'+
-        '<div class="gm-card">'+ (bots.length?bots.map(function(b,i){ return '<div class="gm-row" data-i="'+i+'"><div class="gm-row-main"><div class="gm-row-label">'+String(b.name||b.username||'ربات')+'</div><div class="gm-row-sub" dir="ltr">@'+String(b.username||'')+'</div></div><button class="gm-iconbtn" data-act="edit" data-i="'+i+'" aria-label="ویرایش مجوزها">⚙</button><button class="gm-iconbtn gm-danger" data-act="remove" data-i="'+i+'" aria-label="حذف ربات">✕</button></div>'; }).join(''):'<div class="gm-field" style="color:var(--gm-muted)">رباتی اضافه نشده است.</div>')+'</div>'+
+      wrap.innerHTML='<div class="vx-form-sec">رباتها <span class="gm-badge">'+bots.length+'</span></div>'+
+        '<div class="vx-form-group">'+ (bots.length?bots.map(function(b,i){ return '<div class="gm-row" data-i="'+i+'"><div class="gm-row-main"><div class="gm-row-label">'+String(b.name||b.username||'ربات')+'</div><div class="gm-row-sub" dir="ltr">@'+String(b.username||'')+'</div></div><button class="gm-iconbtn" data-act="edit" data-i="'+i+'" aria-label="ویرایش مجوزها">⚙</button><button class="gm-iconbtn gm-danger" data-act="remove" data-i="'+i+'" aria-label="حذف ربات">✕</button></div>'; }).join(''):'<div class="vx-form-help" style="padding:12px 4px">رباتی اضافه نشده است.</div>')+'</div>'+
         '<button type="button" class="gm-btn" data-act="add" style="margin:0 14px 14px;width:calc(100% - 28px)">افزودن ربات</button>';
     }
     wrap.addEventListener('click',async function(e){

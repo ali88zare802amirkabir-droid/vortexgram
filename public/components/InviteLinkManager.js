@@ -11,11 +11,9 @@
     if(!s){ (window.VXShared.toastMsg||alert)('سرویس گروه در دسترس نیست'); return Promise.resolve(); }
     return new Promise(function(resolve){
       var sheet = document.createElement('div');
-      sheet.className='gm-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+      sheet.className='gm-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
       sheet.setAttribute('aria-label','لینکهای دعوت');
-      sheet.innerHTML='<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div>'+
-        '<div class="gm-section-title">لینکهای دعوت</div><div class="gm-field"><button type="button" class="gm-btn primary" data-act="create">ساخت لینک جدید</button></div>'+
-        '<div id="gm-links"></div><div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="close">بستن</button></div></div>';
+      sheet.innerHTML='<div class="gm-sheet-card vx-form-card"><div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="close" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">لینک‌های دعوت</div><button type="button" class="vx-form-save" data-act="create">ساخت لینک</button></div><div class="vx-form-scroll"><div class="vx-form-sec">لینک‌های فعال</div><div class="vx-form-group" id="gm-links"></div></div></div>';
       document.body.appendChild(sheet); requestAnimationFrame(function(){sheet.classList.add('is-open');});
       var box=sheet.querySelector('#gm-links');
       function key(e){ if(e.key==='Escape') close(); }

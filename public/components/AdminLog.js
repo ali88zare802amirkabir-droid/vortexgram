@@ -9,11 +9,8 @@
   function open(gid){
     var s=svc(gid); if(!s){ (window.VXShared.toastMsg||alert)('سرویس گروه در دسترس نیست'); return Promise.resolve(); }
     return new Promise(function(resolve){
-      var sheet=document.createElement('div'); sheet.className='gm-sheet gm-sheet-centered'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اقدامات اخیر');
-      sheet.innerHTML='<div class="gm-sheet-card"><div class="gm-grab" aria-hidden="true"></div><div class="gm-section-title">اقدامات اخیر</div>'+
-        '<div class="gm-chips" id="gm-log-filter"><button class="gm-chip on" data-f="all">همه</button><button class="gm-chip" data-f="member">اعضا</button><button class="gm-chip" data-f="settings">تنظیمات</button><button class="gm-chip" data-f="pin">پیامها</button></div>'+
-        '<div class="gm-search"><input id="gm-log-q" placeholder="فیلتر بر اساس ادمین" aria-label="فیلتر ادمین"></div><div id="gm-log"></div>'+
-        '<div class="gm-footer" style="border:0;background:none"><button type="button" class="gm-btn" data-act="close">بستن</button></div></div>';
+      var sheet=document.createElement('div'); sheet.className='gm-sheet gm-sheet-centered vx-form-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','اقدامات اخیر');
+      sheet.innerHTML='<div class="gm-sheet-card vx-form-card"><div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="close" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">اقدامات اخیر</div></div><div class="vx-form-scroll"><div class="gm-chips" id="gm-log-filter"><button class="gm-chip on" data-f="all">همه</button><button class="gm-chip" data-f="member">اعضا</button><button class="gm-chip" data-f="settings">تنظیمات</button><button class="gm-chip" data-f="pin">پیام‌ها</button></div><div class="gm-search"><input id="gm-log-q" class="vx-fi" placeholder="فیلتر بر اساس ادمین" aria-label="فیلتر ادمین"></div><div id="gm-log" class="vx-form-group"></div></div></div>';
       document.body.appendChild(sheet); requestAnimationFrame(function(){sheet.classList.add('is-open');});
       var items=[], filter='all', q='';
       function key(e){ if(e.key==='Escape') close(); }

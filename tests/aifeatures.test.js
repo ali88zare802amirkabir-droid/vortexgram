@@ -422,7 +422,7 @@ test('ai-features: non-text messages cannot be translated', async (t) => {
 test('ai-features: quota is enforced across the AI features (429 + Persian)', async (t) => {
   const fake = await startFakeProvider({ '/v1/chat/completions': openAI('پاسخ') });
   try {
-    await withServer(t, aiEnv(fake, { AI_QUOTA_USER_TEXT: '2' }), async ({ base }) => {
+    await withServer(t, aiEnv(fake, { AI_QUOTA_USER_TEXT: '2', PREMIUM_FOR_ALL: 'false' }), async ({ base }) => {
       await api(base, 'POST', '/api/ai/consent', 'tokenAlice', { consent: true });
       const a = await api(base, 'POST', '/api/ai/digest', 'tokenAlice', { roomId: 'group:g_alice', force: true });
       assert.strictEqual(a.status, 200);
@@ -443,7 +443,7 @@ test('ai-features: quota is enforced across the AI features (429 + Persian)', as
 test('ai-features: a cache hit is still served after the quota is exhausted', async (t) => {
   const fake = await startFakeProvider({ '/v1/chat/completions': openAI('کش‌شده') });
   try {
-    await withServer(t, aiEnv(fake, { AI_QUOTA_USER_TEXT: '1' }), async ({ base }) => {
+    await withServer(t, aiEnv(fake, { AI_QUOTA_USER_TEXT: '1', PREMIUM_FOR_ALL: 'false' }), async ({ base }) => {
       await api(base, 'POST', '/api/ai/consent', 'tokenAlice', { consent: true });
       const first = await api(base, 'POST', '/api/ai/translate', 'tokenAlice', { roomId: 'group:g_alice', msgId: 'm_en', to: 'fa' });
       assert.strictEqual(first.status, 200);

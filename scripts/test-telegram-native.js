@@ -25,7 +25,7 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     const measure=async sel=>p.evaluate(sel=>{
       const el=document.querySelector(sel); if(!el) return {none:true};
       const cs=getComputedStyle(el);
-      const top=el.querySelector('.vx-info-topbar,.gm-topbar');
+      const top=el.querySelector('.vx-info-topbar,.gm-topbar,.vx-form-toolbar');
       const av=el.querySelector('.vx-hero-av,.gm-avatar');
       const row=el.querySelector('.vx-info-row,.gm-row');
       const glass=[...el.querySelectorAll('*')].some(x=>{const f=getComputedStyle(x).backdropFilter||'';return f.includes('blur');});

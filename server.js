@@ -21,6 +21,12 @@ const aiFeatures = require('./server/ai-features');
 const prompts = require('./ai/prompts');
 const bots = require('./server/bots');
 const botChannels = require('./server/bot-channels');
+const entitlements = require('./server/entitlements');
+/* سقف‌های عددی از لایهٔ واحد entitlements خوانده می‌شوند؛ عدد پیش‌فرض فقط
+   پشتیبان است و نباید جای جدول اصلی را بگیرد. */
+function entCap(user, key, dflt) {
+  return Math.max(1, Number(entitlements.getEntitlements(user)[key]) || dflt);
+}
 const { AccessToken } = require('livekit-server-sdk');
 const log = require('./server/logger');
 
@@ -46,6 +52,18 @@ const authLimiter = rateLimit({
   },
   handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
 });
+// محدودکنندهٔ per-IP برای ورود/ثبت‌نام: محدودکنندهٔ نام‌کاربری جلوی حدس رمز یک
+// حساب را می‌گیرد، ولی مهاجم می‌تواند نام کاربری را بچرخاند. این یکی سقف مجموع
+// تلاش‌ها از یک IP را می‌بندد و عمداً از سقف per-username بازتر است تا NAT/دفتر
+// با چند کاربر واقعی قفل نشود.
+const authIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.AUTH_IP_RATE_LIMIT_MAX || 30),
+  keyGenerator: (req) => clientIp(req),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
+});
 // Uploads and call signalling are per-user hot paths, not credential guesses:
 // the login limiter (5 / 15 min) would block the sixth photo of the day or the
 // second call. Keep them bounded at a volume real usage can reach.
@@ -57,12 +75,16 @@ const hotPathLimiter = rateLimit({
   keyGenerator: (req) => String((req.user && req.user.username) || clientIp(req)),
   handler: (req, res) => res.status(429).json({ error: 'درخواست زیاد — کمی صبر کن' }),
 });
-function mountSecurityMiddleware() {
-  app.use(helmet());
+// authLimiter تلاش‌های ورود/ثبت‌نام را با «نام کاربری» (که از body خوانده می‌شود)
+// کلید می‌زند؛ پس body همین دو مسیر پیش از این لایه با سقف ۶۴KB پارس می‌شود و
+// بقیهٔ مسیرهای API پیش از پارس شدن body محدود می‌شوند. helmet اول می‌ماند تا
+// CSP سفارشی پایین‌تر بتواند پیش‌فرض‌هایش را بازنویسی کند.
+function mountRateLimiters() {
   // API-only: mounting this on every route counted the SPA document and each
   // static asset against a 60-per-hour per-IP bucket, so one page load could
   // lock a visitor out of the whole app before it finished booting.
   app.use('/api', globalRateLimiter);
+  app.use(['/api/login', '/api/register'], authIpLimiter);
   app.use('/api/login', authLimiter);
   app.use('/api/register', authLimiter);
   app.use('/api/upload', hotPathLimiter);
@@ -127,6 +149,12 @@ const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';
 const devCodeEnabled = !IS_PROD && String(process.env.ALLOW_DEV_OTP || '').trim() === '1';
 if (devCodeEnabled) {
   console.log('ALLOW_DEV_OTP=1 in development — OTP codes will be returned in API responses');
+}
+// تنها راه مجاز برگرداندن کد OTP به کلاینت: توسعه + ALLOW_DEV_OTP=1 و بدون
+// VX_HIDE_CODE. هر سه مسیر send-code باید از همین تابع استفاده کنند تا یک
+// مسیر جاافتاده کد را لو ندهد.
+function devCodeFor(code) {
+  return devCodeEnabled && !HIDE_CODE ? code : undefined;
 }
 // حالت تست بدون کد ورود: فقط در non-production. در production امتناع از بوت.
 const noOtpEnabled = String(process.env.VX_NO_OTP || '').trim() === '1';
@@ -364,7 +392,13 @@ async function aiComplete({ username, isAdmin, kind, system, data, label, maxTok
   if (promptCheck.blocked) return { ok: false, status: 403, error: promptCheck.error, category: promptCheck.category };
 
   // ۲) سهمیه — پیش از هر تماس با ارائه‌دهنده، به‌صورت همگام
-  const check = aiQuotas.check(username, qKind, { isAdmin });
+  // ضریب aiDailyBoost از لایهٔ entitlements می‌آید (۱ در سطح رایگان، ۴ با پرمیوم)
+  const quotaCfg = ai.quotaConfig();
+  const quotaUser = resolveUser(username);
+  const boost = entCap(quotaUser || {}, 'aiDailyBoost', 1);
+  quotaCfg.userText = quotaCfg.userText * boost;
+  quotaCfg.userImage = quotaCfg.userImage * boost;
+  const check = aiQuotas.check(username, qKind, { isAdmin, config: quotaCfg });
   if (!check.ok) return { ok: false, status: 429, error: ai.quotaError(check.reason), resetsAt: check.resetsAt };
 
   // ۳) ساخت پیام‌ها: دستورالعمل سیستم جدا، داده‌های غیرقابل‌اعتماد در بلوک fenced
@@ -879,7 +913,9 @@ if (!key) { log.debug('sms', 'no provider configured, dev mode'); return { ok: t
   }
 }
 function publicUser(u) {
-  return { username: u.username, uid: (typeof u.uid === 'number' ? u.uid : null), displayName: u.displayName, isAdmin: !!u.isAdmin, banned: !!u.banned, avatar: u.avatar || null, bio: u.bio || '', birthday: u.birthday || '', emojiStatus: u.emojiStatus || '', isPremium: !!u.isPremium, phone: u.phone || null, activeSkin: u.activeSkin || 'default', ownedSkins: Array.isArray(u.ownedSkins) ? u.ownedSkins : [], profileEffect: u.profileEffect || 'off', profileEffectColor: u.profileEffectColor || null, profileBg: u.profileBg || null,     danger: !!u.danger,
+  // premiumForAll در هر پاسخ کاربری می‌آید چون فریم WS «ready» هم state.me را
+  // بازنویسی می‌کند و پنل ادمین برای پنهان‌کردن ردیف/دکمهٔ پرمیوم قدیمی به آن نیاز دارد.
+  return { username: u.username, uid: (typeof u.uid === 'number' ? u.uid : null), displayName: u.displayName, isAdmin: !!u.isAdmin, banned: !!u.banned, avatar: u.avatar || null, bio: u.bio || '', birthday: u.birthday || '', emojiStatus: u.emojiStatus || '', isPremium: !!u.isPremium, phone: u.phone || null, activeSkin: u.activeSkin || 'default', ownedSkins: Array.isArray(u.ownedSkins) ? u.ownedSkins : [], profileEffect: u.profileEffect || 'off', profileEffectColor: u.profileEffectColor || null, profileBg: u.profileBg || null, entitlements: entitlements.getEntitlements(u), premiumForAll: entitlements.premiumForAll(),     danger: !!u.danger,
     restricted: !!u.restricted,
     // نشان ربات: کلاینت با آن برچسب «ربات/AI» را کنار نام نشان می‌دهد
     isBot: !!u.isBot,
@@ -996,13 +1032,6 @@ function projectUserFor(viewerName, targetInput, opts) {
   if (showLastSeen) out.lastSeen = target.lastSeen || null;
   return out;
 }
-
-const LIMITS = {
-  normalUploadMB: 30,
-  premiumUploadMB: 100,
-  normalBio: 70,
-  premiumBio: 200,
-};
 
 const R2_ENABLED = !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
 let r2 = null;
@@ -1192,7 +1221,12 @@ function canInteract(aName, bName) {
 }
 
 const app = express();
-mountSecurityMiddleware();
+app.use(helmet());
+// ورود/ثبت‌نام باید محدودیت brute-force را با «نام کاربری» کلید بزند، پس body
+// کوچک همین دو مسیر قبل از لایهٔ محدودکننده پارس می‌شود. سایر مسیرهای /api پیش
+// از پارس body محدود می‌شوند تا درخواست ردشده هزینهٔ پارس ۱MB را نپردازد.
+app.use(['/api/login', '/api/register'], express.json({ limit: '64kb' }));
+mountRateLimiters();
 app.disable('x-powered-by');
 if (TRUST_PROXY !== '0') app.set('trust proxy', TRUST_PROXY === '1' ? 1 : TRUST_PROXY);
 app.use((req, res, next) => {
@@ -1310,9 +1344,9 @@ const uploadsStatic = express.static(UPLOAD_DIR, {
 app.use('/uploads', async (req, res) => {
   if (!currentUser(req)) return res.status(401).json({ error: 'احراز هویت نامعتبر' });
   const filename = req.path.slice(1);
-  if (!filename) return res.status(404).json({ error: '???? ???' });
+  if (!filename) return res.status(404).json({ error: 'فایل پیدا نشد' });
   const _cu = currentUser(req);
-  if (db.uploadFlags && db.uploadFlags[filename] && !(_cu && _cu.isAdmin)) return res.status(403).json({ error: '?????????? ?????? ???? ?? ??? ????? ??' });
+  if (db.uploadFlags && db.uploadFlags[filename] && !(_cu && _cu.isAdmin)) return res.status(403).json({ error: 'این فایل به دلیل گزارش کاربران مسدود شده است' });
   const key = r2Key(filename);
   if (R2_ENABLED) {
     const ok = await r2Proxy(key, res, req);
@@ -1463,10 +1497,11 @@ app.post('/api/send-code', async (req, res) => {
   }
   const sms = await sendSMS(phone, `کد ورود VORTEXGRAM: ${code}`);
   const out = { ok: true };
-  // کد ورود به‌صورت در‌صفحه (مثل تلگرام) به کلاینت برگردانده می‌شود.
-  // فقط اگر VX_HIDE_CODE=1 تنظیم شده باشد (برای محیط‌هایی که واقعاً پیامک می‌فرستند) حذف می‌شود.
-  if (!HIDE_CODE) out.devCode = code;
-  if (sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — اما کد در همین صفحه نمایش داده شد';
+  const devCode = devCodeFor(code);
+  if (devCode) out.devCode = devCode;
+  // فقط وقتی واقعاً کد در پاسخ آمده، به کاربر بگو در همین صفحه نمایش داده شد.
+  if (sms.smsError && devCode) out.note = 'ارسال پیامک با خطا مواجه شد — اما کد در همین صفحه نمایش داده شد';
+  else if (sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کمی بعد دوباره تلاش کن';
   res.json(out);
 });
 
@@ -1606,8 +1641,8 @@ app.post('/api/password-change', auth, (req, res) => {
 // ---------- profile ----------
 app.post('/api/profile/bio', auth, (req, res) => {
   const bio = String((req.body || {}).bio || '').trim();
-  const max = req.user.isPremium ? LIMITS.premiumBio : LIMITS.normalBio;
-  if (bio.length > max) return res.status(400).json({ error: `بیو حداکثر ${max} کاراکتر` + (req.user.isPremium ? '' : ' — برای بیشتر پرمیوم شو') });
+  const max = entitlements.getEntitlements(req.user).bioMax;
+  if (bio.length > max) return res.status(400).json({ error: `بیو حداکثر ${max} کاراکتر` });
   req.user.bio = bio;
   saveDB();
   pushUsers();
@@ -1635,6 +1670,9 @@ app.post('/api/profile/birthday', auth, (req, res) => {
 
 // Slice A — emoji status (a single short emoji shown next to the name). '' clears it.
 app.post('/api/profile/emoji-status', auth, (req, res) => {
+  /* این مسیر در دسکتاپ/وب از قبل برای همه باز بود؛ در فاز ۱ عمداً درِ جدیدی
+     اضافه نمی‌کنیم تا رفتار PREMIUM_FOR_ALL=false دقیقاً مثل قبل بماند.
+     قفلِ سطح دسترسی همراه با رابط کاربری آن در فاز ۲ اضافه می‌شود. */
   const raw = String((req.body || {}).emoji || '').trim().slice(0, 16);
   if (raw === '') { req.user.emojiStatus = ''; saveDB(); pushUsers(); broadcastProfile(req.user.username); return res.json({ ok: true, me: publicUser(req.user) }); }
   /* Keep it an emoji-ish glyph sequence: no letters/digits/control chars. */
@@ -1922,8 +1960,14 @@ app.post('/api/profile/settings', auth, (req, res) => {
     applied = out;
   }
   saveDB();
-  try { notifyUser(req.user.username, { type: 'settings-updated', settings: settingsView(req.user) }); } catch (e) {}
-  res.json({ ok: true, me: publicUser(req.user), settings: settingsView(req.user), applied });
+  /* Phase 6: echo the writer's identity (clientId, rev) so a device can drop its
+     own broadcast instead of re-rendering the settings page it just edited. */
+  const echo = {
+    clientId: typeof b.clientId === 'string' ? b.clientId.slice(0, 40) : '',
+    rev: Number.isFinite(Number(b.rev)) ? Number(b.rev) : 0,
+  };
+  try { notifyUser(req.user.username, Object.assign({ type: 'settings-updated', settings: settingsView(req.user) }, echo)); } catch (e) {}
+  res.json(Object.assign({ ok: true, me: publicUser(req.user), settings: settingsView(req.user), applied }, echo));
 });
 
 /* ── LiveKit token endpoint ──
@@ -2061,6 +2105,7 @@ const FREE_SKINS = new Set(['default', 'ios']);
 const VALID_SKINS = new Set([...PAID_SKINS, ...FREE_SKINS]);
 function skinOwnedBy(user, id) {
   if (FREE_SKINS.has(id)) return true;
+  if (entitlements.getEntitlements(user).allSkinsUnlocked) return true;
   return Array.isArray(user.ownedSkins) && user.ownedSkins.includes(id);
 }
 // ذخیره تم/اسکین فعال کاربر (برای جلوه‌های پروفایل دیسکوردی)
@@ -2136,7 +2181,7 @@ app.post('/api/profile/avatar', auth, avatarUpload.single('file'), async (req, r
   // Validate REAL content, not just the declared MIME (prevents disguised payloads).
   if (!verifyMagicBytes(req.file.path, m)) { fs.unlink(req.file.path, () => {}); return res.status(400).json({ error: 'محتوای عکس با نوع اعلامی مطابقت ندارد' }); }
   const __rf = restrictedFlagsFor(req.user.username);
-  if (__rf && __rf.restricted && __rf.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' }); }
+  if (__rf && __rf.restricted && __rf.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: 'دسترسی شما به عکس پروفایل محدود شده است' }); }
   flagSuspiciousUpload(req.user, req.file.path, req.file.filename, m, 'profile-avatar');
   incUploadDaily(req.user.username);
   const oldAvatar = req.user.avatar;
@@ -2168,7 +2213,7 @@ app.delete('/api/profile/avatar', auth, (req, res) => {
 app.post('/api/profile/background', auth, avatarUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'تصویر مجاز نیست (فقط jpg/png/webp تا ۵MB)' });
   const __rfBg = restrictedFlagsFor(req.user.username);
-  if (__rfBg && __rfBg.restricted && __rfBg.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' }); }
+  if (__rfBg && __rfBg.restricted && __rfBg.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: 'دسترسی شما به عکس پروفایل محدود شده است' }); }
   flagSuspiciousUpload(req.user, req.file.path, req.file.filename, cleanMime(req.file.mimetype), 'profile-background');
   incUploadDaily(req.user.username);
   if (req.user.profileBg && req.user.profileBg.startsWith('/uploads/')) {
@@ -2190,7 +2235,7 @@ app.post('/api/profile/background/url', auth, (req, res) => {
   const url = setProfileBgSafe((req.body || {}).url);
   if (!url) return res.status(400).json({ error: 'لینک تصویر معتبر نیست' });
   const __bf = restrictedFlagsFor(req.user.username);
-  if (__bf && __bf.restricted && __bf.noAvatar !== false) return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' });
+  if (__bf && __bf.restricted && __bf.noAvatar !== false) return res.status(403).json({ error: 'دسترسی شما به عکس پروفایل محدود شده است' });
   req.user.profileBg = url;
   saveDB(); pushUsers();
   broadcastProfile(req.user.username);
@@ -2200,7 +2245,7 @@ app.post('/api/profile/avatar/url', auth, (req, res) => {
   const url = setProfileBgSafe((req.body || {}).url);
   if (!url) return res.status(400).json({ error: 'لینک تصویر معتبر نیست' });
   const __af = restrictedFlagsFor(req.user.username);
-  if (__af && __af.restricted && __af.noAvatar !== false) return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' });
+  if (__af && __af.restricted && __af.noAvatar !== false) return res.status(403).json({ error: 'دسترسی شما به عکس پروفایل محدود شده است' });
   req.user.avatar = url;
   saveDB(); pushUsers();
   broadcastProfile(req.user.username);
@@ -2317,8 +2362,10 @@ app.post('/api/profile/phone/send-code', auth, async (req, res) => {
   pendingPhoneCodes.set(req.user.username, { phone, code, exp: Date.now() + 5 * 60 * 1000 });
   const sms = await sendSMS(phone, `کد تغییر شماره VORTEXGRAM: ${code}`);
   const out = { ok: true };
-  if (devCodeEnabled) out.devCode = code;
-  if (sms && sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کد در کنسول سرور چاپ شد';
+  const devCode = devCodeFor(code);
+  if (devCode) out.devCode = devCode;
+  if (sms && sms.smsError && devCode) out.note = 'ارسال پیامک با خطا مواجه شد — کد آزمایشی در همین صفحه نمایش داده شد';
+  else if (sms && sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کمی بعد دوباره تلاش کن';
   res.json(out);
 });
 
@@ -2355,8 +2402,10 @@ app.post('/api/profile/delete-account/send-code', auth, async (req, res) => {
   pendingDeleteCodes.set(req.user.username, { code, exp: Date.now() + 5 * 60 * 1000 });
   const sms = await sendSMS(req.user.phone, `کد حذف حساب VORTEXGRAM: ${code}`);
   const out = { ok: true };
-  if (devCodeEnabled) out.devCode = code;
-  if (sms && sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کد در کنسول سرور چاپ شد';
+  const devCode = devCodeFor(code);
+  if (devCode) out.devCode = devCode;
+  if (sms && sms.smsError && devCode) out.note = 'ارسال پیامک با خطا مواجه شد — کد آزمایشی در همین صفحه نمایش داده شد';
+  else if (sms && sms.smsError) out.note = 'ارسال پیامک با خطا مواجه شد — کمی بعد دوباره تلاش کن';
   res.json(out);
 });
 
@@ -2441,7 +2490,7 @@ app.post('/api/admin/premium', auth, (req, res) => {
   target.isPremium = !!isPremium;
   saveDB();
   pushUsers();
-  notifyUser(target.username, { type: 'premium-changed', isPremium: target.isPremium });
+  notifyUser(target.username, { type: 'premium-changed', isPremium: target.isPremium, entitlements: entitlements.getEntitlements(target) });
   res.json({ ok: true, user: publicUser(target) });
 });
 
@@ -2590,18 +2639,20 @@ app.get('/api/admin/stats', auth, (req, res) => {
   const bannedUsers = db.users.filter((u) => u.banned).length;
   const premiumUsers = db.users.filter((u) => u.isPremium).length;
   const totalUploads = (() => { try { return require('fs').readdirSync(UPLOAD_DIR).length; } catch { return 0; } })();
-  res.json({ totalUsers, onlineUsers, totalGroups, totalMessages, msgsToday, bannedUsers, premiumUsers, totalUploads });
+  // premiumForAll=true یعنی «پرمیوم برای همه» فعال است و شمارندهٔ isPremium
+  // معنایی ندارد؛ کلاینت در این حالت ردیف و دکمهٔ پرمیوم را نشان نمی‌دهد.
+  res.json({ totalUsers, onlineUsers, totalGroups, totalMessages, msgsToday, bannedUsers, premiumUsers, totalUploads, premiumForAll: entitlements.premiumForAll() });
 });
 
 app.get('/api/admin/users', auth, (req, res) => {
-  if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
+  if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   // Admin list carries presence so the contacts rows can show "آنلاین"/last-seen
   // instead of falling back to @username (context adminFull = privacy bypass).
-  res.json({ users: db.users.map((u) => projectUserFor(req.user.username, u, { context: 'adminFull', viewerIsAdmin: true })).filter(Boolean) });
+  res.json({ users: db.users.map((u) => projectUserFor(req.user.username, u, { context: 'adminFull', viewerIsAdmin: true })).filter(Boolean), premiumForAll: entitlements.premiumForAll() });
 });
 
 app.get('/api/admin/reports', auth, (req, res) => {
-  if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
+  if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   const out = (db.reports || []).slice().sort((a, b) => (b.time || 0) - (a.time || 0)).map((r) => ({
     ...r,
     blocked: !!(db.uploadFlags && r.filename && db.uploadFlags[r.filename]),
@@ -2610,9 +2661,9 @@ app.get('/api/admin/reports', auth, (req, res) => {
 });
 
 app.post('/api/admin/reports/:id/ignore', auth, (req, res) => {
-  if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
+  if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   const idx = (db.reports || []).findIndex((r) => r.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: '???? ???? ???' });
+  if (idx === -1) return res.status(404).json({ error: 'گزارش پیدا نشد' });
   const row = db.reports[idx];
   if (row && row.filename && db.uploadFlags) delete db.uploadFlags[row.filename];
   db.reports.splice(idx, 1);
@@ -2621,9 +2672,9 @@ app.post('/api/admin/reports/:id/ignore', auth, (req, res) => {
 });
 
 app.post('/api/admin/reports/:id/delete-message', auth, (req, res) => {
-  if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
+  if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   const row = (db.reports || []).find((r) => r.id === req.params.id);
-  if (!row) return res.status(404).json({ error: '???? ???? ???' });
+  if (!row) return res.status(404).json({ error: 'گزارش پیدا نشد' });
   const fn = String(row.filename || '').slice(0, 120);
   for (const rid of Object.keys(db.messages || {})) {
     if (!Array.isArray(db.messages[rid])) continue;
@@ -2639,10 +2690,10 @@ app.post('/api/admin/reports/:id/delete-message', auth, (req, res) => {
 });
 
 app.post('/api/admin/restrict', auth, (req, res) => {
-  if (!req.user.isAdmin) return res.status(403).json({ error: '??? ?????' });
+  if (!req.user.isAdmin) return res.status(403).json({ error: 'فقط ادمین' });
   const { username, restricted, maxFileMB, filesPerDay, noEdit, noAvatar } = req.body || {};
   const u = db.users.find((x) => x.username === username);
-  if (!u) return res.status(404).json({ error: '?? ???? ???' });
+  if (!u) return res.status(404).json({ error: 'کاربر پیدا نشد' });
   u.restricted = !!restricted;
   db.userFlags = db.userFlags || {};
   db.userFlags[username] = {
@@ -2975,7 +3026,7 @@ app.patch('/api/user/me', auth, (req, res) => {
     changed = true;
   }
   if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
-    req.user.bio = String(body.bio == null ? '' : body.bio).trim().slice(0, 70);
+    req.user.bio = String(body.bio == null ? '' : body.bio).trim().slice(0, entitlements.getEntitlements(req.user).bioMax);
     changed = true;
   }
   if (changed) { saveDB(); pushUsers(); broadcastProfile(req.user.username); }
@@ -2983,27 +3034,11 @@ app.patch('/api/user/me', auth, (req, res) => {
 });
 const aiProvider = require('./server/ai-provider');
 
-// ---------- AI translation (2.2) ----------
-app.post('/api/ai/translate', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.translation) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('translate') });
-  if (!authRateOk('ai-translate:' + req.user.username, 20, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'ترجمه به ' + (req.body.lang || 'فارسی') + ' (فقط ترجمه را بده):\n' + (req.body.text || req.body.content || '') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), lang: req.body.lang || 'fa', graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage(), lang: 'fa' }); }
-});
-
-// ---------- AI transcription (2.3) ----------
-app.post('/api/ai/transcribe', auth, async (req, res) => {
-  if (!FEATURE_FLAGS.voice_superpowers) return res.status(403).json({ ok: false, error: 'ویژگی غیرفعال', consentRequired: true, message: aiProvider.buildConsentMessage('transcribe') });
-  if (!authRateOk('ai-transcribe:' + req.user.username, 15, 60 * 1000)) return res.status(429).json({ ok: false, error: 'درخواست زیاد — کمی صبر کن' });
-  if (!aiConsentGate(req, res)) return;
-  try {
-    const result = await aiProvider.complete({ messages: [{ role: 'user', content: 'متن دقیق پیام صوتی را به فارسی بنویس:\n' + (req.body.description || 'پیام صوتی') }], username: req.user.username, opts: { maxTokens: 512, temperature: 0.2 } });
-    res.json({ ok: result.ok, text: result.text || aiProvider.gracefulUIMessage(result.error), graceful: !result.ok, cached: result.cached || false });
-  } catch (e) { res.json({ ok: false, graceful: true, text: aiProvider.gracefulUIMessage() }); }
-});
+// Translation/transcription live below with the full access-control, consent and
+// quota path. The old text-only duplicates that used to sit here were removed:
+// because Express matches the first route, they shadowed those guarded handlers
+// and let an authenticated user send arbitrary text to a provider (and spend
+// quota) without a room/message access check.
 
 // ---------- Reminders (2.5) ----------
 app.post('/api/reminders', auth, async (req, res) => {
@@ -3501,18 +3536,20 @@ app.post('/api/reactions', auth, (req, res) => {
   if (!REACTIONS_SET.has(emoji)) return res.status(400).json({ error: 'واکنش نامعتبر' });
   if (!m.reactions || typeof m.reactions !== 'object' || Array.isArray(m.reactions)) m.reactions = {};
   const u = req.user.username;
-  // ۱) کاربر را از همه واکنش‌ها حذف کن و واکنش قبلی او را بیاب
-  let previous = null;
-  for (const [emojiKey, arr] of Object.entries(m.reactions)) {
-    const users = Array.isArray(arr) ? arr.filter((x) => x !== u) : [];
-    if (users.length) m.reactions[emojiKey] = users;
-    else delete m.reactions[emojiKey];
-    if (Array.isArray(arr) && arr.includes(u) && previous === null) previous = emojiKey;
-  }
-  // ۲) اگر واکنش یکسان بود → حذف (toggle off)؛ در غیر این صورت اضافه/جایگزین کن
-  if (previous !== emoji) {
-    const list = Array.isArray(m.reactions[emoji]) ? m.reactions[emoji] : [];
-    if (!list.includes(u)) m.reactions[emoji] = [...list, u];
+  /* چند واکنش هم‌زمان روی یک پیام: ۱ در سطح رایگان، ۳ با پرمیوم (نفس رفتار قبلی
+     برای سطح رایگان حفظ می‌شود: واکنش جدید جای واکنش قبلی را می‌گیرد). */
+  const cap = entCap(req.user, 'reactionsPerMsg', 1);
+  const mine = Object.keys(m.reactions).filter((k) => Array.isArray(m.reactions[k]) && m.reactions[k].includes(u));
+  const drop = (key) => {
+    const list = Array.isArray(m.reactions[key]) ? m.reactions[key].filter((x) => x !== u) : [];
+    if (list.length) m.reactions[key] = list;
+    else delete m.reactions[key];
+  };
+  if (mine.includes(emoji)) {
+    drop(emoji);                       // همان ایموجی دوباره → برداشتن
+  } else {
+    while (mine.length >= cap) drop(mine.shift());   // با رسیدن به سقف، یک واکنش قبلی جای خود را می‌دهد
+    m.reactions[emoji] = [...(Array.isArray(m.reactions[emoji]) ? m.reactions[emoji] : []), u];
   }
   saveDB();
   broadcast({ type: 'message-updated', roomId: rid, id: m.id, message: { reactions: m.reactions } });
@@ -3679,8 +3716,12 @@ app.post('/api/pin', auth, (req, res) => {
   }
   if(wantPersonal){
     const st=chatStateOf(req.user.username);
-    if(!st[rid]) st[rid]={}; if(!st[rid].pinned) st[rid].pinned=[];
-    const arr=st[rid].pinned; const i=arr.indexOf(mid);
+    if(!st[rid]) st[rid]={};
+    /* پیام‌های سنجاق‌شدهٔ شخصی در `pinnedMsgs` می‌مانند؛ `pinned` فقط بولینِ
+       «چت سنجاق‌شده» است. دادهٔ قدیمی (آرایه در `pinned`) یک‌بار منتقل می‌شود. */
+    if (Array.isArray(st[rid].pinned)) { if (!Array.isArray(st[rid].pinnedMsgs)) st[rid].pinnedMsgs = st[rid].pinned; delete st[rid].pinned; }
+    if(!Array.isArray(st[rid].pinnedMsgs)) st[rid].pinnedMsgs=[];
+    const arr=st[rid].pinnedMsgs; const i=arr.indexOf(mid);
     if(i>=0) arr.splice(i,1); else arr.push(mid);
     saveDB();
     // only to this user
@@ -3928,7 +3969,7 @@ app.post('/api/ai/translate', auth, async (req, res) => {
     isAdmin: req.user.isAdmin,
     roomId: room,
     msgId: body.msgId,
-    to: body.to,
+    to: body.to || body.lang,
     force: body.force === true,
   });
   if (!out.ok) return res.status(out.status).json({ error: out.error, resetsAt: out.resetsAt });
@@ -4326,7 +4367,7 @@ const upload = multer({
     destination: UPLOAD_DIR,
     filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(16).toString('hex') + (EXT_BY_MIME[cleanMime(file.mimetype)] || '')),
   }),
-  limits: { fileSize: LIMITS.premiumUploadMB * 1024 * 1024 },
+  limits: { fileSize: entitlements.maxUploadMB() * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!EXT_BY_MIME[cleanMime(file.mimetype)]) return cb(null, false);
     cb(null, true);
@@ -4337,25 +4378,25 @@ app.post('/api/upload', auth, (req, res, next) => {
   next();
 }, upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'فایل مجاز نیست یا حجمش زیاد است' });
-  const maxMB = req.user.isPremium ? LIMITS.premiumUploadMB : LIMITS.normalUploadMB;
+  const maxMB = entitlements.getEntitlements(req.user).uploadMB;
   if (req.file.size > maxMB * 1024 * 1024) {
     fs.unlink(req.file.path, () => {});
-    return res.status(400).json({ error: `حداکثر ${maxMB} مگابایت` + (req.user.isPremium ? '' : ' — با پرمیوم تا ۱۰۰ مگ') });
+    return res.status(400).json({ error: `حداکثر ${maxMB} مگابایت` });
   }
   if (!uploadQuotaOk(req.user.username, req.file.size)) {
     fs.unlink(req.file.path, () => {});
-    return res.status(429).json({ error: '??? ????? ???? - ?? ???? ???? ???? ??' });
+    return res.status(429).json({ error: 'سهمیهٔ آپلود تمام شده — کمی بعد دوباره تلاش کن' });
   }
   const __rf = restrictedFlagsFor(req.user.username);
   if (__rf && __rf.restricted) {
     if (uploadDailyCount(req.user.username) >= (Number(__rf.filesPerDay) || 5)) {
       fs.unlink(req.file.path, () => {});
-      return res.status(403).json({ error: '?? ??? ????? ??? ????? ??' });
+      return res.status(403).json({ error: 'سهمیهٔ ارسال فایل امروز تمام شده است' });
     }
     const maxFile = Number(__rf.maxFileMB) || 100;
     if (req.file.size > maxFile * 1024 * 1024) {
       fs.unlink(req.file.path, () => {});
-      return res.status(400).json({ error: `?? ??? ???? ????? (${maxFile}MB) ?? ???? ??` });
+      return res.status(400).json({ error: `فایل بزرگ‌تر از حد مجاز است (${maxFile}MB) — حجم فایل را کم کن` });
     }
   }
   const m = cleanMime(req.file.mimetype);
@@ -4515,8 +4556,8 @@ app.post('/api/groups', auth, (req, res) => {
   if (name.length < 2 || name.length > 30) return res.status(400).json({ error: 'نام باید ۲ تا ۳۰ کاراکتر باشد' });
   if (!req.user.isAdmin) {
     const owned = db.groups.filter((g) => g.owner === req.user.username).length;
-    const maxOwned = req.user.isPremium ? 10 : 2;
-    if (owned >= maxOwned) return res.status(403).json({ error: req.user.isPremium ? 'سقف ساخت: ۱۰ گروه/کانال' : 'حساب رایگان: حداکثر ۲ گروه/کانال — پرمیوم شو ⭐' });
+    const maxOwned = entitlements.getEntitlements(req.user).ownedGroupsMax;
+    if (owned >= maxOwned) return res.status(403).json({ error: `سقف ساخت: ${maxOwned} گروه/کانال` });
   }
   const g = { id: crypto.randomBytes(6).toString('hex'), type, name, owner: req.user.username, members: [{ username: req.user.username, role: 'owner' }], createdAt: Date.now(), avatar: null };
   if (type === 'channel') {
@@ -4649,7 +4690,7 @@ app.post('/api/groups/:id/avatar', auth, avatarUpload.single('avatar'), async (r
   if (g.owner !== req.user.username && !req.user.isAdmin) return res.status(403).json({ error: 'فقط مالک' });
   if (!req.file) return res.status(400).json({ error: 'فایلی ارسال نشد' });
   const __rfG = restrictedFlagsFor(req.user.username);
-  if (__rfG && __rfG.restricted && __rfG.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: '?? ??? ????? ??? ????? ???' }); }
+  if (__rfG && __rfG.restricted && __rfG.noAvatar !== false) { fs.unlink(req.file.path, () => {}); return res.status(403).json({ error: 'دسترسی شما به عکس پروفایل محدود شده است' }); }
   flagSuspiciousUpload(req.user, req.file.path, req.file.filename, cleanMime(req.file.mimetype), 'group:' + (g.id || req.params.id));
   incUploadDaily(req.user.username);
   g.avatar = await durableUpload(req.file.path, req.file.filename, cleanMime(req.file.mimetype));
@@ -5467,17 +5508,41 @@ app.post('/api/chats/state', auth, (req, res) => {
   const st = chatStateOf(req.user.username);
   const cur = st[roomId] || {};
   const body = req.body || {};
+  /* سقف سنجاقِ چت بخشی از «پرمیوم برای همه» است و فقط در همان حالت اعمال
+     می‌شود (۱۰ چت)؛ در حالت قدیمی مثل قبل بی‌سقف است.
+     هر دو مسیر نوشتن (کلید/مقدار و بدنهٔ گروهی) از همین تابع رد می‌شوند. */
+  const applyPinned = (want) => {
+    want = !!want;
+    /* `pinned` فقط بولینِ «چت سنجاق‌شده» است؛ آرایهٔ پیام‌های سنجاق‌شدهٔ شخصی
+       جای دیگری است. دادهٔ قدیمی یک‌بار تفکیک می‌شود. */
+    if (Array.isArray(cur.pinned)) { if (!Array.isArray(cur.pinnedMsgs)) cur.pinnedMsgs = cur.pinned; delete cur.pinned; }
+    /* سقف سنجاق ویژگی «پرمیوم برای همه» است؛ در حالت قدیمی رفتار قبلی
+       (بدون سقف) دست‌نخورده می‌ماند. */
+    if (want && cur.pinned !== true && entitlements.premiumForAll()) {
+      const cap = entCap(req.user, 'pinnedChatsMax', 10);
+      const pinnedNow = Object.keys(st).filter((rid) => st[rid] && st[rid].pinned === true).length;
+      if (pinnedNow >= cap) return { error: `حداکثر ${cap} چت را می‌توانی سنجاق کنی`, pinnedChatsMax: cap };
+    }
+    cur.pinned = want;
+    return null;
+  };
   if (body.key && 'value' in body) {
     const key = String(body.key).slice(0, 60);
     if (key === 'muted') {
       cur.muted = !!body.value;
       cur.mutedUntil = body.value ? 'forever' : null;
+    } else if (key === 'pinned') {
+      const pinErr = applyPinned(body.value);
+      if (pinErr) return res.status(403).json(pinErr);
     } else if (key && /^[a-zA-Z0-9._-]+$/.test(key)) {
       cur[key] = !!body.value;
     }
   } else {
     if ('archived' in body) cur.archived = !!body.archived;
-    if ('pinned' in body) cur.pinned = !!body.pinned;
+    if ('pinned' in body) {
+      const pinErr = applyPinned(body.pinned);
+      if (pinErr) return res.status(403).json(pinErr);
+    }
     if ('muted' in body) {
       if (body.muted === false || body.muted === null) { cur.muted = false; cur.mutedUntil = null; }
       else { cur.muted = true; cur.mutedUntil = 'forever'; }
@@ -5505,6 +5570,60 @@ app.post('/api/chats/state', auth, (req, res) => {
   st[roomId] = cur;
   saveDB();
   res.json({ ok: true, state: cur });
+});
+
+// ---------- پوشه‌های گفتگو (همگام با سرور، سقف از entitlements) ----------
+/* نقشه با پروتوتایپِ null نگه داشته می‌شود تا نام کاربری‌هایی مثل `__proto__`
+   (که با قاعدهٔ نام کاربری مجازند) کلیدِ عادی بسازند، نه پروتوتایپ. */
+function userFoldersMap() {
+  if (!db.userFolders || typeof db.userFolders !== 'object' || Array.isArray(db.userFolders)) {
+    db.userFolders = Object.create(null);
+  } else if (Object.getPrototypeOf(db.userFolders) !== null) {
+    db.userFolders = Object.assign(Object.create(null), db.userFolders);
+  }
+  return db.userFolders;
+}
+function foldersOf(username) {
+  const list = userFoldersMap()[username];
+  return Array.isArray(list) ? list : [];
+}
+function normalizeFolders(raw, max) {
+  const out = [];
+  const seen = new Set();
+  for (const f of raw) {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) continue;
+    const name = String(f.name || '').trim().slice(0, 24);
+    if (!name) continue;
+    let id = String(f.id || '').trim().slice(0, 40).replace(/[^a-zA-Z0-9:_-]/g, '');
+    if (!id) id = 'u' + out.length + '-' + Date.now().toString(36);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const chats = Array.isArray(f.chats)
+      ? f.chats.filter((c) => typeof c === 'string' && c.length > 0 && c.length <= 100).slice(0, 200)
+      : [];
+    out.push({ id, name, chats });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+app.get('/api/folders', auth, (req, res) => {
+  res.json({ folders: foldersOf(req.user.username), foldersMax: entitlements.getEntitlements(req.user).foldersMax });
+});
+app.post('/api/folders', auth, (req, res) => {
+  if (!authRateOk('folders:' + req.user.username, 30, 60 * 1000)) return res.status(429).json({ error: 'تلاش زیاد — کمی صبر کن' });
+  const raw = (req.body || {}).folders;
+  if (!Array.isArray(raw)) return res.status(400).json({ error: 'فهرست پوشه‌ها لازم است' });
+  const max = entCap(req.user, 'foldersMax', 10);
+  /* کاربری که از نسخهٔ قدیمی بیش از سقف پوشه دارد نباید قفل شود: می‌تواند
+     فهرستش را ویرایش یا کوتاه کند، ولی از تعداد فعلی بیشتر نکند. در حالت
+     قدیمی سقف تازه اصلاً اعمال نمی‌شود (فقط یک کران فنی برای حافظه). */
+  const existing = foldersOf(req.user.username).length;
+  const limit = entitlements.premiumForAll() ? Math.max(max, existing) : 200;
+  if (raw.length > limit) return res.status(403).json({ error: `حداکثر ${limit} پوشه می‌توانی بسازی`, foldersMax: limit });
+  const out = normalizeFolders(raw, limit);
+  userFoldersMap()[req.user.username] = out;
+  saveDB();
+  res.json({ ok: true, folders: out, foldersMax: max });
 });
 
 // تیک خوانده‌شدن
@@ -5840,7 +5959,7 @@ wss.on('connection', (ws, req) => {
       const kind = ['text', 'sticker', 'image', 'gif', 'video', 'audio', 'voice', 'file', 'poll', 'checklist', 'album', 'location', 'contact'].includes(data.kind) ? data.kind : 'text';
       const _uf = (db.userFlags && db.userFlags[username]) || {};
       if (_uf.restricted && ['image', 'gif', 'video', 'audio', 'voice', 'file', 'location', 'album', 'contact'].includes(kind)) return;
-      const maxLen = (user.isPremium || user.isAdmin) ? MAX_MSG_LEN : 700;
+      const maxLen = user.isAdmin ? MAX_MSG_LEN : Math.min(MAX_MSG_LEN, entitlements.getEntitlements(user).msgMax);
 
       // اعتبارسنجی بار پیام بر اساس نوع
       let content = '';

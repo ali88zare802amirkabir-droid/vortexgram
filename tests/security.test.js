@@ -58,9 +58,42 @@ function seedDb(dir, opts = {}) {
 
 function startServer(env) {
   return spawn(process.execPath, [path.join(ROOT, 'server.js')], {
-    env: { ...process.env, DATABASE_URL: '', NODE_ENV: 'development', GROQ_API_KEYS_STR: '', ...env },
+    env: {
+      ...process.env,
+      DATABASE_URL: '',
+      NODE_ENV: 'development',
+      GROQ_API_KEYS_STR: '',
+      // Tests must not inherit a developer's local `.env`: an OTP-visibility or
+      // phone-auth switch left on there would silently change what is asserted.
+      ALLOW_DEV_OTP: '',
+      VX_HIDE_CODE: '',
+      VX_DISABLE_PHONE_AUTH: '',
+      ...env,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+}
+
+// The previous server must be fully gone before the next `listen(41989)`:
+// without this the replacement process can hit EADDRINUSE and exit before the
+// boot banner, which surfaces as a confusing "server exited early 0".
+async function waitForPortFree(port, timeoutMs = 8000) {
+  const net = require('net');
+  const start = Date.now();
+  for (;;) {
+    const inUse = await new Promise((resolve) => {
+      const socket = net.connect({ port, host: '127.0.0.1' });
+      let settled = false;
+      const done = (value) => { if (!settled) { settled = true; socket.destroy(); resolve(value); } };
+      socket.setTimeout(400);
+      socket.once('connect', () => done(true));
+      socket.once('error', () => done(false));
+      socket.once('timeout', () => done(false));
+    });
+    if (!inUse) return;
+    if (Date.now() - start > timeoutMs) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
 }
 
 function waitForBanner(child, port) {
@@ -101,12 +134,19 @@ async function waitUntil(fn, timeout = 6000) {
 async function withServer(t, env, run) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vx-sec-'));
   const dbFile = seedDb(tmp, env.seed || {});
+  await waitForPortFree(PORT);
   const child = startServer({ DB_FILE: dbFile, PORT: String(PORT), ...(env.server || {}) });
   try {
     await waitForBanner(child, PORT);
     await run({ base: 'http://127.0.0.1:' + PORT, dbFile });
   } finally {
+    const exited = new Promise((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null) return resolve();
+      child.once('exit', resolve);
+      setTimeout(resolve, 3000);
+    });
     child.kill();
+    await exited;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
@@ -142,6 +182,9 @@ test('security: swtest removed, JSON 404, logout invalidation, sessions out of d
     const saved = readDb(dbFile);
     assert.strictEqual(saved.sessions, undefined, 'no sessions field in db.json');
     const sessFile = dbFile.replace(/\.json$/i, '') + '.sessions.json';
+    // session persistence is debounced, so wait for the file instead of assuming
+    // it exists on the same tick as the db.json write
+    await waitUntil(() => fs.existsSync(sessFile));
     assert.ok(fs.existsSync(sessFile), 'sessions persisted to separate gitignored file');
     const sess = JSON.parse(fs.readFileSync(sessFile, 'utf8'));
     const crypto = require('crypto');
@@ -729,6 +772,7 @@ test('security: deleted-message archive honors retention', async (t) => {
 });
 
 async function bootEphemeralServer(dbFile, serverEnv = {}) {
+  await waitForPortFree(PORT);
   const child = startServer({ DB_FILE: dbFile, PORT: String(PORT), ...serverEnv });
   await waitForBanner(child, PORT);
   return child;

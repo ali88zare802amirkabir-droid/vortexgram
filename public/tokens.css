@@ -102,8 +102,8 @@
      persists the choice; every breakpoint uses the same variable so there is
      one source of truth. */
   --vx-list-w: 320px;
-  --vx-list-w-min: 240px;
-  --vx-list-w-max: 560px;
+  --vx-list-w-min: 280px;
+  --vx-list-w-max: 420px;
   --vx-resize-hit: 10px; /* grab area is wider than the visible 2px line */
 
   /* ───────────────────────── 6. GLASS RECIPE ─────────────────────────

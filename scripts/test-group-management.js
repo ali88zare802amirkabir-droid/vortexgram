@@ -19,11 +19,13 @@ function req(method, p, body, token) { return new Promise((res, rej) => { const 
     const hasEdit = await p.evaluate(() => !!document.querySelector('.vx-info-topbar [data-act="edit"]'));
     rec('edit-button-' + tag, hasEdit, { hasEdit });
     if (!hasEdit) { await c.close(); continue; }
-    await p.click('.vx-info-topbar [data-act="edit"]'); await p.waitForTimeout(700);
+    await p.click('.vx-info-topbar [data-act="edit"]'); await p.waitForTimeout(300);
+    await p.waitForFunction(() => !!document.querySelector('.gm-panel.is-open #gm-name'), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(500);
     const m = await p.evaluate(() => {
       const panel = document.querySelector('.gm-panel.is-open'); if (!panel) return { open: false };
-      const name = panel.querySelector('#gm-name'); const sections = [...panel.querySelectorAll('.gm-section-title')].map(x => x.textContent.trim());
-      return { open: true, title: panel.querySelector('.gm-topbar-title').textContent.trim(), name: name && name.value, sections, rows: panel.querySelectorAll('.gm-row').length, fits: panel.getBoundingClientRect().bottom <= innerHeight + 1 };
+      const name = panel.querySelector('#gm-name'); const sections = [...panel.querySelectorAll('.gm-section-title, .vx-form-sec')].map(x => x.textContent.trim());
+      return { open: true, title: panel.querySelector('.gm-topbar-title').textContent.trim(), name: name && name.value, sections, rows: panel.querySelectorAll('.gm-row, .vx-form-row').length, fits: panel.getBoundingClientRect().bottom <= innerHeight + 1 };
     });
     rec('panel-open-' + tag, m.open && m.name === 'گروه تست مدیریت' && m.sections.length >= 5 && m.rows >= 10 && m.fits, m);
     await p.screenshot({ path: path.join(OUT, 'main-' + tag + '.png'), animations: 'disabled' }).catch(() => {});

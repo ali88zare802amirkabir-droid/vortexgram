@@ -31,7 +31,7 @@ function start(){const env={...process.env,PORT:String(PORT),NODE_ENV:'developme
     const hasBtn=await p.evaluate(()=>!!document.querySelector('.vx-quick [data-act="more"]'));
     rec('contact-edit-button-'+tag,hasBtn,{});
     await p.evaluate(()=>{var b=document.querySelector('.vx-quick [data-act="more"]');if(b)b.click()}); await wait(450);
-    await p.evaluate(()=>{var b=[...document.querySelectorAll('.vx-more-item')].find(x=>x.textContent.includes('ویرایش مخاطب'));if(b)b.click()}); await wait(350);
+    await p.evaluate(()=>{var b=[...document.querySelectorAll('.vx-menu-item')].find(x=>x.textContent.includes('ویرایش مخاطب'));if(b)b.click()}); await wait(350);
     await p.fill('.vx-inline-edit #ct-first','تارا');
     await p.fill('.vx-inline-edit #ct-last','عزیزی');
     await p.fill('.vx-inline-edit #ct-note','همکار پروژه');

@@ -2,7 +2,7 @@
 
 ## Commands (from package.json — no README at repo root)
 - `npm start` / `npm run dev` → `node server.js` (PORT env, default 3000).
-- `npm test` → `node --test tests/db.test.js tests/forward.test.js tests/security.test.js` (uses embedded-postgres beta; may need Postgres on PATH-free embedded binary in node_modules).
+- `npm test` → repo-wide (`scripts/check-repo-secrets.js`, `scripts/test-logger.js`, then `node --test --test-concurrency=1` over `tests/*.test.js`; see `package.json` for the exact list — it includes `tests/entitlements.test.js`). Uses embedded Postgres; `tests/db.test.js` needs a UTF-8 instance on `127.0.0.1:55432`.
 - DB: `npm run db:migrate` (up), `npm run db:migrate:down`, `npm run db:status`, `npm run db:seed` (`migrate-pg.js`).
 - Do NOT assume `npm run lint`/`npm run build` exist — there are none. For client moves, verify with `node --check public/*.js` and boot the server.
 

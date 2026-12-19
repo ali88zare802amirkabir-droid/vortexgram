@@ -40,7 +40,7 @@
   }
     sheet.className = 'tg-panel-new vx-info-panel is-open';
     sheet.dataset.entityType = 'bot';
-    sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + (window.innerWidth < 768 ? '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>' : '') + '</div>' +
+    sheet.innerHTML = '<div class="vx-info-topbar"><button class="vx-topbar-btn" data-act="close" aria-label="بازگشت">' + I('arrow-right') + '</button><div class="vx-topbar-title">اطلاعات ربات</div>' + (isAdmin ? '<button class="vx-topbar-btn" data-act="edit" aria-label="مدیریت ربات">' + I('pencil') + '</button>' : '') + '<button class="vx-topbar-btn" data-act="more" aria-label="بیشتر">' + I('more-horizontal') + '</button>' + '</div>' +
       '<div class="vx-info-scroll tg-scroll">' +
       '<section class="vx-hero" style="--vx-cover-a:rgba(124,92,252,.42)"><div class="vx-hero-aura" aria-hidden="true"></div><div class="vx-hero-inner"><div class="vx-hero-av-wrap"><button type="button" class="vx-hero-av" data-act="avatar" aria-label="نمایش تصویر"><span class="vx-hero-av-ring"><span class="vx-hero-av-core">' + esc(String(u.displayName||username).charAt(0)) + '</span></span></button></div><h1 class="vx-hero-name">' + esc(u.displayName||username) + '</h1><div class="vx-hero-status">ربات · @' + esc(u.username||username) + '</div></div></section>' +
       '<section class="vx-quick"><button type="button" class="vx-action-card vx-action-primary" data-act="msg"><span class="vx-action-ic">' + I('message-circle') + '</span><span class="vx-action-label">پیام</span></button><button type="button" class="vx-action-card" data-act="share"><span class="vx-action-ic">' + I('share') + '</span><span class="vx-action-label">اشتراک</span></button><button type="button" class="vx-action-card" data-act="more"><span class="vx-action-ic">' + I('more-horizontal') + '</span><span class="vx-action-label">بیشتر</span></button></section>' +
@@ -69,16 +69,15 @@
   }
   /* Admin-only bot management — only endpoints that exist. */
   function openBotEdit(username, parent){
-    var m = document.createElement('div'); m.className = 'gm-sheet gm-sheet-centered';
+    var m = document.createElement('div'); m.className = 'gm-sheet gm-sheet-centered vx-form-sheet';
     m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','مدیریت ربات');
-    m.innerHTML = '<div class="gm-sheet-card">' +
-      '<div class="gm-topbar"><div class="gm-topbar-title">مدیریت ربات</div><button type="button" class="gm-iconbtn" data-act="close" aria-label="بستن">' + I('x') + '</button></div>' +
-      '<div class="gm-section-title">مدیریت ربات · @' + esc(username) + '</div>' +
-      '<div class="gm-field" id="bot-edit-msg" style="font-size:12px;color:var(--gm-muted)">چرخاندن کلید، کلید قبلی را باطل میکند و کلید جدید فقط یکبار نمایش داده میشود.</div>' +
-      '<div class="gm-footer" style="border:0;background:none">' +
-      '<button type="button" class="gm-btn" data-act="close">بستن</button>' +
-      '<button type="button" class="gm-btn" data-act="revoke">لغو همه کلیدها</button>' +
-      '<button type="button" class="gm-btn primary" data-act="rotate">چرخاندن کلید</button></div></div>';
+    m.innerHTML = '<div class="gm-sheet-card vx-form-card">' +
+      '<div class="vx-form-toolbar"><button type="button" class="gm-iconbtn" data-act="close" aria-label="بازگشت">→</button><div class="gm-topbar-title vx-form-title">مدیریت ربات</div><button type="button" class="vx-form-save" data-act="rotate">چرخاندن کلید</button></div>' +
+      '<div class="vx-form-scroll">' +
+      '<div class="vx-form-sec">ربات · @' + esc(username) + '</div>' +
+      '<div class="vx-form-group"><div class="vx-form-field"><div class="vx-form-help" id="bot-edit-msg">چرخاندن کلید، کلید قبلی را باطل می‌کند و کلید جدید فقط یک‌بار نمایش داده می‌شود.</div></div></div>' +
+      '<div class="vx-form-sec">خطر</div><div class="vx-form-group is-danger"><div class="vx-form-row" data-act="revoke"><div class="vx-form-row-main"><div class="vx-form-row-label">لغو همه کلیدها</div><div class="vx-form-row-sub">دسترسی ربات با کلیدهای فعلی قطع می‌شود.</div></div></div></div>' +
+      '</div></div>';
     document.body.appendChild(m); requestAnimationFrame(function(){ m.classList.add('is-open'); });
     function close(){ m.classList.remove('is-open'); setTimeout(function(){ m.remove(); },250); }
     m.addEventListener('click', async function(e){

@@ -8,10 +8,16 @@
      onClose
    });
 
-   Desktop >= 700px: a popover anchored to `anchor` (or to a pointer point),
-   flipped/clamped inside the viewport, scaled in from the anchor corner.
-   Mobile  <  700px: a bottom sheet with a grabber, drag-to-dismiss and a
-   scrim.
+   Every menu opens next to the thing it belongs to — its trigger button, its
+   row, the message that was pressed — at every width: a popover anchored to
+   `anchor` (or to a pointer point), flipped and clamped inside the viewport,
+   scaled in from the anchor corner, capped by `--vx-menu-max` so it stays a
+   menu even on a phone.
+
+   A menu with nothing to point at asks for the sheet explicitly
+   (`sheet: true`), and only below 700px: the forward picker, the translate
+   picker and the attachment gallery. The sheet keeps its grabber,
+   drag-to-dismiss and scrim.
 
    Focus is trapped, Escape closes, outside click/pointerdown closes, arrows
    move between items, Home/End jump, Enter/Space activate. Only one menu can
@@ -30,9 +36,14 @@
   var outsideHandler = null;
   var resizeHandler = null;
   var scrollHandler = null;
+  var lastPlace = null;
 
+  /* Width never decides the surface on its own: forcing a sheet below 700px
+     detached every context menu from the button or row that owned it, so the
+     phone got a full-width panel where the desktop got a menu pointing at the
+     thing you pressed. The sheet is now opt-in and phone-only. */
   function isSheet() {
-    if (window.innerWidth < BREAKPOINT) return true;
+    if (window.innerWidth >= BREAKPOINT) return false;
     return !!(opts && opts.sheet);
   }
   function gapPx() {
@@ -107,9 +118,34 @@
     var vw = window.innerWidth;
     var vh = window.innerHeight;
     root.style.maxBlockSize = '';
+    /* `--vx-menu-max` is a real cap now, not decoration: without it a long
+       menu on a phone grows to the roomier side of its anchor and stops
+       reading as a menu. Read the resolved CSS value before any inline
+       max is written. */
+    var cap = parseFloat(getComputedStyle(root).maxBlockSize);
+    if (!isFinite(cap) || cap <= 0) cap = 0;
     var w = root.offsetWidth;
     var h = root.offsetHeight;
     var rtl = String(document.documentElement.dir || '').toLowerCase() === 'rtl';
+
+    /* A second page of the same menu (the «بیشتر» list) opens in place: same
+       corner as the page it replaces, clamped and capped like any popover, so
+       the menu does not jump to the other side of the anchor mid-tap. */
+    if (opts.keepPos && lastPlace) {
+      var kSpace = Math.max(160, Math.min(vh - lastPlace.top - M, cap || (vh - M * 2)));
+      if (h > kSpace) {
+        root.style.maxBlockSize = Math.floor(kSpace) + 'px';
+        snapRows();
+        h = root.offsetHeight;
+      }
+      var kLeft = Math.max(M, Math.min(lastPlace.left, vw - w - M));
+      var kTop = Math.max(M, Math.min(lastPlace.top, vh - h - M));
+      root.style.left = Math.round(kLeft) + 'px';
+      root.style.top = Math.round(kTop) + 'px';
+      root.style.transformOrigin = (rtl ? 'right ' : 'left ') + 'top';
+      return;
+    }
+
     var r;
     if (opts.rect) {
       r = opts.rect;
@@ -128,12 +164,12 @@
       var sl = rtl ? (r.left - w - gap) : (r.right + gap);
       if (sl < M || sl + w > vw - M) sl = rtl ? (r.right + gap) : (r.left - w - gap);
       sl = Math.max(M, Math.min(sl, vw - w - M));
-      if (h > vh - M * 2) { root.style.maxBlockSize = (vh - M * 2) + 'px'; h = root.offsetHeight; }
+      var slim = cap ? Math.min(vh - M * 2, cap) : vh - M * 2;
+      if (h > slim) { root.style.maxBlockSize = Math.floor(slim) + 'px'; snapRows(); h = root.offsetHeight; }
       var st = Math.max(M, Math.min(r.top - 6, vh - h - M));
       root.style.left = Math.round(sl) + 'px';
       root.style.top = Math.round(st) + 'px';
       root.style.transformOrigin = (rtl ? 'right ' : 'left ') + 'top';
-      snapRows();
       return;
     }
 
@@ -150,8 +186,9 @@
     var above = r.top - gap;
     var spaceBelow = Math.max(0, vh - M - below);
     var spaceAbove = Math.max(0, above - M);
+    if (cap) { spaceBelow = Math.min(spaceBelow, cap); spaceAbove = Math.min(spaceAbove, cap); }
     var top, space, originY;
-    var full = vh - M * 2;
+    var full = cap ? Math.min(vh - M * 2, cap) : vh - M * 2;
     if (h <= spaceBelow) { top = below; space = spaceBelow; originY = 'top'; }
     else if (h <= spaceAbove) { space = spaceAbove; originY = 'bottom'; }
     else if (h <= full) {
@@ -168,6 +205,11 @@
        do not shrink the menu (and snap its rows) for it. */
     if (space < h && h - space <= 10) space = h;
     root.style.maxBlockSize = Math.floor(space) + 'px';
+    /* Snap to a row boundary *before* the box is positioned. Snapping makes
+       the menu shorter, and a bottom-anchored menu must keep its bottom edge
+       on the gap above its row — measuring first and snapping afterwards left
+       it floating a row away from the thing that opened it. */
+    snapRows();
     h = root.offsetHeight;
     if (originY === 'bottom') top = above - h;
     if (top == null) top = M;
@@ -175,7 +217,6 @@
     root.style.left = Math.round(left) + 'px';
     root.style.top = Math.round(top) + 'px';
     root.style.transformOrigin = (rtl ? 'right ' : 'left ') + originY;
-    snapRows();
   }
 
   /* ── lifecycle ──────────────────────────────────────────────────────── */
@@ -194,6 +235,11 @@
     var sc = scrim;
     var focusBack = lastFocus;
     var sheet = menu.classList.contains('vx-menu-sheet');
+    /* Remember where this menu sat so a follow-up page (`keepPos`) opens in
+       place instead of jumping to the anchor's other side. */
+    if (!sheet && menu.style.left && menu.style.top) {
+      lastPlace = { left: parseFloat(menu.style.left), top: parseFloat(menu.style.top) };
+    }
     detach();
     menu.classList.remove('is-in');
     menu.classList.add('is-out');
@@ -238,6 +284,7 @@
     try {
       root.__vxAnchor = anchorEl || null;
       root.__vxAnchorMode = o.point ? 'point' : (o.rect ? 'rect' : (anchorEl ? 'anchor' : 'none'));
+      root.__vxAnchorPoint = o.point || null;
     } catch (e) {}
     root.setAttribute('role', sheet ? 'dialog' : 'menu');
     if (sheet) root.setAttribute('aria-modal', 'true');

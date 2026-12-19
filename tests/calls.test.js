@@ -154,7 +154,7 @@ test('calls: rate limit for WS call:invite (3 per 10s)', async (t) => {
     const wsUrl = base.replace('http', 'ws');
     const ws = await new Promise((resolve, reject) => {
       const WebSocket = require('ws');
-      const c = new WebSocket(wsUrl + '/?token=' + token);
+      const c = new WebSocket(wsUrl + '/?token=' + token, { origin: base });
       c.on('open', () => resolve(c));
       c.on('error', (e) => reject(e));
       c.on('message', () => {});
