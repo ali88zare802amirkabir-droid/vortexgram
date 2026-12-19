@@ -518,8 +518,14 @@ if (notifRow) h += '<section class="vx-card vx-info-card" data-stagger="1">' + n
   }
 
   async function handleSubscribe(gid, isCh){
-    try { var r = await fetch('/api/groups/' + encodeURIComponent(gid) + '/join', { method:'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } }); if (r.ok) toastMsg(isCh ? 'عضو کانال شدید' : 'به گروه پیوستید'); else { var d = await r.json().catch(function(){return{};}); toastMsg(d.error || 'خطا'); } }
-    catch(e){ toastMsg('خطا در عضویت'); }
+    try {
+      var r = await fetch('/api/groups/' + encodeURIComponent(gid) + '/join', { method:'POST', headers: { 'Authorization': 'Bearer ' + (getToken()) } });
+      var d = await r.json().catch(function(){ return {}; });
+      if (r.ok) {
+        if (d && d.pending) toastMsg(isCh ? 'درخواست عضویت در کانال ارسال شد؛ منتظر تأیید ادمین' : 'درخواست عضویت ارسال شد؛ منتظر تأیید ادمین');
+        else toastMsg(isCh ? 'عضو کانال شدید' : 'به گروه پیوستید');
+      } else { toastMsg(d.error || 'خطا'); }
+    } catch(e){ toastMsg('خطا در عضویت'); }
   }
   async function handleLeave(gid, isCh){
     var ok = confirmDialog ? await confirmDialog({ title: isCh?'ترک کانال':'ترک گروه', text: isCh?'از این کانال خارج می‌شوید؟':'از این گروه خارج می‌شوید؟', ok:'ترک کردن', cancel:'انصراف', danger:true }) : window.confirm('خارج می‌شوید؟');

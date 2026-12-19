@@ -1386,33 +1386,52 @@ try { window.vxSeenText = vxSeenText; } catch (e) {}
       b.disabled = true; b.textContent = 'در حال ذخیره…';
       (async function(){
         var err = sheet.querySelector('#pf-error'); err.textContent = '';
+        var st = getState();
+        var sme = (st && st.me) || {};
+        var origUsername = (u && u.username) || sme.username || '';
+        var origName = (u && u.displayName) || sme.displayName || '';
         var n = sheet.querySelector('#pf-name').value.trim();
         var un = sheet.querySelector('#pf-uname').value.trim().replace(/^@/, '');
         var ab = sheet.querySelector('#pf-bio').value.trim();
+        var bday = sheet.querySelector('#pf-bday').value.trim();
         if (n.length < 2 || n.length > 25) throw new Error('نام نمایشی باید ۲ تا ۲۵ کاراکتر باشد');
         if (ab.length > 70) throw new Error('متن درباره حداکثر ۷۰ کاراکتر است');
         if (un && !/^[a-zA-Z0-9_]{3,32}$/.test(un)) throw new Error('نام کاربری فقط شامل حروف انگلیسی، عدد و _ است');
-        if (un && un !== (u && u.username)) {
+        if (bday && !/^\d{4}-\d{2}-\d{2}$/.test(bday)) throw new Error('تاریخ تولد باید YYYY-MM-DD باشد');
+        var namePending = false;
+        /* تغییر نام نمایشی فقط از /api/rename؛ کاربر عادی در صف تأیید ادمین می‌ماند. */
+        if (n !== origName) {
+          var nr = await fetch('/api/rename', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ displayName: n }) });
+          var nd = await nr.json().catch(function(){ return {}; });
+          if (!nr.ok) throw new Error(nd.error || 'خطا در ذخیره نام نمایشی');
+          if (nd.applied) { if (st && st.me) st.me.displayName = n; }
+          else namePending = true;
+        }
+        if (un && un !== origUsername) {
           var av = await fetch('/api/user/username-available?u=' + encodeURIComponent(un), { headers: { 'Authorization': 'Bearer ' + (getToken()) } });
           var ad = await av.json().catch(function(){ return {}; });
           if (!ad.available) throw new Error('این نام کاربری گرفته شده است');
-        }
-        var r = await fetch('/api/user/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ displayName: n, bio: ab }) });
-        var d = await r.json().catch(function(){ return {}; });
-        if (!r.ok) throw new Error(d.error || 'خطا در ذخیره');
-        if (un && un !== (u && u.username)) {
           var ur = await fetch('/api/profile/username', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ username: un }) });
           var ud = await ur.json().catch(function(){ return {}; });
           if (!ur.ok) throw new Error(ud.error || 'خطا در نام کاربری');
+          if (st && st.me) st.me.username = un;
         }
-        var bday = sheet.querySelector('#pf-bday').value.trim();
-        if (bday && !/^\d{4}-\d{2}-\d{2}$/.test(bday)) throw new Error('تاریخ تولد باید YYYY-MM-DD باشد');
+        var r = await fetch('/api/user/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ bio: ab }) });
+        var d = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(d.error || 'خطا در ذخیره');
         var br = await fetch('/api/profile/birthday', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (getToken()) }, body: JSON.stringify({ birthday: bday }) });
         var bd = await br.json().catch(function(){ return {}; });
         if (!br.ok) throw new Error(bd.error || 'خطا در تاریخ تولد');
-        if (getState() && getState().me) { getState().me.displayName = n; getState().me.bio = ab; }
-        toastMsg('پروفایل ذخیره شد'); close(); doClose();
-        if (window.VXUserInfo && window.VXUserInfo.open) window.VXUserInfo.open((u && u.username) || meName());
+        if (st && st.me) {
+          st.me.bio = ab;
+          if (!namePending && n !== origName) st.me.displayName = n;
+          if (bday) st.me.birthday = bday;
+        }
+        if (namePending) toastMsg('اطلاعات ذخیره شد؛ تغییر نام پس از تأیید ادمین اعمال می‌شود');
+        else toastMsg('پروفایل ذخیره شد');
+        close(); doClose();
+        var finalUsername = (un && un !== origUsername) ? un : origUsername;
+        if (window.VXUserInfo && window.VXUserInfo.open) window.VXUserInfo.open(finalUsername || meName());
       })().catch(function(e){ err.textContent = e.message || 'خطا'; b.disabled = false; b.textContent = 'ذخیره'; });
     });
   }

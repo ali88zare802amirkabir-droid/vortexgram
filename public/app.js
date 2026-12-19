@@ -1200,6 +1200,12 @@ function enterApp() {
   const deep = urlRoom();
   const _sp = new URLSearchParams(location.search);
   const _deepView = _sp.get('view');
+  /* لینک‌های دعوت و نمایه از سرور به /app?join=... یا /app?profile=... هدایت می‌شوند.
+     اگر همین ابتدا ذخیره نشوند، syncUrl پایین‌تر query را پاک می‌کند. */
+  const _joinParam = (_sp.get('join') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (_joinParam) { try { localStorage.setItem('vx_group_invite', _joinParam); } catch (e) {} }
+  const _profParam = (_sp.get('profile') || '').trim();
+  if (_profParam && /^[A-Za-z0-9_]{1,64}$/.test(_profParam)) state._deepProfile = _profParam;
   if (deep) state._deepRoom = deep;
   if (_deepView === 'settings') {
     state.settingsCat = (typeof resolveCat === 'function' ? resolveCat(_sp.get('cat') || 'main') : (_sp.get('cat') || 'main'));
@@ -1939,6 +1945,8 @@ function handleWS(d) {
       try { flushOutbox(); } catch (e) {}
       /* چتِ لینک مستقیم فقط وقتی باز می‌شود که WebSocket آماده و احرازهویت شده باشد */
       if (state._deepRoom) { const deep = state._deepRoom; state._deepRoom = null; try { openRoom(deep, { fromHistory: true }); } catch (e) {} }
+      /* لینک نمایه (/@username یا /user/username): پس از آماده‌شدن اپ پروفایل را باز کن */
+      if (state._deepProfile) { const prof = state._deepProfile; state._deepProfile = null; try { openProfile(prof); } catch (e) {} }
       break;
     case 'users': state.users = d.users || []; scheduleChatListRefresh(); break;
     case 'pong': wsPongAt = Date.now(); break;
@@ -2106,7 +2114,12 @@ function handleGroupInvite() {
   api('/api/groups/join/' + encodeURIComponent(token), { method: 'POST' }).then(async (r) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) { toast((d.error || 'لینک دعوت نامعتبر')); return; }
-    toast('به «' + (d.group && d.group.name || 'گروه') + '» پیوستی');
+    if (d.pending) {
+      toast('درخواست عضویت ارسال شد؛ پس از تأیید ادمین وارد گروه می‌شوی');
+      return;
+    }
+    const gname = (d.group && d.group.name) || 'گروه';
+    toast(d.alreadyMember ? ('از قبل عضو «' + gname + '» هستی') : ('به «' + gname + '» پیوستی'));
     buildChatList();
     if (d.group && d.group.id) setTimeout(() => openRoom('group:' + d.group.id), 500);
   }).catch(() => toast('خطا در پیوستن به گروه'));
@@ -2209,7 +2222,8 @@ function exploreCardEl(g) {
     join.disabled = true;
     try {
       const r = await (await api('/api/groups/' + g.id + '/join', { method: 'POST' })).json().catch(() => ({}));
-      if (r && r.ok) { toast('عضویت انجام شد'); buildChatList(); setTimeout(() => openRoom('group:' + g.id), 300); }
+      if (r && r.ok && r.pending) { toast('درخواست عضویت ارسال شد؛ منتظر تأیید ادمین'); join.disabled = false; }
+      else if (r && r.ok) { toast('عضویت انجام شد'); buildChatList(); setTimeout(() => openRoom('group:' + g.id), 300); }
       else { toast((r && r.error) || 'خطا در عضویت'); join.disabled = false; }
     } catch (e) { toast('خطا در عضویت'); join.disabled = false; }
   };
@@ -2488,6 +2502,7 @@ function groupSearchItemEl(g) {
     if (isJoined) { openRoom('group:' + g.id); return; }
     api('/api/groups/' + g.id + '/join', { method: 'POST' }).then((r) => r.json().catch(() => ({}))).then((d) => {
       if (!d.ok) { toast((d && d.error) || 'خطا در عضویت'); return; }
+      if (d.pending) { toast('درخواست عضویت ارسال شد؛ منتظر تأیید ادمین'); return; }
       toast('عضویت انجام شد');
       setTimeout(() => openRoom('group:' + g.id), 300);
     }).catch(() => toast('خطا در عضویت'));
@@ -11900,7 +11915,7 @@ function renderProfileEditPage(body) {
   // Name — clean single field, saved from the 56px toolbar.
   h += '<div class="vx-form-field">'
     + '<label class="vx-form-label" for="pe-name">نام نمایشی</label>'
-    + '<div class="vx-fi-wrap"><input type="text" id="pe-name" class="vx-fi" value="' + escAttr(me.displayName || '') + '" placeholder="نام نمایشی" maxlength="40" autocomplete="off"><button type="button" id="pe-name-save" class="vx-form-inline-save" aria-label="ذخیره نام" title="ذخیره نام" hidden>' + ic('check') + '</button></div>'
+    + '<div class="vx-fi-wrap"><input type="text" id="pe-name" class="vx-fi" value="' + escAttr(me.displayName || '') + '" placeholder="نام نمایشی" maxlength="25" autocomplete="off"><button type="button" id="pe-name-save" class="vx-form-inline-save" aria-label="ذخیره نام" title="ذخیره نام" hidden>' + ic('check') + '</button></div>'
     + '<div class="vx-form-help">برای ذخیره Enter و برای لغو Esc را فشار دهید.</div>'
     + '</div>';
   // Bio with counter
@@ -11980,35 +11995,29 @@ function renderProfileEditPage(body) {
     });
   }
   const saveName = async () => {
-    const v = (nameInp ? nameInp.value : '').trim().slice(0, 40);
+    const v = (nameInp ? nameInp.value : '').trim().slice(0, 25);
     if (!v) { toast('نام نمی‌تواند خالی باشد'); return; }
     if (v === originalName) { if (nameSave) nameSave.hidden = true; return; }
     if (nameSave) nameSave.disabled = true;
     try {
-      const r = await api('/api/profile/display-name', { method: 'POST', body: JSON.stringify({ displayName: v }) }).catch(() => null);
-      if (r && r.ok) {
-        const d = await r.json().catch(()=>({}));
-        if (d.me) Object.assign(state.me, d.me); else state.me.displayName = v;
-        toast('نام ذخیره شد');
-        avRefreshAll();
+      /* /api/rename تنها مسیر معتبر تغییر نام است: ادمین فوری اعمال می‌کند و
+         کاربر عادی درخواستش ثبت می‌شود و باید منتظر تأیید ادمین بماند. */
+      const r2 = await api('/api/rename', { method: 'POST', body: JSON.stringify({ displayName: v }) });
+      const d2 = await r2.json().catch(()=>({}));
+      if (r2.ok && d2.applied) {
+        if (d2.me) Object.assign(state.me, d2.me); else state.me.displayName = v;
+        toast('نام ذخیره شد'); avRefreshAll();
+        if (nameSave) nameSave.hidden = true;
+        if (nameInp) nameInp.value = v;
+      } else if (r2.ok && d2.applied === false) {
+        // Non-admin display-name changes need approval: be honest, keep the old name.
+        toast('درخواست تغییر نام ارسال شد و پس از تأیید ادمین اعمال می‌شود');
+        if (nameInp) nameInp.value = originalName;
         if (nameSave) nameSave.hidden = true;
       } else {
-        const r2 = await api('/api/rename', { method: 'POST', body: JSON.stringify({ displayName: v }) });
-        const d2 = await r2.json().catch(()=>({}));
-        if (r2.ok && d2.applied) {
-          if (d2.me) Object.assign(state.me, d2.me); else state.me.displayName = v;
-          toast('نام ذخیره شد'); avRefreshAll();
-          if (nameSave) { nameSave.hidden = true; if (nameInp) nameInp.value = v; }
-        } else if (r2.ok && d2.applied === false) {
-          // Non-admin display-name changes need approval: be honest, keep the old name.
-          toast('درخواست تغییر نام ارسال شد و پس از تأیید اعمال می‌شود');
-          if (nameInp) nameInp.value = originalName;
-          if (nameSave) nameSave.hidden = true;
-        } else {
-          toast((d2 && d2.error) || 'خطا در ذخیره نام');
-          if (nameInp) nameInp.value = originalName;
-          if (nameSave) nameSave.hidden = true;
-        }
+        toast((d2 && d2.error) || 'خطا در ذخیره نام');
+        if (nameInp) nameInp.value = originalName;
+        if (nameSave) nameSave.hidden = true;
       }
     } catch(e) { toast('خطا در ارتباط'); }
     if (nameSave) nameSave.disabled = false;

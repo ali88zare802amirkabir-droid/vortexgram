@@ -4,6 +4,10 @@ if ('serviceWorker' in navigator) {
   // تا قبل از به‌روزرسانی worker، هیچ اعلانی نمی‌دهد. اینجا هر نسخه‌ی تازه
   // خودش را تحویل می‌گیرد و صفحه یک‌بار رفرش می‌شود.
   var reloading = false;
+  /* On the very first visit there is no controller yet; the new worker claims
+     this page right after install. That is not an update — reloading here
+     throws away whatever the visitor already typed in the login form. */
+  var hadController = !!navigator.serviceWorker.controller;
   var doReload = function () { if (reloading) return; reloading = true; location.reload(); };
   var applyUpdate = function () {
     try { if (typeof window.VXUpdateReady === 'function') { window.VXUpdateReady(doReload); return; } } catch (e) {}
@@ -19,14 +23,18 @@ if ('serviceWorker' in navigator) {
     });
     if (reg.waiting && navigator.serviceWorker.controller) applyUpdate();
   }).catch(function () {});
-  navigator.serviceWorker.addEventListener('controllerchange', applyUpdate);
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) applyUpdate(); });
 }
 (function () {
   var q = new URLSearchParams(location.search);
   var inv = q.get('invite') || '';
   if (inv) { localStorage.setItem('vx_inviter', inv.replace('@', '').toLowerCase().slice(0, 50)); history.replaceState(null, '', location.pathname); }
-  var jm = location.pathname.match(/^\/join\/([A-Za-z0-9_-]+)/);
-  if (jm) { localStorage.setItem('vx_group_invite', jm[1].slice(0, 60)); history.replaceState(null, '', '/app'); }
+  var jq = (q.get('join') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  var jm = location.pathname.match(/^\/(?:join|invite)\/([A-Za-z0-9_-]+)/);
+  if (jq || jm) {
+    localStorage.setItem('vx_group_invite', jq || jm[1].slice(0, 60));
+    history.replaceState(null, '', '/app');
+  }
 
   var def = null;
   var banner = null;

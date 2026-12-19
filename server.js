@@ -1369,11 +1369,29 @@ app.get('/app', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
-// لینک دعوت گروه/کانال: اپ را باز می‌کند و اپ `vx_group_invite` را از
-// مسیر می‌خواند تا پس از لاگین، به‌صورت خودکار عضو شود.
-app.get('/join/:token', (req, res) => {
+// لینک دعوت گروه/کانال: به /app?join=<token> هدایت می‌شود. قبلاً index.html را
+// مستقیم زیر /join/ می‌داد و چون دارایی‌های index.html نسبی‌اند، مرورگر آن‌ها را
+// از /join/app.js می‌خواست (404). حالا اپ از /app/?... بالا می‌آید و pwa.js
+// یا app.js توکن را در localStorage می‌گذارند. /invite/:token هم همان لینک است
+// چون API لینک‌های دعوت هر دو شکل را برمی‌گرداند.
+function _vxRedirectJoin(req, res) {
+  const token = String(req.params.token || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
   res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  return res.redirect(302, token ? ('/app?join=' + encodeURIComponent(token)) : '/app');
+}
+app.get('/join/:token', _vxRedirectJoin);
+app.get('/invite/:token', _vxRedirectJoin);
+// لینک نمایه عمومی /@username و /user/username → اپ را باز می‌کند و پروفایل را
+// پس از ورود نشان می‌دهد (قبلاً 404 می‌دادند چون مسیر سرور نداشتند).
+app.get(/^\/@([A-Za-z0-9_]{1,64})$/, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.redirect(302, '/app?profile=' + encodeURIComponent(req.params[0]));
+});
+app.get('/user/:username', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const u = String(req.params.username || '');
+  if (!/^[A-Za-z0-9_]{1,64}$/.test(u)) return res.redirect(302, '/app');
+  res.redirect(302, '/app?profile=' + encodeURIComponent(u));
 });
 app.get('/landing', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=300');
@@ -2543,6 +2561,7 @@ app.post('/api/admin/requests/:id', auth, (req, res) => {
   pushUsers();
   if (approve) broadcastProfile(item.username);
   notifyUser(item.username, { type: 'rename-result', approved: approve, displayName: approve ? item.newName : undefined });
+  res.json({ ok: true, request: item });
 });
 
 app.post('/api/block', auth, (req, res) => {
@@ -3018,19 +3037,35 @@ app.delete('/api/user/:username', auth, (req, res) => { res.json({ ok: true }); 
 app.get('/api/me', auth, (req, res) => { res.json({ user: publicUser(req.user) }); });
 app.patch('/api/user/me', auth, (req, res) => {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
-  let changed = false;
-  if (Object.prototype.hasOwnProperty.call(body, 'displayName')) {
-    const displayName = String(body.displayName == null ? '' : body.displayName).trim().slice(0, 25);
-    if (displayName.length < 2) return res.status(400).json({ error: 'نام نمایشی باید حداقل ۲ کاراکتر باشد' });
-    req.user.displayName = displayName;
-    changed = true;
+  const hasName = Object.prototype.hasOwnProperty.call(body, 'displayName');
+  const hasBio = Object.prototype.hasOwnProperty.call(body, 'bio');
+  let newName = null;
+  if (hasName) {
+    newName = String(body.displayName == null ? '' : body.displayName).trim().slice(0, 25);
+    if (newName.length < 2) return res.status(400).json({ error: 'نام نمایشی باید حداقل ۲ کاراکتر باشد' });
   }
-  if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
+  const nameChanged = hasName && newName !== String(req.user.displayName || '');
+  /* تغییر نام نمایشی کاربران عادی نباید اینجا دور زده شود: باید مثل
+     /api/rename در صف تایید ادمین ثبت شود (ادمین‌ها فوری اعمال می‌کنند). */
+  const pendingName = nameChanged && !req.user.isAdmin;
+  let changed = false;
+  if (hasBio) {
     req.user.bio = String(body.bio == null ? '' : body.bio).trim().slice(0, entitlements.getEntitlements(req.user).bioMax);
     changed = true;
   }
+  if (nameChanged && !pendingName) {
+    req.user.displayName = newName;
+    changed = true;
+  }
+  if (pendingName) {
+    const hasPending = db.renameRequests.some((r) => r.username === req.user.username && r.status === 'pending');
+    if (!hasPending) {
+      db.renameRequests.push({ id: crypto.randomUUID(), username: req.user.username, oldName: req.user.displayName, newName, status: 'pending', at: Date.now() });
+    }
+  }
   if (changed) { saveDB(); pushUsers(); broadcastProfile(req.user.username); }
-  res.json({ ok: true, me: publicUser(req.user) });
+  else if (pendingName) { saveDB(); }
+  res.json({ ok: true, applied: !pendingName, pending: pendingName || undefined, me: publicUser(req.user) });
 });
 const aiProvider = require('./server/ai-provider');
 
@@ -4588,11 +4623,14 @@ app.post('/api/groups', auth, (req, res) => {
 app.post('/api/groups/:id/join', auth, (req, res) => {
   const g = findGroup(req.params.id);
   if (!g) return res.status(404).json({ error: 'یافت نشد' });
+  const s = groupSettings(g);
+  if (s.banned.some((b) => b.username === req.user.username)) return res.status(403).json({ error: 'شما از این گروه مسدود شده‌اید' });
   if (!memberOf(g, req.user.username)) {
-    const s = groupSettings(g);
     if (s.joinByRequest && g.owner !== req.user.username) {
-      if (!s.joinRequests.some((r) => r.username === req.user.username)) s.joinRequests.push({ username: req.user.username, at: Date.now() });
-      saveDB();
+      if (!s.joinRequests.some((r) => r.username === req.user.username)) {
+        s.joinRequests.push({ username: req.user.username, at: Date.now() });
+        saveDB();
+      }
       return res.json({ ok: true, pending: true });
     }
     g.members.push({ username: req.user.username, role: 'member' });
@@ -4709,13 +4747,47 @@ app.get('/api/groups/:id/invite', auth, (req, res) => {
 });
 
 app.post('/api/groups/join/:token', auth, (req, res) => {
-  const g = db.groups.find((x) => x.inviteToken === req.params.token);
+  const token = String(req.params.token || '');
+  /* توکن دائمی گروه (g.inviteToken) یا یکی از لینک‌های دعوت نام‌دار
+     (settings.inviteLinks). اول توکن دائمی، بعد لینک‌های ساخته‌شده از تنظیمات. */
+  let g = db.groups.find((x) => x.inviteToken && x.inviteToken === token);
+  let link = null;
+  if (!g) {
+    for (const cand of db.groups) {
+      const candS = cand && cand.settings;
+      if (!candS || !Array.isArray(candS.inviteLinks)) continue;
+      const l = candS.inviteLinks.find((x) => x && x.token === token);
+      if (l) { g = cand; link = l; break; }
+    }
+  }
   if (!g) return res.status(404).json({ error: 'لینک دعوت نامعتبر یا منقضی' });
-  if (memberOf(g, req.user.username)) return res.status(409).json({ error: 'از قبل عضو هستی' });
+  const s = groupSettings(g);
+  if (link) {
+    if (link.revoked) return res.status(410).json({ error: 'این لینک دعوت لغو شده است' });
+    if (link.expiresAt && Date.now() > link.expiresAt) return res.status(410).json({ error: 'این لینک دعوت منقضی شده است' });
+    if (link.maxUses && (link.uses || 0) >= link.maxUses) return res.status(410).json({ error: 'ظرفیت این لینک دعوت پر شده است' });
+  }
+  if (s.banned.some((b) => b.username === req.user.username)) return res.status(403).json({ error: 'شما از این گروه مسدود شده‌اید' });
+  const groupPayload = { id: g.id, name: g.name, type: g.type || 'group' };
+  if (memberOf(g, req.user.username)) return res.json({ ok: true, alreadyMember: true, group: groupPayload });
+  const needsApproval = !!(s.joinByRequest || (link && link.approve));
+  if (needsApproval && g.owner !== req.user.username) {
+    const pending = s.joinRequests.find((r) => r.username === req.user.username);
+    if (pending) {
+      if (link && !pending.token) pending.token = link.token;
+    } else {
+      const entry = { username: req.user.username, at: Date.now() };
+      if (link) entry.token = link.token;
+      s.joinRequests.push(entry);
+    }
+    saveDB();
+    return res.json({ ok: true, pending: true });
+  }
   g.members.push({ username: req.user.username, role: 'member' });
+  if (link) link.uses = (link.uses || 0) + 1;
   saveDB();
   broadcastGroups();
-  res.json({ ok: true, group: { id: g.id, name: g.name, type: g.type } });
+  res.json({ ok: true, group: groupPayload });
 });
 
 // ---------- جستجوی گروه/کانال ----------
@@ -5115,8 +5187,19 @@ app.post('/api/groups/:id/join-requests/:username', auth, (req, res) => {
   const action = (req.body || {}).action;
   if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'عملیات نامعتبر' });
   const s = groupSettings(g);
+  const reqItem = s.joinRequests.find((r) => r.username === uname) || null;
   s.joinRequests = s.joinRequests.filter((r) => r.username !== uname);
-  if (action === 'approve' && !memberOf(g, uname)) g.members.push({ username: uname, role: 'member' });
+  if (action === 'approve' && s.banned.some((b) => b.username === uname)) {
+    saveDB();
+    return res.status(403).json({ error: 'این کاربر مسدود است' });
+  }
+  if (action === 'approve' && !memberOf(g, uname)) {
+    g.members.push({ username: uname, role: 'member' });
+    if (reqItem && reqItem.token) {
+      const l = s.inviteLinks.find((x) => x && x.token === reqItem.token);
+      if (l) l.uses = (l.uses || 0) + 1;
+    }
+  }
   gsLogPush(g, req.user.username, action === 'approve' ? 'join-approve' : 'join-reject', uname);
   saveDB();
   broadcastGroups();
