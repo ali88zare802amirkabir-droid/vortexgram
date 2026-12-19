@@ -12094,7 +12094,15 @@ function renderProfileEditPage(body) {
       const r = await api('/api/profile/phone/send-code', { method: 'POST', body: JSON.stringify({ phone }) });
       const d = await r.json().catch(()=>({}));
       if (!r.ok) { toast(d.error || 'خطا در ارسال کد'); phStatus.textContent = d.error || 'خطا'; }
-      else { phStep2.style.display = 'flex'; phStatus.textContent = 'کد تأیید ارسال شد'; toast('کد ارسال شد'); }
+      else {
+        phStep2.style.display = 'flex';
+        if (d.devCode) {
+          // حالت تست: کد روی همان صفحه نمایش داده و پر می‌شود (پیامکی ارسال نمی‌شود).
+          phCode.value = d.devCode;
+          phStatus.textContent = 'کد تأیید در همین صفحه نمایش داده شد: ' + d.devCode;
+          toast('کد تأیید در همین صفحه نمایش داده شد');
+        } else { phStatus.textContent = 'کد تأیید ارسال شد'; toast('کد ارسال شد'); }
+      }
     } catch(e) { toast('خطا در ارتباط'); }
     phSend.disabled = false;
   };

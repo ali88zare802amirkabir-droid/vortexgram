@@ -1,5 +1,8 @@
 # AGENTS.md — VortexGram (D:\Projects\Vortex\messenger)
 
+## Permanent user decisions (DO NOT REVERT / هرگز فراموش نشود)
+- **OTP test mode (تصمیم صریح کاربر):** کاربر برای این پروژه اشتراک پیامکی ندارد و هزینه‌ای برای SMS نمی‌خواهد. کد ورود (OTP) باید **همیشه روی خود صفحه نمایش داده شود** و **هیچ پیامک واقعی ارسال نشود**. پیاده‌سازی: در `server.js` ثابت‌های `SHOW_OTP_ON_PAGE` (پیش‌فرض روشن، `VX_SHOW_OTP_ON_PAGE=0` خاموش می‌کند) و `SEND_SMS_ENABLED` (پیش‌فرض خاموش، فقط `VX_SEND_SMS=1` روشن می‌کند) داخل `devCodeFor()`/`sendSMS()`؛ کلاینت در `public/app.js` با `#auth-shown-code` (ورود) و `#pe-phone-status` (تغییر شماره) کد را نشان می‌دهد. این تصمیم در `AGENTS.md` ثبت شده تا در سشن‌های بعدی هم حفظ شود. بدون درخواست صریح کاربر نمایش کد را حذف نکن و `VX_SHOW_OTP_ON_PAGE=1`/`VX_SEND_SMS=1`/`VX_HIDE_CODE=1` را روی محیط production فعال نکن.
+
 ## Commands (from package.json — no README at repo root)
 - `npm start` / `npm run dev` → `node server.js` (PORT env, default 3000).
 - `npm test` → repo-wide (`scripts/check-repo-secrets.js`, `scripts/test-logger.js`, then `node --test --test-concurrency=1` over `tests/*.test.js`; see `package.json` for the exact list — it includes `tests/entitlements.test.js`). Uses embedded Postgres; `tests/db.test.js` needs a UTF-8 instance on `127.0.0.1:55432`.

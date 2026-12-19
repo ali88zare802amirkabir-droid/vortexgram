@@ -3,7 +3,7 @@
 //
 // Covers the fixes from the 18-phase security audit:
 //   * /api/swtest removed + JSON 404
-//   * devCode (OTP) NOT returned in production
+//   * OTP test mode (default): code shown on page, no SMS sent; VX_SHOW_OTP_ON_PAGE=0 is fail-closed
 //   * /api/logout invalidates the session server-side
 //   * session tokens are NOT persisted in data/db.json (separate gitignored file)
 //   * register rate-limit cannot be bypassed with spoofed X-Forwarded-For (TRUST_PROXY=0)
@@ -193,21 +193,29 @@ test('security: swtest removed, JSON 404, logout invalidation, sessions out of d
   });
 });
 
-test('security: OTP code NOT shown by default (fail-closed); ALLOW_DEV_OTP=1 enables it', async (t) => {
-  // پیش‌فرض (production-safe) → کد در پاسخ برنمی‌گردد (fail-closed)
-  await withServer(t, { seed: {} }, async ({ base }) => {
+test('OTP test mode: shown on the page by default and no SMS sent; VX_SHOW_OTP_ON_PAGE=0 restores fail-closed', async (t) => {
+  // تصمیم کاربر: در دیپلوی تست، کد OTP همیشه روی صفحه نمایش داده می‌شود و
+  // هیچ پیامک واقعی ارسال نمی‌شود (حتی در production یا با KAVENEGAR_KEY ست‌شده).
+  await withServer(t, { server: { NODE_ENV: 'production', ALLOW_EPHEMERAL: '1', KAVENEGAR_KEY: 'must-not-be-called', PUBLIC_ORIGIN: 'https://example.com', ALLOWED_ORIGINS: 'https://example.com' }, seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok');
-    assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned by default (fail-closed)');
+    assert.match(String(r.d.devCode || ''), /^\d{6}$/, 'code shown on page by default (test mode)');
+    assert.strictEqual(r.d.smsError, undefined, 'no SMS error in test mode');
   });
-  // با ALLOW_DEV_OTP=1 در development → کد برگردانده می‌شود
-  await withServer(t, { server: { NODE_ENV: 'development', ALLOW_DEV_OTP: '1' }, seed: {} }, async ({ base }) => {
+  // خاموش کردن حالت تست → رفتار امن قبلی (fail-closed در production)
+  await withServer(t, { server: { NODE_ENV: 'production', ALLOW_EPHEMERAL: '1', VX_SHOW_OTP_ON_PAGE: '0', PUBLIC_ORIGIN: 'https://example.com', ALLOWED_ORIGINS: 'https://example.com' }, seed: {} }, async ({ base }) => {
+    const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
+    assert.strictEqual(r.status, 200, 'send-code ok');
+    assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned when test mode is off (fail-closed)');
+  });
+  // با ALLOW_DEV_OTP=1 در development (حالت تست خاموش) → کد برگردانده می‌شود
+  await withServer(t, { server: { NODE_ENV: 'development', VX_SHOW_OTP_ON_PAGE: '0', ALLOW_DEV_OTP: '1' }, seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok (dev)');
     assert.match(String(r.d.devCode || ''), /^\d{6}$/, 'code visible with ALLOW_DEV_OTP=1');
   });
-  // production + VX_HIDE_CODE=1 → کد هرگز برنگردد
-  await withServer(t, { server: { NODE_ENV: 'production', ALLOW_EPHEMERAL: '1', VX_HIDE_CODE: '1', PUBLIC_ORIGIN: 'https://example.com', ALLOWED_ORIGINS: 'https://example.com' }, seed: {} }, async ({ base }) => {
+  // production + VX_HIDE_CODE=1 (حالت تست خاموش) → کد هرگز برنگردد
+  await withServer(t, { server: { NODE_ENV: 'production', ALLOW_EPHEMERAL: '1', VX_SHOW_OTP_ON_PAGE: '0', VX_HIDE_CODE: '1', PUBLIC_ORIGIN: 'https://example.com', ALLOWED_ORIGINS: 'https://example.com' }, seed: {} }, async ({ base }) => {
     const r = await api(base, 'POST', '/api/send-code', null, { phone: '09121234567' });
     assert.strictEqual(r.status, 200, 'send-code ok (prod)');
     assert.strictEqual(r.d.devCode, undefined, 'devCode NOT returned with VX_HIDE_CODE=1');

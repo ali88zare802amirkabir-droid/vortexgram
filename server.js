@@ -143,17 +143,30 @@ if (IS_PROD) {
     console.warn('*** DEGRADED MODE (ALLOW_EPHEMERAL=1): production is running without ' + missingStore + '. Users, messages, sessions and media WILL be lost on redeploy. Do not use for real data. ***');
   }
 }
-// کد ورود (OTP): در production پیش‌فرض خاموش (fail-closed). فقط وقتی NODE_ENV=development
-// و ALLOW_DEV_OTP=1 تنظیم شده باشد، کد در پاسخ برگردانده می‌شود.
+// ═══════════════════════════════════════════════════════════════════════════
+// TEST-MODE OTP — تصمیم صریح و دائمی کاربر (AGENTS.md → «Permanent user decision»)
+// کاربر روی این دیپلوی تست، اشتراک پیامکی ندارد و نمی‌خواهد هزینه‌ای بدهد:
+// کد ورود باید همیشه روی خود صفحه نمایش داده شود و هیچ پیامکی ارسال نشود.
+// پیش‌فرض همین است تا روی Render (NODE_ENV=production و بدون env اضافه) هم کار کند.
+// برگشت به حالت امن production (فقط با درخواست صریح کاربر):
+//   VX_SHOW_OTP_ON_PAGE=0 و VX_SEND_SMS=1 و VX_HIDE_CODE=1
+// ═══════════════════════════════════════════════════════════════════════════
+const SHOW_OTP_ON_PAGE = String(process.env.VX_SHOW_OTP_ON_PAGE || '1').trim() !== '0';
+const SEND_SMS_ENABLED = String(process.env.VX_SEND_SMS || '').trim() === '1';
+if (SHOW_OTP_ON_PAGE) console.warn('TEST MODE: OTP codes are returned to the page and SMS sending is skipped (VX_SHOW_OTP_ON_PAGE=0 to disable)');
+if (SEND_SMS_ENABLED) console.warn('VX_SEND_SMS=1 — real SMS sending via Kavenegar is enabled');
+// کد ورود (OTP): در حالت تستِ پیش‌فرض همیشه در پاسخ برمی‌گردد تا صفحه نمایش دهد.
+// اگر VX_SHOW_OTP_ON_PAGE=0 باشد، رفتار امن قبلی: فقط NODE_ENV=development +
+// ALLOW_DEV_OTP=1 و بدون VX_HIDE_CODE.
 const HIDE_CODE = String(process.env.VX_HIDE_CODE || '').trim() === '1';
 const devCodeEnabled = !IS_PROD && String(process.env.ALLOW_DEV_OTP || '').trim() === '1';
 if (devCodeEnabled) {
   console.log('ALLOW_DEV_OTP=1 in development — OTP codes will be returned in API responses');
 }
-// تنها راه مجاز برگرداندن کد OTP به کلاینت: توسعه + ALLOW_DEV_OTP=1 و بدون
-// VX_HIDE_CODE. هر سه مسیر send-code باید از همین تابع استفاده کنند تا یک
-// مسیر جاافتاده کد را لو ندهد.
+// تنها راه مجاز برگرداندن کد OTP به کلاینت. هر سه مسیر send-code باید از همین
+// تابع استفاده کنند تا یک مسیر جاافتاده رفتار متفاوت نداشته باشد.
 function devCodeFor(code) {
+  if (SHOW_OTP_ON_PAGE) return code;
   return devCodeEnabled && !HIDE_CODE ? code : undefined;
 }
 // حالت تست بدون کد ورود: فقط در non-production. در production امتناع از بوت.
@@ -891,6 +904,11 @@ function normalizePhone(p) {
 // ارسال پیامک: اگر KAVENEGAR_KEY تنظیم شده باشد از API واقعی استفاده می‌شود
 // وگرنه کد فقط در کنسول سرور چاپ می‌شود (حالت توسعه).
 async function sendSMS(phone, text) {
+  if (!SEND_SMS_ENABLED) {
+    // حالت تست: هیچ پیامکی ارسال نمی‌شود؛ کد از طریق devCodeFor روی صفحه می‌آید.
+    log.debug('sms', 'skipped (test mode: code shown on page, no SMS sent)');
+    return { ok: true, dev: true, skipped: true };
+  }
   const key = String(process.env.KAVENEGAR_KEY || '').trim();
   const sender = String(process.env.KAVENEGAR_SENDER || '').trim();
   log.debug('sms', 'send requested');
