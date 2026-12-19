@@ -882,3 +882,20 @@ test('explore: channel category validated on create and patch', async (t) => {
     assert.ok(r.d.groups.some((g) => g.username === 'goldfx1' && g.category === 'finance'), 'explicit category served');
   });
 });
+
+test('ui regressions: public pages load theme tokens; dead session logs out without a re-enter loop', async () => {
+  for (const file of ['landing.html', 'privacy.html', 'terms.html']) {
+    const html = fs.readFileSync(path.join(ROOT, 'public', file), 'utf8');
+    assert.ok(/href="telegram-tokens\.css\?v=\d+"/.test(html), file + ' loads telegram-tokens.css');
+    assert.ok(/href="tg\/tokens\.css\?v=\d+"/.test(html), file + ' loads tg/tokens.css palette');
+  }
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  assert.ok(!/مطمئن شو سرور روشن/.test(app), 'no technical server-offline copy in auth errors');
+  assert.ok(/function authPost\(/.test(app), 'auth requests retry transient network errors');
+  assert.ok(/else if \(r\.status === 401\) \{\s*\/\/ Session really expired[\s\S]{0,400}showAuth\(true\)/.test(app), '401 session clears token and shows auth screen');
+  assert.ok(/function clearLocalSession\(\)/.test(app) && /localStorage\.removeItem\('ft_token'\)/.test(app), 'dead session clears cached token');
+  const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const appV = (index.match(/app\.js\?v=(\d+)/) || [])[1];
+  assert.ok(appV && sw.includes('/app.js?v=' + appV), 'service worker shell references the current app.js version');
+});

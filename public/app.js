@@ -781,6 +781,13 @@ function showScrim(v) { const s = $('scrim'); if (s) s.classList.toggle('hidden'
 function closeDrawers() { $('nav-sidebar').classList.remove('m-open'); showScrim(false); }
 
 /* MOBILE KEYBOARD — جلوگیری از بالا پریدن چت هنگام باز شدن کیبورد */
+function vxKeyboardOpen() {
+  const vv = window.visualViewport;
+  if (!vv) return false;
+  const diff = Math.max(0, Math.round(window.innerHeight - vv.height));
+  /* Only a real keyboard (not the mobile URL bar shrinking by ~50–80px). */
+  return diff > Math.max(120, Math.round(window.innerHeight * 0.18));
+}
 (function () {
   const appEl = document.getElementById('app');
   if (!appEl || !window.visualViewport) return;
@@ -792,7 +799,7 @@ function closeDrawers() { $('nav-sidebar').classList.remove('m-open'); showScrim
   function onVv() {
     const vv = window.visualViewport;
     const diff = Math.max(0, Math.round(window.innerHeight - vv.height));
-    const open = diff > 60;
+    const open = vxKeyboardOpen();
     /* Expose the keyboard height so CSS can lift the composer by transform
        (iOS does not resize the layout viewport). */
     document.documentElement.style.setProperty('--keyboard-h', (open ? diff : 0) + 'px');
@@ -851,6 +858,36 @@ function authBusyState(busy) {
     if (label) label.textContent = text; else send.textContent = text;
   }
 }
+/* Auth requests: short timeout + one retry for dropped connections; HTTP
+   errors (invalid code, rate limit…) go straight back to the caller. */
+function fetchWithTimeout(url, opts, ms) {
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms || 10000) : null;
+  const o = Object.assign({}, opts || {});
+  if (ctrl) o.signal = ctrl.signal;
+  return new Promise((resolve, reject) => {
+    fetch(url, o).then((r) => { if (timer) clearTimeout(timer); resolve(r); },
+      (e) => { if (timer) clearTimeout(timer); reject(e); });
+  });
+}
+async function authPost(path, body, attempts) {
+  const total = attempts || 2;
+  let lastErr = null;
+  for (let i = 0; i < total; i++) {
+    try {
+      return await fetchWithTimeout(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      }, 10000);
+    } catch (e) {
+      lastErr = e;
+      if (i < total - 1) await new Promise((res) => setTimeout(res, 450));
+    }
+  }
+  throw lastErr || new Error('network');
+}
+function authNetErrText() { return 'اتصال به سرور برقرار نشد؛ لطفاً دوباره تلاش کن'; }
 function normalizePhoneDisplay(p) { return p.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()]/g, ''); }
 // ذخیرهٔ هویت هر شماره روی دستگاه — تا دفعهٔ بعد دیگر نام/آیدی نپرسد
 function phoneProfiles() { try { return JSON.parse(localStorage.getItem('vx_phone_accounts') || '{}'); } catch { return {}; } }
@@ -867,7 +904,7 @@ function finishLogin(d) { if (d.me) savePhoneProfile(authPhoneVal, d.me.username
 async function autoCompleteRegister(phone, code) {
   const prof = phoneProfiles()[phone];
   if (!prof || !prof.username) return false;
-  const r = await fetch('/api/complete-register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, code, displayName: prof.displayName || prof.username, username: prof.username }) });
+  const r = await authPost('/api/complete-register', { phone, code, displayName: prof.displayName || prof.username, username: prof.username });
   const d = await r.json().catch(() => ({}));
   if (d.token && d.me) { finishLogin(d); return true; }
   return false;
@@ -879,8 +916,8 @@ $('auth-send').onclick = async () => {
   const phone = normalizePhoneDisplay(raw);
   if (!/^09\d{9}$/.test(phone)) return authErr('شماره موبایل معتبر نیست (باید با ۰۹ شروع شود و ۱۱ رقم باشد)');
   authBusyState(true);
-  try { const r = await fetch('/api/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) }); const d = await r.json();
-    if (!r.ok) { authErr(d.error || 'خطا'); authBusyState(false); return; } authPhoneVal = phone;
+  try { const r = await authPost('/api/send-code', { phone }); const d = await r.json().catch(() => ({}));
+    if (!r.ok) { authErr(d.error || 'درخواست انجام نشد؛ دوباره تلاش کن'); authBusyState(false); return; } authPhoneVal = phone;
     // حالت تست بدون کد: اگر حساب موجود باشد مستقیم وارد می‌شویم؛ وگرنه فقط نام/آیدی می‌خواهیم
     if (d.token && d.me) { authBusyState(false); return finishLogin(d); }
     if (d.needsName) {
@@ -896,7 +933,7 @@ $('auth-send').onclick = async () => {
     if (d.devCode) { shown.textContent = d.devCode; shown.classList.remove('hidden'); authCode.value = d.devCode; }
     else { shown.classList.add('hidden'); authCode.value = '';
       if (d.note) authErr(d.note, true); else authErr('کد به صورت پیامک به این شماره ارسال شد؛ اگر پیامک در دسترس نیست روی سرور VX_HIDE_CODE را بردار.', true); }
-  } catch (e) { authErr('خطا در برقراری ارتباط با سرور — مطمئن شو سرور روشن است', true); authBusyState(false); }
+  } catch (e) { authErr(authNetErrText()); authBusyState(false); }
 };
 $('auth-verify').onclick = async () => {
   if (AUTH_PHONE_OFF) { showAuthStep('pass'); return authErr('ورود با شماره موبایل (OTP) موقتاً غیرفعال است'); }
@@ -905,9 +942,9 @@ $('auth-verify').onclick = async () => {
   if (!/^\d{6}$/.test(code)) return authErr('کد باید ۶ رقمی باشد');
   authBusyState(true);
   try {
-    const r = await fetch('/api/verify-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: authPhoneVal, code }) });
-    const d = await r.json();
-    if (!r.ok) { authBusyState(false); return authErr(d.error || 'خطا'); }
+    const r = await authPost('/api/verify-code', { phone: authPhoneVal, code });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { authBusyState(false); return authErr(d.error || 'کد درست نیست؛ دوباره تلاش کن'); }
     if (d.token) { authBusyState(false); return finishLogin(d); }
     if (d.needsName) {
       // اگر این شماره قبلاً در همین دستگاه ثبت شده بود، بدون پرسیدن دوباره وارد می‌شویم
@@ -919,7 +956,7 @@ $('auth-verify').onclick = async () => {
       return showAuthStep('name');
     }
     authBusyState(false);
-  } catch (e) { authBusyState(false); authErr('خطا در برقراری ارتباط با سرور — دوباره تلاش کن', true); }
+  } catch (e) { authBusyState(false); authErr(authNetErrText()); }
 };
 $('auth-finish').onclick = async () => {
   if (AUTH_PHONE_OFF) { showAuthStep('pass'); return authErr('ورود با شماره موبایل (OTP) موقتاً غیرفعال است'); }
@@ -927,10 +964,10 @@ $('auth-finish').onclick = async () => {
   const displayName = authName.value.trim();
   if (displayName.length < 2) return authErr('نام نمایشی حداقل ۲ حرف باشد');
   authBusyState(true);
-  try { const uname = authUname.value.trim().replace(/^@/, ''); const r = await fetch('/api/complete-register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: authPhoneVal, code: authCode.value.trim(), displayName, username: (uname || '') }) }); const d = await r.json();
+  try { const uname = authUname.value.trim().replace(/^@/, ''); const r = await authPost('/api/complete-register', { phone: authPhoneVal, code: authCode.value.trim(), displayName, username: (uname || '') }); const d = await r.json().catch(() => ({}));
     authBusyState(false);
-    if (!r.ok) return authErr(d.error || 'خطا'); if (d.token && d.me) { savePhoneProfile(authPhoneVal, d.me.username, d.me.displayName); return finishLogin(d); } if (d.pending) { authErr(d.message || 'درخواست ثبت شد؛ منتظر تایید ادمین', true); return; }
-  } catch (e) { authErr(e.message); authBusyState(false); }
+    if (!r.ok) return authErr(d.error || 'ثبت‌نام انجام نشد؛ دوباره تلاش کن'); if (d.token && d.me) { savePhoneProfile(authPhoneVal, d.me.username, d.me.displayName); return finishLogin(d); } if (d.pending) { authErr(d.message || 'درخواست ثبت شد؛ منتظر تایید ادمین', true); return; }
+  } catch (e) { authBusyState(false); authErr(authNetErrText()); }
 };
 $('auth-to-pass').onclick = () => showAuthStep('pass');
 $('auth-pass-to-phone').onclick = () => { if (AUTH_PHONE_OFF) authErr('ورود با شماره موبایل (OTP) موقتاً غیرفعال است — از نام کاربری و رمز عبور استفاده کن'); else showAuthStep('phone'); };
@@ -942,13 +979,13 @@ $('auth-pass-login').onclick = async () => {
   if (!password) return authErr('رمز عبور را وارد کنید');
   authBusyState(true);
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-    const d = await r.json();
+    const r = await authPost('/api/login', { username, password });
+    const d = await r.json().catch(() => ({}));
     authBusyState(false);
-    if (!r.ok) { authErr(d.error || 'خطا'); return; }
+    if (!r.ok) { authErr(d.error || 'نام کاربری یا رمز عبور درست نیست'); return; }
     authPhoneVal = '';
     return finishLogin(d);
-  } catch (e) { authBusyState(false); authErr(e.message); }
+  } catch (e) { authBusyState(false); authErr(authNetErrText()); }
 };
 authPhone.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('auth-send').click(); });
 authCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('auth-verify').click(); });
@@ -1224,6 +1261,7 @@ function enterApp() {
   initRoomOpenMirror();
   initKeyboardHide();
   initModalHide();
+  try { updateBottomNav(); } catch (e) {}
   try { initCalls(); } catch(e) { console.warn('initCalls failed', e); }
   if (state.me.isAdmin) {
     api('/api/admin/users').then((r) => r.json()).then((d) => { if (d.users) { state.users = d.users; buildChatList(); } }).catch(() => {});
@@ -1255,10 +1293,10 @@ function initRoomOpenMirror() {
 
 /* Hide bottom nav when on-screen keyboard opens (visualViewport resize) */
 function initKeyboardHide() {
-  if (!window.visualViewport) return;
+  if (!window.visualViewport || window.__vxKbHideInit) return;
+  window.__vxKbHideInit = true;
   const apply = () => {
-    const vv = window.visualViewport;
-    const keyboardOpen = vv.height < window.innerHeight * 0.75;
+    const keyboardOpen = vxKeyboardOpen();
     document.body.classList.toggle('keyboard-open', keyboardOpen);
     if (keyboardOpen) document.body.classList.remove('has-bottom-nav');
     else updateBottomNav();
@@ -1270,6 +1308,8 @@ function initKeyboardHide() {
 
 /* Hide bottom nav when modals/sheets open */
 function initModalHide() {
+  if (window.__vxModalHideInit) return;
+  window.__vxModalHideInit = true;
   const apply = () => {
     const hasModal = !!document.querySelector('.modal-ov, .u-pop, .sheet, .media-viewer, .img-viewer, .rec-ui, .lightbox');
     if (hasModal) document.body.classList.remove('has-bottom-nav');
@@ -1437,6 +1477,7 @@ const NAV_GROUPS = [
   { title: 'حساب', ids: ['settings'] },
 ];
 function renderNav() {
+  if (!state.me) return;
   const sc = $('nav-scroll'); sc.innerHTML = '';
   const nav = $('nav-profile');
   const av = avatarEl(state.me, 'sm'); av.id = 'nav-av'; nav.replaceChild(av, $('nav-av'));
@@ -1497,10 +1538,13 @@ window.addEventListener('scroll', onPillScroll, { passive: true });
 function updateBottomNav() {
   const nav = state.nav || 'chats';
   const isTopLevel = (nav === 'chats' && !state.room) || nav === 'contacts' || nav === 'profile' || (nav === 'settings' && (state.settingsCat || 'main') === 'main');
-  /* Hide when a room is open, on sub-pages, profile edit, search, media viewer, modals */
+  /* Hide when a room is open, on sub-pages, profile edit, search, media viewer, modals
+     — and whenever the login screen is up (e.g. after a dead session was cleared). */
   const roomOpen = !!(state && state.room);
   const hasModal = !!document.querySelector('.modal-ov, .u-pop, .sheet, .media-viewer, .img-viewer');
-  const show = isTopLevel && !roomOpen && !hasModal;
+  const authEl = $('auth-screen'), appEl = $('app');
+  const loggedOut = !state.me || !!(authEl && !authEl.classList.contains('hidden')) || !appEl || appEl.classList.contains('hidden');
+  const show = isTopLevel && !roomOpen && !hasModal && !loggedOut;
   document.body.classList.toggle('has-bottom-nav', show);
   if (typeof vxmSyncChrome === 'function') { try { vxmSyncChrome(); } catch (e) {} }
 }
@@ -2058,9 +2102,10 @@ function handleWS(d) {
 }
 
 /* ROOMS */
-function dmRoom(u) { return 'dm:' + [state.me.username, u.username].sort().join('|'); }
+function dmRoom(u) { if (!state.me) return ''; return 'dm:' + [state.me.username, u.username].sort().join('|'); }
 function chatFlags(rid) { return state.chatState[rid] || {}; }
 function allRoomIds() {
+  if (!state.me) return [];
   const ids = new Set();
   state.groups.forEach((g) => ids.add('group:' + g.id));
   ids.add('dm:' + [state.me.username, BOT_USERNAME].sort().join('|'));
@@ -2070,7 +2115,7 @@ function allRoomIds() {
   (state.dmRooms || []).forEach((rid) => ids.add(rid));
   return [...ids];
 }
-function contactsKey() { return 'vx_contacts_' + state.me.username; }
+function contactsKey() { return 'vx_contacts_' + (state.me ? state.me.username : ''); }
 function getContacts() { try { return JSON.parse(localStorage.getItem(contactsKey()) || '{}'); } catch { return {}; } }
 function saveContacts(c) { localStorage.setItem(contactsKey(), JSON.stringify(c)); }
 function applyProfileUpdate(d) {
@@ -2132,6 +2177,7 @@ function fetchPreviews() { allRoomIds().forEach((rid, i) => setTimeout(() => { i
    receipt, presence) restores the scroll offset and the focused row, so a
    reconnect in the middle of a list no longer jumps to the top. */
 function buildChatList() {
+  if (!state.me) return;
   const host = $('cl-items');
   const top = host ? host.scrollTop : 0;
   const ae = document.activeElement;
@@ -2145,7 +2191,10 @@ function buildChatList() {
   }
 }
 function buildChatListRaw() {
-  const wrap = $('cl-items'); wrap.innerHTML = '';
+  const wrap = $('cl-items');
+  if (!wrap) return;
+  if (!state.me) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '';
   let rooms = allRoomIds().map((rid) => {
     const r = state.rooms[rid] || { messages: [], last: null, unread: 0 }; const last = r.last;
     let title = rid, sub = '', isGroup = rid.startsWith('group:'), isBot = false, online = false;
@@ -5716,7 +5765,9 @@ async function persistRooms(){
 async function hydrateRooms(){
   try{
     const db = await roomsIdb(); const out = {};
+    if (!state.me) return;
     const all = await new Promise((res,rej)=>{ const tx=db.transaction(ROOMS_STORE,'readonly'); const rq=tx.objectStore(ROOMS_STORE).getAll(); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]); });
+    if (!state.me) return;
     const owner = state.me.username;
     for (const rec of all) {
       if (!rec || rec.owner !== owner || !rec.rid || !rec.messages) continue;
@@ -8703,12 +8754,26 @@ function initAuthNeural() {
 }
 async function logout(force) { if (!force && !(await uConfirm('آیا می‌خواهید از حساب خارج شوید؟'))) return; try { if (state.token) await fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + state.token } }); } catch (e) {} try { if (state.ws) state.ws.close(); } catch (e) {} closeAttachPop(); attachSelection = []; clearRoomsCache(); localStorage.removeItem('ft_token'); localStorage.removeItem('ft_me'); localStorage.removeItem('ft_me_ts'); location.reload(); }
 $('auth-logout').onclick = logout;
-function showAuth() {
-  var t = localStorage.getItem('ft_token') || localStorage.getItem('ft_admin_token') || (typeof state !== 'undefined' && state && state.token);
+function clearLocalSession() {
+  state.token = null;
+  state.me = null;
+  try { if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; } } catch (e) {}
+  try { if (_wsRetryTimer) { clearTimeout(_wsRetryTimer); _wsRetryTimer = null; } } catch (e) {}
+  try { localStorage.removeItem('ft_token'); localStorage.removeItem('ft_me'); localStorage.removeItem('ft_me_ts'); } catch (e) {}
+}
+function showAuth(force) {
+  if (force) clearLocalSession();
+  var t = force ? null : (localStorage.getItem('ft_token') || localStorage.getItem('ft_admin_token') || (typeof state !== 'undefined' && state && state.token));
   if (t) {
     // Don't force auth screen if we have a token
     try { if (typeof enterApp === 'function') { state.token = state.token || t; enterApp(); try { if (typeof refreshMeSession === 'function') refreshMeSession(); } catch(e){} return; } } catch(e){}
   }
+  const appEl = $('app');
+  if (appEl) appEl.classList.add('hidden');
+  try {
+    document.body.classList.remove('has-bottom-nav', 'keyboard-open', 'vx-pill-hidden', 'vx-room-open');
+    document.documentElement.style.setProperty('--keyboard-h', '0px');
+  } catch (e) {}
   $('auth-screen').classList.remove('hidden');
   try { window.__vortexAuthAmbient && window.__vortexAuthAmbient.start && window.__vortexAuthAmbient.start(); } catch(e) {}
   try { initAuthNeural && initAuthNeural(); } catch(e) {}
@@ -13441,11 +13506,15 @@ async function refreshMeSession() {
   try {
     const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + state.token } });
     if (r.ok) {
-      const d = await r.json();
-      if (!d.me) { try { if (state.ws) { try { state.ws.close(); } catch(e){} state.ws = null; } } catch(e){} var asApp=document.getElementById('app-shell'); if(!asApp||asApp.classList.contains('hidden')) showAuth(); return; }
+      const d = await r.json().catch(() => ({}));
+      if (!d.me) { showAuth(true); return; }
       if (JSON.stringify(d.me) !== JSON.stringify(state.me)) { state.me = d.me; cacheMeNow(); renderNav(); buildChatList(); }
       else cacheMeNow();
-    } else if (r.status === 401) { try { if (state.ws) { try { state.ws.close(); } catch(e){} state.ws = null; } } catch(e){} var asApp2=document.getElementById('app-shell'); if(!asApp2||asApp2.classList.contains('hidden')) showAuth(); }
+    } else if (r.status === 401) {
+      // Session really expired / was wiped (e.g. redeploy): clear it and show
+      // the login screen once — never re-enter the app with the dead token.
+      showAuth(true);
+    }
   } catch (e) { console.warn('آفلاین: /api/me در دسترس نیست — ادامه با کش محلی', e); }
 }
 
@@ -15832,6 +15901,8 @@ function handleWSCall(d) {
 
 /* ---------- init ---------- */
 function initCalls() {
+  if (window.__vxCallsInited) return;
+  window.__vxCallsInited = true;
   initCallUI();
   // minibar click → show active call overlay
   const mb = $('call-minibar');
